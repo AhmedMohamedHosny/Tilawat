@@ -104,3 +104,14 @@ export async function saveUserFavorites(uid, favorites) {
   const ref = doc(db, "users", uid);
   return setDoc(ref, { favorites }, { merge: true });
 }
+// --- Extended User Profile Data (قراء مفضلين، متابعة، علامات مرجعية) ---
+export async function getUserProfileData(uid) {
+  const ref = doc(db, "users", uid);
+  const snap = await getDoc(ref);
+  return snap.exists() ? snap.data() : {};
+}
+
+export async function saveUserProfileData(uid, partialData) {
+  const ref = doc(db, "users", uid);
+  return setDoc(ref, partialData, { merge: true });
+}
