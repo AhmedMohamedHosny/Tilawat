@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>الشيخ ياسر الدوسري | القرآن الكريم والتلاوات</title>
+<title>منصة تلاوات | القرآن الكريم والتلاوات الخاشعة</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
@@ -15,9 +15,9 @@
     <div class="container header-inner">
       <div class="brand">
         <span class="brand-dot"></span>
-        <div>
-          <h1 class="brand-title">الشيخ ياسر الدوسري</h1>
-          <p class="brand-sub">المصحف المرتل والتلاوات الخاشعة</p>
+<div>
+          <h1 class="brand-title">منصة تلاوات</h1>
+          <p class="brand-sub" id="activeReciterSubtitle">الشيخ ياسر الدوسري • المصحف المرتل</p>
         </div>
       </div>
 
@@ -46,6 +46,18 @@
   <main class="container main-content">
     <!-- TAB 1: FULL QURAN -->
     <section class="tab-section active" id="tab-quran">
+      <!-- شريط اختيار القارئ -->
+      <div class="reciters-bar" id="recitersBar"></div>
+
+      <!-- استكمال آخر استماع -->
+      <div class="resume-bar hidden" id="resumeBar">
+        <div class="resume-info">
+          <span class="resume-tag">آخر استماع</span>
+          <strong id="resumeTitle">—</strong>
+          <span class="muted" id="resumeMeta">—</span>
+        </div>
+        <button class="btn-primary" id="resumePlayBtn">استكمال ▶</button>
+      </div>
       <div class="section-toolbar">
         <input
           type="search"
@@ -112,6 +124,17 @@
             <label class="field">
               <span>عنوان التلاوة</span>
               <input type="text" id="khashiaTitle" required placeholder="مثال: ما تيسر من سورة غافر" />
+              <label class="field">
+              <span>القارئ</span>
+              <select id="khashiaReciter" class="input-select">
+                <option value="الشيخ ياسر الدوسري">الشيخ ياسر الدوسري</option>
+                <option value="الشيخ محمد صديق المنشاوي">الشيخ محمد صديق المنشاوي</option>
+                <option value="الشيخ محمود خليل الحصري">الشيخ محمود خليل الحصري</option>
+                <option value="الشيخ محمود علي البنا">الشيخ محمود علي البنا</option>
+                <option value="الشيخ عبد الباسط عبد الصمد">الشيخ عبد الباسط عبد الصمد</option>
+                <option value="الشيخ مصطفى إسماعيل">الشيخ مصطفى إسماعيل</option>
+              </select>
+            </label>
             </label>
 
             <label class="field">
