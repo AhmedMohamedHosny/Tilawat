@@ -3254,3 +3254,430 @@ body {
     display: none !important;
   }
 }
+/* ================= V8: LUXURY OBSIDIAN-EMERALD DOCK & ATMOSPHERIC FULL PLAYER ================= */
+.time-mono {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* 1. المشغل العائم الفاخر (تباين زمردي داكن مع لمعة ذهبية علوية) */
+.player-floating {
+  --dock-text: #f7f3e8;
+  --dock-muted: rgba(247, 243, 232, 0.62);
+  --dock-gold: #e0be74;
+  --dock-surface: rgba(255, 255, 255, 0.08);
+
+  background: linear-gradient(135deg, rgba(11, 36, 28, 0.94) 0%, rgba(7, 21, 16, 0.96) 100%) !important;
+  color: var(--dock-text) !important;
+  border: 1px solid rgba(224, 190, 116, 0.28) !important;
+  border-radius: 24px !important;
+  padding: 12px 20px !important;
+  width: min(980px, calc(100% - 36px)) !important;
+  box-shadow:
+    0 22px 50px rgba(4, 15, 11, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  backdrop-filter: blur(22px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
+}
+
+.player-floating .player-title {
+  color: var(--dock-text);
+  font-size: 0.96rem;
+  font-weight: 600;
+}
+
+.player-floating .player-sub,
+.player-floating .player-progress {
+  color: var(--dock-muted);
+}
+
+.player-floating .player-avatar-wrap .avatar-circle {
+  width: 46px;
+  height: 46px;
+  border: 1.5px solid rgba(224, 190, 116, 0.55);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+/* أزرار شفافة بدون مربعات وحدود مزعجة */
+.ghost-ctrl {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.78;
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  transition: opacity 0.16s ease, background 0.16s ease, transform 0.16s ease, color 0.16s ease;
+}
+
+.ghost-ctrl svg {
+  width: 19px;
+  height: 19px;
+}
+
+.ghost-ctrl:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.ghost-ctrl.active {
+  color: var(--dock-gold, var(--gold));
+  opacity: 1;
+  background: rgba(224, 190, 116, 0.16);
+}
+
+.ghost-pill {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.ghost-pill:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.ghost-pill.active {
+  background: rgba(224, 190, 116, 0.22);
+  border-color: rgba(224, 190, 116, 0.65);
+  color: #e0be74;
+}
+
+/* زر التشغيل الذهبي المضيء */
+.play-orb {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: none;
+  background: linear-gradient(145deg, #e7c87e 0%, #c19442 100%);
+  color: #081913;
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+  box-shadow: 0 6px 20px rgba(212, 175, 100, 0.34);
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+}
+
+.play-orb svg {
+  width: 20px;
+  height: 20px;
+}
+
+.play-orb:hover {
+  transform: scale(1.08);
+  box-shadow: 0 8px 24px rgba(212, 175, 100, 0.48);
+}
+
+.player-controls,
+.full-controls {
+  direction: ltr;
+}
+
+/* صندوق الصوت بدون إطار تقليدي */
+.player-floating .volume-box {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 4px !important;
+  gap: 6px;
+}
+
+.player-floating #volumeSlider {
+  width: 72px;
+  height: 4px;
+  accent-color: var(--dock-gold);
+}
+
+.player-floating .open-full-cta {
+  background: rgba(224, 190, 116, 0.14);
+  color: var(--dock-gold);
+  opacity: 1;
+}
+
+.player-floating .open-full-cta:hover {
+  background: rgba(224, 190, 116, 0.26);
+}
+
+/* موجة صوتية رفيعة وحادة */
+.waveform {
+  gap: 2.5px !important;
+}
+
+.wave-bar {
+  max-width: 3px;
+  background: rgba(255, 255, 255, 0.2) !important;
+}
+
+.wave-bar.played {
+  background: linear-gradient(180deg, #f1d898 0%, #c49743 100%) !important;
+  box-shadow: 0 0 8px rgba(224, 190, 116, 0.35);
+}
+
+.wave-bar.in-ab {
+  background: #5eead4 !important;
+}
+
+/* 2. المشغل الكامل السينمائي (Atmospheric Sanctuary) */
+.full-player-backdrop {
+  background: rgba(4, 12, 9, 0.72) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  align-items: center !important;
+  padding: 20px;
+}
+
+.full-player-sheet {
+  --dock-text: #f7f3e8;
+  --dock-muted: rgba(247, 243, 232, 0.64);
+  --dock-gold: #e0be74;
+
+  position: relative;
+  width: 100%;
+  max-width: 440px !important;
+  border-radius: 32px !important;
+  border: 1px solid rgba(224, 190, 116, 0.24) !important;
+  background: linear-gradient(165deg, #0e281f 0%, #07140f 65%, #050d0a 100%) !important;
+  color: var(--dock-text) !important;
+  padding: 18px 26px 32px !important;
+  box-shadow:
+    0 32px 80px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  overflow: hidden !important;
+  gap: 18px !important;
+}
+
+.full-player-sheet::before {
+  display: none !important;
+}
+
+/* خلفية ضبابية ناعمة من صورة القارئ */
+.full-ambient-bg {
+  position: absolute;
+  inset: -30px;
+  z-index: 0;
+  background-size: cover;
+  background-position: center;
+  filter: blur(55px) saturate(1.3);
+  opacity: 0.22;
+  transform: scale(1.2);
+  pointer-events: none;
+  transition: background-image 0.5s ease, opacity 0.5s ease;
+}
+
+.full-player-backdrop.is-playing .full-ambient-bg {
+  opacity: 0.3;
+}
+
+.full-player-sheet > *:not(.full-ambient-bg) {
+  position: relative;
+  z-index: 2;
+}
+
+.sheet-drag-handle {
+  background: rgba(255, 255, 255, 0.22) !important;
+}
+
+.full-head-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--dock-text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.full-head-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(224, 190, 116, 0.45);
+}
+
+.full-head-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.full-head-center {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--dock-gold);
+  opacity: 0.5;
+}
+
+.full-player-backdrop.is-playing .live-dot {
+  opacity: 1;
+  box-shadow: 0 0 10px var(--dock-gold);
+  animation: dotPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes dotPulse {
+  0%, 100% { transform: scale(0.9); opacity: 0.7; }
+  50% { transform: scale(1.25); opacity: 1; }
+}
+
+.full-head-label {
+  color: var(--dock-muted) !important;
+  font-size: 0.78rem !important;
+}
+
+/* منصة بورتريه الشيخ الكبيرة والمضيئة */
+.full-avatar-stage {
+  width: 176px !important;
+  height: 176px !important;
+  margin: 8px 0 6px !important;
+}
+
+.full-avatar-glow {
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(224, 190, 116, 0.32) 0%, transparent 68%);
+  opacity: 0.55;
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+.full-player-backdrop.is-playing .full-avatar-glow {
+  opacity: 1;
+  animation: glowBreath 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes glowBreath {
+  from { transform: scale(0.94); opacity: 0.65; }
+  to { transform: scale(1.12); opacity: 1; }
+}
+
+.full-avatar-ring {
+  border: 1px solid rgba(224, 190, 116, 0.32) !important;
+}
+
+.full-avatar-stage .avatar-circle {
+  width: 152px !important;
+  height: 152px !important;
+  border: 2.5px solid rgba(224, 190, 116, 0.65) !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5) !important;
+}
+
+.full-meta-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.full-player-title {
+  font-size: 2.15rem !important;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 0.01em;
+}
+
+.full-player-sub {
+  color: var(--dock-gold) !important;
+  font-size: 0.88rem;
+  opacity: 0.9;
+}
+
+.full-waveform-wrap {
+  margin-top: 10px !important;
+}
+
+.waveform-lg {
+  height: 54px !important;
+  gap: 3px !important;
+}
+
+.full-times {
+  color: var(--dock-muted) !important;
+  font-size: 0.78rem !important;
+  margin-top: 8px !important;
+}
+
+.full-controls {
+  gap: 18px !important;
+  margin: 14px 0 4px !important;
+}
+
+.ctrl-md {
+  width: 44px;
+  height: 44px;
+}
+
+.ctrl-md svg {
+  width: 24px;
+  height: 24px;
+}
+
+.play-xl {
+  width: 66px !important;
+  height: 66px !important;
+}
+
+.play-xl svg {
+  width: 28px;
+  height: 28px;
+}
+
+/* توافق الموبايل للشاشة الكاملة والكبسولة */
+@media (max-width: 768px) {
+  .full-player-backdrop {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+
+  .full-player-sheet {
+    max-width: 100% !important;
+    border-radius: 30px 30px 0 0 !important;
+    border-bottom: none !important;
+    padding: 14px 20px calc(28px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .full-avatar-stage {
+    width: 158px !important;
+    height: 158px !important;
+  }
+
+  .full-avatar-stage .avatar-circle {
+    width: 136px !important;
+    height: 136px !important;
+  }
+
+  .player-floating {
+    padding: 8px 12px 10px !important;
+    border-radius: 20px !important;
+  }
+
+  .player-floating .play-orb {
+    width: 38px;
+    height: 38px;
+  }
+
+  .player-floating .ghost-ctrl {
+    width: 34px;
+    height: 34px;
+  }
+}
