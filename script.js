@@ -907,39 +907,78 @@ function renderReels() {
     });
   });
 
-// حدث مشاركة الريلز كملف فيديو صافي بدون أي نصوص أو أسماء
+// حدث مشاركة الريلز كملف فيديو حقيقي (للحالات وواتساب بدون أي روابط أو نصوص)
   grid.querySelectorAll("[data-share-reel]").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const r = displayed[Number(btn.dataset.shareReel)];
       if (!r || !r.videoUrl) return;
 
-      const originalText = btn.textContent;
+      const cache = (window._reelFileCache ||= new Map());
+
+      // 1) لو الفيديو متجهز في الذاكرة، شاركه كفيديو فوراً في نفس لحظة الضغطة
+      if (cache.has(r.videoUrl)) {
+        const cachedFile = cache.get(r.videoUrl);
+        if (navigator.canShare && navigator.canShare({ files: [cachedFile] })) {
+          try {
+            await navigator.share({ files: [cachedFile] });
+            btn.textContent = "↗ مشاركة";
+            btn.classList.remove("btn-primary");
+          } catch (err) {
+            if (err.name !== "AbortError") {
+              showToast("تعذرت المشاركة، جرب مرة أخرى.");
+            }
+          }
+        } else {
+          showToast("مشاركة الفيديو المباشرة للحالات تعمل من متصفح الموبايل فقط.");
+        }
+        return;
+      }
+
+      // 2) تجهيز الفيديو لأول مرة بنسخة MP4 سريعة ومتوافقة مع حالات واتساب
+      const originalText = "↗ مشاركة";
       btn.disabled = true;
       btn.textContent = "جاري التجهيز...";
 
       try {
-        const response = await fetch(r.videoUrl);
-        const blob = await response.blob();
-        const file = new File([blob], "reel.mp4", { type: blob.type || "video/mp4" });
+        const optimizedUrl =
+          r.videoUrl.includes("res.cloudinary.com") && r.videoUrl.includes("/video/upload/")
+            ? r.videoUrl.replace("/video/upload/", "/video/upload/f_mp4,vc_h264,ac_aac,q_auto:good,w_720/")
+            : r.videoUrl;
 
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({ files: [file] });
-        } else {
-          await navigator.clipboard.writeText(r.videoUrl);
-          showToast("المشاركة كفيديو مباشر مدعومة على الموبايل، تم نسخ الرابط بدون نص.");
+        let response = await fetch(optimizedUrl, { mode: "cors" });
+        if (!response.ok) {
+          response = await fetch(r.videoUrl, { mode: "cors" });
         }
-      } catch (err) {
-        if (err.name !== "AbortError") {
-          try {
-            await navigator.clipboard.writeText(r.videoUrl);
-            showToast("تم نسخ رابط الفيديو.");
-          } catch {
-            showToast("تعذرت مشاركة الفيديو حالياً.");
+        const blob = await response.blob();
+        const file = new File([blob], "tilawat_reel.mp4", { type: "video/mp4" });
+        cache.set(r.videoUrl, file);
+
+        if (!navigator.canShare || !navigator.canShare({ files: [file] })) {
+          btn.textContent = originalText;
+          showToast("المشاركة كفيديو مباشر مدعومة على الموبايل فقط، استخدم زر التحميل على الكمبيوتر.");
+          return;
+        }
+
+        // محاولة المشاركة فوراً لو التحميل خلص سريعاً
+        try {
+          await navigator.share({ files: [file] });
+          btn.textContent = originalText;
+          btn.classList.remove("btn-primary");
+        } catch (shareErr) {
+          if (shareErr.name === "AbortError") {
+            btn.textContent = originalText;
+          } else {
+            // التحميل خد ثواني فانتهت مهلة الضغطة الأولى -> نخلي الزر جاهز للضغطة الفورية
+            btn.textContent = "جاهز! اضغط للمشاركة ↗";
+            btn.classList.add("btn-primary");
+            showToast("الفيديو جاهز! اضغط على الزر الآن لإرساله كفيديو أو حالة.");
           }
         }
+      } catch {
+        btn.textContent = originalText;
+        showToast("تعذر تجهيز الفيديو، تأكد من الاتصال بالإنترنت.");
       } finally {
         btn.disabled = false;
-        btn.textContent = originalText;
       }
     });
   });
