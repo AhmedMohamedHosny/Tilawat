@@ -4,7 +4,7 @@
   "description": "المصحف المرتل الكامل والتلاوات الخاشعة",
   "start_url": "./index.html",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "orientation": "portrait",
   "background_color": "#07120e",
   "theme_color": "#0f4c3a",
