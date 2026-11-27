@@ -14,8 +14,20 @@ import {
 } from "./firebase.js";
 import { initDashboard } from "./dashboard.js";
 
-// مصدر المصحف الكامل للشيخ ياسر الدوسري (MP3Quran)
-const AUDIO_BASE_URL = "https://server11.mp3quran.net/yasser/";
+// قائمة المشايخ الـ 6 (المصحف المرتل الكامل)
+const RECITERS = [
+  { id: "yasser", name: "الشيخ ياسر الدوسري", short: "ياسر الدوسري", style: "المصحف المرتل", server: "https://server11.mp3quran.net/yasser/" },
+  { id: "minsh", name: "الشيخ محمد صديق المنشاوي", short: "المنشاوي", style: "المصحف المرتل", server: "https://server10.mp3quran.net/minsh/" },
+  { id: "husr", name: "الشيخ محمود خليل الحصري", short: "الحصري", style: "المصحف المرتل", server: "https://server13.mp3quran.net/husr/" },
+  { id: "bna", name: "الشيخ محمود علي البنا", short: "محمود البنا", style: "المصحف المرتل", server: "https://server8.mp3quran.net/bna/" },
+  { id: "basit", name: "الشيخ عبد الباسط عبد الصمد", short: "عبد الباسط", style: "المصحف المرتل", server: "https://server7.mp3quran.net/basit/" },
+  { id: "mustafa", name: "الشيخ مصطفى إسماعيل", short: "مصطفى إسماعيل", style: "المصحف المرتل", server: "https://server8.mp3quran.net/mustafa/" }
+];
+
+let selectedReciterId = localStorage.getItem("selected_reciter") || "yasser";
+const getActiveReciter = () => RECITERS.find((r) => r.id === selectedReciterId) || RECITERS[0];
+const getSurahAudioUrl = (surahId, reciter = getActiveReciter()) =>
+  `${reciter.server}${String(surahId).padStart(3, "0")}.mp3`;
 
 // قائمة السور الـ 114 كاملة
 const SURAHS = [
@@ -48,13 +60,7 @@ const SURAHS = [
   [105,"الفيل",5,"مكية"],[106,"قريش",4,"مكية"],[107,"الماعون",7,"مكية"],[108,"الكوثر",3,"مكية"],
   [109,"الكافرون",6,"مكية"],[110,"النصر",3,"مدنية"],[111,"المسد",5,"مكية"],[112,"الإخلاص",4,"مكية"],
   [113,"الفلق",5,"مكية"],[114,"الناس",6,"مكية"]
-].map(([id, name, ayahs, type]) => ({
-  id,
-  name,
-  ayahs,
-  type,
-  audioUrl: `${AUDIO_BASE_URL}${String(id).padStart(3, "0")}.mp3`
-}));
+].map(([id, name, ayahs, type]) => ({ id, name, ayahs, type }));
 
 // --- App State ---
 let currentUser = null;
@@ -246,7 +252,55 @@ async function handleProtectedDownload(url, filename) {
     a.click();
   }
 }
+// ================= RECITERS & RESUME =================
+function renderReciters() {
+  const bar = document.getElementById("recitersBar");
+  const active = getActiveReciter();
+  document.getElementById("activeReciterSubtitle").textContent = `${active.name} • ${active.style}`;
 
+  bar.innerHTML = RECITERS.map(
+    (r) => `
+    <button class="reciter-chip ${r.id === selectedReciterId ? "active" : ""}" data-reciter="${r.id}">
+      <span class="reciter-name">${r.short}</span>
+      <span class="reciter-style">${r.style}</span>
+    </button>`
+  ).join("");
+
+  bar.querySelectorAll("[data-reciter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectedReciterId = btn.dataset.reciter;
+      localStorage.setItem("selected_reciter", selectedReciterId);
+      renderReciters();
+      renderSurahs();
+      renderFavorites();
+      showToast(`تم اختيار ${getActiveReciter().name}`);
+    });
+  });
+}
+
+function renderResumeBar() {
+  const raw = localStorage.getItem("last_played_track");
+  const bar = document.getElementById("resumeBar");
+  if (!raw) return bar.classList.add("hidden");
+
+  try {
+    const saved = JSON.parse(raw);
+    document.getElementById("resumeTitle").textContent = saved.title;
+    document.getElementById("resumeMeta").textContent = `${saved.reciterName || ""} • عند ${formatTime(saved.time || 0)}`;
+    bar.classList.remove("hidden");
+
+    document.getElementById("resumePlayBtn").onclick = () => {
+      if (saved.reciterId) {
+        selectedReciterId = saved.reciterId;
+        localStorage.setItem("selected_reciter", selectedReciterId);
+        renderReciters();
+      }
+      playQueue([saved], 0, saved.time || 0);
+    };
+  } catch {
+    bar.classList.add("hidden");
+  }
+}
 // ================= 6. RENDER QURAN SURAHS =================
 function renderSurahs() {
   const grid = document.getElementById("surahGrid");
@@ -269,7 +323,7 @@ function renderSurahs() {
   grid.innerHTML = filtered
     .map((s) => {
       const isFav = favorites.includes(s.id);
-      const isPlaying = activeTrack && activeTrack.trackKey === `surah-${s.id}`;
+const isPlaying = activeTrack && activeTrack.trackKey === `surah-${selectedReciterId}-${s.id}`;
       return `
       <div class="surah-card ${isPlaying ? "playing" : ""}">
         <div class="surah-main" data-play-surah="${s.id}">
@@ -328,17 +382,20 @@ function renderFavorites() {
 }
 
 function bindSurahCardEvents(container) {
-  container.querySelectorAll("[data-play-surah]").forEach((el) => {
+container.querySelectorAll("[data-play-surah]").forEach((el) => {
     el.addEventListener("click", () => {
       const id = Number(el.dataset.playSurah);
+      const reciter = getActiveReciter();
       const quranQueue = SURAHS.map((s) => ({
-        trackKey: `surah-${s.id}`,
+        trackKey: `surah-${reciter.id}-${s.id}`,
+        reciterId: reciter.id,
+        reciterName: reciter.name,
         title: `سورة ${s.name}`,
-        subtitle: "المصحف المرتل • الشيخ ياسر الدوسري",
-        audioUrl: s.audioUrl,
-        filename: `Yasser_AlDosari_${s.id}_${s.name}.mp3`
+        subtitle: `${reciter.style} • ${reciter.name}`,
+        audioUrl: getSurahAudioUrl(s.id, reciter),
+        filename: `${reciter.short}_سورة_${s.name}.mp3`
       }));
-      const index = quranQueue.findIndex((t) => t.trackKey === `surah-${id}`);
+      const index = quranQueue.findIndex((t) => t.trackKey === `surah-${reciter.id}-${id}`);
       playQueue(quranQueue, index);
     });
   });
@@ -361,10 +418,11 @@ function bindSurahCardEvents(container) {
     });
   });
 
-  container.querySelectorAll("[data-dl-surah]").forEach((btn) => {
+container.querySelectorAll("[data-dl-surah]").forEach((btn) => {
     btn.addEventListener("click", () => {
+      const reciter = getActiveReciter();
       const s = SURAHS.find((item) => item.id === Number(btn.dataset.dlSurah));
-      if (s) handleProtectedDownload(s.audioUrl, `سورة_${s.name}_ياسر_الدوسري.mp3`);
+      if (s) handleProtectedDownload(getSurahAudioUrl(s.id, reciter), `سورة_${s.name}_${reciter.short}.mp3`);
     });
   });
 }
@@ -485,14 +543,13 @@ function renderReels() {
   });
 }
 
-// ================= 8. AUDIO PLAYER ENGINE =================
-function playQueue(queue, index) {
+function playQueue(queue, index, startTime = 0) {
   currentPlaylist = queue;
   currentTrackIndex = index;
-  loadAndPlayTrack();
+  loadAndPlayTrack(startTime);
 }
 
-function loadAndPlayTrack() {
+function loadAndPlayTrack(startTime = 0) {
   const track = currentPlaylist[currentTrackIndex];
   if (!track) return;
 
@@ -502,13 +559,23 @@ function loadAndPlayTrack() {
 
   audioEl.src = track.audioUrl;
   audioEl.playbackRate = SPEEDS[speedIndex];
+
+  if (startTime > 0) {
+    audioEl.addEventListener(
+      "loadedmetadata",
+      () => {
+        audioEl.currentTime = Math.min(startTime, audioEl.duration || startTime);
+      },
+      { once: true }
+    );
+  }
+
   audioEl.play().catch(() => showToast("اضغط تشغيل لبدء الصوت."));
 
-  // دعم أزرار شاشة القفل على الهواتف
   if ("mediaSession" in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: track.title,
-      artist: "الشيخ ياسر الدوسري",
+      artist: track.reciterName || "منصة تلاوات",
       album: track.subtitle
     });
   }
@@ -580,11 +647,23 @@ document.getElementById("playerDownloadBtn").addEventListener("click", () => {
   if (track) handleProtectedDownload(track.audioUrl, track.filename);
 });
 
+let lastSavedSec = -1;
 audioEl.addEventListener("timeupdate", () => {
   if (!audioEl.duration) return;
   seekBar.value = (audioEl.currentTime / audioEl.duration) * 100;
   currentTimeEl.textContent = formatTime(audioEl.currentTime);
   totalDurationEl.textContent = formatTime(audioEl.duration);
+
+  const sec = Math.floor(audioEl.currentTime);
+  const track = currentPlaylist[currentTrackIndex];
+  if (track && sec > 0 && sec % 5 === 0 && sec !== lastSavedSec) {
+    lastSavedSec = sec;
+    localStorage.setItem("last_played_track", JSON.stringify({ ...track, time: sec }));
+  }
+});
+
+audioEl.addEventListener("error", () => {
+  showToast("تعذر تحميل الصوت حالياً، جرب مرة أخرى أو اختر قارئاً آخر.");
 });
 
 seekBar.addEventListener("input", () => {
@@ -600,5 +679,7 @@ function formatTime(sec) {
 }
 
 // Initial Render
+renderReciters();
+renderResumeBar();
 renderSurahs();
 loadDynamicContent();
