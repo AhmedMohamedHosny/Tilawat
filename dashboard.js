@@ -200,7 +200,7 @@ async function renderAdminLists(showToast, onContentUpdated) {
 
   khashiaContainer.querySelectorAll("[data-del-khashia]").forEach((btn) => {
     btn.addEventListener("click", async () => {
-      if (!confirm("هل تريد حذف هذه التلاوة؟")) return;
+     if (!(await window.appConfirm("هل تريد حذف هذه التلاوة؟", "حذف التلاوة", "حذف"))) return;
       await deleteKhashiaItem(btn.dataset.delKhashia);
       showToast("تم حذف التلاوة.");
       await renderAdminLists(showToast, onContentUpdated);
@@ -210,7 +210,7 @@ async function renderAdminLists(showToast, onContentUpdated) {
 
   reelsContainer.querySelectorAll("[data-del-reel]").forEach((btn) => {
     btn.addEventListener("click", async () => {
-      if (!confirm("هل تريد حذف هذا الريلز؟")) return;
+      if (!(await window.appConfirm("هل تريد حذف هذا الريلز؟", "حذف الريلز", "حذف"))) return;
       await deleteReelItem(btn.dataset.delReel);
       showToast("تم حذف الريلز.");
       await renderAdminLists(showToast, onContentUpdated);
