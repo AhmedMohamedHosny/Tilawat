@@ -615,18 +615,21 @@
     <span>⌃</span>
   </button>
 
-  <!-- Full Screen Audio Player Modal Sheet -->
+<!-- Full Screen Audio Player Modal Sheet -->
   <div class="full-player-backdrop hidden" id="fullPlayerModal">
     <div class="full-player-sheet" id="fullPlayerSheet">
       <div class="sheet-drag-handle" id="fullSheetDragHandle" title="اسحب للأسفل للتصغير"></div>
-      
+
       <div class="full-player-head">
-        <button class="icon-btn" id="closeFullPlayerBtn" title="تصغير (Esc)">⌄ تصغير</button>
-        <span class="badge-soft">المشغل الكامل</span>
-        <div style="display:flex; gap:8px;">
-          <button class="chip-btn" id="fullQueueBtn" title="قائمة الانتظار (Q)">القائمة</button>
-          <button class="icon-btn" id="shortcutsHintBtn" title="اختصارات لوحة المفاتيح">⌨</button>
-        </div>
+        <button class="icon-btn round-icon-btn" id="closeFullPlayerBtn" title="تصغير">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <span class="full-head-label">قيد الاستماع</span>
+        <button class="icon-btn round-icon-btn" id="playerMoreBtn" title="خيارات التلاوة">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/>
+          </svg>
+        </button>
       </div>
 
       <div class="full-player-body">
@@ -648,21 +651,83 @@
         </div>
 
         <div class="full-controls">
-          <button class="ctrl-btn" id="fullRepeatBtn" title="تكرار (R)">↻</button>
+          <button class="ctrl-btn" id="fullRepeatBtn" title="تكرار">↻</button>
           <button class="ctrl-btn" id="fullPrevBtn" title="السابق">⏮</button>
-          <button class="ctrl-btn play-main play-xl" id="fullPlayPauseBtn" title="تشغيل/إيقاف (Space)">▶</button>
+          <button class="ctrl-btn play-main play-xl" id="fullPlayPauseBtn" title="تشغيل / إيقاف">▶</button>
           <button class="ctrl-btn" id="fullNextBtn" title="التالي">⏭</button>
-          <button class="ctrl-btn ab-btn" id="fullAbRepeatBtn" title="تكرار مقطع A-B (B)">A-B</button>
+          <button class="ctrl-btn ab-btn" id="fullAbRepeatBtn" title="تكرار مقطع A-B">A-B</button>
         </div>
+      </div>
+    </div>
+  </div>
 
-        <div class="full-utility-row">
-          <button class="chip-btn" id="fullReaderBtn">قراءة الآيات 📖</button>
-          <button class="chip-btn" id="fullBookmarkBtn">حفظ علامة 🔖</button>
-          <button class="chip-btn" id="fullSpeedBtn">1x</button>
-          <button class="chip-btn" id="fullSleepBtn">النوم ☾</button>
-          <button class="chip-btn" id="fullAddPlBtn">+ قائمة</button>
-          <button class="chip-btn" id="fullDownloadBtn">تحميل ↓</button>
-        </div>
+  <!-- قائمة خيارات التلاوة (تفتح من زر الثلاث نقاط ⋮) -->
+  <div class="modal-backdrop sheet-backdrop hidden" id="playerOptionsModal">
+    <div class="action-sheet">
+      <div class="sheet-drag-handle"></div>
+      <div class="action-sheet-head">
+        <strong id="optionsTrackTitle">خيارات التلاوة</strong>
+        <button class="icon-btn round-icon-btn" id="closePlayerOptionsBtn">✕</button>
+      </div>
+
+      <div class="action-sheet-list">
+        <button class="sheet-item" id="fullReaderBtn">
+          <span class="sheet-item-right">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <span>قراءة الآيات</span>
+          </span>
+        </button>
+
+        <button class="sheet-item" id="fullSleepBtn">
+          <span class="sheet-item-right">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <span>مؤقت النوم</span>
+          </span>
+          <span class="sheet-item-meta" id="fullSleepStatus">إيقاف</span>
+        </button>
+
+        <button class="sheet-item" id="fullSpeedBtn">
+          <span class="sheet-item-right">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+            <span>سرعة التشغيل</span>
+          </span>
+          <span class="sheet-item-meta" id="fullSpeedValue">1x</span>
+        </button>
+
+        <button class="sheet-item" id="fullQueueBtn">
+          <span class="sheet-item-right">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            <span>قائمة التشغيل القادمة</span>
+          </span>
+        </button>
+
+        <button class="sheet-item" id="fullAddPlBtn">
+          <span class="sheet-item-right">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>إضافة إلى قائمة تشغيل</span>
+          </span>
+        </button>
+
+        <button class="sheet-item" id="fullBookmarkBtn">
+          <span class="sheet-item-right">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+            <span>حفظ موضع الاستماع</span>
+          </span>
+        </button>
+
+        <button class="sheet-item" id="fullDownloadBtn">
+          <span class="sheet-item-right">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>تحميل التلاوة</span>
+          </span>
+        </button>
+
+        <button class="sheet-item desktop-only" id="shortcutsHintBtn">
+          <span class="sheet-item-right">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg>
+            <span>اختصارات لوحة المفاتيح</span>
+          </span>
+        </button>
       </div>
     </div>
   </div>
@@ -793,7 +858,17 @@
       <button class="link-btn" id="toggleAuthMode">ليس لديك حساب؟ إنشاء حساب جديد</button>
     </div>
   </div>
-
+<!-- App Native Confirm Dialog (تغني عن رسالة المتصفح تماماً) -->
+  <div class="modal-backdrop confirm-backdrop hidden" id="appConfirmModal">
+    <div class="modal confirm-card">
+      <h3 id="appConfirmTitle">تأكيد</h3>
+      <p class="muted" id="appConfirmMessage">—</p>
+      <div class="confirm-actions">
+        <button class="btn-outline" id="appConfirmCancelBtn">إلغاء</button>
+        <button class="btn-primary" id="appConfirmOkBtn">تأكيد</button>
+      </div>
+    </div>
+  </div>
   <!-- Toast -->
   <div class="toast hidden" id="toast"></div>
 <!-- Bottom Mobile Navigation Bar -->
