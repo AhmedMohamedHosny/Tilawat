@@ -36,7 +36,7 @@ const firebaseConfig = {
 
 // أضف بريدك الإلكتروني هنا لتفعيل صلاحية الأدمن وظهور لوحة التحكم
 export const ADMIN_EMAILS = [
-  "admin@example.com"
+  "tlawtkhashhhhh123@gmail.com"
 ];
 
 const app = initializeApp(firebaseConfig);
