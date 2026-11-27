@@ -286,12 +286,38 @@ function showToast(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.add("hidden"), 3200);
 }
+// نافذة تأكيد بتصميم التطبيق (بدون رسالة المتصفح)
+function appConfirm(message, title = "تأكيد", okLabel = "نعم") {
+  return new Promise((resolve) => {
+    const modal = document.getElementById("appConfirmModal");
+    if (!modal) return resolve(false);
 
+    document.getElementById("appConfirmTitle").textContent = title;
+    document.getElementById("appConfirmMessage").textContent = message;
+    const okBtn = document.getElementById("appConfirmOkBtn");
+    const cancelBtn = document.getElementById("appConfirmCancelBtn");
+    okBtn.textContent = okLabel;
+    modal.classList.remove("hidden");
+
+    const cleanup = (result) => {
+      modal.classList.add("hidden");
+      okBtn.onclick = null;
+      cancelBtn.onclick = null;
+      modal.onclick = null;
+      resolve(result);
+    };
+
+    okBtn.onclick = () => cleanup(true);
+    cancelBtn.onclick = () => cleanup(false);
+    modal.onclick = (e) => { if (e.target === modal) cleanup(false); };
+  });
+}
+window.appConfirm = appConfirm;
 // ================= 4. AUTHENTICATION =================
 const authModal = document.getElementById("authModal");
 const authBtn = document.getElementById("authBtn");
 const adminNavBtn = document.getElementById("adminNavBtn");
-
+const mobileAdminNavBtn = document.getElementById("mobileAdminNavBtn");
 function openAuthModal(customNote) {
   if (customNote) {
     document.getElementById("authModalNote").textContent = customNote;
@@ -365,10 +391,25 @@ document.getElementById("emailAuthForm").addEventListener("submit", async (e) =>
 subscribeAuth(async (user) => {
   currentUser = user;
   if (user) {
-    const profileData = await getUserProfileData(user.uid);
+    // 1. تفعيل زر لوحة التحكم فوراً للأدمن (كمبيوتر وموبايل)
+    const admin = isAdminUser(user);
+    adminNavBtn?.classList.toggle("hidden", !admin);
+    mobileAdminNavBtn?.classList.toggle("hidden", !admin);
+    if (admin) {
+      initDashboard({ showToast, onContentUpdated: loadDynamicContent });
+    }
+
+    let profileData = {};
+    try {
+      profileData = await getUserProfileData(user.uid);
+    } catch (err) {
+      console.warn("Firestore profile fetch warning:", err);
+    }
+
     const resolvedName = user.displayName || profileData.displayName || user.email.split("@")[0];
     authBtn.textContent = `${resolvedName} (خروج)`;
     favorites = profileData.favorites || [];
+
     if (profileData.favoriteReciters) {
       favoriteReciters = profileData.favoriteReciters;
       localStorage.setItem("fav_reciters", JSON.stringify(favoriteReciters));
@@ -400,17 +441,13 @@ subscribeAuth(async (user) => {
       };
       localStorage.setItem("listening_stats", JSON.stringify(listeningStats));
     }
-    if (isAdminUser(user)) {
-      adminNavBtn.classList.remove("hidden");
-      initDashboard({ showToast, onContentUpdated: loadDynamicContent });
-    } else {
-      adminNavBtn.classList.add("hidden");
-    }
   } else {
     authBtn.textContent = "تسجيل الدخول";
-    adminNavBtn.classList.add("hidden");
+    adminNavBtn?.classList.add("hidden");
+    mobileAdminNavBtn?.classList.add("hidden");
     favorites = [];
   }
+
   renderSurahs();
   renderFavorites();
   renderBookmarks();
@@ -1820,7 +1857,7 @@ document.querySelectorAll("[data-start-khatmah]").forEach((btn) => {
 });
 
 document.getElementById("resetKhatmahBtn").addEventListener("click", async () => {
-  if (!confirm("هل تريد إلغاء الخطة الحالية واختيار خطة جديدة؟")) return;
+if (!(await appConfirm("هل تريد إلغاء الخطة الحالية واختيار خطة جديدة؟", "تغيير الخطة", "تغيير"))) return;
   khatmahPlan = null;
   await saveKhatmahState();
   renderKhatmah();
@@ -1918,7 +1955,7 @@ function renderPlaylists() {
   };
 
   document.getElementById("deleteCurrentPlaylistBtn").onclick = async () => {
-    if (!confirm(`حذف قائمة "${activePl.name}"؟`)) return;
+   if (!(await appConfirm(\هل تريد حذف قائمة "${activePl.name}"؟`, "حذف القائمة", "حذف"))) return;`
     userPlaylists = userPlaylists.filter((p) => p.id !== activePl.id);
     activePlaylistId = userPlaylists[0]?.id || null;
     await savePlaylistsState();
@@ -2151,8 +2188,8 @@ function renderStats() {
   });
 }
 
-document.getElementById("clearStatsBtn").addEventListener("click", () => {
-  if (!confirm("هل تريد تصفير جميع إحصائيات الاستماع وسجل النشاط؟")) return;
+document.getElementById("clearStatsBtn").addEventListener("click", async () => {
+  if (!(await appConfirm("هل تريد تصفير جميع إحصائيات الاستماع وسجل النشاط؟", "تصفير الإحصائيات", "تصفير"))) return;
   listeningStats = { totalSeconds: 0, reciterSeconds: {}, surahCounts: {}, activityLog: [] };
   persistStats(true);
   renderStats();
@@ -2167,17 +2204,17 @@ const sleepStatusNote = document.getElementById("sleepStatusNote");
 const sleepFadeCheckbox = document.getElementById("sleepFadeCheckbox");
 
 function updateSleepUi() {
-  const sleepBtns = [sleepModalBtn, document.getElementById("fullSleepBtn")].filter(Boolean);
+  const statusEl = document.getElementById("fullSleepStatus");
   if (sleepEndOfTrack) {
-    sleepBtns.forEach((b) => { b.textContent = "☾ نهاية السورة"; b.classList.add("sleep-active"); });
+    if (statusEl) { statusEl.textContent = "نهاية السورة"; statusEl.classList.add("sleep-active"); }
     if (sleepStatusNote) sleepStatusNote.textContent = "سيتوقف الصوت تلقائياً عند انتهاء السورة الحالية.";
     cancelSleepBtn?.classList.remove("hidden");
   } else if (sleepRemainingSec > 0) {
-    sleepBtns.forEach((b) => { b.textContent = `☾ ${formatTime(sleepRemainingSec)}`; b.classList.add("sleep-active"); });
+    if (statusEl) { statusEl.textContent = formatTime(sleepRemainingSec); statusEl.classList.add("sleep-active"); }
     if (sleepStatusNote) sleepStatusNote.textContent = `الوقت المتبقي قبل الإيقاف: ${formatTime(sleepRemainingSec)}`;
     cancelSleepBtn?.classList.remove("hidden");
   } else {
-    sleepBtns.forEach((b) => { b.textContent = "النوم ☾"; b.classList.remove("sleep-active"); });
+    if (statusEl) { statusEl.textContent = "إيقاف"; statusEl.classList.remove("sleep-active"); }
     if (sleepStatusNote) sleepStatusNote.textContent = "اختر وقت إيقاف التلاوة تلقائياً";
     cancelSleepBtn?.classList.add("hidden");
   }
@@ -2908,15 +2945,7 @@ function setPlayerCollapsed(collapsed) {
 document.getElementById("hidePlayerBtn").addEventListener("click", () => setPlayerCollapsed(true));
 showPlayerFab.addEventListener("click", () => setPlayerCollapsed(false));
 
-// --- Full Screen Player ---
-function openFullPlayer() {
-  if (!currentPlaylist.length) return;
-  fullPlayerModal.classList.remove("hidden");
-  document.body.style.overflow = "hidden"; // منع تمرير الصفحة بالخلف
-  document.getElementById("fullSpeedBtn").textContent = `${SPEEDS[speedIndex]}x`;
-  document.getElementById("fullRepeatBtn").classList.toggle("active", isRepeating);
-  updateWaveformsProgress();
-}
+
 
 function closeFullPlayer() {
   fullPlayerModal.classList.add("hidden");
@@ -2931,9 +2960,49 @@ document.getElementById("fullPlayPauseBtn").addEventListener("click", () => play
 document.getElementById("fullNextBtn").addEventListener("click", () => document.getElementById("nextBtn").click());
 document.getElementById("fullPrevBtn").addEventListener("click", () => document.getElementById("prevBtn").click());
 document.getElementById("fullRepeatBtn")?.addEventListener("click", toggleRepeatMode);
-document.getElementById("fullSpeedBtn").addEventListener("click", () => {
-  document.getElementById("speedBtn").click();
-  document.getElementById("fullSpeedBtn").textContent = `${SPEEDS[speedIndex]}x`;
+const playerOptionsModal = document.getElementById("playerOptionsModal");
+
+function openFullPlayer() {
+  if (!currentPlaylist.length) return;
+  fullPlayerModal.classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+  const speedValEl = document.getElementById("fullSpeedValue");
+  if (speedValEl) speedValEl.textContent = `${SPEEDS[speedIndex]}x`;
+  document.getElementById("fullRepeatBtn")?.classList.toggle("active", isRepeating);
+  updateSleepUi();
+  updateWaveformsProgress();
+}
+
+function openPlayerOptions() {
+  const track = currentPlaylist[currentTrackIndex];
+  if (track) {
+    document.getElementById("optionsTrackTitle").textContent = track.title;
+  }
+  const speedValEl = document.getElementById("fullSpeedValue");
+  if (speedValEl) speedValEl.textContent = `${SPEEDS[speedIndex]}x`;
+  updateSleepUi();
+  playerOptionsModal?.classList.remove("hidden");
+}
+
+function closePlayerOptions() {
+  playerOptionsModal?.classList.add("hidden");
+}
+
+document.getElementById("playerMoreBtn")?.addEventListener("click", openPlayerOptions);
+document.getElementById("closePlayerOptionsBtn")?.addEventListener("click", closePlayerOptions);
+playerOptionsModal?.addEventListener("click", (e) => {
+  if (e.target === playerOptionsModal) closePlayerOptions();
+});
+
+// إغلاق قائمة الثلاث نقاط تلقائياً عند اختيار أي خاصية (ما عدا السرعة للتبديل السريع)
+["fullReaderBtn", "fullSleepBtn", "fullQueueBtn", "fullAddPlBtn", "fullBookmarkBtn", "fullDownloadBtn", "shortcutsHintBtn"].forEach((id) => {
+  document.getElementById(id)?.addEventListener("click", closePlayerOptions);
+});
+
+document.getElementById("fullSpeedBtn")?.addEventListener("click", () => {
+  document.getElementById("speedBtn")?.click();
+  const speedValEl = document.getElementById("fullSpeedValue");
+  if (speedValEl) speedValEl.textContent = `${SPEEDS[speedIndex]}x`;
 });
 document.getElementById("fullReaderBtn").addEventListener("click", () => {
   closeFullPlayer();
