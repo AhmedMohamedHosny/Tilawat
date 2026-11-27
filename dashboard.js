@@ -9,8 +9,8 @@ import {
 } from "./firebase.js";
 
 // استبدل القيم التالية ببيانات حسابك في Cloudinary (Unsigned Upload Preset)
-const CLOUDINARY_CLOUD_NAME = "YOUR_CLOUD_NAME";
-const CLOUDINARY_UPLOAD_PRESET = "YOUR_UNSIGNED_UPLOAD_PRESET";
+const CLOUDINARY_CLOUD_NAME = "ng39glhi";
+const CLOUDINARY_UPLOAD_PRESET = "tilawat";
 
 let dashboardInitialized = false;
 
@@ -101,9 +101,11 @@ export function initDashboard({ showToast, onContentUpdated }) {
         });
       }
 
+const reciterName = document.getElementById("khashiaReciter").value;
       await addKhashiaItem({
         title,
-        subtitle: subtitle || "تلاوة خاشعة - الشيخ ياسر الدوسري",
+        subtitle: subtitle ? `${reciterName} • ${subtitle}` : reciterName,
+        reciter: reciterName,
         coverUrl,
         audioUrl: finalAudioUrl
       });
