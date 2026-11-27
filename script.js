@@ -9,19 +9,87 @@ import {
   subscribeAuth,
   fetchKhashiaList,
   fetchReelsList,
-  getUserFavorites,
-  saveUserFavorites
+getUserFavorites,
+  saveUserFavorites,
+  getUserProfileData,
+  saveUserProfileData
 } from "./firebase.js";
 import { initDashboard } from "./dashboard.js";
 
 // قائمة المشايخ الـ 6 (المصحف المرتل الكامل)
 const RECITERS = [
-  { id: "yasser", name: "الشيخ ياسر الدوسري", short: "ياسر الدوسري", style: "المصحف المرتل", server: "https://server11.mp3quran.net/yasser/" },
-  { id: "minsh", name: "الشيخ محمد صديق المنشاوي", short: "المنشاوي", style: "المصحف المرتل", server: "https://server10.mp3quran.net/minsh/" },
-  { id: "husr", name: "الشيخ محمود خليل الحصري", short: "الحصري", style: "المصحف المرتل", server: "https://server13.mp3quran.net/husr/" },
-  { id: "bna", name: "الشيخ محمود علي البنا", short: "محمود البنا", style: "المصحف المرتل", server: "https://server8.mp3quran.net/bna/" },
-  { id: "basit", name: "الشيخ عبد الباسط عبد الصمد", short: "عبد الباسط", style: "المصحف المرتل", server: "https://server7.mp3quran.net/basit/" },
-  { id: "mustafa", name: "الشيخ مصطفى إسماعيل", short: "مصطفى إسماعيل", style: "المصحف المرتل", server: "https://server8.mp3quran.net/mustafa/" }
+  {
+    id: "yasser",
+    name: "الشيخ ياسر الدوسري",
+    short: "ياسر الدوسري",
+    style: "المصحف المرتل",
+    school: "حجازية",
+    country: "المملكة العربية السعودية",
+    avatar: "images/yasser.jpg",
+    initials: "يد",
+    bio: "إمام وخطيب المسجد الحرام بمكة المكرمة منذ عام 1441هـ. يُعد من أبرز قراء العالم الإسلامي المعاصرين، ويتميز بصوته الخاشع وأدائه المؤثر في صلاة التراويح والتهجد.",
+    server: "https://server11.mp3quran.net/yasser/"
+  },
+  {
+    id: "minsh",
+    name: "الشيخ محمد صديق المنشاوي",
+    short: "المنشاوي",
+    style: "المصحف المرتل",
+    school: "مصرية",
+    country: "مصر",
+    avatar: "images/minsh.jpg",
+    initials: "مم",
+    bio: "من أعلام التلاوة في مصر والعالم الإسلامي (1920–1969م). لُقّب بالصوت الباكي لما اتسم به أداؤه من خشوع فريد وروحانية عميقة، وترك مصحفاً مرتلاً ومجوداً خالداً.",
+    server: "https://server10.mp3quran.net/minsh/"
+  },
+  {
+    id: "husr",
+    name: "الشيخ محمود خليل الحصري",
+    short: "الحصري",
+    style: "المصحف المرتل",
+    school: "مصرية",
+    country: "مصر",
+    avatar: "images/husr.jpg",
+    initials: "مح",
+    bio: "شيخ عموم المقارئ المصرية الأسبق (1917–1980م)، وأول من سجل المصحف المرتل صوتياً برواية حفص عام 1961م. يُعد المرجع الأول في إتقان أحكام التجويد ومخارج الحروف.",
+    server: "https://server13.mp3quran.net/husr/"
+  },
+  {
+    id: "bna",
+    name: "الشيخ محمود علي البنا",
+    short: "محمود البنا",
+    style: "المصحف المرتل",
+    school: "مصرية",
+    country: "مصر",
+    avatar: "images/bna.jpg",
+    initials: "مب",
+    bio: "أحد كبار قراء المدرسة المصرية الذهبية (1926–1985م). اشتهر بعذوبة صوته وهدوئه وجمال وقفه وابتدائه، وسجل المصحف المرتل للإذاعة المصرية وتلا في المسجد الحرام والأقصى.",
+    server: "https://server8.mp3quran.net/bna/"
+  },
+  {
+    id: "basit",
+    name: "الشيخ عبد الباسط عبد الصمد",
+    short: "عبد الباسط",
+    style: "المصحف المرتل",
+    school: "مصرية",
+    country: "مصر",
+    avatar: "images/basit.jpg",
+    initials: "عب",
+    bio: "من أشهر قراء القرآن في العصر الحديث (1927–1988م)، لُقّب بصوت مكة والحنجرة الذهبية. حقق انتشاراً عالمياً واسعاً بقوة نفسه وجمال تصويره للمعاني القرآنية.",
+    server: "https://server7.mp3quran.net/basit/"
+  },
+  {
+    id: "mustafa",
+    name: "الشيخ مصطفى إسماعيل",
+    short: "مصطفى إسماعيل",
+    style: "المصحف المرتل",
+    school: "مصرية",
+    country: "مصر",
+    avatar: "images/mustafa.jpg",
+    initials: "مإ",
+    bio: "قارئ الإذاعة المصرية والقصور الملكية الأسبق (1905–1978م). يُعد أحد أعمدة مدرسة التلاوة المصرية، واشتهر بتنقله المتقن بين المقامات الصوتية وتجسيده الدقيق للآيات.",
+    server: "https://server8.mp3quran.net/mustafa/"
+  }
 ];
 
 let selectedReciterId = localStorage.getItem("selected_reciter") || "yasser";
@@ -70,7 +138,40 @@ let reelsList = [];
 let currentFilter = "all";
 let searchQuery = "";
 let isRegisterMode = false;
+// Reciters Profile, Bookmarks & Reader State
+let favoriteReciters = JSON.parse(localStorage.getItem("fav_reciters") || "[]");
+let followedReciters = JSON.parse(localStorage.getItem("followed_reciters") || "[]");
+let bookmarks = JSON.parse(localStorage.getItem("quran_bookmarks") || "[]");
+let reciterListens = JSON.parse(localStorage.getItem("reciter_listens") || "{}");
+let reciterDirFilter = "all";
+let reciterDirSearch = "";
+let activeProfileReciterId = null;
+let profileSurahSearchQuery = "";
 
+const surahTextCache = new Map();
+let openReaderSurahId = null;
+let openReaderAyahs = [];
+let readerFontSize = Number(localStorage.getItem("reader_font_size") || 1.55);
+// Phase 2 State: Khatmah, Playlists, Stats, Advanced Sleep
+const JUZ_START_SURAH = [
+  1, 2, 2, 3, 4, 4, 5, 6, 7, 8,
+  9, 11, 12, 15, 17, 18, 21, 23, 25, 27,
+  29, 33, 36, 39, 41, 46, 51, 58, 67, 78
+];
+
+let khatmahPlan = JSON.parse(localStorage.getItem("khatmah_plan") || "null");
+let userPlaylists = JSON.parse(localStorage.getItem("user_playlists") || "[]");
+let activePlaylistId = null;
+let pendingTrackForPlaylist = null;
+
+let listeningStats = JSON.parse(
+  localStorage.getItem("listening_stats") ||
+    JSON.stringify({ totalSeconds: 0, reciterSeconds: {}, surahCounts: {}, activityLog: [] })
+);
+
+let sleepInterval = null;
+let sleepRemainingSec = 0;
+let sleepEndOfTrack = false;
 // Player State
 let currentPlaylist = [];
 let currentTrackIndex = -1;
@@ -114,10 +215,8 @@ document.getElementById("themeBtn").addEventListener("click", () => {
 // ================= 2. NAVIGATION TABS =================
 document.querySelectorAll(".nav-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
-    document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
-    document.querySelectorAll(".tab-section").forEach((s) => s.classList.remove("active"));
-    btn.classList.add("active");
-    document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+    switchTab(btn.dataset.tab);
+    if (btn.dataset.tab === "home") renderHomePage();
   });
 });
 
@@ -207,8 +306,39 @@ subscribeAuth(async (user) => {
   if (user) {
     const shortName = user.displayName || user.email.split("@")[0];
     authBtn.textContent = `${shortName} (خروج)`;
-    favorites = await getUserFavorites(user.uid);
-
+const profileData = await getUserProfileData(user.uid);
+    favorites = profileData.favorites || [];
+    if (profileData.favoriteReciters) {
+      favoriteReciters = profileData.favoriteReciters;
+      localStorage.setItem("fav_reciters", JSON.stringify(favoriteReciters));
+    }
+    if (profileData.followedReciters) {
+      followedReciters = profileData.followedReciters;
+      localStorage.setItem("followed_reciters", JSON.stringify(followedReciters));
+    }
+    if (profileData.bookmarks) {
+      bookmarks = profileData.bookmarks;
+      localStorage.setItem("quran_bookmarks", JSON.stringify(bookmarks));
+    }
+    if (profileData.khatmahPlan) {
+      khatmahPlan = profileData.khatmahPlan;
+      localStorage.setItem("khatmah_plan", JSON.stringify(khatmahPlan));
+    }
+    if (profileData.userPlaylists) {
+      userPlaylists = profileData.userPlaylists;
+      localStorage.setItem("user_playlists", JSON.stringify(userPlaylists));
+    }
+    if (profileData.listeningStats) {
+      listeningStats = {
+        totalSeconds: Math.max(listeningStats.totalSeconds || 0, profileData.listeningStats.totalSeconds || 0),
+        reciterSeconds: { ...listeningStats.reciterSeconds, ...(profileData.listeningStats.reciterSeconds || {}) },
+        surahCounts: { ...listeningStats.surahCounts, ...(profileData.listeningStats.surahCounts || {}) },
+        activityLog: (profileData.listeningStats.activityLog && profileData.listeningStats.activityLog.length)
+          ? profileData.listeningStats.activityLog
+          : listeningStats.activityLog
+      };
+      localStorage.setItem("listening_stats", JSON.stringify(listeningStats));
+    }
     if (isAdminUser(user)) {
       adminNavBtn.classList.remove("hidden");
       initDashboard({ showToast, onContentUpdated: loadDynamicContent });
@@ -222,6 +352,13 @@ subscribeAuth(async (user) => {
   }
   renderSurahs();
   renderFavorites();
+  renderBookmarks();
+  renderKhatmah();
+  renderPlaylists();
+  renderStats();
+  renderHomePage();
+  renderRecitersDirectory();
+  if (activeProfileReciterId) openReciterProfile(activeProfileReciterId, false);
 });
 
 // ================= 5. DOWNLOAD HANDLER (Login Required) =================
@@ -252,7 +389,14 @@ async function handleProtectedDownload(url, filename) {
     a.click();
   }
 }
-// ================= RECITERS & RESUME =================
+function buildAvatarHtml(reciter, sizeClass = "") {
+  return `
+    <div class="avatar-circle ${sizeClass}">
+      <img src="${reciter.avatar}" alt="${reciter.name}" onerror="this.remove()" />
+      <span>${reciter.initials}</span>
+    </div>`;
+}
+
 function renderReciters() {
   const bar = document.getElementById("recitersBar");
   const active = getActiveReciter();
@@ -261,8 +405,11 @@ function renderReciters() {
   bar.innerHTML = RECITERS.map(
     (r) => `
     <button class="reciter-chip ${r.id === selectedReciterId ? "active" : ""}" data-reciter="${r.id}">
-      <span class="reciter-name">${r.short}</span>
-      <span class="reciter-style">${r.style}</span>
+      ${buildAvatarHtml(r, "avatar-sm")}
+      <div>
+        <div class="reciter-name">${r.short}</div>
+        <div class="reciter-style">${r.style}</div>
+      </div>
     </button>`
   ).join("");
 
@@ -334,6 +481,8 @@ const isPlaying = activeTrack && activeTrack.trackKey === `surah-${selectedRecit
           </div>
         </div>
         <div class="card-actions">
+        <button class="mini-btn" data-read-surah="${s.id}" title="قراءة واستماع">📖</button>
+        <button class="mini-btn" data-add-pl-surah="${s.id}" title="إضافة لقائمة تشغيل">+</button>
           <button class="mini-btn ${isFav ? "fav-active" : ""}" data-fav-surah="${s.id}" title="حفظ في المفضلة">
             ${isFav ? "♥" : "♡"}
           </button>
@@ -381,11 +530,11 @@ function renderFavorites() {
   bindSurahCardEvents(grid);
 }
 
-function bindSurahCardEvents(container) {
-container.querySelectorAll("[data-play-surah]").forEach((el) => {
+function bindSurahCardEvents(container, customReciter = null) {
+  container.querySelectorAll("[data-play-surah]").forEach((el) => {
     el.addEventListener("click", () => {
       const id = Number(el.dataset.playSurah);
-      const reciter = getActiveReciter();
+const reciter = customReciter || getActiveReciter();
       const quranQueue = SURAHS.map((s) => ({
         trackKey: `surah-${reciter.id}-${s.id}`,
         reciterId: reciter.id,
@@ -420,9 +569,33 @@ container.querySelectorAll("[data-play-surah]").forEach((el) => {
 
 container.querySelectorAll("[data-dl-surah]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const reciter = getActiveReciter();
+const reciter = customReciter || getActiveReciter();
       const s = SURAHS.find((item) => item.id === Number(btn.dataset.dlSurah));
       if (s) handleProtectedDownload(getSurahAudioUrl(s.id, reciter), `سورة_${s.name}_${reciter.short}.mp3`);
+    });
+  });
+  container.querySelectorAll("[data-read-surah]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = Number(btn.dataset.readSurah);
+      openSurahReader(id, customReciter || getActiveReciter());
+    });
+  });
+  container.querySelectorAll("[data-add-pl-surah]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = Number(btn.dataset.addPlSurah);
+      const s = SURAHS.find((item) => item.id === id);
+      const reciter = customReciter || getActiveReciter();
+      if (!s) return;
+      openAddToPlaylistModal({
+        trackKey: `surah-${reciter.id}-${s.id}`,
+        surahId: s.id,
+        reciterId: reciter.id,
+        reciterName: reciter.name,
+        title: `سورة ${s.name}`,
+        subtitle: `${reciter.style} • ${reciter.name}`,
+        audioUrl: getSurahAudioUrl(s.id, reciter),
+        filename: `${reciter.short}_سورة_${s.name}.mp3`
+      });
     });
   });
 }
@@ -451,6 +624,7 @@ async function loadDynamicContent() {
     ]);
     renderKhashia();
     renderReels();
+    renderHomePage();
   } catch (err) {
     document.getElementById("khashiaGrid").innerHTML = `<p class="empty-state">تأكد من تفعيل Firestore وقواعد القراءة.</p>`;
     document.getElementById("reelsGrid").innerHTML = `<p class="empty-state">تأكد من تفعيل Firestore وقواعد القراءة.</p>`;
@@ -477,6 +651,7 @@ function renderKhashia() {
           <div class="khashia-actions">
             <button class="btn-primary" data-play-khashia="${idx}">استماع ▶</button>
             <button class="btn-outline" data-dl-khashia="${idx}">تحميل ↓</button>
+            <button class="btn-outline" data-add-pl-khashia="${idx}" title="إضافة لقائمة تشغيل">+</button>
           </div>
         </div>
       </article>`
@@ -500,6 +675,19 @@ function renderKhashia() {
     btn.addEventListener("click", () => {
       const k = khashiaList[Number(btn.dataset.dlKhashia)];
       handleProtectedDownload(k.audioUrl, `${k.title}.mp3`);
+    });
+  });
+  grid.querySelectorAll("[data-add-pl-khashia]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const k = khashiaList[Number(btn.dataset.addPlKhashia)];
+      openAddToPlaylistModal({
+        trackKey: `khashia-${k.id}`,
+        reciterName: k.reciter || "تلاوة خاشعة",
+        title: k.title,
+        subtitle: k.subtitle || "تلاوة خاشعة",
+        audioUrl: k.audioUrl,
+        filename: `${k.title}.mp3`
+      });
     });
   });
 }
@@ -552,7 +740,11 @@ function playQueue(queue, index, startTime = 0) {
 function loadAndPlayTrack(startTime = 0) {
   const track = currentPlaylist[currentTrackIndex];
   if (!track) return;
-
+if (track.reciterId) {
+    reciterListens[track.reciterId] = (reciterListens[track.reciterId] || 0) + 1;
+    localStorage.setItem("reciter_listens", JSON.stringify(reciterListens));
+  }
+  recordTrackPlayStat(track);
   playerBar.classList.remove("hidden");
   document.getElementById("playerTitle").textContent = track.title;
   document.getElementById("playerSub").textContent = track.subtitle;
@@ -605,15 +797,7 @@ document.getElementById("prevBtn").addEventListener("click", () => {
   }
 });
 
-audioEl.addEventListener("ended", () => {
-  if (isRepeating) {
-    audioEl.currentTime = 0;
-    audioEl.play();
-  } else if (currentTrackIndex < currentPlaylist.length - 1) {
-    currentTrackIndex++;
-    loadAndPlayTrack();
-  }
-});
+
 
 const repeatBtn = document.getElementById("repeatBtn");
 repeatBtn.addEventListener("click", () => {
@@ -629,16 +813,18 @@ document.getElementById("speedBtn").addEventListener("click", (e) => {
   e.target.textContent = `${speed}x`;
 });
 
-document.getElementById("sleepTimerSelect").addEventListener("change", (e) => {
-  clearTimeout(sleepTimeout);
-  const mins = Number(e.target.value);
-  if (mins > 0) {
-    sleepTimeout = setTimeout(() => {
-      audioEl.pause();
-      e.target.value = "0";
-      showToast("تم إيقاف الصوت تلقائياً بواسطة مؤقت النوم.");
-    }, mins * 60 * 1000);
-    showToast(`سيتم إيقاف الصوت بعد ${mins} دقيقة.`);
+audioEl.addEventListener("ended", () => {
+  if (sleepEndOfTrack) {
+    cancelSleepTimer(false);
+    showToast("تم إيقاف التلاوة تلقائياً مع نهاية السورة.");
+    return;
+  }
+  if (isRepeating) {
+    audioEl.currentTime = 0;
+    audioEl.play();
+  } else if (currentTrackIndex < currentPlaylist.length - 1) {
+    currentTrackIndex++;
+    loadAndPlayTrack();
   }
 });
 
@@ -660,6 +846,7 @@ audioEl.addEventListener("timeupdate", () => {
     lastSavedSec = sec;
     localStorage.setItem("last_played_track", JSON.stringify({ ...track, time: sec }));
   }
+  syncActiveAyah();
 });
 
 audioEl.addEventListener("error", () => {
@@ -677,9 +864,1411 @@ function formatTime(sec) {
   const s = Math.floor(sec % 60);
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
+// ================= 9. RECITERS DIRECTORY & PROFILE =================
+function switchTab(tabName) {
+  document.querySelectorAll(".nav-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.tab === tabName);
+  });
+  document.querySelectorAll(".tab-section").forEach((s) => {
+    s.classList.toggle("active", s.id === `tab-${tabName}`);
+  });
+}
 
+function getReciterKhashia(reciter) {
+  return khashiaList.filter(
+    (k) =>
+      k.reciter === reciter.name ||
+      (k.subtitle && k.subtitle.includes(reciter.short))
+  );
+}
+
+function renderRecitersDirectory() {
+  const grid = document.getElementById("recitersDirectoryGrid");
+  if (!grid) return;
+
+  const filtered = RECITERS.filter((r) => {
+    const matchSearch =
+      !reciterDirSearch ||
+      r.name.includes(reciterDirSearch) ||
+      r.short.includes(reciterDirSearch) ||
+      r.country.includes(reciterDirSearch);
+
+    if (!matchSearch) return false;
+    if (reciterDirFilter === "all") return true;
+    if (reciterDirFilter === "fav") return favoriteReciters.includes(r.id);
+    if (reciterDirFilter === "followed") return followedReciters.includes(r.id);
+    return r.school === reciterDirFilter;
+  });
+
+  if (!filtered.length) {
+    grid.innerHTML = `<p class="empty-state">لا يوجد قراء مطابقون لهذا البحث أو التصنيف.</p>`;
+    return;
+  }
+
+  grid.innerHTML = filtered
+    .map((r) => {
+      const isFav = favoriteReciters.includes(r.id);
+      const listens = reciterListens[r.id] || 0;
+      const khCount = getReciterKhashia(r).length;
+      return `
+      <article class="reciter-dir-card">
+        <div class="reciter-dir-top" data-open-profile="${r.id}">
+          ${buildAvatarHtml(r)}
+          <div>
+            <div class="surah-name">${r.name}</div>
+            <div class="surah-meta">${r.country} • ${r.style}</div>
+          </div>
+        </div>
+        <p class="reciter-dir-bio">${r.bio}</p>
+        <div class="reciter-dir-stats">
+          <span>114 سورة</span>
+          <span>• ${khCount} تلاوة خاشعة</span>
+          <span>• ${listens} استماع</span>
+        </div>
+        <div class="reciter-dir-actions">
+          <button class="btn-primary" data-open-profile="${r.id}">عرض البروفايل</button>
+          <button class="mini-btn ${isFav ? "fav-active" : ""}" data-fav-reciter="${r.id}" title="إضافة للمفضلة">${isFav ? "♥" : "♡"}</button>
+          <button class="mini-btn" data-share-reciter="${r.id}" title="مشاركة صفحة القارئ">↗</button>
+        </div>
+      </article>`;
+    })
+    .join("");
+
+  grid.querySelectorAll("[data-open-profile]").forEach((el) => {
+    el.addEventListener("click", () => openReciterProfile(el.dataset.openProfile));
+  });
+
+  grid.querySelectorAll("[data-fav-reciter]").forEach((btn) => {
+    btn.addEventListener("click", () => toggleFavoriteReciter(btn.dataset.favReciter));
+  });
+
+  grid.querySelectorAll("[data-share-reciter]").forEach((btn) => {
+    btn.addEventListener("click", () => shareReciterProfile(btn.dataset.shareReciter));
+  });
+}
+
+function openReciterProfile(reciterId, updateUrl = true) {
+  const reciter = RECITERS.find((r) => r.id === reciterId);
+  if (!reciter) return;
+
+  activeProfileReciterId = reciterId;
+  document.getElementById("recitersDirectoryView").classList.add("hidden");
+  document.getElementById("reciterProfileView").classList.remove("hidden");
+
+  if (updateUrl) {
+    const url = new URL(window.location);
+    url.searchParams.set("reciter", reciterId);
+    window.history.replaceState({}, "", url);
+  }
+
+  const isFav = favoriteReciters.includes(reciter.id);
+  const isFollowed = followedReciters.includes(reciter.id);
+  const listens = reciterListens[reciter.id] || 0;
+  const reciterKhashia = getReciterKhashia(reciter);
+
+  document.getElementById("profileHeroCard").innerHTML = `
+    ${buildAvatarHtml(reciter, "avatar-lg")}
+    <div class="profile-hero-info">
+      <div class="profile-name-row">
+        <h2>${reciter.name}</h2>
+        <span class="badge-soft">${reciter.country}</span>
+        <span class="badge-soft">${reciter.style}</span>
+      </div>
+      <p class="profile-bio">${reciter.bio}</p>
+      <div class="profile-stats-row">
+        <span><strong>114</strong> سورة كاملة</span>
+        <span><strong>${reciterKhashia.length}</strong> تلاوة خاشعة</span>
+        <span><strong>${listens}</strong> مرة استماع</span>
+      </div>
+      <div class="profile-actions-row">
+        <button class="btn-outline ${isFav ? "active-state" : ""}" id="profileFavBtn">
+          ${isFav ? "♥ في المفضلة" : "♡ إضافة للمفضلة"}
+        </button>
+        <button class="btn-outline ${isFollowed ? "active-state" : ""}" id="profileFollowBtn">
+          ${isFollowed ? "✓ متابَع لآخر التلاوات" : "+ متابعة آخر تلاواته"}
+        </button>
+        <button class="btn-outline" id="profileShareBtn">مشاركة الصفحة ↗</button>
+      </div>
+    </div>`;
+
+  document.getElementById("profileFavBtn").onclick = () => toggleFavoriteReciter(reciter.id);
+  document.getElementById("profileFollowBtn").onclick = () => toggleFollowReciter(reciter.id);
+  document.getElementById("profileShareBtn").onclick = () => shareReciterProfile(reciter.id);
+
+  // آخر تلاوات القارئ
+  const khWrap = document.getElementById("profileKhashiaWrap");
+  const khGrid = document.getElementById("profileKhashiaGrid");
+  if (!reciterKhashia.length) {
+    khGrid.innerHTML = `<p class="muted">لا توجد تلاوات خاشعة مضافة لهذا القارئ حالياً.</p>`;
+  } else {
+    khGrid.innerHTML = reciterKhashia
+      .map(
+        (item, idx) => `
+        <article class="khashia-card">
+          <img class="khashia-cover" src="${item.coverUrl}" alt="${item.title}" loading="lazy" />
+          <div class="khashia-body">
+            <div class="surah-name">${item.title}</div>
+            <div class="khashia-actions">
+              <button class="btn-primary" data-prof-kh="${idx}">استماع ▶</button>
+              <button class="btn-outline" data-prof-kh-dl="${idx}">تحميل ↓</button>
+            </div>
+          </div>
+        </article>`
+      )
+      .join("");
+
+    khGrid.querySelectorAll("[data-prof-kh]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const queue = reciterKhashia.map((k) => ({
+          trackKey: `khashia-${k.id}`,
+          reciterId: reciter.id,
+          reciterName: reciter.name,
+          title: k.title,
+          subtitle: k.subtitle || reciter.name,
+          audioUrl: k.audioUrl,
+          filename: `${k.title}.mp3`
+        }));
+        playQueue(queue, Number(btn.dataset.profKh));
+      });
+    });
+
+    khGrid.querySelectorAll("[data-prof-kh-dl]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const k = reciterKhashia[Number(btn.dataset.profKhDl)];
+        handleProtectedDownload(k.audioUrl, `${k.title}.mp3`);
+      });
+    });
+  }
+  khWrap.classList.remove("hidden");
+
+  renderProfileSurahs(reciter);
+}
+
+function renderProfileSurahs(reciter) {
+  const grid = document.getElementById("profileSurahGrid");
+  const filtered = SURAHS.filter(
+    (s) =>
+      !profileSurahSearchQuery ||
+      s.name.includes(profileSurahSearchQuery) ||
+      String(s.id) === profileSurahSearchQuery
+  );
+
+  grid.innerHTML = filtered
+    .map((s) => {
+      const isFav = favorites.includes(s.id);
+      return `
+      <div class="surah-card">
+        <div class="surah-main" data-play-surah="${s.id}">
+          <div class="surah-num">${s.id}</div>
+          <div>
+            <div class="surah-name">سورة ${s.name}</div>
+            <div class="surah-meta">${s.type} • ${s.ayahs} آية</div>
+          </div>
+        </div>
+        <div class="card-actions">
+          <button class="mini-btn" data-read-surah="${s.id}" title="قراءة واستماع">📖</button>
+          <button class="mini-btn" data-add-pl-surah="${s.id}" title="إضافة لقائمة تشغيل">+</button>
+          <button class="mini-btn ${isFav ? "fav-active" : ""}" data-fav-surah="${s.id}" title="المفضلة">${isFav ? "♥" : "♡"}</button>
+          <button class="mini-btn" data-dl-surah="${s.id}" title="تحميل">↓</button>
+        </div>
+      </div>`;
+    })
+    .join("");
+
+  bindSurahCardEvents(grid, reciter);
+}
+
+async function toggleFavoriteReciter(id) {
+  favoriteReciters = favoriteReciters.includes(id)
+    ? favoriteReciters.filter((r) => r !== id)
+    : [...favoriteReciters, id];
+  localStorage.setItem("fav_reciters", JSON.stringify(favoriteReciters));
+  if (currentUser) await saveUserProfileData(currentUser.uid, { favoriteReciters });
+  renderRecitersDirectory();
+  if (activeProfileReciterId === id) openReciterProfile(id, false);
+}
+
+async function toggleFollowReciter(id) {
+  const added = !followedReciters.includes(id);
+  followedReciters = added
+    ? [...followedReciters, id]
+    : followedReciters.filter((r) => r !== id);
+  localStorage.setItem("followed_reciters", JSON.stringify(followedReciters));
+  if (currentUser) await saveUserProfileData(currentUser.uid, { followedReciters });
+  showToast(added ? "تمت متابعة آخر تلاوات القارئ." : "تم إلغاء المتابعة.");
+  renderRecitersDirectory();
+  if (activeProfileReciterId === id) openReciterProfile(id, false);
+}
+
+async function shareReciterProfile(id) {
+  const reciter = RECITERS.find((r) => r.id === id);
+  if (!reciter) return;
+  const shareUrl = `${window.location.origin}${window.location.pathname}?reciter=${id}`;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: reciter.name, text: `استمع إلى ${reciter.name} على منصة تلاوات`, url: shareUrl });
+    } else {
+      await navigator.clipboard.writeText(shareUrl);
+      showToast("تم نسخ رابط صفحة القارئ.");
+    }
+  } catch {
+    showToast("تم تجهيز الرابط: " + shareUrl);
+  }
+}
+
+document.getElementById("backToRecitersBtn").addEventListener("click", () => {
+  activeProfileReciterId = null;
+  document.getElementById("reciterProfileView").classList.add("hidden");
+  document.getElementById("recitersDirectoryView").classList.remove("hidden");
+  const url = new URL(window.location);
+  url.searchParams.delete("reciter");
+  window.history.replaceState({}, "", url);
+});
+
+document.getElementById("reciterSearch").addEventListener("input", (e) => {
+  reciterDirSearch = e.target.value.trim();
+  renderRecitersDirectory();
+});
+
+document.getElementById("reciterFilters").querySelectorAll(".pill").forEach((pill) => {
+  pill.addEventListener("click", () => {
+    document.getElementById("reciterFilters").querySelectorAll(".pill").forEach((p) => p.classList.remove("active"));
+    pill.classList.add("active");
+    reciterDirFilter = pill.dataset.rfilter;
+    renderRecitersDirectory();
+  });
+});
+
+document.getElementById("profileSurahSearch").addEventListener("input", (e) => {
+  profileSurahSearchQuery = e.target.value.trim();
+  const reciter = RECITERS.find((r) => r.id === activeProfileReciterId);
+  if (reciter) renderProfileSurahs(reciter);
+});
+
+// ================= 10. READ & LISTEN MODE =================
+const readerModal = document.getElementById("readerModal");
+const readerBody = document.getElementById("readerBody");
+
+function applyReaderFont() {
+  readerBody.style.setProperty("--reader-font", `${readerFontSize}rem`);
+  localStorage.setItem("reader_font_size", String(readerFontSize));
+}
+
+async function openSurahReader(surahId, reciter = getActiveReciter(), highlightAyahNum = null) {
+  const surah = SURAHS.find((s) => s.id === surahId);
+  if (!surah) return;
+
+  openReaderSurahId = surahId;
+  readerModal.classList.remove("hidden");
+  document.getElementById("readerSurahTitle").textContent = `سورة ${surah.name}`;
+  document.getElementById("readerSurahMeta").textContent = `${reciter.name} • ${surah.type} • ${surah.ayahs} آية`;
+  applyReaderFont();
+
+  document.getElementById("readerPlayBtn").onclick = () => {
+    const queue = SURAHS.map((s) => ({
+      trackKey: `surah-${reciter.id}-${s.id}`,
+      surahId: s.id,
+      reciterId: reciter.id,
+      reciterName: reciter.name,
+      title: `سورة ${s.name}`,
+      subtitle: `${reciter.style} • ${reciter.name}`,
+      audioUrl: getSurahAudioUrl(s.id, reciter),
+      filename: `${reciter.short}_سورة_${s.name}.mp3`
+    }));
+    const idx = queue.findIndex((t) => t.surahId === surahId);
+    playQueue(queue, idx);
+  };
+
+  readerBody.innerHTML = `<p class="empty-state">جاري تحميل آيات سورة ${surah.name}...</p>`;
+
+  try {
+    let ayahs = surahTextCache.get(surahId);
+    if (!ayahs) {
+      const res = await fetch(`https://api.alquran.cloud/v1/surah/${surahId}`);
+      const json = await res.json();
+      ayahs = json.data.ayahs.map((a) => ({
+        numberInSurah: a.numberInSurah,
+        text: a.text
+      }));
+      surahTextCache.set(surahId, ayahs);
+    }
+
+    openReaderAyahs = ayahs;
+    const bismillahHtml = surahId !== 1 && surahId !== 9
+      ? `<div class="bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>`
+      : "";
+
+    readerBody.innerHTML =
+      bismillahHtml +
+      ayahs
+        .map(
+          (a) => `
+        <div class="ayah-row" data-ayah="${a.numberInSurah}">
+          <div class="ayah-text">${a.text} <span class="ayah-num">${a.numberInSurah}</span></div>
+          <button class="mini-btn" data-bm-ayah="${a.numberInSurah}" title="حفظ علامة مرجعية عند هذه الآية">🔖</button>
+        </div>`
+        )
+        .join("");
+
+    readerBody.querySelectorAll("[data-bm-ayah]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        saveBookmark({
+          surahId,
+          surahName: surah.name,
+          ayahNumber: Number(btn.dataset.bmAyah),
+          reciterId: reciter.id,
+          reciterName: reciter.name,
+          time: Math.floor(audioEl.currentTime || 0)
+        });
+      });
+    });
+
+    if (highlightAyahNum) {
+      const target = readerBody.querySelector(`[data-ayah="${highlightAyahNum}"]`);
+      if (target) {
+        target.classList.add("active-ayah");
+        target.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+  } catch {
+    readerBody.innerHTML = `<p class="empty-state">تعذر تحميل نص السورة حالياً، تأكد من الاتصال بالإنترنت.</p>`;
+  }
+}
+
+function syncActiveAyah() {
+  if (readerModal.classList.contains("hidden") || !openReaderAyahs.length || !audioEl.duration) return;
+  const track = currentPlaylist[currentTrackIndex];
+  if (!track || track.surahId !== openReaderSurahId) return;
+
+  const totalChars = openReaderAyahs.reduce((sum, a) => sum + a.text.length, 0);
+  const progress = audioEl.currentTime / audioEl.duration;
+  const targetChar = progress * totalChars;
+
+  let acc = 0;
+  let activeNum = openReaderAyahs[0].numberInSurah;
+  for (const a of openReaderAyahs) {
+    acc += a.text.length;
+    if (acc >= targetChar) {
+      activeNum = a.numberInSurah;
+      break;
+    }
+  }
+
+  const prev = readerBody.querySelector(".ayah-row.active-ayah");
+  const next = readerBody.querySelector(`[data-ayah="${activeNum}"]`);
+  if (next && prev !== next) {
+    if (prev) prev.classList.remove("active-ayah");
+    next.classList.add("active-ayah");
+    next.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+}
+
+document.getElementById("openReaderBtn").addEventListener("click", () => {
+  const track = currentPlaylist[currentTrackIndex];
+  if (!track || !track.surahId) {
+    showToast("شغّل أي سورة من المصحف لفتح وضع القراءة والاستماع.");
+    return;
+  }
+  const reciter = RECITERS.find((r) => r.id === track.reciterId) || getActiveReciter();
+  openSurahReader(track.surahId, reciter);
+});
+
+document.getElementById("closeReaderModal").addEventListener("click", () => readerModal.classList.add("hidden"));
+readerModal.addEventListener("click", (e) => {
+  if (e.target === readerModal) readerModal.classList.add("hidden");
+});
+document.getElementById("readerFontInc").addEventListener("click", () => {
+  readerFontSize = Math.min(2.4, +(readerFontSize + 0.15).toFixed(2));
+  applyReaderFont();
+});
+document.getElementById("readerFontDec").addEventListener("click", () => {
+  readerFontSize = Math.max(1.1, +(readerFontSize - 0.15).toFixed(2));
+  applyReaderFont();
+});
+
+// ================= 11. BOOKMARKS =================
+async function saveBookmark(entry) {
+  const newItem = { id: Date.now().toString(), ...entry };
+  bookmarks = [newItem, ...bookmarks].slice(0, 40);
+  localStorage.setItem("quran_bookmarks", JSON.stringify(bookmarks));
+  if (currentUser) await saveUserProfileData(currentUser.uid, { bookmarks });
+  renderBookmarks();
+  showToast(`تم حفظ العلامة: سورة ${entry.surahName}${entry.ayahNumber ? ` • آية ${entry.ayahNumber}` : ""}`);
+}
+
+async function deleteBookmark(id) {
+  bookmarks = bookmarks.filter((b) => b.id !== id);
+  localStorage.setItem("quran_bookmarks", JSON.stringify(bookmarks));
+  if (currentUser) await saveUserProfileData(currentUser.uid, { bookmarks });
+  renderBookmarks();
+}
+
+function renderBookmarks() {
+  const grid = document.getElementById("bookmarksGrid");
+  if (!grid) return;
+
+  if (!bookmarks.length) {
+    grid.innerHTML = `<p class="empty-state">لا توجد علامات مرجعية محفوظة بعد.</p>`;
+    return;
+  }
+
+  grid.innerHTML = bookmarks
+    .map(
+      (b) => `
+      <div class="bookmark-card">
+        <div class="bookmark-main" data-open-bm="${b.id}">
+          <div class="surah-name">سورة ${b.surahName} ${b.ayahNumber ? `(آية ${b.ayahNumber})` : ""}</div>
+          <div class="surah-meta">${b.reciterName} • عند ${formatTime(b.time || 0)}</div>
+        </div>
+        <button class="btn-danger" data-del-bm="${b.id}">حذف</button>
+      </div>`
+    )
+    .join("");
+
+  grid.querySelectorAll("[data-open-bm]").forEach((el) => {
+    el.addEventListener("click", () => {
+      const bm = bookmarks.find((x) => x.id === el.dataset.openBm);
+      if (!bm) return;
+      const reciter = RECITERS.find((r) => r.id === bm.reciterId) || getActiveReciter();
+      const track = {
+        trackKey: `surah-${reciter.id}-${bm.surahId}`,
+        surahId: bm.surahId,
+        reciterId: reciter.id,
+        reciterName: reciter.name,
+        title: `سورة ${bm.surahName}`,
+        subtitle: `${reciter.style} • ${reciter.name}`,
+        audioUrl: getSurahAudioUrl(bm.surahId, reciter),
+        filename: `${reciter.short}_سورة_${bm.surahName}.mp3`
+      };
+      playQueue([track], 0, bm.time || 0);
+      if (bm.ayahNumber) openSurahReader(bm.surahId, reciter, bm.ayahNumber);
+    });
+  });
+
+  grid.querySelectorAll("[data-del-bm]").forEach((btn) => {
+    btn.addEventListener("click", () => deleteBookmark(btn.dataset.delBm));
+  });
+}
+
+document.getElementById("saveBookmarkBtn").addEventListener("click", () => {
+  const track = currentPlaylist[currentTrackIndex];
+  if (!track || !track.surahId) {
+    showToast("شغّل سورة أولاً لحفظ علامة مرجعية.");
+    return;
+  }
+  const surah = SURAHS.find((s) => s.id === track.surahId);
+  saveBookmark({
+    surahId: track.surahId,
+    surahName: surah ? surah.name : track.title,
+    ayahNumber: null,
+    reciterId: track.reciterId || selectedReciterId,
+    reciterName: track.reciterName || getActiveReciter().name,
+    time: Math.floor(audioEl.currentTime || 0)
+  });
+});
+
+function checkReciterUrlParam() {
+  const params = new URLSearchParams(window.location.search);
+  const reciterId = params.get("reciter");
+  if (reciterId && RECITERS.some((r) => r.id === reciterId)) {
+    switchTab("reciters");
+    openReciterProfile(reciterId, false);
+  }
+}
+// ================= 12. KHATMAH PLAN =================
+function buildKhatmahSchedule(days) {
+  const schedule = [];
+  const base = Math.floor(30 / days);
+  let extra = 30 % days;
+  let cursor = 1;
+  for (let d = 1; d <= days; d++) {
+    const count = base + (extra > 0 ? 1 : 0);
+    if (extra > 0) extra--;
+    const fromJuz = cursor;
+    const toJuz = cursor + count - 1;
+    cursor = toJuz + 1;
+    schedule.push({
+      day: d,
+      fromJuz,
+      toJuz,
+      startSurahId: JUZ_START_SURAH[fromJuz - 1]
+    });
+  }
+  return schedule;
+}
+
+async function saveKhatmahState() {
+  localStorage.setItem("khatmah_plan", JSON.stringify(khatmahPlan));
+  if (currentUser) await saveUserProfileData(currentUser.uid, { khatmahPlan });
+}
+
+function renderKhatmah() {
+  const setupView = document.getElementById("khatmahSetupView");
+  const activeView = document.getElementById("khatmahActiveView");
+  if (!setupView || !activeView) return;
+
+  if (!khatmahPlan) {
+    setupView.classList.remove("hidden");
+    activeView.classList.add("hidden");
+    return;
+  }
+
+  setupView.classList.add("hidden");
+  activeView.classList.remove("hidden");
+
+  const schedule = buildKhatmahSchedule(khatmahPlan.days);
+  const completed = khatmahPlan.completedDays || [];
+  const percent = Math.round((completed.length / khatmahPlan.days) * 100);
+
+  document.getElementById("khatmahTitle").textContent = `خطة ختمة ${khatmahPlan.days} يوماً`;
+  document.getElementById("khatmahSubtitle").textContent = `أتممت ${completed.length} من ${khatmahPlan.days} ورداً يومياً`;
+  document.getElementById("khatmahProgressFill").style.width = `${percent}%`;
+  document.getElementById("khatmahPercentText").textContent =
+    percent === 100 ? "مبارك! أتممت الختمة كاملة 🎉" : `${percent}% مكتمل`;
+
+  const grid = document.getElementById("khatmahDaysGrid");
+  grid.innerHTML = schedule
+    .map((item) => {
+      const isDone = completed.includes(item.day);
+      const startSurah = SURAHS.find((s) => s.id === item.startSurahId);
+      const juzText = item.fromJuz === item.toJuz
+        ? `الجزء ${item.fromJuz}`
+        : `من الجزء ${item.fromJuz} إلى ${item.toJuz}`;
+      return `
+      <div class="khatmah-day-card ${isDone ? "done" : ""}">
+        <div class="khatmah-day-head">
+          <strong>اليوم ${item.day}</strong>
+          <span class="badge-soft">${juzText}</span>
+        </div>
+        <div class="surah-meta">يبدأ من: سورة ${startSurah ? startSurah.name : "—"}</div>
+        <div class="khatmah-day-actions">
+          <button class="${isDone ? "btn-primary" : "btn-outline"}" data-toggle-kday="${item.day}">
+            ${isDone ? "✓ تم الإتمام" : "إتمام الورد"}
+          </button>
+          <button class="btn-outline" data-read-kday="${item.startSurahId}" title="قراءة واستماع">قراءة 📖</button>
+        </div>
+      </div>`;
+    })
+    .join("");
+
+  grid.querySelectorAll("[data-toggle-kday]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const day = Number(btn.dataset.toggleKday);
+      const done = khatmahPlan.completedDays || [];
+      khatmahPlan.completedDays = done.includes(day)
+        ? done.filter((d) => d !== day)
+        : [...done, day];
+      await saveKhatmahState();
+      renderKhatmah();
+    });
+  });
+
+  grid.querySelectorAll("[data-read-kday]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      openSurahReader(Number(btn.dataset.readKday), getActiveReciter());
+    });
+  });
+}
+
+document.querySelectorAll("[data-start-khatmah]").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const days = Number(btn.dataset.startKhatmah);
+    khatmahPlan = { days, startedAt: Date.now(), completedDays: [] };
+    await saveKhatmahState();
+    renderKhatmah();
+    showToast(`تم إنشاء خطة ختمة ${days} يوماً، تقبّل الله منك.`);
+  });
+});
+
+document.getElementById("resetKhatmahBtn").addEventListener("click", async () => {
+  if (!confirm("هل تريد إلغاء الخطة الحالية واختيار خطة جديدة؟")) return;
+  khatmahPlan = null;
+  await saveKhatmahState();
+  renderKhatmah();
+});
+
+// ================= 13. PERSONAL PLAYLISTS =================
+function escapeSafe(str = "") {
+  return String(str).replace(/[&<>"']/g, (m) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[m]));
+}
+
+async function savePlaylistsState() {
+  localStorage.setItem("user_playlists", JSON.stringify(userPlaylists));
+  if (currentUser) await saveUserProfileData(currentUser.uid, { userPlaylists });
+}
+
+function renderPlaylists() {
+  const grid = document.getElementById("playlistsGrid");
+  const detailCard = document.getElementById("playlistDetailCard");
+  if (!grid) return;
+
+  if (!userPlaylists.length) {
+    grid.innerHTML = `<p class="empty-state">لم تنشئ أي قائمة تشغيل بعد. اكتب اسم القائمة بالأعلى للبدء.</p>`;
+    detailCard.classList.add("hidden");
+    return;
+  }
+
+  grid.innerHTML = userPlaylists
+    .map(
+      (pl) => `
+      <div class="playlist-card ${pl.id === activePlaylistId ? "active" : ""}" data-select-pl="${pl.id}">
+        <div>
+          <div class="surah-name">${escapeSafe(pl.name)}</div>
+          <div class="surah-meta">${pl.items.length} مقطع</div>
+        </div>
+        <button class="mini-btn" data-quick-play-pl="${pl.id}" title="تشغيل القائمة">▶</button>
+      </div>`
+    )
+    .join("");
+
+  grid.querySelectorAll("[data-select-pl]").forEach((card) => {
+    card.addEventListener("click", (e) => {
+      if (e.target.closest("[data-quick-play-pl]")) return;
+      activePlaylistId = card.dataset.selectPl;
+      renderPlaylists();
+    });
+  });
+
+  grid.querySelectorAll("[data-quick-play-pl]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const pl = userPlaylists.find((p) => p.id === btn.dataset.quickPlayPl);
+      if (!pl || !pl.items.length) return showToast("هذه القائمة فارغة حالياً.");
+      playQueue(pl.items, 0);
+    });
+  });
+
+  const activePl = userPlaylists.find((p) => p.id === activePlaylistId) || userPlaylists[0];
+  activePlaylistId = activePl.id;
+  detailCard.classList.remove("hidden");
+  document.getElementById("playlistDetailTitle").textContent = activePl.name;
+  document.getElementById("playlistDetailCount").textContent = `${activePl.items.length} مقطع`;
+
+  const itemsList = document.getElementById("playlistItemsList");
+  itemsList.innerHTML = activePl.items.length
+    ? activePl.items
+        .map(
+          (t, idx) => `
+        <div class="admin-row">
+          <div style="cursor:pointer; flex:1;" data-play-pl-item="${idx}">
+            <strong>${escapeSafe(t.title)}</strong>
+            <div class="surah-meta">${escapeSafe(t.subtitle || "")}</div>
+          </div>
+          <button class="btn-danger" data-remove-pl-item="${idx}">إزالة</button>
+        </div>`
+        )
+        .join("")
+    : `<p class="muted">القائمة فارغة — اضغط زر (+) بجانب أي سورة أو تلاوة لإضافتها هنا.</p>`;
+
+  itemsList.querySelectorAll("[data-play-pl-item]").forEach((el) => {
+    el.addEventListener("click", () => playQueue(activePl.items, Number(el.dataset.playPlItem)));
+  });
+
+  itemsList.querySelectorAll("[data-remove-pl-item]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      activePl.items.splice(Number(btn.dataset.removePlItem), 1);
+      await savePlaylistsState();
+      renderPlaylists();
+    });
+  });
+
+  document.getElementById("playWholePlaylistBtn").onclick = () => {
+    if (!activePl.items.length) return showToast("القائمة فارغة حالياً.");
+    playQueue(activePl.items, 0);
+  };
+
+  document.getElementById("deleteCurrentPlaylistBtn").onclick = async () => {
+    if (!confirm(`حذف قائمة "${activePl.name}"؟`)) return;
+    userPlaylists = userPlaylists.filter((p) => p.id !== activePl.id);
+    activePlaylistId = userPlaylists[0]?.id || null;
+    await savePlaylistsState();
+    renderPlaylists();
+    showToast("تم حذف القائمة.");
+  };
+}
+
+document.getElementById("createPlaylistForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const input = document.getElementById("newPlaylistName");
+  const name = input.value.trim();
+  if (!name) return;
+  const newPl = { id: "pl_" + Date.now(), name, items: [] };
+  userPlaylists = [newPl, ...userPlaylists];
+  activePlaylistId = newPl.id;
+  input.value = "";
+  await savePlaylistsState();
+  renderPlaylists();
+  showToast(`تم إنشاء قائمة "${name}".`);
+});
+
+// Add-to-Playlist Modal
+const playlistModal = document.getElementById("playlistModal");
+
+function openAddToPlaylistModal(track) {
+  pendingTrackForPlaylist = track;
+  document.getElementById("playlistModalTrackTitle").textContent = `${track.title} — ${track.reciterName || ""}`;
+  const listEl = document.getElementById("playlistModalList");
+
+  listEl.innerHTML = userPlaylists.length
+    ? userPlaylists
+        .map(
+          (pl) => `
+        <div class="admin-row">
+          <span>${escapeSafe(pl.name)} (${pl.items.length})</span>
+          <button class="chip-btn" data-pick-pl="${pl.id}">+ إضافة</button>
+        </div>`
+        )
+        .join("")
+    : `<p class="muted">لا توجد قوائم بعد — أنشئ قائمة بالأسفل وسيتم الإضافة إليها مباشرة.</p>`;
+
+  listEl.querySelectorAll("[data-pick-pl]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const pl = userPlaylists.find((p) => p.id === btn.dataset.pickPl);
+      if (!pl || !pendingTrackForPlaylist) return;
+      if (pl.items.some((x) => x.trackKey === pendingTrackForPlaylist.trackKey)) {
+        showToast("المقطع موجود بالفعل في هذه القائمة.");
+      } else {
+        pl.items.push(pendingTrackForPlaylist);
+        await savePlaylistsState();
+        renderPlaylists();
+        showToast(`تمت الإضافة إلى "${pl.name}".`);
+      }
+      playlistModal.classList.add("hidden");
+    });
+  });
+
+  playlistModal.classList.remove("hidden");
+}
+
+document.getElementById("quickPlaylistForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const input = document.getElementById("quickPlaylistName");
+  const name = input.value.trim();
+  if (!name || !pendingTrackForPlaylist) return;
+
+  const newPl = { id: "pl_" + Date.now(), name, items: [pendingTrackForPlaylist] };
+  userPlaylists = [newPl, ...userPlaylists];
+  activePlaylistId = newPl.id;
+  input.value = "";
+  await savePlaylistsState();
+  renderPlaylists();
+  playlistModal.classList.add("hidden");
+  showToast(`تم إنشاء "${name}" وإضافة المقطع إليها.`);
+});
+
+document.getElementById("closePlaylistModal").addEventListener("click", () => playlistModal.classList.add("hidden"));
+playlistModal.addEventListener("click", (e) => {
+  if (e.target === playlistModal) playlistModal.classList.add("hidden");
+});
+
+document.getElementById("playerAddPlaylistBtn").addEventListener("click", () => {
+  const track = currentPlaylist[currentTrackIndex];
+  if (!track) return showToast("شغّل تلاوة أولاً لإضافتها لقائمة تشغيل.");
+  openAddToPlaylistModal(track);
+});
+
+// ================= 14. LISTENING STATISTICS =================
+function persistStats(syncCloud = false) {
+  localStorage.setItem("listening_stats", JSON.stringify(listeningStats));
+  if (syncCloud && currentUser) {
+    saveUserProfileData(currentUser.uid, { listeningStats }).catch(() => {});
+  }
+}
+
+function recordTrackPlayStat(track) {
+  if (track.surahId) {
+    listeningStats.surahCounts[track.surahId] = (listeningStats.surahCounts[track.surahId] || 0) + 1;
+  }
+  const entry = {
+    title: track.title,
+    reciterName: track.reciterName || "منصة تلاوات",
+    track,
+    at: Date.now()
+  };
+  listeningStats.activityLog = [entry, ...(listeningStats.activityLog || [])].slice(0, 20);
+  persistStats(true);
+  renderStats();
+  renderHomePage();
+}
+
+// عداد ثواني الاستماع الفعلي (دقيق ولا يتأثر بتقديم الشريط)
+let statTickCounter = 0;
+setInterval(() => {
+  if (!audioEl.paused && !audioEl.ended && audioEl.currentTime > 0) {
+    listeningStats.totalSeconds = (listeningStats.totalSeconds || 0) + 1;
+    const track = currentPlaylist[currentTrackIndex];
+    if (track && track.reciterId) {
+      listeningStats.reciterSeconds[track.reciterId] =
+        (listeningStats.reciterSeconds[track.reciterId] || 0) + 1;
+    }
+    statTickCounter++;
+    if (statTickCounter % 15 === 0) {
+      persistStats(true);
+      renderStats();
+    } else if (statTickCounter % 5 === 0) {
+      persistStats(false);
+    }
+  }
+}, 1000);
+
+function formatHoursMinutes(totalSec = 0) {
+  const hrs = Math.floor(totalSec / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  if (hrs > 0) return `${hrs} س ${mins} د`;
+  return `${mins} دقيقة`;
+}
+
+function renderStats() {
+  const kpiGrid = document.getElementById("statsKpiGrid");
+  if (!kpiGrid) return;
+
+  const recEntries = Object.entries(listeningStats.reciterSeconds || {}).sort((a, b) => b[1] - a[1]);
+  const surahEntries = Object.entries(listeningStats.surahCounts || {}).sort((a, b) => b[1] - a[1]);
+  const topRec = recEntries.length ? RECITERS.find((r) => r.id === recEntries[0][0]) : null;
+  const topSurah = surahEntries.length ? SURAHS.find((s) => s.id === Number(surahEntries[0][0])) : null;
+  const totalPlays = (listeningStats.activityLog || []).length;
+
+  kpiGrid.innerHTML = `
+    <div class="kpi-card">
+      <span class="kpi-label">إجمالي وقت الاستماع</span>
+      <span class="kpi-value">${formatHoursMinutes(listeningStats.totalSeconds)}</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">أكثر قارئ استماعاً</span>
+      <span class="kpi-value">${topRec ? topRec.short : "—"}</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">السورة الأكثر تكراراً</span>
+      <span class="kpi-value">${topSurah ? `سورة ${topSurah.name}` : "—"}</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">عمليات التشغيل المسجلة</span>
+      <span class="kpi-value">${totalPlays}</span>
+    </div>`;
+
+  // Top Reciters Bars
+  const recWrap = document.getElementById("statsTopReciters");
+  const maxRecSec = recEntries[0]?.[1] || 1;
+  recWrap.innerHTML = recEntries.length
+    ? recEntries.slice(0, 6).map(([rid, sec]) => {
+        const r = RECITERS.find((x) => x.id === rid);
+        const pct = Math.max(6, Math.round((sec / maxRecSec) * 100));
+        return `
+        <div class="stat-bar-item">
+          <div class="stat-bar-label">
+            <span>${r ? r.name : rid}</span>
+            <span class="muted">${formatHoursMinutes(sec)}</span>
+          </div>
+          <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${pct}%"></div></div>
+        </div>`;
+      }).join("")
+    : `<p class="muted">ابدأ الاستماع لتظهر إحصائيات القراء هنا.</p>`;
+
+  // Top Surahs Bars
+  const surahWrap = document.getElementById("statsTopSurahs");
+  const maxSurahCount = surahEntries[0]?.[1] || 1;
+  surahWrap.innerHTML = surahEntries.length
+    ? surahEntries.slice(0, 6).map(([sid, count]) => {
+        const s = SURAHS.find((x) => x.id === Number(sid));
+        const pct = Math.max(8, Math.round((count / maxSurahCount) * 100));
+        return `
+        <div class="stat-bar-item">
+          <div class="stat-bar-label">
+            <span>سورة ${s ? s.name : sid}</span>
+            <span class="muted">${count} مرة</span>
+          </div>
+          <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${pct}%"></div></div>
+        </div>`;
+      }).join("")
+    : `<p class="muted">لا توجد سور مسجلة بعد.</p>`;
+
+  // Activity Log
+  const logWrap = document.getElementById("statsActivityLog");
+  const logs = listeningStats.activityLog || [];
+  logWrap.innerHTML = logs.length
+    ? logs.map((item, idx) => {
+        const dateStr = new Date(item.at).toLocaleString("ar-EG", {
+          month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"
+        });
+        return `
+        <div class="admin-row">
+          <div>
+            <strong>${escapeSafe(item.title)}</strong>
+            <div class="surah-meta">${escapeSafe(item.reciterName)} • ${dateStr}</div>
+          </div>
+          <button class="chip-btn" data-replay-log="${idx}">تشغيل ▶</button>
+        </div>`;
+      }).join("")
+    : `<p class="muted">سجل النشاط فارغ حالياً.</p>`;
+
+  logWrap.querySelectorAll("[data-replay-log]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const entry = logs[Number(btn.dataset.replayLog)];
+      if (entry && entry.track) playQueue([entry.track], 0);
+    });
+  });
+}
+
+document.getElementById("clearStatsBtn").addEventListener("click", () => {
+  if (!confirm("هل تريد تصفير جميع إحصائيات الاستماع وسجل النشاط؟")) return;
+  listeningStats = { totalSeconds: 0, reciterSeconds: {}, surahCounts: {}, activityLog: [] };
+  persistStats(true);
+  renderStats();
+  showToast("تم تصفير الإحصائيات.");
+});
+
+// ================= 15. ADVANCED SLEEP MODE =================
+const sleepModal = document.getElementById("sleepModal");
+const sleepModalBtn = document.getElementById("sleepModalBtn");
+const cancelSleepBtn = document.getElementById("cancelSleepBtn");
+const sleepStatusNote = document.getElementById("sleepStatusNote");
+const sleepFadeCheckbox = document.getElementById("sleepFadeCheckbox");
+
+function updateSleepUi() {
+  if (sleepEndOfTrack) {
+    sleepModalBtn.textContent = "☾ نهاية السورة";
+    sleepModalBtn.classList.add("sleep-active");
+    sleepStatusNote.textContent = "سيتوقف الصوت تلقائياً عند انتهاء السورة الحالية.";
+    cancelSleepBtn.classList.remove("hidden");
+  } else if (sleepRemainingSec > 0) {
+    sleepModalBtn.textContent = `☾ ${formatTime(sleepRemainingSec)}`;
+    sleepModalBtn.classList.add("sleep-active");
+    sleepStatusNote.textContent = `الوقت المتبقي قبل الإيقاف: ${formatTime(sleepRemainingSec)}`;
+    cancelSleepBtn.classList.remove("hidden");
+  } else {
+    sleepModalBtn.textContent = "النوم ☾";
+    sleepModalBtn.classList.remove("sleep-active");
+    sleepStatusNote.textContent = "اختر وقت إيقاف التلاوة تلقائياً";
+    cancelSleepBtn.classList.add("hidden");
+  }
+}
+
+function startSleepMinutes(mins) {
+  cancelSleepTimer(false);
+  sleepRemainingSec = mins * 60;
+  updateSleepUi();
+  showToast(`سيتم إيقاف التلاوة تلقائياً بعد ${mins} دقيقة.`);
+
+  sleepInterval = setInterval(() => {
+    sleepRemainingSec--;
+    if (sleepFadeCheckbox.checked && sleepRemainingSec <= 10 && sleepRemainingSec > 0) {
+      audioEl.volume = Math.max(0.05, sleepRemainingSec / 10);
+    }
+    if (sleepRemainingSec <= 0) {
+      audioEl.pause();
+      audioEl.volume = 1;
+      cancelSleepTimer(false);
+      showToast("تم إيقاف التلاوة تلقائياً بواسطة وضع النوم.");
+    } else {
+      updateSleepUi();
+    }
+  }, 1000);
+}
+
+function cancelSleepTimer(notify = true) {
+  clearInterval(sleepInterval);
+  sleepInterval = null;
+  sleepRemainingSec = 0;
+  sleepEndOfTrack = false;
+  audioEl.volume = 1;
+  updateSleepUi();
+  if (notify) showToast("تم إلغاء مؤقت النوم.");
+}
+
+sleepModalBtn.addEventListener("click", () => {
+  updateSleepUi();
+  sleepModal.classList.remove("hidden");
+});
+document.getElementById("closeSleepModal").addEventListener("click", () => sleepModal.classList.add("hidden"));
+sleepModal.addEventListener("click", (e) => {
+  if (e.target === sleepModal) sleepModal.classList.add("hidden");
+});
+
+sleepModal.querySelectorAll("[data-sleep-mins]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    startSleepMinutes(Number(btn.dataset.sleepMins));
+    sleepModal.classList.add("hidden");
+  });
+});
+
+document.getElementById("sleepEndOfTrackBtn").addEventListener("click", () => {
+  cancelSleepTimer(false);
+  sleepEndOfTrack = true;
+  updateSleepUi();
+  sleepModal.classList.add("hidden");
+  showToast("سيتوقف الصوت مع نهاية السورة الحالية.");
+});
+
+cancelSleepBtn.addEventListener("click", () => {
+  cancelSleepTimer(true);
+  sleepModal.classList.add("hidden");
+});
+// ================= 16. COMPLETE HOME PAGE =================
+const CURATED_PLAYLISTS = [
+  {
+    id: "curated_fajr",
+    badge: "سكينة الفجر",
+    title: "تلاوات الفجر الهادئة",
+    desc: "سورة ق، الواقعة، الرحمن، والفجر بصوت خاشع",
+    reciterId: "yasser",
+    surahIds: [50, 55, 56, 89]
+  },
+  {
+    id: "curated_friday",
+    badge: "نور الجمعة",
+    title: "أوراد يوم الجمعة",
+    desc: "الكهف، الجمعة، والأعلى بأصوات متقنة",
+    reciterId: "basit",
+    surahIds: [18, 62, 87]
+  },
+  {
+    id: "curated_sakinah",
+    badge: "طمأنينة القلب",
+    title: "آيات السكينة والانشراح",
+    desc: "مريم، طه، الفتح، والشرح بصوت المنشاوي",
+    reciterId: "minsh",
+    surahIds: [19, 20, 48, 94]
+  },
+  {
+    id: "curated_sleep",
+    badge: "قبل النوم",
+    title: "تلاوات هادئة قبل النوم",
+    desc: "الملك، السجدة، الإخلاص، والمعوذتان",
+    reciterId: "husr",
+    surahIds: [67, 32, 112, 113, 114]
+  }
+];
+
+const DAILY_PICKS_POOL = [
+  { surahId: 18, reciterId: "yasser", note: "تلاوة خاشعة مريحة للنفس" },
+  { surahId: 19, reciterId: "minsh", note: "أداء مؤثر من المدرسة المصرية" },
+  { surahId: 55, reciterId: "basit", note: "عذوبة وصفاء صوتي نادر" },
+  { surahId: 36, reciterId: "husr", note: "ترتيل متقن ومخارج واضحة" },
+  { surahId: 50, reciterId: "yasser", note: "مناسبة للتدبر والهدوء" },
+  { surahId: 67, reciterId: "bna", note: "المانعة من عذاب القبر" },
+  { surahId: 12, reciterId: "mustafa", note: "أحسن القصص بأداء فريد" },
+  { surahId: 56, reciterId: "yasser", note: "تلاوة روحانية رائعة" },
+  { surahId: 40, reciterId: "minsh", note: "موعظة وخشوع عميق" }
+];
+
+function buildSurahTrack(surahId, reciter = getActiveReciter()) {
+  const s = SURAHS.find((item) => item.id === surahId);
+  if (!s) return null;
+  return {
+    trackKey: `surah-${reciter.id}-${s.id}`,
+    surahId: s.id,
+    reciterId: reciter.id,
+    reciterName: reciter.name,
+    title: `سورة ${s.name}`,
+    subtitle: `${reciter.style} • ${reciter.name}`,
+    audioUrl: getSurahAudioUrl(s.id, reciter),
+    filename: `${reciter.short}_سورة_${s.name}.mp3`
+  };
+}
+
+function getTimeGreeting() {
+  const hr = new Date().getHours();
+  if (hr >= 4 && hr < 12) return "صباح الخير • أهلاً بك في منصة تلاوات";
+  if (hr >= 12 && hr < 17) return "طاب يومك • أهلاً بك في منصة تلاوات";
+  return "مساء الخير والسكينة • أهلاً بك في منصة تلاوات";
+}
+
+function renderHomePage() {
+  const greetingEl = document.getElementById("homeGreeting");
+  if (!greetingEl) return;
+  greetingEl.textContent = getTimeGreeting();
+
+  // --- 2 & 3: آخر تلاوة + زر متابعة الاستماع ---
+  const lastCard = document.getElementById("homeLastPlayedCard");
+  let savedTrack = null;
+  try {
+    savedTrack = JSON.parse(localStorage.getItem("last_played_track") || "null");
+  } catch {
+    savedTrack = null;
+  }
+
+  if (savedTrack) {
+    const rec = RECITERS.find((r) => r.id === savedTrack.reciterId) || getActiveReciter();
+    lastCard.innerHTML = `
+      <div>
+        <span class="hero-resume-tag">آخر تلاوة استمعت إليها</span>
+        <div class="hero-resume-top" style="margin-top:10px;">
+          ${buildAvatarHtml(rec)}
+          <div>
+            <div class="hero-resume-title">${escapeSafe(savedTrack.title)}</div>
+            <div class="surah-meta">${escapeSafe(savedTrack.reciterName || rec.name)} • توقفت عند ${formatTime(savedTrack.time || 0)}</div>
+          </div>
+        </div>
+      </div>
+      <button class="btn-primary" id="homeContinueBtn">متابعة الاستماع ▶</button>
+    `;
+    document.getElementById("homeContinueBtn").onclick = () => {
+      playQueue([savedTrack], 0, savedTrack.time || 0);
+    };
+  } else {
+    const defRec = RECITERS[0];
+    lastCard.innerHTML = `
+      <div>
+        <span class="hero-resume-tag">ابدأ استماعك الآن</span>
+        <div class="hero-resume-top" style="margin-top:10px;">
+          ${buildAvatarHtml(defRec)}
+          <div>
+            <div class="hero-resume-title">سورة الفاتحة</div>
+            <div class="surah-meta">${defRec.name} • المصحف المرتل</div>
+          </div>
+        </div>
+      </div>
+      <button class="btn-primary" id="homeStartDefaultBtn">بدء الاستماع ▶</button>
+    `;
+    document.getElementById("homeStartDefaultBtn").onclick = () => {
+      const t = buildSurahTrack(1, defRec);
+      if (t) playQueue([t], 0);
+    };
+  }
+
+  // --- 10: ملخص إحصائيات الاستماع الشخصية ---
+  const recEntries = Object.entries(listeningStats.reciterSeconds || {}).sort((a, b) => b[1] - a[1]);
+  const topRec = recEntries.length ? RECITERS.find((r) => r.id === recEntries[0][0]) : null;
+  const khatmahPct = khatmahPlan
+    ? `${Math.round(((khatmahPlan.completedDays || []).length / khatmahPlan.days) * 100)}%`
+    : "لم تبدأ";
+  const uniqueSurahsCount = Object.keys(listeningStats.surahCounts || {}).length;
+
+  document.getElementById("homeStatsStrip").innerHTML = `
+    <div class="kpi-card">
+      <span class="kpi-label">إجمالي وقت الاستماع</span>
+      <span class="kpi-value">${formatHoursMinutes(listeningStats.totalSeconds)}</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">أكثر قارئ استماعاً</span>
+      <span class="kpi-value">${topRec ? topRec.short : "—"}</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">سور استمعت لها</span>
+      <span class="kpi-value">${uniqueSurahsCount} / 114</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">تقدم خطة الختمة</span>
+      <span class="kpi-value">${khatmahPct}</span>
+    </div>`;
+
+  // --- 4: أشهر القراء ---
+  const recGrid = document.getElementById("homeRecitersGrid");
+  recGrid.innerHTML = RECITERS.map((r) => {
+    const listens = reciterListens[r.id] || 0;
+    return `
+      <div class="home-reciter-card" data-home-reciter="${r.id}">
+        ${buildAvatarHtml(r)}
+        <div class="surah-name">${r.short}</div>
+        <div class="surah-meta">${listens > 0 ? `${listens} استماع` : r.country}</div>
+      </div>`;
+  }).join("");
+
+  recGrid.querySelectorAll("[data-home-reciter]").forEach((card) => {
+    card.addEventListener("click", () => {
+      switchTab("reciters");
+      openReciterProfile(card.dataset.homeReciter);
+    });
+  });
+
+  // --- 9: التلاوات المختارة يومياً (تتجدد تلقائياً كل يوم) ---
+  const today = new Date();
+  document.getElementById("homeDailyDateBadge").textContent = today.toLocaleDateString("ar-EG", {
+    weekday: "long", day: "numeric", month: "long"
+  });
+
+  const daySeed = Math.floor(today.getTime() / 86400000);
+  const dailyItems = [];
+  for (let i = 0; i < 3; i++) {
+    const pick = DAILY_PICKS_POOL[(daySeed + i * 2) % DAILY_PICKS_POOL.length];
+    const rec = RECITERS.find((r) => r.id === pick.reciterId) || RECITERS[0];
+    const s = SURAHS.find((x) => x.id === pick.surahId);
+    if (s) {
+      dailyItems.push({
+        title: `سورة ${s.name}`,
+        subtitle: `${rec.short} • ${pick.note}`,
+        reciter: rec,
+        track: buildSurahTrack(s.id, rec)
+      });
+    }
+  }
+  if (khashiaList.length) {
+    const k = khashiaList[daySeed % khashiaList.length];
+    dailyItems[2] = {
+      title: k.title,
+      subtitle: k.subtitle || "تلاوة خاشعة مختارة",
+      reciter: RECITERS[0],
+      coverUrl: k.coverUrl,
+      track: {
+        trackKey: `khashia-${k.id}`,
+        reciterName: k.reciter || "تلاوة خاشعة",
+        title: k.title,
+        subtitle: k.subtitle || "تلاوة خاشعة",
+        audioUrl: k.audioUrl,
+        filename: `${k.title}.mp3`
+      }
+    };
+  }
+
+  const dailyGrid = document.getElementById("homeDailyGrid");
+  dailyGrid.innerHTML = dailyItems
+    .map(
+      (item, idx) => `
+      <div class="home-daily-card">
+        <div class="home-daily-info">
+          ${item.coverUrl
+            ? `<div class="avatar-circle"><img src="${item.coverUrl}" alt="" /></div>`
+            : buildAvatarHtml(item.reciter)}
+          <div>
+            <div class="surah-name">${escapeSafe(item.title)}</div>
+            <div class="surah-meta">${escapeSafe(item.subtitle)}</div>
+          </div>
+        </div>
+        <button class="mini-btn" data-play-daily="${idx}" title="تشغيل">▶</button>
+      </div>`
+    )
+    .join("");
+
+  dailyGrid.querySelectorAll("[data-play-daily]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const item = dailyItems[Number(btn.dataset.playDaily)];
+      if (item && item.track) playQueue([item.track], 0);
+    });
+  });
+
+  // --- 6: قوائم تشغيل مميزة ---
+  const plGrid = document.getElementById("homeFeaturedPlaylistsGrid");
+  plGrid.innerHTML = CURATED_PLAYLISTS.map(
+    (pl, idx) => `
+    <div class="home-pl-card">
+      <div>
+        <span class="home-pl-badge">${pl.badge}</span>
+        <div class="surah-name" style="margin-top:4px;">${pl.title}</div>
+        <div class="surah-meta" style="margin-top:4px;">${pl.desc}</div>
+      </div>
+      <div class="home-pl-footer">
+        <span class="surah-meta">${pl.surahIds.length} سور</span>
+        <button class="btn-primary" style="padding:6px 12px; font-size:0.82rem;" data-play-curated="${idx}">تشغيل ▶</button>
+      </div>
+    </div>`
+  ).join("");
+
+  plGrid.querySelectorAll("[data-play-curated]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const pl = CURATED_PLAYLISTS[Number(btn.dataset.playCurated)];
+      const rec = RECITERS.find((r) => r.id === pl.reciterId) || getActiveReciter();
+      const queue = pl.surahIds.map((sid) => buildSurahTrack(sid, rec)).filter(Boolean);
+      if (queue.length) {
+        playQueue(queue, 0);
+        showToast(`جاري تشغيل "${pl.title}"`);
+      }
+    });
+  });
+
+  // --- 5: السور الأكثر استماعاً ---
+  const mostWrap = document.getElementById("homeMostListenedList");
+  const sortedMost = Object.entries(listeningStats.surahCounts || {})
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5);
+
+  const mostDisplay = sortedMost.length
+    ? sortedMost.map(([sid, cnt]) => ({ surah: SURAHS.find((s) => s.id === Number(sid)), meta: `${cnt} مرة استماع` }))
+    : [18, 2, 36, 55, 67].map((sid) => ({ surah: SURAHS.find((s) => s.id === sid), meta: "مقترحة للاستماع" }));
+
+  mostWrap.innerHTML = mostDisplay
+    .filter((x) => x.surah)
+    .map(
+      ({ surah, meta }) => `
+      <div class="home-compact-row" data-home-play-surah="${surah.id}">
+        <div>
+          <div class="surah-name">سورة ${surah.name}</div>
+          <div class="surah-meta">${meta} • ${surah.ayahs} آية</div>
+        </div>
+        <span class="mini-btn">▶</span>
+      </div>`
+    )
+    .join("");
+
+  mostWrap.querySelectorAll("[data-home-play-surah]").forEach((row) => {
+    row.addEventListener("click", () => {
+      const t = buildSurahTrack(Number(row.dataset.homePlaySurah), getActiveReciter());
+      if (t) playQueue([t], 0);
+    });
+  });
+
+  // --- 8: السور التي استمع إليها مؤخراً ---
+  const recentWrap = document.getElementById("homeRecentList");
+  const recentLogs = (listeningStats.activityLog || []).slice(0, 5);
+  recentWrap.innerHTML = recentLogs.length
+    ? recentLogs
+        .map(
+          (item, idx) => `
+        <div class="home-compact-row" data-home-replay="${idx}">
+          <div>
+            <div class="surah-name">${escapeSafe(item.title)}</div>
+            <div class="surah-meta">${escapeSafe(item.reciterName)}</div>
+          </div>
+          <span class="mini-btn">▶</span>
+        </div>`
+        )
+        .join("")
+    : `<p class="muted" style="padding:10px 0;">ابدأ بتشغيل أي سورة ليظهر سجل استماعك الأخير هنا.</p>`;
+
+  recentWrap.querySelectorAll("[data-home-replay]").forEach((row) => {
+    row.addEventListener("click", () => {
+      const entry = recentLogs[Number(row.dataset.homeReplay)];
+      if (entry && entry.track) playQueue([entry.track], 0);
+    });
+  });
+
+  // --- 7: المفضلة السريعة ---
+  const favWrap = document.getElementById("homeFavoritesGrid");
+  const favSurahs = SURAHS.filter((s) => favorites.includes(s.id)).slice(0, 6);
+  if (!favSurahs.length) {
+    favWrap.innerHTML = `<p class="muted">اضغط على أيقونة القلب (♡) بجانب أي سورة لحفظها هنا والوصول إليها بسرعة.</p>`;
+  } else {
+    favWrap.innerHTML = favSurahs
+      .map(
+        (s) => `
+        <div class="home-compact-row" data-home-fav-play="${s.id}">
+          <div>
+            <div class="surah-name">سورة ${s.name}</div>
+            <div class="surah-meta">${s.type} • ${s.ayahs} آية</div>
+          </div>
+          <span class="mini-btn">▶</span>
+        </div>`
+      )
+      .join("");
+
+    favWrap.querySelectorAll("[data-home-fav-play]").forEach((row) => {
+      row.addEventListener("click", () => {
+        const t = buildSurahTrack(Number(row.dataset.homeFavPlay), getActiveReciter());
+        if (t) playQueue([t], 0);
+      });
+    });
+  }
+}
+
+// أزرار التنقل السريع في الرئيسية واللوجو
+document.getElementById("brandHomeBtn").addEventListener("click", () => {
+  switchTab("home");
+  renderHomePage();
+});
+document.getElementById("heroBrowseQuranBtn").addEventListener("click", () => switchTab("quran"));
+document.getElementById("heroOpenKhatmahBtn").addEventListener("click", () => switchTab("khatmah"));
+document.querySelectorAll("[data-go-tab]").forEach((btn) => {
+  btn.addEventListener("click", () => switchTab(btn.dataset.goTab));
+});
 // Initial Render
 renderReciters();
 renderResumeBar();
 renderSurahs();
 loadDynamicContent();
+renderRecitersDirectory();
+renderBookmarks();
+checkReciterUrlParam();
+renderKhatmah();
+renderPlaylists();
+renderStats();
+renderHomePage();
