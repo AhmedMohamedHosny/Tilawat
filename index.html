@@ -175,6 +175,7 @@
             </div>
 
             <div class="library-tools-group">
+              <button class="chip-btn khashia-mode-btn" id="toggleKhashiaModeBtn" title="عرض التلاوات الخاشعة للقارئ المختار"> تلاوات خاشعة</button>
               <select id="surahSortSelect" class="mini-select" title="ترتيب السور">
                 <option value="mushaf">ترتيب المصحف</option>
                 <option value="alpha">ترتيب أبجدي (أ-ي)</option>
@@ -195,6 +196,19 @@
         </div>
 
         <div class="surah-grid" id="surahGrid"></div>
+        <!-- قسم التلاوات الخاشعة للشيخ المختار فقط -->
+        <div class="quran-khashia-view hidden" id="quranKhashiaView">
+          <div class="khashia-view-head">
+            <div>
+              <h3 id="khashiaReciterHeading">تلاوات خاشعة</h3>
+              <p class="muted" id="khashiaReciterSub">التلاوات الخاشعة المختارة لهذا القارئ</p>
+            </div>
+            <button class="btn-outline" id="backToMushafBtn">→ العودة للمصحف المرتل</button>
+          </div>
+          <div class="khashia-grid" id="khashiaGrid">
+            <p class="empty-state">جاري تحميل التلاوات...</p>
+          </div>
+        </div>
       </div>
 
       <!-- الصفحة الخاصة بكل سورة (معلومات السورة + جميع القراء) -->

@@ -224,7 +224,7 @@ let surahSortMode = localStorage.getItem("surah_sort_mode") || "mushaf";
 let hiddenSurahs = JSON.parse(localStorage.getItem("hidden_surahs") || "[]");
 let surahProgressMap = JSON.parse(localStorage.getItem("surah_progress_map") || "{}");
 let activeDetailSurahId = null;
-
+let isKhashiaMode = false;
 let abPointA = null;
 let abPointB = null;
 let isPlayerCollapsed = false;
@@ -474,14 +474,17 @@ function renderReciters() {
     </button>`
   ).join("");
 
-  bar.querySelectorAll("[data-reciter]").forEach((btn) => {
+bar.querySelectorAll("[data-reciter]").forEach((btn) => {
     btn.addEventListener("click", () => {
       selectedReciterId = btn.dataset.reciter;
       localStorage.setItem("selected_reciter", selectedReciterId);
       renderReciters();
-      renderSurahs();
-      renderFavorites();
-      showToast(`تم اختيار ${getActiveReciter().name}`);
+      if (isKhashiaMode) {
+        renderKhashia();
+      } else {
+        renderSurahs();
+        renderFavorites();
+      }
     });
   });
 }
@@ -748,22 +751,62 @@ async function loadDynamicContent() {
   }
 }
 
+function setKhashiaMode(active) {
+  isKhashiaMode = active;
+  const controls = document.querySelector("#quranLibraryView .library-controls");
+  const resumeBar = document.getElementById("resumeBar");
+  const hiddenBar = document.getElementById("hiddenSurahsBar");
+  const surahGrid = document.getElementById("surahGrid");
+  const khashiaView = document.getElementById("quranKhashiaView");
+
+  controls?.classList.toggle("hidden", active);
+  surahGrid?.classList.toggle("hidden", active);
+  khashiaView?.classList.toggle("hidden", !active);
+
+  if (active) {
+    resumeBar?.classList.add("hidden");
+    hiddenBar?.classList.add("hidden");
+    renderKhashia();
+  } else {
+    renderResumeBar();
+    renderSurahs();
+  }
+}
+
+document.getElementById("toggleKhashiaModeBtn")?.addEventListener("click", () => setKhashiaMode(true));
+document.getElementById("backToMushafBtn")?.addEventListener("click", () => setKhashiaMode(false));
+
 function renderKhashia() {
   const grid = document.getElementById("khashiaGrid");
-  if (!khashiaList.length) {
-    grid.innerHTML = `<p class="empty-state">لم يتم إضافة تلاوات خاشعة بعد.</p>`;
+  if (!grid) return;
+
+  const reciter = getActiveReciter();
+  const filtered = khashiaList.filter(
+    (k) =>
+      k.reciter === reciter.name ||
+      k.reciterId === reciter.id ||
+      (k.subtitle && k.subtitle.includes(reciter.short))
+  );
+
+  const heading = document.getElementById("khashiaReciterHeading");
+  const sub = document.getElementById("khashiaReciterSub");
+  if (heading) heading.textContent = `تلاوات خاشعة • ${reciter.name}`;
+  if (sub) sub.textContent = filtered.length ? `${filtered.length} تلاوة خاشعة متاحة` : "اختر قارئاً آخر من الشريط بالأعلى أو أضف تلاوات من لوحة التحكم";
+
+  if (!filtered.length) {
+    grid.innerHTML = `<p class="empty-state">لا توجد تلاوات خاشعة مضافة لـ ${reciter.name} حتى الآن.</p>`;
     return;
   }
 
-  grid.innerHTML = khashiaList
+  grid.innerHTML = filtered
     .map(
       (item, idx) => `
       <article class="khashia-card">
-        <img class="khashia-cover" src="${item.coverUrl}" alt="${item.title}" loading="lazy" />
+        <img class="khashia-cover" src="${item.coverUrl}" alt="${escapeSafe(item.title)}" loading="lazy" />
         <div class="khashia-body">
           <div>
-            <div class="surah-name">${item.title}</div>
-            <div class="surah-meta">${item.subtitle || "تلاوة خاشعة"}</div>
+            <div class="surah-name">${escapeSafe(item.title)}</div>
+            <div class="surah-meta">${escapeSafe(item.subtitle || reciter.name)}</div>
           </div>
           <div class="khashia-actions">
             <button class="btn-primary" data-play-khashia="${idx}">استماع ▶</button>
@@ -777,10 +820,12 @@ function renderKhashia() {
 
   grid.querySelectorAll("[data-play-khashia]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const queue = khashiaList.map((k) => ({
+      const queue = filtered.map((k) => ({
         trackKey: `khashia-${k.id}`,
+        reciterId: reciter.id,
+        reciterName: reciter.name,
         title: k.title,
-        subtitle: k.subtitle || "تلاوة خاشعة",
+        subtitle: k.subtitle || reciter.name,
         audioUrl: k.audioUrl,
         filename: `${k.title}.mp3`
       }));
@@ -790,18 +835,20 @@ function renderKhashia() {
 
   grid.querySelectorAll("[data-dl-khashia]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const k = khashiaList[Number(btn.dataset.dlKhashia)];
+      const k = filtered[Number(btn.dataset.dlKhashia)];
       handleProtectedDownload(k.audioUrl, `${k.title}.mp3`);
     });
   });
+
   grid.querySelectorAll("[data-add-pl-khashia]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const k = khashiaList[Number(btn.dataset.addPlKhashia)];
+      const k = filtered[Number(btn.dataset.addPlKhashia)];
       openAddToPlaylistModal({
         trackKey: `khashia-${k.id}`,
-        reciterName: k.reciter || "تلاوة خاشعة",
+        reciterId: reciter.id,
+        reciterName: reciter.name,
         title: k.title,
-        subtitle: k.subtitle || "تلاوة خاشعة",
+        subtitle: k.subtitle || reciter.name,
         audioUrl: k.audioUrl,
         filename: `${k.title}.mp3`
       });
@@ -2982,55 +3029,87 @@ function restoreLastPlayerState() {
     { once: true }
   );
 }
-// ================= 19. TOUCH SWIPE GESTURES (SWIPE UP / DOWN) =================
+// ================= 19. LIVE TOUCH SWIPE GESTURES =================
 function initPlayerSwipeGestures() {
   const miniBar = document.getElementById("audioPlayerBar");
   const fullSheet = document.getElementById("fullPlayerSheet");
+  const backdrop = document.getElementById("fullPlayerModal");
 
-  // 1. سحب المشغل المصغر لأعلى -> فتح المشغل الكامل
-  let miniTouchStartY = 0;
-  let miniTouchStartX = 0;
+  // 1. سحب الكبسولة المصغرة للأعلى مع حركة حية
+  let miniStartY = 0;
+  let miniDeltaY = 0;
 
- miniBar?.addEventListener("touchstart", (e) => {
-    // تجاهل السحب لو اللمس كان على أزرار التحكم
+  miniBar?.addEventListener("touchstart", (e) => {
     if (e.target.closest("button") || e.target.closest("input")) return;
-    miniTouchStartY = e.touches[0].clientY;
-    miniTouchStartX = e.touches[0].clientX;
+    miniStartY = e.touches[0].clientY;
+    miniDeltaY = 0;
+    miniBar.classList.add("is-dragging");
   }, { passive: true });
 
-  miniBar?.addEventListener("touchend", (e) => {
-    if (!miniTouchStartY) return;
-    const diffY = miniTouchStartY - e.changedTouches[0].clientY;
-    const diffX = Math.abs(e.changedTouches[0].clientX - miniTouchStartX);
+  miniBar?.addEventListener("touchmove", (e) => {
+    if (!miniStartY) return;
+    const diff = miniStartY - e.touches[0].clientY;
+    if (diff > 0) {
+      miniDeltaY = Math.min(diff * 0.45, 42);
+      miniBar.style.transform = window.innerWidth <= 768
+        ? `translateY(-${miniDeltaY}px)`
+        : `translateX(-50%) translateY(-${miniDeltaY}px)`;
+    }
+  }, { passive: true });
 
-    // سحب رأسي للأعلى بمقدار 45px فأكثر مع مسافة أفقية محدودة
-    if (diffY > 45 && diffX < 80) {
-      if (navigator.vibrate) navigator.vibrate(15);
+  miniBar?.addEventListener("touchend", () => {
+    if (!miniStartY) return;
+    miniBar.classList.remove("is-dragging");
+    miniBar.style.transform = "";
+    if (miniDeltaY > 18) {
+      if (navigator.vibrate) navigator.vibrate(14);
       openFullPlayer();
     }
-    miniTouchStartY = 0;
+    miniStartY = 0;
+    miniDeltaY = 0;
   }, { passive: true });
 
-  // 2. سحب المشغل الكامل لأسفل -> تصغيره وإغلاقه
-  let sheetTouchStartY = 0;
+  // 2. سحب المشغل الكامل للأسفل مع تتبع الإصبع وتلاشي الخلفية
+  let sheetStartY = 0;
+  let sheetDeltaY = 0;
 
   fullSheet?.addEventListener("touchstart", (e) => {
-    // التقاط السحب إذا كان المستخدم في أعلى الشيت أو عند مقبض السحب
-    if (fullSheet.scrollTop <= 10 || e.target.closest("#fullSheetDragHandle")) {
-      sheetTouchStartY = e.touches[0].clientY;
+    if (fullSheet.scrollTop <= 5 || e.target.closest("#fullSheetDragHandle")) {
+      sheetStartY = e.touches[0].clientY;
+      sheetDeltaY = 0;
+      fullSheet.classList.add("is-dragging");
     }
   }, { passive: true });
 
-  fullSheet?.addEventListener("touchend", (e) => {
-    if (!sheetTouchStartY) return;
-    const diffY = e.changedTouches[0].clientY - sheetTouchStartY;
-
-    // سحب لأسفل بمقدار 55px فأكثر
-    if (diffY > 55) {
-      if (navigator.vibrate) navigator.vibrate(15);
-      closeFullPlayer();
+  fullSheet?.addEventListener("touchmove", (e) => {
+    if (!sheetStartY) return;
+    const diff = e.touches[0].clientY - sheetStartY;
+    if (diff > 0) {
+      sheetDeltaY = diff;
+      fullSheet.style.transform = `translateY(${diff}px)`;
+      if (backdrop) {
+        backdrop.style.backgroundColor = `rgba(0, 0, 0, ${Math.max(0.15, 0.65 - diff / 500)})`;
+      }
     }
-    sheetTouchStartY = 0;
+  }, { passive: true });
+
+  fullSheet?.addEventListener("touchend", () => {
+    if (!sheetStartY) return;
+    fullSheet.classList.remove("is-dragging");
+    if (sheetDeltaY > 85) {
+      if (navigator.vibrate) navigator.vibrate(14);
+      fullSheet.style.transform = "translateY(100%)";
+      setTimeout(() => {
+        closeFullPlayer();
+        fullSheet.style.transform = "";
+        if (backdrop) backdrop.style.backgroundColor = "";
+      }, 220);
+    } else {
+      fullSheet.style.transform = "";
+      if (backdrop) backdrop.style.backgroundColor = "";
+    }
+    sheetStartY = 0;
+    sheetDeltaY = 0;
   }, { passive: true });
 }
 
