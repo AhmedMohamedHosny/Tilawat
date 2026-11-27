@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>الشيخ ياسر الدوسري | القرآن الكريم والتلاوات</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <div>
+          <h1 class="brand-title">الشيخ ياسر الدوسري</h1>
+          <p class="brand-sub">المصحف المرتل والتلاوات الخاشعة</p>
+        </div>
+      </div>
+
+      <nav class="nav" id="mainNav">
+        <button class="nav-btn active" data-tab="quran">القرآن الكريم</button>
+        <button class="nav-btn" data-tab="khashia">تلاوات خاشعة</button>
+        <button class="nav-btn" data-tab="reels">ريلز</button>
+        <button class="nav-btn" data-tab="favorites">المفضلة</button>
+        <button class="nav-btn hidden" id="adminNavBtn" data-tab="dashboard">لوحة التحكم</button>
+      </nav>
+
+      <div class="header-actions">
+        <!-- Theme Switcher: Auto / Light / Dark -->
+        <button class="icon-btn" id="themeBtn" title="تغيير المظهر">
+          <span id="themeIcon">◐</span>
+          <span class="theme-label" id="themeLabel">تلقائي</span>
+        </button>
+
+        <!-- Auth Button -->
+        <button class="btn-outline" id="authBtn">تسجيل الدخول</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="container main-content">
+    <!-- TAB 1: FULL QURAN -->
+    <section class="tab-section active" id="tab-quran">
+      <div class="section-toolbar">
+        <input
+          type="search"
+          id="surahSearch"
+          class="input-search"
+          placeholder="ابحث باسم السورة أو رقمها..."
+          autocomplete="off"
+        />
+        <div class="filter-group">
+          <button class="pill active" data-filter="all">الكل (114)</button>
+          <button class="pill" data-filter="مكية">مكية</button>
+          <button class="pill" data-filter="مدنية">مدنية</button>
+        </div>
+      </div>
+
+      <div class="surah-grid" id="surahGrid"></div>
+    </section>
+
+    <!-- TAB 2: KHASHIA RECITATIONS -->
+    <section class="tab-section" id="tab-khashia">
+      <div class="section-head">
+        <h2>تلاوات خاشعة مختارة</h2>
+        <p class="muted">مقاطع صوتية منتقاة ومضافة من الإدارة</p>
+      </div>
+      <div class="khashia-grid" id="khashiaGrid">
+        <p class="empty-state">جاري تحميل التلاوات...</p>
+      </div>
+    </section>
+
+    <!-- TAB 3: REELS -->
+    <section class="tab-section" id="tab-reels">
+      <div class="section-head">
+        <h2>ريلز ومقاطع قصيرة</h2>
+        <p class="muted">تلاوات مرئية قصيرة بجودة عالية</p>
+      </div>
+      <div class="reels-grid" id="reelsGrid">
+        <p class="empty-state">جاري تحميل المقاطع...</p>
+      </div>
+    </section>
+
+    <!-- TAB 4: FAVORITES -->
+    <section class="tab-section" id="tab-favorites">
+      <div class="section-head">
+        <h2>السور المفضلة</h2>
+        <p class="muted">السور التي قمت بحفظها للوصول السريع</p>
+      </div>
+      <div class="surah-grid" id="favoritesGrid">
+        <p class="empty-state">سجّل دخولك لعرض وحفظ السور المفضلة.</p>
+      </div>
+    </section>
+
+    <!-- TAB 5: ADMIN DASHBOARD -->
+    <section class="tab-section" id="tab-dashboard">
+      <div class="section-head">
+        <h2>لوحة التحكم</h2>
+        <p class="muted">إضافة وإدارة التلاوات الخاشعة وفيديوهات الريلز عبر Cloudinary</p>
+      </div>
+
+      <div class="dashboard-grid">
+        <!-- Add Khashia Form -->
+        <div class="card">
+          <h3>إضافة تلاوة خاشعة</h3>
+          <form id="khashiaForm" class="form-stack">
+            <label class="field">
+              <span>عنوان التلاوة</span>
+              <input type="text" id="khashiaTitle" required placeholder="مثال: ما تيسر من سورة غافر" />
+            </label>
+
+            <label class="field">
+              <span>وصف مختصر (اختياري)</span>
+              <input type="text" id="khashiaSubtitle" placeholder="مثال: صلاة التراويح - الحرم المكي" />
+            </label>
+
+            <label class="field">
+              <span>صورة الغلاف (ترفع على Cloudinary)</span>
+              <input type="file" id="khashiaImageFile" accept="image/*" required />
+            </label>
+
+            <label class="field">
+              <span>ملف الصوت MP3 (يرفع على Cloudinary)</span>
+              <input type="file" id="khashiaAudioFile" accept="audio/*" />
+            </label>
+
+            <label class="field">
+              <span>أو رابط صوت مباشر (اختياري بديل عن رفع الملف)</span>
+              <input type="url" id="khashiaAudioUrl" placeholder="https://..." />
+            </label>
+
+            <div class="progress-wrap hidden" id="khashiaProgressWrap">
+              <div class="progress-bar" id="khashiaProgressBar"></div>
+              <span class="progress-text" id="khashiaProgressText">0%</span>
+            </div>
+
+            <button type="submit" class="btn-primary" id="khashiaSubmitBtn">نشر التلاوة</button>
+          </form>
+        </div>
+
+        <!-- Add Reel Form -->
+        <div class="card">
+          <h3>إضافة فيديو ريلز</h3>
+          <form id="reelForm" class="form-stack">
+            <label class="field">
+              <span>عنوان الريلز</span>
+              <input type="text" id="reelTitle" required placeholder="مثال: آيات السكينة - سورة الفتح" />
+            </label>
+
+            <label class="field">
+              <span>ملف الفيديو MP4 (يرفع على Cloudinary)</span>
+              <input type="file" id="reelVideoFile" accept="video/*" required />
+            </label>
+
+            <div class="progress-wrap hidden" id="reelProgressWrap">
+              <div class="progress-bar" id="reelProgressBar"></div>
+              <span class="progress-text" id="reelProgressText">0%</span>
+            </div>
+
+            <button type="submit" class="btn-primary" id="reelSubmitBtn">رفع ونشر الريلز</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Manage Content Lists -->
+      <div class="dashboard-lists">
+        <div class="card">
+          <h3>إدارة التلاوات الخاشعة</h3>
+          <div id="adminKhashiaList" class="admin-list"></div>
+        </div>
+        <div class="card">
+          <h3>إدارة الريلز</h3>
+          <div id="adminReelsList" class="admin-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Sticky Audio Player -->
+  <div class="player hidden" id="audioPlayerBar">
+    <div class="container player-inner">
+      <div class="player-info">
+        <div class="player-title" id="playerTitle">—</div>
+        <div class="player-sub" id="playerSub">الشيخ ياسر الدوسري</div>
+      </div>
+
+      <div class="player-center">
+        <div class="player-controls">
+          <button class="ctrl-btn" id="prevBtn" title="السابق">⏮</button>
+          <button class="ctrl-btn play-main" id="playPauseBtn" title="تشغيل / إيقاف">▶</button>
+          <button class="ctrl-btn" id="nextBtn" title="التالي">⏭</button>
+          <button class="ctrl-btn" id="repeatBtn" title="تكرار السورة">↻</button>
+        </div>
+        <div class="player-progress">
+          <span id="currentTime">00:00</span>
+          <input type="range" id="seekBar" min="0" max="100" value="0" />
+          <span id="totalDuration">00:00</span>
+        </div>
+      </div>
+
+      <div class="player-extras">
+        <button class="chip-btn" id="speedBtn" title="سرعة التشغيل">1x</button>
+        <select id="sleepTimerSelect" class="mini-select" title="مؤقت النوم">
+          <option value="0">المؤقت: إيقاف</option>
+          <option value="15">15 دقيقة</option>
+          <option value="30">30 دقيقة</option>
+          <option value="60">60 دقيقة</option>
+        </select>
+        <button class="chip-btn" id="playerDownloadBtn" title="تحميل">تحميل ↓</button>
+      </div>
+    </div>
+    <audio id="audioElement" preload="metadata"></audio>
+  </div>
+
+  <!-- Auth Modal -->
+  <div class="modal-backdrop hidden" id="authModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="authModalTitle">تسجيل الدخول</h3>
+        <button class="icon-btn" id="closeAuthModal">✕</button>
+      </div>
+      <p class="muted modal-note" id="authModalNote">
+        الاستماع متاح للجميع، وتسجيل الدخول مطلوب للتحميل وحفظ المفضلة.
+      </p>
+
+      <button class="btn-google" id="googleLoginBtn">المتابعة باستخدام Google</button>
+
+      <div class="divider"><span>أو بالبريد الإلكتروني</span></div>
+
+      <form id="emailAuthForm" class="form-stack">
+        <input type="email" id="authEmail" required placeholder="البريد الإلكتروني" />
+        <input type="password" id="authPassword" required minlength="6" placeholder="كلمة المرور (6 أحرف على الأقل)" />
+        <button type="submit" class="btn-primary" id="emailAuthSubmit">دخول</button>
+      </form>
+
+      <button class="link-btn" id="toggleAuthMode">ليس لديك حساب؟ إنشاء حساب جديد</button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast hidden" id="toast"></div>
+
+  <script type="module" src="script.js"></script>
+</body>
+</html>
