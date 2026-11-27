@@ -318,10 +318,9 @@ document.getElementById("emailAuthForm").addEventListener("submit", async (e) =>
 subscribeAuth(async (user) => {
   currentUser = user;
   if (user) {
-const profileData = await getUserProfileData(user.uid);
+    const profileData = await getUserProfileData(user.uid);
     const resolvedName = user.displayName || profileData.displayName || user.email.split("@")[0];
     authBtn.textContent = `${resolvedName} (خروج)`;
-const profileData = await getUserProfileData(user.uid);
     favorites = profileData.favorites || [];
     if (profileData.favoriteReciters) {
       favoriteReciters = profileData.favoriteReciters;
