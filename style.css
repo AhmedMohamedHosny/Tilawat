@@ -3102,3 +3102,155 @@ body {
     width: 100%;
   }
 }
+/* ================= Z-INDEX FIX, 3-DOTS ACTION SHEET & NATIVE CONFIRM ================= */
+/* إصلاح ظهور النوافذ (النوم، القوائم، القراءة) فوق المشغل الكامل */
+.modal-backdrop {
+  z-index: 200 !important;
+}
+
+.confirm-backdrop {
+  z-index: 240 !important;
+}
+
+.toast {
+  z-index: 260 !important;
+}
+
+.round-icon-btn {
+  width: 38px;
+  height: 38px;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  justify-content: center;
+}
+
+.round-icon-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.full-head-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* قائمة الخيارات السفلية (Action Sheet) */
+.sheet-backdrop {
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  background: rgba(0, 0, 0, 0.55) !important;
+  backdrop-filter: blur(8px);
+}
+
+.action-sheet {
+  width: 100%;
+  max-width: 520px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--gold) 30%, var(--border));
+  border-bottom: none;
+  border-radius: 24px 24px 0 0;
+  padding: 12px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.35);
+  animation: sheetSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.action-sheet-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 6px 12px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 8px;
+}
+
+.action-sheet-head strong {
+  font-size: 0.96rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.action-sheet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sheet-item {
+  width: 100%;
+  background: transparent;
+  color: var(--text);
+  border: none;
+  border-radius: 12px;
+  padding: 12px 10px;
+  font-size: 0.92rem;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  transition: background 0.15s ease;
+}
+
+.sheet-item:hover,
+.sheet-item:active {
+  background: var(--surface-hover);
+}
+
+.sheet-item-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sheet-item-right svg {
+  width: 20px;
+  height: 20px;
+  color: var(--gold);
+  flex-shrink: 0;
+}
+
+.sheet-item-meta {
+  font-size: 0.8rem;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 2px 10px;
+  border-radius: 999px;
+}
+
+.sheet-item-meta.sleep-active {
+  background: var(--gold-soft);
+  color: var(--gold);
+  border-color: color-mix(in srgb, var(--gold) 45%, transparent);
+}
+
+/* نافذة التأكيد الداخلية */
+.confirm-card {
+  max-width: 340px !important;
+  text-align: center;
+  border-radius: 20px !important;
+  padding: 22px !important;
+}
+
+.confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.confirm-actions button {
+  justify-content: center;
+  padding: 10px;
+}
+
+@media (max-width: 768px) {
+  .desktop-only {
+    display: none !important;
+  }
+}
