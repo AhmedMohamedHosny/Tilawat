@@ -172,6 +172,17 @@ let listeningStats = JSON.parse(
 let sleepInterval = null;
 let sleepRemainingSec = 0;
 let sleepEndOfTrack = false;
+// Phase 2 Redesign State: Library View/Sort/Hide/Progress + Pro Player
+let surahViewMode = localStorage.getItem("surah_view_mode") || "grid";
+let surahSortMode = localStorage.getItem("surah_sort_mode") || "mushaf";
+let hiddenSurahs = JSON.parse(localStorage.getItem("hidden_surahs") || "[]");
+let surahProgressMap = JSON.parse(localStorage.getItem("surah_progress_map") || "{}");
+let activeDetailSurahId = null;
+
+let abPointA = null;
+let abPointB = null;
+let isPlayerCollapsed = false;
+let savedVolume = Number(localStorage.getItem("player_volume") ?? 1);
 // Player State
 let currentPlaylist = [];
 let currentTrackIndex = -1;
@@ -451,7 +462,21 @@ function renderResumeBar() {
 // ================= 6. RENDER QURAN SURAHS =================
 function renderSurahs() {
   const grid = document.getElementById("surahGrid");
-  const filtered = SURAHS.filter((s) => {
+  grid.classList.toggle("list-view", surahViewMode === "list");
+
+  // شريط السور المخفية مؤقتاً
+  const hiddenBar = document.getElementById("hiddenSurahsBar");
+  if (hiddenBar) {
+    if (hiddenSurahs.length) {
+      hiddenBar.classList.remove("hidden");
+      document.getElementById("hiddenSurahsText").textContent = `تم إخفاء ${hiddenSurahs.length} سورة مؤقتاً`;
+    } else {
+      hiddenBar.classList.add("hidden");
+    }
+  }
+
+  let filtered = SURAHS.filter((s) => {
+    if (hiddenSurahs.includes(s.id)) return false;
     const matchesFilter = currentFilter === "all" || s.type === currentFilter;
     const matchesSearch =
       !searchQuery ||
@@ -460,8 +485,14 @@ function renderSurahs() {
     return matchesFilter && matchesSearch;
   });
 
+  if (surahSortMode === "alpha") {
+    filtered = [...filtered].sort((a, b) => a.name.localeCompare(b.name, "ar"));
+  } else {
+    filtered = [...filtered].sort((a, b) => a.id - b.id);
+  }
+
   if (!filtered.length) {
-    grid.innerHTML = `<p class="empty-state">لا توجد سورة مطابقة للبحث.</p>`;
+    grid.innerHTML = `<p class="empty-state">لا توجد سورة مطابقة للبحث أو الفلتر الحالي.</p>`;
     return;
   }
 
@@ -470,24 +501,45 @@ function renderSurahs() {
   grid.innerHTML = filtered
     .map((s) => {
       const isFav = favorites.includes(s.id);
-const isPlaying = activeTrack && activeTrack.trackKey === `surah-${selectedReciterId}-${s.id}`;
+      const isPlaying = activeTrack && activeTrack.trackKey === `surah-${selectedReciterId}-${s.id}`;
+      const prog = surahProgressMap[s.id];
+      const pct = prog && prog.percent ? Math.min(100, Math.round(prog.percent)) : 0;
+      const typeIcon = s.type === "مكية" ? "مكية" : "مدنية";
+
       return `
       <div class="surah-card ${isPlaying ? "playing" : ""}">
-        <div class="surah-main" data-play-surah="${s.id}">
-          <div class="surah-num">${s.id}</div>
-          <div>
-            <div class="surah-name">سورة ${s.name}</div>
-            <div class="surah-meta">${s.type} • ${s.ayahs} آية</div>
+        <div class="surah-card-top">
+          <div class="surah-main" data-open-surah-detail="${s.id}" title="اضغط لعرض معلومات السورة وجميع القراء">
+            <div class="surah-emblem">
+              <span class="surah-emblem-num">${s.id}</span>
+              <span class="surah-emblem-type">${typeIcon}</span>
+            </div>
+            <div>
+              <div class="surah-name">سورة ${s.name}</div>
+              <div class="surah-meta">${s.ayahs} آية • اضغط لكل القراء</div>
+            </div>
+          </div>
+
+          <div class="card-actions">
+            <button class="mini-btn" data-play-surah="${s.id}" title="تشغيل فوري">▶</button>
+            <button class="mini-btn" data-read-surah="${s.id}" title="قراءة واستماع">📖</button>
+            <button class="mini-btn" data-add-pl-surah="${s.id}" title="إضافة لقائمة تشغيل">+</button>
+            <button class="mini-btn ${isFav ? "fav-active" : ""}" data-fav-surah="${s.id}" title="المفضلة">${isFav ? "♥" : "♡"}</button>
+            <button class="mini-btn" data-dl-surah="${s.id}" title="تحميل">↓</button>
+            <button class="mini-btn" data-hide-surah="${s.id}" title="إخفاء مؤقت">✕</button>
           </div>
         </div>
-        <div class="card-actions">
-        <button class="mini-btn" data-read-surah="${s.id}" title="قراءة واستماع">📖</button>
-        <button class="mini-btn" data-add-pl-surah="${s.id}" title="إضافة لقائمة تشغيل">+</button>
-          <button class="mini-btn ${isFav ? "fav-active" : ""}" data-fav-surah="${s.id}" title="حفظ في المفضلة">
-            ${isFav ? "♥" : "♡"}
-          </button>
-          <button class="mini-btn" data-dl-surah="${s.id}" title="تحميل على الجهاز">↓</button>
-        </div>
+
+        ${
+          pct > 0
+            ? `<div class="surah-progress-wrap">
+                 <div class="surah-progress-track">
+                   <div class="surah-progress-fill" data-surah-prog="${s.id}" style="width:${pct}%"></div>
+                 </div>
+                 <span class="surah-progress-label">${pct}%</span>
+               </div>`
+            : ""
+        }
       </div>`;
     })
     .join("");
@@ -598,6 +650,21 @@ const reciter = customReciter || getActiveReciter();
       });
     });
   });
+  container.querySelectorAll("[data-open-surah-detail]").forEach((el) => {
+    el.addEventListener("click", () => openSurahDetail(Number(el.dataset.openSurahDetail)));
+  });
+
+  container.querySelectorAll("[data-hide-surah]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = Number(btn.dataset.hideSurah);
+      if (!hiddenSurahs.includes(id)) {
+        hiddenSurahs.push(id);
+        localStorage.setItem("hidden_surahs", JSON.stringify(hiddenSurahs));
+        renderSurahs();
+        showToast("تم إخفاء السورة مؤقتاً، يمكنك إظهارها في أي وقت.");
+      }
+    });
+  });
 }
 
 // Search & Filter Listeners
@@ -606,9 +673,9 @@ document.getElementById("surahSearch").addEventListener("input", (e) => {
   renderSurahs();
 });
 
-document.querySelectorAll(".pill").forEach((pill) => {
+document.querySelectorAll("#quranTypeFilters .pill").forEach((pill) => {
   pill.addEventListener("click", () => {
-    document.querySelectorAll(".pill").forEach((p) => p.classList.remove("active"));
+    document.querySelectorAll("#quranTypeFilters .pill").forEach((p) => p.classList.remove("active"));
     pill.classList.add("active");
     currentFilter = pill.dataset.filter;
     renderSurahs();
@@ -771,7 +838,9 @@ if (track.reciterId) {
       album: track.subtitle
     });
   }
-
+resetABRepeat(false);
+  updateProPlayerTrackUI(track);
+  if (activeDetailSurahId) openSurahDetail(activeDetailSurahId);
   renderSurahs();
 }
 
@@ -780,8 +849,11 @@ playPauseBtn.addEventListener("click", () => {
   else audioEl.pause();
 });
 
-audioEl.addEventListener("play", () => (playPauseBtn.textContent = "⏸"));
-audioEl.addEventListener("pause", () => (playPauseBtn.textContent = "▶"));
+audioEl.addEventListener("play", () => syncPlayingStateUI(true));
+audioEl.addEventListener("pause", () => {
+  syncPlayingStateUI(false);
+  saveCurrentSurahProgress();
+});
 
 document.getElementById("nextBtn").addEventListener("click", () => {
   if (currentTrackIndex < currentPlaylist.length - 1) {
@@ -847,6 +919,9 @@ audioEl.addEventListener("timeupdate", () => {
     localStorage.setItem("last_played_track", JSON.stringify({ ...track, time: sec }));
   }
   syncActiveAyah();
+  handleABRepeatTick();
+  updateWaveformsProgress();
+  if (sec > 0 && sec % 5 === 0) saveCurrentSurahProgress();
 });
 
 audioEl.addEventListener("error", () => {
@@ -2260,6 +2335,535 @@ document.getElementById("heroOpenKhatmahBtn").addEventListener("click", () => sw
 document.querySelectorAll("[data-go-tab]").forEach((btn) => {
   btn.addEventListener("click", () => switchTab(btn.dataset.goTab));
 });
+// ================= 17. SURAH DETAIL PAGE & LIBRARY CONTROLS =================
+function openSurahDetail(surahId) {
+  const surah = SURAHS.find((s) => s.id === surahId);
+  if (!surah) return;
+
+  activeDetailSurahId = surahId;
+  switchTab("quran");
+  document.getElementById("quranLibraryView").classList.add("hidden");
+  document.getElementById("surahDetailView").classList.remove("hidden");
+
+  const isFav = favorites.includes(surah.id);
+  const prog = surahProgressMap[surah.id];
+  const progPct = prog && prog.percent ? Math.round(prog.percent) : 0;
+
+  document.getElementById("surahDetailHero").innerHTML = `
+    <div class="surah-detail-main">
+      <div class="surah-detail-badge">${surah.id}</div>
+      <div>
+        <h2 style="font-family:'Amiri',serif; font-size:1.75rem;">سورة ${surah.name}</h2>
+        <div class="surah-meta">${surah.type} • ${surah.ayahs} آية • ترتيب المصحف ${surah.id}</div>
+        ${
+          progPct > 0
+            ? `<div class="surah-progress-wrap" style="margin-top:8px; max-width:260px;">
+                 <div class="surah-progress-track"><div class="surah-progress-fill" style="width:${progPct}%"></div></div>
+                 <span class="surah-progress-label">وصلت إلى ${progPct}%</span>
+               </div>`
+            : ""
+        }
+      </div>
+    </div>
+    <div class="profile-actions-row">
+      <button class="btn-primary" id="detailReadBtn">قراءة الآيات 📖</button>
+      <button class="btn-outline ${isFav ? "active-state" : ""}" id="detailFavBtn">
+        ${isFav ? "♥ في المفضلة" : "♡ للمفضلة"}
+      </button>
+    </div>`;
+
+  document.getElementById("detailReadBtn").onclick = () => openSurahReader(surah.id, getActiveReciter());
+  document.getElementById("detailFavBtn").onclick = async () => {
+    if (!currentUser) return openAuthModal("سجّل دخولك أولاً لحفظ السور في المفضلة.");
+    favorites = favorites.includes(surah.id)
+      ? favorites.filter((f) => f !== surah.id)
+      : [...favorites, surah.id];
+    await saveUserFavorites(currentUser.uid, favorites);
+    renderSurahs();
+    renderFavorites();
+    openSurahDetail(surah.id);
+  };
+
+  document.getElementById("surahRecitersHeading").textContent = `جميع القراء المتاحين لسورة ${surah.name}`;
+  const activeTrack = currentPlaylist[currentTrackIndex];
+  const listEl = document.getElementById("surahRecitersList");
+
+  listEl.innerHTML = RECITERS.map((r) => {
+    const isThisPlaying = activeTrack && activeTrack.trackKey === `surah-${r.id}-${surah.id}`;
+    return `
+      <div class="surah-reciter-row ${isThisPlaying ? "playing" : ""}">
+        <div class="surah-reciter-info" data-detail-reciter-profile="${r.id}">
+          ${buildAvatarHtml(r)}
+          <div>
+            <div class="surah-name">${r.name}</div>
+            <div class="surah-meta">${r.country} • ${r.style}</div>
+          </div>
+        </div>
+        <div class="card-actions">
+          <button class="mini-btn" data-detail-play="${r.id}" title="تشغيل بصوت القارئ">▶</button>
+          <button class="mini-btn" data-detail-read="${r.id}" title="قراءة مع القارئ">📖</button>
+          <button class="mini-btn" data-detail-pl="${r.id}" title="إضافة لقائمة">+</button>
+          <button class="mini-btn" data-detail-dl="${r.id}" title="تحميل">↓</button>
+        </div>
+      </div>`;
+  }).join("");
+
+  listEl.querySelectorAll("[data-detail-reciter-profile]").forEach((el) => {
+    el.addEventListener("click", () => {
+      switchTab("reciters");
+      openReciterProfile(el.dataset.detailReciterProfile);
+    });
+  });
+
+  listEl.querySelectorAll("[data-detail-play]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const rec = RECITERS.find((r) => r.id === btn.dataset.detailPlay);
+      if (!rec) return;
+      const queue = SURAHS.map((s) => buildSurahTrack(s.id, rec));
+      const idx = queue.findIndex((t) => t.surahId === surah.id);
+      playQueue(queue, idx);
+    });
+  });
+
+  listEl.querySelectorAll("[data-detail-read]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const rec = RECITERS.find((r) => r.id === btn.dataset.detailRead);
+      if (rec) openSurahReader(surah.id, rec);
+    });
+  });
+
+  listEl.querySelectorAll("[data-detail-pl]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const rec = RECITERS.find((r) => r.id === btn.dataset.detailPl);
+      const t = rec && buildSurahTrack(surah.id, rec);
+      if (t) openAddToPlaylistModal(t);
+    });
+  });
+
+  listEl.querySelectorAll("[data-detail-dl]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const rec = RECITERS.find((r) => r.id === btn.dataset.detailPl || r.id === btn.dataset.detailDl);
+      if (rec) handleProtectedDownload(getSurahAudioUrl(surah.id, rec), `سورة_${surah.name}_${rec.short}.mp3`);
+    });
+  });
+}
+
+document.getElementById("backToLibraryBtn").addEventListener("click", () => {
+  activeDetailSurahId = null;
+  document.getElementById("surahDetailView").classList.add("hidden");
+  document.getElementById("quranLibraryView").classList.remove("hidden");
+  renderSurahs();
+});
+
+// أدوات الترتيب + Grid/List + استعادة المخفي
+const surahSortSelect = document.getElementById("surahSortSelect");
+const viewGridBtn = document.getElementById("viewGridBtn");
+const viewListBtn = document.getElementById("viewListBtn");
+
+function syncLibraryControlsUI() {
+  if (surahSortSelect) surahSortSelect.value = surahSortMode;
+  if (viewGridBtn) viewGridBtn.classList.toggle("active", surahViewMode === "grid");
+  if (viewListBtn) viewListBtn.classList.toggle("active", surahViewMode === "list");
+}
+
+surahSortSelect.addEventListener("change", (e) => {
+  surahSortMode = e.target.value;
+  localStorage.setItem("surah_sort_mode", surahSortMode);
+  renderSurahs();
+});
+
+viewGridBtn.addEventListener("click", () => {
+  surahViewMode = "grid";
+  localStorage.setItem("surah_view_mode", "grid");
+  syncLibraryControlsUI();
+  renderSurahs();
+});
+
+viewListBtn.addEventListener("click", () => {
+  surahViewMode = "list";
+  localStorage.setItem("surah_view_mode", "list");
+  syncLibraryControlsUI();
+  renderSurahs();
+});
+
+document.getElementById("restoreHiddenSurahsBtn").addEventListener("click", () => {
+  hiddenSurahs = [];
+  localStorage.setItem("hidden_surahs", "[]");
+  renderSurahs();
+  showToast("تم إظهار جميع السور مجدداً.");
+});
+
+function saveCurrentSurahProgress() {
+  const track = currentPlaylist[currentTrackIndex];
+  if (!track || !audioEl.duration) return;
+  const sec = Math.floor(audioEl.currentTime);
+  localStorage.setItem("last_played_track", JSON.stringify({ ...track, time: sec }));
+
+  if (track.surahId) {
+    const percent = Math.min(100, (audioEl.currentTime / audioEl.duration) * 100);
+    surahProgressMap[track.surahId] = {
+      time: sec,
+      duration: Math.floor(audioEl.duration),
+      percent,
+      reciterId: track.reciterId
+    };
+    localStorage.setItem("surah_progress_map", JSON.stringify(surahProgressMap));
+
+    const barEl = document.querySelector(`[data-surah-prog="${track.surahId}"]`);
+    if (barEl) barEl.style.width = `${Math.round(percent)}%`;
+  }
+}
+
+// ================= 18. PRO AUDIO PLAYER (WAVEFORM, A-B, QUEUE, FULL, VOLUME, KEYS) =================
+const miniWaveformEl = document.getElementById("miniWaveform");
+const fullWaveformEl = document.getElementById("fullWaveform");
+const fullPlayerModal = document.getElementById("fullPlayerModal");
+const showPlayerFab = document.getElementById("showPlayerFab");
+const queueModal = document.getElementById("queueModal");
+const shortcutsModal = document.getElementById("shortcutsModal");
+const volumeSlider = document.getElementById("volumeSlider");
+const muteBtn = document.getElementById("muteBtn");
+
+function buildWaveformBars(container, count) {
+  if (!container) return;
+  const bars = [];
+  for (let i = 0; i < count; i++) {
+    const h = Math.round(28 + Math.abs(Math.sin(i * 0.65) * 44 + Math.cos(i * 1.3) * 24));
+    bars.push(`<span class="wave-bar" style="height:${Math.min(100, h)}%"></span>`);
+  }
+  container.innerHTML = bars.join("");
+}
+
+function attachWaveformSeek(container) {
+  if (!container) return;
+  container.addEventListener("click", (e) => {
+    if (!audioEl.duration) return;
+    const rect = container.getBoundingClientRect();
+    // الصفحة RTL: التقدم من اليمين إلى اليسار
+    const ratio = Math.max(0, Math.min(1, (rect.right - e.clientX) / rect.width));
+    audioEl.currentTime = ratio * audioEl.duration;
+    updateWaveformsProgress();
+  });
+}
+
+function updateWaveformsProgress() {
+  const dur = audioEl.duration || 0;
+  const ratio = dur ? audioEl.currentTime / dur : 0;
+  const aRatio = dur && abPointA !== null ? abPointA / dur : null;
+  const bRatio = dur && abPointB !== null ? abPointB / dur : null;
+
+  [miniWaveformEl, fullWaveformEl].forEach((wf) => {
+    if (!wf) return;
+    const bars = wf.children;
+    const total = bars.length;
+    for (let i = 0; i < total; i++) {
+      const pos = i / total;
+      const inAb = aRatio !== null && bRatio !== null && pos >= aRatio && pos <= bRatio;
+      bars[i].classList.toggle("in-ab", inAb);
+      bars[i].classList.toggle("played", !inAb && pos <= ratio);
+    }
+  });
+
+  document.getElementById("fullCurrentTime").textContent = formatTime(audioEl.currentTime || 0);
+  document.getElementById("fullTotalDuration").textContent = formatTime(dur);
+}
+
+function updateProPlayerTrackUI(track) {
+  const rec = RECITERS.find((r) => r.id === track.reciterId) || getActiveReciter();
+  const avatarMini = buildAvatarHtml(rec);
+  document.getElementById("playerAvatarWrap").innerHTML = avatarMini;
+  document.getElementById("fullPlayerAvatarWrap").innerHTML = buildAvatarHtml(rec, "avatar-lg");
+  document.getElementById("fullPlayerTitle").textContent = track.title;
+  document.getElementById("fullPlayerSub").textContent = track.subtitle || rec.name;
+  document.getElementById("showPlayerFabTitle").textContent = track.title;
+
+  if (isPlayerCollapsed) showPlayerFab.classList.remove("hidden");
+  if (!queueModal.classList.contains("hidden")) renderQueueModal();
+}
+
+function syncPlayingStateUI(playing) {
+  const icon = playing ? "⏸" : "▶";
+  playPauseBtn.textContent = icon;
+  document.getElementById("fullPlayPauseBtn").textContent = icon;
+  playerBar.classList.toggle("is-playing", playing);
+  fullPlayerModal.classList.toggle("is-playing", playing);
+  showPlayerFab.classList.toggle("is-playing", playing);
+}
+
+// --- A-B Repeat ---
+function updateABUi() {
+  const miniBtn = document.getElementById("abRepeatBtn");
+  const fullBtn = document.getElementById("fullAbRepeatBtn");
+  const statusPill = document.getElementById("abStatusPill");
+
+  let label = "A-B";
+  let active = false;
+  if (abPointA !== null && abPointB === null) {
+    label = "A ✓";
+    active = true;
+    statusPill.textContent = `بداية المقطع A عند ${formatTime(abPointA)} — اضغط ثانية لتحديد B`;
+    statusPill.classList.remove("hidden");
+  } else if (abPointA !== null && abPointB !== null) {
+    label = "A-B ✓";
+    active = true;
+    statusPill.textContent = `تكرار المقطع: ${formatTime(abPointA)} ← ${formatTime(abPointB)}`;
+    statusPill.classList.remove("hidden");
+  } else {
+    statusPill.classList.add("hidden");
+  }
+
+  [miniBtn, fullBtn].forEach((b) => {
+    if (!b) return;
+    b.textContent = label;
+    b.classList.toggle("active", active);
+  });
+  updateWaveformsProgress();
+}
+
+function resetABRepeat(notify = false) {
+  abPointA = null;
+  abPointB = null;
+  updateABUi();
+  if (notify) showToast("تم إلغاء تكرار المقطع A-B.");
+}
+
+function cycleABRepeat() {
+  if (!audioEl.duration) return showToast("شغّل تلاوة أولاً لاستخدام تكرار المقطع A-B.");
+  if (abPointA === null) {
+    abPointA = audioEl.currentTime;
+    updateABUi();
+    showToast(`تم تحديد بداية المقطع A عند ${formatTime(abPointA)}.`);
+  } else if (abPointB === null) {
+    if (audioEl.currentTime <= abPointA + 1) {
+      return showToast("انتظر ثانية على الأقل بعد النقطة A لتحديد نهاية المقطع B.");
+    }
+    abPointB = audioEl.currentTime;
+    updateABUi();
+    showToast(`تم تفعيل تكرار المقطع (${formatTime(abPointA)} - ${formatTime(abPointB)}).`);
+  } else {
+    resetABRepeat(true);
+  }
+}
+
+function handleABRepeatTick() {
+  if (abPointA !== null && abPointB !== null && audioEl.currentTime >= abPointB) {
+    audioEl.currentTime = abPointA;
+  }
+}
+
+document.getElementById("abRepeatBtn").addEventListener("click", cycleABRepeat);
+document.getElementById("fullAbRepeatBtn").addEventListener("click", cycleABRepeat);
+
+// --- Volume Control ---
+function applyVolume(val) {
+  const v = Math.max(0, Math.min(1, Number(val)));
+  audioEl.volume = v;
+  volumeSlider.value = v;
+  localStorage.setItem("player_volume", String(v));
+  muteBtn.textContent = v === 0 ? "🔇" : v < 0.5 ? "🔉" : "🔊";
+}
+applyVolume(savedVolume);
+
+volumeSlider.addEventListener("input", (e) => applyVolume(e.target.value));
+muteBtn.addEventListener("click", () => {
+  if (audioEl.volume > 0) {
+    savedVolume = audioEl.volume;
+    applyVolume(0);
+  } else {
+    applyVolume(savedVolume || 1);
+  }
+});
+
+// --- Hide / Show Mini Player ---
+function setPlayerCollapsed(collapsed) {
+  isPlayerCollapsed = collapsed;
+  playerBar.classList.toggle("collapsed", collapsed);
+  if (collapsed && currentPlaylist.length) {
+    showPlayerFab.classList.remove("hidden");
+  } else {
+    showPlayerFab.classList.add("hidden");
+  }
+}
+document.getElementById("hidePlayerBtn").addEventListener("click", () => setPlayerCollapsed(true));
+showPlayerFab.addEventListener("click", () => setPlayerCollapsed(false));
+
+// --- Full Screen Player ---
+function openFullPlayer() {
+  if (!currentPlaylist.length) return;
+  fullPlayerModal.classList.remove("hidden");
+  document.getElementById("fullSpeedBtn").textContent = `${SPEEDS[speedIndex]}x`;
+  document.getElementById("fullRepeatBtn").classList.toggle("active", isRepeating);
+  updateWaveformsProgress();
+}
+function closeFullPlayer() {
+  fullPlayerModal.classList.add("hidden");
+}
+
+document.getElementById("openFullPlayerBtn").addEventListener("click", openFullPlayer);
+document.getElementById("playerOpenFullTrigger").addEventListener("click", openFullPlayer);
+document.getElementById("closeFullPlayerBtn").addEventListener("click", closeFullPlayer);
+
+document.getElementById("fullPlayPauseBtn").addEventListener("click", () => playPauseBtn.click());
+document.getElementById("fullNextBtn").addEventListener("click", () => document.getElementById("nextBtn").click());
+document.getElementById("fullPrevBtn").addEventListener("click", () => document.getElementById("prevBtn").click());
+document.getElementById("fullRepeatBtn").addEventListener("click", () => {
+  repeatBtn.click();
+  document.getElementById("fullRepeatBtn").classList.toggle("active", isRepeating);
+});
+document.getElementById("fullSpeedBtn").addEventListener("click", () => {
+  document.getElementById("speedBtn").click();
+  document.getElementById("fullSpeedBtn").textContent = `${SPEEDS[speedIndex]}x`;
+});
+document.getElementById("fullReaderBtn").addEventListener("click", () => {
+  closeFullPlayer();
+  document.getElementById("openReaderBtn").click();
+});
+document.getElementById("fullBookmarkBtn").addEventListener("click", () => document.getElementById("saveBookmarkBtn").click());
+document.getElementById("fullSleepBtn").addEventListener("click", () => sleepModalBtn.click());
+document.getElementById("fullAddPlBtn").addEventListener("click", () => document.getElementById("playerAddPlaylistBtn").click());
+document.getElementById("fullDownloadBtn").addEventListener("click", () => document.getElementById("playerDownloadBtn").click());
+
+// --- Queue Modal ---
+function renderQueueModal() {
+  const container = document.getElementById("queueListContainer");
+  document.getElementById("queueCountText").textContent = `${currentPlaylist.length} مقطع في قائمة التشغيل`;
+
+  if (!currentPlaylist.length) {
+    container.innerHTML = `<p class="muted">قائمة التشغيل فارغة حالياً.</p>`;
+    return;
+  }
+
+  container.innerHTML = currentPlaylist
+    .map(
+      (t, idx) => `
+      <div class="admin-row ${idx === currentTrackIndex ? "queue-row-active" : ""}">
+        <div style="cursor:pointer; flex:1;" data-jump-queue="${idx}">
+          <strong>${idx === currentTrackIndex ? "▶ " : ""}${escapeSafe(t.title)}</strong>
+          <div class="surah-meta">${escapeSafe(t.reciterName || t.subtitle || "")}</div>
+        </div>
+        ${
+          idx !== currentTrackIndex
+            ? `<button class="btn-danger" data-del-queue="${idx}">إزالة</button>`
+            : `<span class="badge-soft">يعمل الآن</span>`
+        }
+      </div>`
+    )
+    .join("");
+
+  container.querySelectorAll("[data-jump-queue]").forEach((el) => {
+    el.addEventListener("click", () => {
+      currentTrackIndex = Number(el.dataset.jumpQueue);
+      loadAndPlayTrack();
+      renderQueueModal();
+    });
+  });
+
+  container.querySelectorAll("[data-del-queue]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.dataset.delQueue);
+      currentPlaylist.splice(idx, 1);
+      if (idx < currentTrackIndex) currentTrackIndex--;
+      renderQueueModal();
+    });
+  });
+}
+
+function openQueueModal() {
+  renderQueueModal();
+  queueModal.classList.remove("hidden");
+}
+
+document.getElementById("queueModalBtn").addEventListener("click", openQueueModal);
+document.getElementById("fullQueueBtn").addEventListener("click", openQueueModal);
+document.getElementById("closeQueueModal").addEventListener("click", () => queueModal.classList.add("hidden"));
+queueModal.addEventListener("click", (e) => { if (e.target === queueModal) queueModal.classList.add("hidden"); });
+
+// --- Shortcuts Modal & Keyboard Listeners ---
+document.getElementById("shortcutsHintBtn").addEventListener("click", () => shortcutsModal.classList.remove("hidden"));
+document.getElementById("closeShortcutsModal").addEventListener("click", () => shortcutsModal.classList.add("hidden"));
+shortcutsModal.addEventListener("click", (e) => { if (e.target === shortcutsModal) shortcutsModal.classList.add("hidden"); });
+
+document.addEventListener("keydown", (e) => {
+  const tag = document.activeElement?.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || document.activeElement?.isContentEditable) return;
+
+  if (e.key === "Escape") {
+    [fullPlayerModal, queueModal, shortcutsModal, readerModal, sleepModal, playlistModal, authModal].forEach((m) =>
+      m && m.classList.add("hidden")
+    );
+    return;
+  }
+
+  if (!currentPlaylist.length) return;
+
+  const k = e.key.toLowerCase();
+  if (e.code === "Space") {
+    e.preventDefault();
+    playPauseBtn.click();
+  } else if (e.key === "ArrowRight") {
+    e.preventDefault();
+    audioEl.currentTime = Math.min(audioEl.duration || 0, audioEl.currentTime + 5);
+  } else if (e.key === "ArrowLeft") {
+    e.preventDefault();
+    audioEl.currentTime = Math.max(0, audioEl.currentTime - 5);
+  } else if (e.key === "ArrowUp") {
+    e.preventDefault();
+    applyVolume(audioEl.volume + 0.1);
+  } else if (e.key === "ArrowDown") {
+    e.preventDefault();
+    applyVolume(audioEl.volume - 0.1);
+  } else if (k === "m") {
+    muteBtn.click();
+  } else if (k === "r") {
+    repeatBtn.click();
+  } else if (k === "b") {
+    cycleABRepeat();
+  } else if (k === "f") {
+    if (fullPlayerModal.classList.contains("hidden")) openFullPlayer();
+    else closeFullPlayer();
+  } else if (k === "q") {
+    if (queueModal.classList.contains("hidden")) openQueueModal();
+    else queueModal.classList.add("hidden");
+  }
+});
+
+// --- استعادة آخر موضع استماع تلقائياً عند تحديث الصفحة ---
+function restoreLastPlayerState() {
+  let saved = null;
+  try {
+    saved = JSON.parse(localStorage.getItem("last_played_track") || "null");
+  } catch {
+    saved = null;
+  }
+  if (!saved || !saved.audioUrl) return;
+
+  currentPlaylist = [saved];
+  currentTrackIndex = 0;
+  playerBar.classList.remove("hidden");
+  document.getElementById("playerTitle").textContent = saved.title;
+  document.getElementById("playerSub").textContent = saved.subtitle || saved.reciterName || "منصة تلاوات";
+  updateProPlayerTrackUI(saved);
+
+  audioEl.src = saved.audioUrl;
+  audioEl.addEventListener(
+    "loadedmetadata",
+    () => {
+      if (saved.time && audioEl.duration) {
+        audioEl.currentTime = Math.min(saved.time, audioEl.duration - 1);
+      }
+      seekBar.value = audioEl.duration ? (audioEl.currentTime / audioEl.duration) * 100 : 0;
+      currentTimeEl.textContent = formatTime(audioEl.currentTime);
+      totalDurationEl.textContent = formatTime(audioEl.duration || 0);
+      updateWaveformsProgress();
+    },
+    { once: true }
+  );
+}
+
+buildWaveformBars(miniWaveformEl, 36);
+buildWaveformBars(fullWaveformEl, 54);
+attachWaveformSeek(miniWaveformEl);
+attachWaveformSeek(fullWaveformEl);
 // Initial Render
 renderReciters();
 renderResumeBar();
@@ -2272,3 +2876,5 @@ renderKhatmah();
 renderPlaylists();
 renderStats();
 renderHomePage();
+syncLibraryControlsUI();
+restoreLastPlayerState();
