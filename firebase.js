@@ -1,0 +1,106 @@
+// firebase.js
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  getDocs,
+  deleteDoc,
+  doc,
+  setDoc,
+  getDoc,
+  query,
+  orderBy,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBa4zlsj5kSAB9BShoTQ70vjUo___jX5fM",
+  authDomain: "tilawat-quran-2e16b.firebaseapp.com",
+  projectId: "tilawat-quran-2e16b",
+  storageBucket: "tilawat-quran-2e16b.firebasestorage.app",
+  messagingSenderId: "427427767992",
+  appId: "1:427427767992:web:68876345eddd2eb0e3764d",
+  measurementId: "G-3R03WZ9WXH"
+};
+
+// أضف بريدك الإلكتروني هنا لتفعيل صلاحية الأدمن وظهور لوحة التحكم
+export const ADMIN_EMAILS = [
+  "admin@example.com"
+];
+
+const app = initializeApp(firebaseConfig);
+getAnalytics(app);
+
+export const auth = getAuth(app);
+export const db = getFirestore(app);
+const googleProvider = new GoogleAuthProvider();
+
+export const isAdminUser = (user) => {
+  return Boolean(user && user.email && ADMIN_EMAILS.includes(user.email.toLowerCase()));
+};
+
+// --- Authentication ---
+export const loginWithGoogle = () => signInWithPopup(auth, googleProvider);
+export const loginWithEmail = (email, password) => signInWithEmailAndPassword(auth, email, password);
+export const registerWithEmail = (email, password) => createUserWithEmailAndPassword(auth, email, password);
+export const logoutUser = () => signOut(auth);
+export const subscribeAuth = (callback) => onAuthStateChanged(auth, callback);
+
+// --- Khashia Recitations (التلاوات الخاشعة) ---
+export async function fetchKhashiaList() {
+  const q = query(collection(db, "khashia"), orderBy("createdAt", "desc"));
+  const snap = await getDocs(q);
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+
+export async function addKhashiaItem(data) {
+  return addDoc(collection(db, "khashia"), {
+    ...data,
+    createdAt: serverTimestamp()
+  });
+}
+
+export async function deleteKhashiaItem(id) {
+  return deleteDoc(doc(db, "khashia", id));
+}
+
+// --- Reels Videos (الريلز) ---
+export async function fetchReelsList() {
+  const q = query(collection(db, "reels"), orderBy("createdAt", "desc"));
+  const snap = await getDocs(q);
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+
+export async function addReelItem(data) {
+  return addDoc(collection(db, "reels"), {
+    ...data,
+    createdAt: serverTimestamp()
+  });
+}
+
+export async function deleteReelItem(id) {
+  return deleteDoc(doc(db, "reels", id));
+}
+
+// --- User Favorites (المفضلة) ---
+export async function getUserFavorites(uid) {
+  const ref = doc(db, "users", uid);
+  const snap = await getDoc(ref);
+  return snap.exists() ? (snap.data().favorites || []) : [];
+}
+
+export async function saveUserFavorites(uid, favorites) {
+  const ref = doc(db, "users", uid);
+  return setDoc(ref, { favorites }, { merge: true });
+}
