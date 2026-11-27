@@ -17,14 +17,14 @@ getUserFavorites,
 import { initDashboard } from "./dashboard.js";
 
 const RECITERS = [
-  {
+{
     id: "yasser",
     name: "الشيخ ياسر الدوسري",
     short: "ياسر الدوسري",
     style: "المصحف المرتل",
     school: "حجازية",
     country: "المملكة العربية السعودية",
-    avatar: "https://static.surah.app/reciters/yasser-ad-dussary.jpg",
+    avatar: "https://images.unsplash.com/photo-1591604129939-f1efa4d9f7fa?w=300&auto=format&fit=crop&q=80",
     initials: "يد",
     bio: "إمام وخطيب المسجد الحرام بمكة المكرمة منذ عام 1441هـ. يتميز بالصوت الرخيم الخاشع والأداء المؤثر في صلوات التراويح والتهجد.",
     server: "https://server11.mp3quran.net/yasser/"
@@ -128,6 +128,53 @@ const SURAHS = [
   [109,"الكافرون",6,"مكية"],[110,"النصر",3,"مدنية"],[111,"المسد",5,"مكية"],[112,"الإخلاص",4,"مكية"],
   [113,"الفلق",5,"مكية"],[114,"الناس",6,"مكية"]
 ].map(([id, name, ayahs, type]) => ({ id, name, ayahs, type }));
+// مصفوفات الصفحة الرئيسية في الأعلى لتفادي أخطاء التحميل
+const CURATED_PLAYLISTS = [
+  {
+    id: "curated_fajr",
+    badge: "سكينة الفجر",
+    title: "تلاوات الفجر الهادئة",
+    desc: "سورة ق، الواقعة، الرحمن، والفجر بصوت خاشع",
+    reciterId: "yasser",
+    surahIds: [50, 55, 56, 89]
+  },
+  {
+    id: "curated_friday",
+    badge: "نور الجمعة",
+    title: "أوراد يوم الجمعة",
+    desc: "الكهف، الجمعة، والأعلى بأصوات متقنة",
+    reciterId: "basit",
+    surahIds: [18, 62, 87]
+  },
+  {
+    id: "curated_sakinah",
+    badge: "طمأنينة القلب",
+    title: "آيات السكينة والانشراح",
+    desc: "مريم، طه، الفتح، والشرح بصوت المنشاوي",
+    reciterId: "minsh",
+    surahIds: [19, 20, 48, 94]
+  },
+  {
+    id: "curated_sleep",
+    badge: "قبل النوم",
+    title: "تلاوات هادئة قبل النوم",
+    desc: "الملك، السجدة، الإخلاص، والمعوذتان",
+    reciterId: "husr",
+    surahIds: [67, 32, 112, 113, 114]
+  }
+];
+
+const DAILY_PICKS_POOL = [
+  { surahId: 18, reciterId: "yasser", note: "تلاوة خاشعة مريحة للنفس" },
+  { surahId: 19, reciterId: "minsh", note: "أداء مؤثر من المدرسة المصرية" },
+  { surahId: 55, reciterId: "basit", note: "عذوبة وصفاء صوتي نادر" },
+  { surahId: 36, reciterId: "husr", note: "ترتيل متقن ومخارج واضحة" },
+  { surahId: 50, reciterId: "yasser", note: "مناسبة للتدبر والهدوء" },
+  { surahId: 67, reciterId: "bna", note: "المانعة من عذاب القبر" },
+  { surahId: 12, reciterId: "mustafa", note: "أحسن القصص بأداء فريد" },
+  { surahId: 56, reciterId: "yasser", note: "تلاوة روحانية رائعة" },
+  { surahId: 40, reciterId: "minsh", note: "موعظة وخشوع عميق" }
+];
 
 // --- App State ---
 let currentUser = null;
@@ -961,10 +1008,12 @@ audioEl.addEventListener("ended", () => {
   }
 });
 
-document.getElementById("playerDownloadBtn").addEventListener("click", () => {
+function handleDownloadCurrent() {
   const track = currentPlaylist[currentTrackIndex];
   if (track) handleProtectedDownload(track.audioUrl, track.filename);
-});
+}
+document.getElementById("playerDownloadBtn")?.addEventListener("click", handleDownloadCurrent);
+document.getElementById("fullDownloadBtn")?.addEventListener("click", handleDownloadCurrent);
 
 let lastSavedSec = -1;
 audioEl.addEventListener("timeupdate", () => {
@@ -1541,7 +1590,7 @@ function renderBookmarks() {
   });
 }
 
-document.getElementById("saveBookmarkBtn").addEventListener("click", () => {
+function saveCurrentTrackBookmark() {
   const track = currentPlaylist[currentTrackIndex];
   if (!track || !track.surahId) {
     showToast("شغّل سورة أولاً لحفظ علامة مرجعية.");
@@ -1556,7 +1605,10 @@ document.getElementById("saveBookmarkBtn").addEventListener("click", () => {
     reciterName: track.reciterName || getActiveReciter().name,
     time: Math.floor(audioEl.currentTime || 0)
   });
-});
+}
+
+document.getElementById("saveBookmarkBtn")?.addEventListener("click", saveCurrentTrackBookmark);
+document.getElementById("fullBookmarkBtn")?.addEventListener("click", saveCurrentTrackBookmark);
 
 function checkReciterUrlParam() {
   const params = new URLSearchParams(window.location.search);
@@ -1853,11 +1905,13 @@ playlistModal.addEventListener("click", (e) => {
   if (e.target === playlistModal) playlistModal.classList.add("hidden");
 });
 
-document.getElementById("playerAddPlaylistBtn").addEventListener("click", () => {
+function handleAddCurrentToPlaylist() {
   const track = currentPlaylist[currentTrackIndex];
   if (!track) return showToast("شغّل تلاوة أولاً لإضافتها لقائمة تشغيل.");
   openAddToPlaylistModal(track);
-});
+}
+document.getElementById("playerAddPlaylistBtn")?.addEventListener("click", handleAddCurrentToPlaylist);
+document.getElementById("fullAddPlBtn")?.addEventListener("click", handleAddCurrentToPlaylist);
 
 // ================= 14. LISTENING STATISTICS =================
 function persistStats(syncCloud = false) {
@@ -2067,10 +2121,12 @@ function cancelSleepTimer(notify = true) {
   if (notify) showToast("تم إلغاء مؤقت النوم.");
 }
 
-sleepModalBtn.addEventListener("click", () => {
+function handleOpenSleepModal() {
   updateSleepUi();
-  sleepModal.classList.remove("hidden");
-});
+  sleepModal?.classList.remove("hidden");
+}
+sleepModalBtn?.addEventListener("click", handleOpenSleepModal);
+document.getElementById("fullSleepBtn")?.addEventListener("click", handleOpenSleepModal);
 document.getElementById("closeSleepModal").addEventListener("click", () => sleepModal.classList.add("hidden"));
 sleepModal.addEventListener("click", (e) => {
   if (e.target === sleepModal) sleepModal.classList.add("hidden");
@@ -2095,53 +2151,8 @@ cancelSleepBtn.addEventListener("click", () => {
   cancelSleepTimer(true);
   sleepModal.classList.add("hidden");
 });
-// ================= 16. COMPLETE HOME PAGE =================
-const CURATED_PLAYLISTS = [
-  {
-    id: "curated_fajr",
-    badge: "سكينة الفجر",
-    title: "تلاوات الفجر الهادئة",
-    desc: "سورة ق، الواقعة، الرحمن، والفجر بصوت خاشع",
-    reciterId: "yasser",
-    surahIds: [50, 55, 56, 89]
-  },
-  {
-    id: "curated_friday",
-    badge: "نور الجمعة",
-    title: "أوراد يوم الجمعة",
-    desc: "الكهف، الجمعة، والأعلى بأصوات متقنة",
-    reciterId: "basit",
-    surahIds: [18, 62, 87]
-  },
-  {
-    id: "curated_sakinah",
-    badge: "طمأنينة القلب",
-    title: "آيات السكينة والانشراح",
-    desc: "مريم، طه، الفتح، والشرح بصوت المنشاوي",
-    reciterId: "minsh",
-    surahIds: [19, 20, 48, 94]
-  },
-  {
-    id: "curated_sleep",
-    badge: "قبل النوم",
-    title: "تلاوات هادئة قبل النوم",
-    desc: "الملك، السجدة، الإخلاص، والمعوذتان",
-    reciterId: "husr",
-    surahIds: [67, 32, 112, 113, 114]
-  }
-];
 
-const DAILY_PICKS_POOL = [
-  { surahId: 18, reciterId: "yasser", note: "تلاوة خاشعة مريحة للنفس" },
-  { surahId: 19, reciterId: "minsh", note: "أداء مؤثر من المدرسة المصرية" },
-  { surahId: 55, reciterId: "basit", note: "عذوبة وصفاء صوتي نادر" },
-  { surahId: 36, reciterId: "husr", note: "ترتيل متقن ومخارج واضحة" },
-  { surahId: 50, reciterId: "yasser", note: "مناسبة للتدبر والهدوء" },
-  { surahId: 67, reciterId: "bna", note: "المانعة من عذاب القبر" },
-  { surahId: 12, reciterId: "mustafa", note: "أحسن القصص بأداء فريد" },
-  { surahId: 56, reciterId: "yasser", note: "تلاوة روحانية رائعة" },
-  { surahId: 40, reciterId: "minsh", note: "موعظة وخشوع عميق" }
-];
+
 
 function buildSurahTrack(surahId, reciter = getActiveReciter()) {
   const s = SURAHS.find((item) => item.id === surahId);
@@ -2837,10 +2848,7 @@ document.getElementById("fullReaderBtn").addEventListener("click", () => {
   closeFullPlayer();
   document.getElementById("openReaderBtn").click();
 });
-document.getElementById("fullBookmarkBtn").addEventListener("click", () => document.getElementById("saveBookmarkBtn").click());
-document.getElementById("fullSleepBtn").addEventListener("click", () => sleepModalBtn.click());
-document.getElementById("fullAddPlBtn").addEventListener("click", () => document.getElementById("playerAddPlaylistBtn").click());
-document.getElementById("fullDownloadBtn").addEventListener("click", () => document.getElementById("playerDownloadBtn").click());
+
 
 // --- Queue Modal ---
 function renderQueueModal() {
@@ -2892,8 +2900,8 @@ function openQueueModal() {
   queueModal.classList.remove("hidden");
 }
 
-document.getElementById("queueModalBtn").addEventListener("click", openQueueModal);
-document.getElementById("fullQueueBtn").addEventListener("click", openQueueModal);
+document.getElementById("queueModalBtn")?.addEventListener("click", openQueueModal);
+document.getElementById("fullQueueBtn")?.addEventListener("click", openQueueModal);
 document.getElementById("closeQueueModal").addEventListener("click", () => queueModal.classList.add("hidden"));
 queueModal.addEventListener("click", (e) => { if (e.target === queueModal) queueModal.classList.add("hidden"); });
 
