@@ -3093,6 +3093,7 @@ document.addEventListener("keydown", (e) => {
 
   if (!currentPlaylist.length) return;
 
+if (!e.key) return;
   const k = e.key.toLowerCase();
   if (e.code === "Space") {
     e.preventDefault();
