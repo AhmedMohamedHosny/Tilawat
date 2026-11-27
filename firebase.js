@@ -7,6 +7,7 @@ import {
   signInWithPopup,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  updateProfile,
   signOut,
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -53,7 +54,14 @@ export const isAdminUser = (user) => {
 // --- Authentication ---
 export const loginWithGoogle = () => signInWithPopup(auth, googleProvider);
 export const loginWithEmail = (email, password) => signInWithEmailAndPassword(auth, email, password);
-export const registerWithEmail = (email, password) => createUserWithEmailAndPassword(auth, email, password);
+export async function registerWithEmailAndName(email, password, displayName) {
+  const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+  if (displayName && userCredential.user) {
+    await updateProfile(userCredential.user, { displayName });
+    await saveUserProfileData(userCredential.user.uid, { displayName, email });
+  }
+  return userCredential;
+}
 export const logoutUser = () => signOut(auth);
 export const subscribeAuth = (callback) => onAuthStateChanged(auth, callback);
 

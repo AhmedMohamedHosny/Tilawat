@@ -4,7 +4,7 @@ import {
   isAdminUser,
   loginWithGoogle,
   loginWithEmail,
-  registerWithEmail,
+registerWithEmailAndName,
   logoutUser,
   subscribeAuth,
   fetchKhashiaList,
@@ -16,7 +16,6 @@ getUserFavorites,
 } from "./firebase.js";
 import { initDashboard } from "./dashboard.js";
 
-// قائمة المشايخ الـ 6 (المصحف المرتل الكامل)
 const RECITERS = [
   {
     id: "yasser",
@@ -25,9 +24,9 @@ const RECITERS = [
     style: "المصحف المرتل",
     school: "حجازية",
     country: "المملكة العربية السعودية",
-    avatar: "images/yasser.jpg",
+    avatar: "https://static.surah.app/reciters/yasser-ad-dussary.jpg",
     initials: "يد",
-    bio: "إمام وخطيب المسجد الحرام بمكة المكرمة منذ عام 1441هـ. يُعد من أبرز قراء العالم الإسلامي المعاصرين، ويتميز بصوته الخاشع وأدائه المؤثر في صلاة التراويح والتهجد.",
+    bio: "إمام وخطيب المسجد الحرام بمكة المكرمة منذ عام 1441هـ. يتميز بالصوت الرخيم الخاشع والأداء المؤثر في صلوات التراويح والتهجد.",
     server: "https://server11.mp3quran.net/yasser/"
   },
   {
@@ -37,9 +36,9 @@ const RECITERS = [
     style: "المصحف المرتل",
     school: "مصرية",
     country: "مصر",
-    avatar: "images/minsh.jpg",
+    avatar: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/Mohamed_Siddiq_El-Minshawi.jpg/440px-Mohamed_Siddiq_El-Minshawi.jpg",
     initials: "مم",
-    bio: "من أعلام التلاوة في مصر والعالم الإسلامي (1920–1969م). لُقّب بالصوت الباكي لما اتسم به أداؤه من خشوع فريد وروحانية عميقة، وترك مصحفاً مرتلاً ومجوداً خالداً.",
+    bio: "من أعلام التلاوة في العالم الإسلامي، لُقّب بالصوت الباكي لما اتسم به أداؤه من خشوع فريد وروحانية عميقة.",
     server: "https://server10.mp3quran.net/minsh/"
   },
   {
@@ -49,9 +48,9 @@ const RECITERS = [
     style: "المصحف المرتل",
     school: "مصرية",
     country: "مصر",
-    avatar: "images/husr.jpg",
+    avatar: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/Mahmoud_Khalil_Al-Hussary.jpg/440px-Mahmoud_Khalil_Al-Hussary.jpg",
     initials: "مح",
-    bio: "شيخ عموم المقارئ المصرية الأسبق (1917–1980م)، وأول من سجل المصحف المرتل صوتياً برواية حفص عام 1961م. يُعد المرجع الأول في إتقان أحكام التجويد ومخارج الحروف.",
+    bio: "شيخ عموم المقارئ المصرية الأسبق، وأول من سجل المصحف المرتل صوتياً، والمرجع الأول في إتقان أحكام التجويد.",
     server: "https://server13.mp3quran.net/husr/"
   },
   {
@@ -61,9 +60,9 @@ const RECITERS = [
     style: "المصحف المرتل",
     school: "مصرية",
     country: "مصر",
-    avatar: "images/bna.jpg",
+    avatar: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Mahmoud_Ali_Al_Banna.jpg/440px-Mahmoud_Ali_Al_Banna.jpg",
     initials: "مب",
-    bio: "أحد كبار قراء المدرسة المصرية الذهبية (1926–1985م). اشتهر بعذوبة صوته وهدوئه وجمال وقفه وابتدائه، وسجل المصحف المرتل للإذاعة المصرية وتلا في المسجد الحرام والأقصى.",
+    bio: "أحد عمالقة دولة التلاوة المصرية، اشتهر بعذوبة صوته وهدوئه الرائع وجمال الوقف والابتداء.",
     server: "https://server8.mp3quran.net/bna/"
   },
   {
@@ -73,9 +72,9 @@ const RECITERS = [
     style: "المصحف المرتل",
     school: "مصرية",
     country: "مصر",
-    avatar: "images/basit.jpg",
+    avatar: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Abdulbasit_Abdusamad.jpg/440px-Abdulbasit_Abdusamad.jpg",
     initials: "عب",
-    bio: "من أشهر قراء القرآن في العصر الحديث (1927–1988م)، لُقّب بصوت مكة والحنجرة الذهبية. حقق انتشاراً عالمياً واسعاً بقوة نفسه وجمال تصويره للمعاني القرآنية.",
+    bio: "صوت مكة والحنجرة الذهبية، حقق انتشاراً عالمياً واسعاً بقوة نفسه وجمال تصويره للمعاني القرآنية.",
     server: "https://server7.mp3quran.net/basit/"
   },
   {
@@ -85,9 +84,9 @@ const RECITERS = [
     style: "المصحف المرتل",
     school: "مصرية",
     country: "مصر",
-    avatar: "images/mustafa.jpg",
+    avatar: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Mustafa_Ismail.jpg/440px-Mustafa_Ismail.jpg",
     initials: "مإ",
-    bio: "قارئ الإذاعة المصرية والقصور الملكية الأسبق (1905–1978م). يُعد أحد أعمدة مدرسة التلاوة المصرية، واشتهر بتنقله المتقن بين المقامات الصوتية وتجسيده الدقيق للآيات.",
+    bio: "قارئ الملوك والأزهر الشريف، تميز بتنقله الموسيقي المتقن بين المقامات بما يخدم معاني الآيات بخشوع.",
     server: "https://server8.mp3quran.net/mustafa/"
   }
 ];
@@ -147,7 +146,7 @@ let reciterDirFilter = "all";
 let reciterDirSearch = "";
 let activeProfileReciterId = null;
 let profileSurahSearchQuery = "";
-
+let activeReelFilter = "all";
 const surahTextCache = new Map();
 let openReaderSurahId = null;
 let openReaderAyahs = [];
@@ -277,6 +276,8 @@ document.getElementById("toggleAuthMode").addEventListener("click", () => {
   isRegisterMode = !isRegisterMode;
   document.getElementById("authModalTitle").textContent = isRegisterMode ? "إنشاء حساب جديد" : "تسجيل الدخول";
   document.getElementById("emailAuthSubmit").textContent = isRegisterMode ? "إنشاء الحساب" : "دخول";
+  document.getElementById("authNameGroup").classList.toggle("hidden", !isRegisterMode);
+  document.getElementById("authName").required = isRegisterMode;
   document.getElementById("toggleAuthMode").textContent = isRegisterMode
     ? "لديك حساب بالفعل؟ تسجيل الدخول"
     : "ليس لديك حساب؟ إنشاء حساب جديد";
@@ -296,11 +297,13 @@ document.getElementById("emailAuthForm").addEventListener("submit", async (e) =>
   e.preventDefault();
   const email = document.getElementById("authEmail").value.trim();
   const password = document.getElementById("authPassword").value;
+  const name = document.getElementById("authName").value.trim();
 
   try {
     if (isRegisterMode) {
-      await registerWithEmail(email, password);
-      showToast("تم إنشاء حسابك بنجاح.");
+      if (!name) return showToast("يرجى كتابة الاسم الكامل.");
+      await registerWithEmailAndName(email, password, name);
+      showToast(`أهلاً بك يا ${name}، تم إنشاء حسابك بنجاح.`);
     } else {
       await loginWithEmail(email, password);
       showToast("تم تسجيل الدخول بنجاح.");
@@ -308,15 +311,16 @@ document.getElementById("emailAuthForm").addEventListener("submit", async (e) =>
     e.target.reset();
     closeAuthModal();
   } catch (err) {
-    showToast("تأكد من البريد الإلكتروني وكلمة المرور.");
+    showToast(err.message?.includes("already-in-use") ? "البريد الإلكتروني مسجل بالفعل." : "تأكد من البريد الإلكتروني وكلمة المرور.");
   }
 });
 
 subscribeAuth(async (user) => {
   currentUser = user;
   if (user) {
-    const shortName = user.displayName || user.email.split("@")[0];
-    authBtn.textContent = `${shortName} (خروج)`;
+const profileData = await getUserProfileData(user.uid);
+    const resolvedName = user.displayName || profileData.displayName || user.email.split("@")[0];
+    authBtn.textContent = `${resolvedName} (خروج)`;
 const profileData = await getUserProfileData(user.uid);
     favorites = profileData.favorites || [];
     if (profileData.favoriteReciters) {
@@ -520,13 +524,13 @@ function renderSurahs() {
             </div>
           </div>
 
-          <div class="card-actions">
-            <button class="mini-btn" data-play-surah="${s.id}" title="تشغيل فوري">▶</button>
-            <button class="mini-btn" data-read-surah="${s.id}" title="قراءة واستماع">📖</button>
-            <button class="mini-btn" data-add-pl-surah="${s.id}" title="إضافة لقائمة تشغيل">+</button>
+<div class="card-actions">
+            <button class="surah-action-play" data-play-surah="${s.id}" title="تشغيل فوري">▶ تشغيل</button>
+            <button class="mini-btn" data-read-surah="${s.id}" title="قراءة">📖</button>
             <button class="mini-btn ${isFav ? "fav-active" : ""}" data-fav-surah="${s.id}" title="المفضلة">${isFav ? "♥" : "♡"}</button>
+            <button class="mini-btn" data-add-pl-surah="${s.id}" title="إضافة لقائمة">+</button>
             <button class="mini-btn" data-dl-surah="${s.id}" title="تحميل">↓</button>
-            <button class="mini-btn" data-hide-surah="${s.id}" title="إخفاء مؤقت">✕</button>
+            <button class="mini-btn hide-btn" data-hide-surah="${s.id}" title="إخفاء مؤقت">✕</button>
           </div>
         </div>
 
@@ -766,20 +770,36 @@ function renderReels() {
     return;
   }
 
-  grid.innerHTML = reelsList
+  let displayed = [...reelsList];
+  if (activeReelFilter === "random") {
+    displayed = displayed.sort(() => Math.random() - 0.5);
+  } else if (activeReelFilter !== "all") {
+    displayed = displayed.filter(
+      (r) => r.reciter === activeReelFilter || (r.title && r.title.includes(activeReelFilter))
+    );
+  }
+
+  if (!displayed.length) {
+    grid.innerHTML = `<p class="empty-state">لا توجد فيديوهات ريلز لهذا القارئ حالياً.</p>`;
+    return;
+  }
+
+  grid.innerHTML = displayed
     .map(
       (item, idx) => `
       <article class="reel-card">
         <video class="reel-video" src="${item.videoUrl}" controls playsinline preload="metadata"></video>
         <div class="reel-footer">
-          <span class="reel-title">${item.title}</span>
+          <div>
+            <div class="reel-title">${escapeSafe(item.title)}</div>
+            <div class="surah-meta">${escapeSafe(item.reciter || "تلاوة مختارة")}</div>
+          </div>
           <button class="chip-btn" data-dl-reel="${idx}">تحميل ↓</button>
         </div>
       </article>`
     )
     .join("");
 
-  // إيقاف باقي الفيديوهات والصوت تلقائياً عند تشغيل أي ريلز
   const videos = grid.querySelectorAll("video");
   videos.forEach((vid) => {
     vid.addEventListener("play", () => {
@@ -792,11 +812,21 @@ function renderReels() {
 
   grid.querySelectorAll("[data-dl-reel]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const r = reelsList[Number(btn.dataset.dlReel)];
+      const r = displayed[Number(btn.dataset.dlReel)];
       handleProtectedDownload(r.videoUrl, `${r.title}.mp4`);
     });
   });
 }
+
+// مستمع فلتر الريلز
+document.querySelectorAll("#reelsFilterBar .pill").forEach((pill) => {
+  pill.addEventListener("click", () => {
+    document.querySelectorAll("#reelsFilterBar .pill").forEach((p) => p.classList.remove("active"));
+    pill.classList.add("active");
+    activeReelFilter = pill.dataset.reelFilter;
+    renderReels();
+  });
+});
 
 function playQueue(queue, index, startTime = 0) {
   currentPlaylist = queue;

@@ -2279,3 +2279,148 @@ kbd {
     justify-content: center;
   }
 }
+/* ================= MOBILE & PLAYER POLISH ================= */
+/* فلاتر الريلز */
+.reels-filter-bar {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  margin-bottom: 18px;
+  scrollbar-width: none;
+}
+.reels-filter-bar::-webkit-scrollbar {
+  display: none;
+}
+
+/* تنسيق المشغل السفلي لمنع أي تداخل نهائياً */
+.player-pro-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 0;
+}
+
+.player-track-box {
+  flex: 0 1 240px;
+  min-width: 0;
+}
+
+.player-center {
+  flex: 1 1 480px;
+  max-width: 560px;
+}
+
+.player-extras {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+/* زر تشغيل السورة البارز والمنظم */
+.surah-action-play {
+  background: var(--accent);
+  color: var(--accent-text);
+  border: none;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.surah-action-play:hover {
+  opacity: 0.9;
+}
+
+.hide-btn {
+  opacity: 0.55;
+}
+.hide-btn:hover {
+  opacity: 1;
+}
+
+/* تحسين شكل بطاقة السورة في الموبايل والتابلت */
+@media (max-width: 768px) {
+  body {
+    padding-bottom: 95px;
+  }
+
+  .nav {
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* مشغل الموبايل: شريط رفيع وأنيق جداً بدون زحمة */
+  .player {
+    padding: 8px 0;
+  }
+
+  .player-pro-inner {
+    gap: 8px;
+  }
+
+  .player-track-box {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .player-avatar-wrap .avatar-circle {
+    width: 38px;
+    height: 38px;
+  }
+
+  .player-center {
+    flex: 0 0 auto;
+  }
+
+  .player-progress,
+  .volume-box,
+  #speedBtn,
+  #openReaderBtn {
+    display: none !important;
+  }
+
+  .player-controls {
+    gap: 6px;
+  }
+
+  .ctrl-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .play-main {
+    width: 38px;
+    height: 38px;
+  }
+
+  #abRepeatBtn {
+    display: none;
+  }
+
+  #openFullPlayerBtn {
+    padding: 6px 10px;
+    font-size: 0.78rem;
+  }
+
+  /* بطاقات السور على الموبايل */
+  .surah-card-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .card-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

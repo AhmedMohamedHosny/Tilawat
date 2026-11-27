@@ -279,11 +279,21 @@
       </div>
     </section>
 
-    <!-- TAB 3: REELS -->
+<!-- TAB 3: REELS -->
     <section class="tab-section" id="tab-reels">
       <div class="section-head">
         <h2>ريلز ومقاطع قصيرة</h2>
         <p class="muted">تلاوات مرئية قصيرة بجودة عالية</p>
+      </div>
+      <div class="filter-group reels-filter-bar" id="reelsFilterBar">
+        <button class="pill active" data-reel-filter="all">الكل</button>
+        <button class="pill" data-reel-filter="random">🔀 عشوائي</button>
+        <button class="pill" data-reel-filter="الشيخ ياسر الدوسري">ياسر الدوسري</button>
+        <button class="pill" data-reel-filter="الشيخ محمد صديق المنشاوي">المنشاوي</button>
+        <button class="pill" data-reel-filter="الشيخ محمود خليل الحصري">الحصري</button>
+        <button class="pill" data-reel-filter="الشيخ عبد الباسط عبد الصمد">عبد الباسط</button>
+        <button class="pill" data-reel-filter="الشيخ محمود علي البنا">محمود البنا</button>
+        <button class="pill" data-reel-filter="الشيخ مصطفى إسماعيل">مصطفى إسماعيل</button>
       </div>
       <div class="reels-grid" id="reelsGrid">
         <p class="empty-state">جاري تحميل المقاطع...</p>
@@ -482,9 +492,22 @@
         <div class="card">
           <h3>إضافة فيديو ريلز</h3>
           <form id="reelForm" class="form-stack">
-            <label class="field">
+<label class="field">
               <span>عنوان الريلز</span>
               <input type="text" id="reelTitle" required placeholder="مثال: آيات السكينة - سورة الفتح" />
+            </label>
+
+            <label class="field">
+              <span>القارئ</span>
+              <select id="reelReciter" class="input-select">
+                <option value="الشيخ ياسر الدوسري">الشيخ ياسر الدوسري</option>
+                <option value="الشيخ محمد صديق المنشاوي">الشيخ محمد صديق المنشاوي</option>
+                <option value="الشيخ محمود خليل الحصري">الشيخ محمود خليل الحصري</option>
+                <option value="الشيخ محمود علي البنا">الشيخ محمود علي البنا</option>
+                <option value="الشيخ عبد الباسط عبد الصمد">الشيخ عبد الباسط عبد الصمد</option>
+                <option value="الشيخ مصطفى إسماعيل">الشيخ مصطفى إسماعيل</option>
+                <option value="عام">تلاوة عامة</option>
+              </select>
             </label>
 
             <label class="field">
@@ -548,21 +571,16 @@
         </div>
       </div>
 
-      <!-- يسار: الصوت + الأدوات + المشغل الكامل + إخفاء -->
+<!-- يسار: الأدوات الأساسية فقط + زر المشغل الكامل -->
       <div class="player-extras">
-        <div class="volume-box" title="مستوى الصوت (↑/↓)">
-          <button class="mini-ctrl-icon" id="muteBtn" title="كتم الصوت (M)">🔊</button>
+        <div class="volume-box" title="مستوى الصوت">
+          <button class="mini-ctrl-icon" id="muteBtn" title="كتم الصوت">🔊</button>
           <input type="range" id="volumeSlider" min="0" max="1" step="0.02" value="1" />
         </div>
-        <button class="chip-btn" id="queueModalBtn" title="قائمة التشغيل القادمة (Q)">القائمة</button>
-        <button class="chip-btn" id="openReaderBtn" title="وضع القراءة والاستماع">قراءة</button>
-        <button class="chip-btn" id="saveBookmarkBtn" title="حفظ علامة مرجعية">🔖</button>
         <button class="chip-btn" id="speedBtn" title="سرعة التشغيل">1x</button>
-        <button class="chip-btn" id="playerAddPlaylistBtn" title="إضافة لقائمة تشغيل">+</button>
-        <button class="chip-btn" id="sleepModalBtn" title="وضع النوم">النوم ☾</button>
-        <button class="chip-btn" id="playerDownloadBtn" title="تحميل">↓</button>
-        <button class="chip-btn" id="openFullPlayerBtn" title="المشغل الكامل (F)">⛶</button>
-        <button class="chip-btn" id="hidePlayerBtn" title="إخفاء المشغل">⌄</button>
+        <button class="chip-btn" id="openReaderBtn" title="وضع القراءة">قراءة 📖</button>
+        <button class="chip-btn" id="openFullPlayerBtn" title="المشغل الكامل">⛶ تفاصيل</button>
+        <button class="icon-btn" id="hidePlayerBtn" title="تصغير المشغل">⌄</button>
       </div>
     </div>
   </div>
@@ -740,7 +758,10 @@
 
       <div class="divider"><span>أو بالبريد الإلكتروني</span></div>
 
-      <form id="emailAuthForm" class="form-stack">
+<form id="emailAuthForm" class="form-stack">
+        <div id="authNameGroup" class="hidden">
+          <input type="text" id="authName" placeholder="الاسم الكامل (مثل: أيمن)" />
+        </div>
         <input type="email" id="authEmail" required placeholder="البريد الإلكتروني" />
         <input type="password" id="authPassword" required minlength="6" placeholder="كلمة المرور (6 أحرف على الأقل)" />
         <button type="submit" class="btn-primary" id="emailAuthSubmit">دخول</button>

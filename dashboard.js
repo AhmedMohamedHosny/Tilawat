@@ -130,9 +130,10 @@ const reciterName = document.getElementById("khashiaReciter").value;
   const rProgBar = document.getElementById("reelProgressBar");
   const rProgText = document.getElementById("reelProgressText");
 
-  reelForm.addEventListener("submit", async (e) => {
+reelForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const title = document.getElementById("reelTitle").value.trim();
+    const reciter = document.getElementById("reelReciter") ? document.getElementById("reelReciter").value : "الشيخ ياسر الدوسري";
     const videoFile = document.getElementById("reelVideoFile").files[0];
 
     if (!videoFile) return showToast("اختر ملف الفيديو أولاً.");
@@ -146,7 +147,7 @@ const reciterName = document.getElementById("khashiaReciter").value;
         rProgText.textContent = `جاري رفع الفيديو ${p}%`;
       });
 
-      await addReelItem({ title, videoUrl });
+      await addReelItem({ title, reciter, videoUrl });
 
       reelForm.reset();
       showToast("تم رفع ونشر الريلز بنجاح.");
