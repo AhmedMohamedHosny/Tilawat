@@ -28,16 +28,12 @@
         </div>
       </div>
 
-      <nav class="nav" id="mainNav">
-<button class="nav-btn active" data-tab="home">الرئيسية</button>
+<nav class="nav" id="mainNav">
+        <button class="nav-btn active" data-tab="home">الرئيسية</button>
         <button class="nav-btn" data-tab="quran">القرآن الكريم</button>
-                <button class="nav-btn" data-tab="reciters">القراء</button>
-        <button class="nav-btn" data-tab="khashia">تلاوات خاشعة</button>
+        <button class="nav-btn" data-tab="reciters">القراء</button>
         <button class="nav-btn" data-tab="reels">ريلز</button>
-        <button class="nav-btn" data-tab="favorites">المفضلة</button>
-        <button class="nav-btn" data-tab="khatmah">الختمة</button>
-        <button class="nav-btn" data-tab="playlists">قوائمي</button>
-        <button class="nav-btn" data-tab="stats">إحصائياتي</button>
+        <button class="nav-btn" data-tab="library">مكتبتي</button>
         <button class="nav-btn hidden" id="adminNavBtn" data-tab="dashboard">لوحة التحكم</button>
       </nav>
 
@@ -268,16 +264,7 @@
         </div>
       </div>
     </section>
-    <!-- TAB 2: KHASHIA RECITATIONS -->
-    <section class="tab-section" id="tab-khashia">
-      <div class="section-head">
-        <h2>تلاوات خاشعة مختارة</h2>
-        <p class="muted">مقاطع صوتية منتقاة ومضافة من الإدارة</p>
-      </div>
-      <div class="khashia-grid" id="khashiaGrid">
-        <p class="empty-state">جاري تحميل التلاوات...</p>
-      </div>
-    </section>
+
 
 <!-- TAB 3: REELS -->
     <section class="tab-section" id="tab-reels">
@@ -300,135 +287,152 @@
       </div>
     </section>
 
-<!-- TAB 4: FAVORITES & BOOKMARKS -->
-    <section class="tab-section" id="tab-favorites">
-      <div class="section-head">
-        <h2>العلامات المرجعية</h2>
-        <p class="muted">السور والآيات ومواضع الاستماع التي حفظتها للعودة السريعة</p>
-      </div>
-      <div class="bookmarks-grid" id="bookmarksGrid">
-        <p class="empty-state">لا توجد علامات مرجعية محفوظة بعد.</p>
-      </div>
 
-      <div class="section-head" style="margin-top: 28px;">
-        <h2>السور المفضلة</h2>
-        <p class="muted">السور التي قمت بحفظها للوصول السريع</p>
-      </div>
-      <div class="surah-grid" id="favoritesGrid">
-        <p class="empty-state">سجّل دخولك لعرض وحفظ السور المفضلة.</p>
-      </div>
-    </section>
-<!-- TAB: KHATMAH PLAN -->
-    <section class="tab-section" id="tab-khatmah">
-      <div class="section-head">
-        <h2>خطة ختمة القرآن</h2>
-        <p class="muted">اختر مدة الختمة وتابع وردك اليومي خطوة بخطوة</p>
-      </div>
+<!-- TAB: MY LIBRARY (مكتبتي الشاملة) -->
+    <section class="tab-section" id="tab-library">
+      <div class="library-header">
+        <div class="section-head">
+          <h2>مكتبتي الخاصة</h2>
+          <p class="muted">مساحتك الشخصية: الختمة، المفضلة، قوائم التشغيل، والتلاوات الخاشعة</p>
+        </div>
 
-      <div id="khatmahSetupView" class="card khatmah-setup">
-        <h3>ابدأ ختمة جديدة</h3>
-        <p class="muted">سيتم تقسيم الـ 30 جزءاً تلقائياً على الأيام مع إمكانية القراءة والاستماع المباشر لكل ورد.</p>
-        <div class="khatmah-options">
-          <button class="plan-card" data-start-khatmah="7">
-            <strong>7 أيام</strong>
-            <span>4 إلى 5 أجزاء يومياً</span>
-          </button>
-          <button class="plan-card" data-start-khatmah="15">
-            <strong>15 يوماً</strong>
-            <span>جزءان يومياً</span>
-          </button>
-          <button class="plan-card" data-start-khatmah="30">
-            <strong>30 يوماً</strong>
-            <span>جزء واحد يومياً</span>
-          </button>
+        <!-- شريط التبويبات الفرعية الداخلية -->
+        <div class="library-subnav" id="librarySubNav">
+          <button class="lib-sub-btn active" data-subtab="khatmah">خطة الختمة</button>
+          <button class="lib-sub-btn" data-subtab="favorites">المفضلة والعلامات</button>
+          <button class="lib-sub-btn" data-subtab="playlists">قوائم التشغيل</button>
+          <button class="lib-sub-btn" data-subtab="khashia">تلاوات خاشعة</button>
+          <button class="lib-sub-btn" data-subtab="stats">إحصائيات الاستماع</button>
         </div>
       </div>
 
-      <div id="khatmahActiveView" class="hidden">
-        <div class="card khatmah-summary">
-          <div class="khatmah-summary-top">
-            <div>
-              <h3 id="khatmahTitle">ختمة 30 يوماً</h3>
-              <p class="muted" id="khatmahSubtitle">أتممت 0 من 30 ورداً</p>
-            </div>
-            <button class="btn-danger" id="resetKhatmahBtn">تغيير الخطة</button>
+      <!-- 1. خطة الختمة -->
+      <div class="lib-pane active" id="pane-khatmah">
+        <div id="khatmahSetupView" class="card khatmah-setup">
+          <h3>ابدأ ختمة جديدة</h3>
+          <p class="muted">سيتم تقسيم الـ 30 جزءاً تلقائياً على الأيام مع إمكانية القراءة والاستماع المباشر لكل ورد.</p>
+          <div class="khatmah-options">
+            <button class="plan-card" data-start-khatmah="7">
+              <strong>7 أيام</strong>
+              <span>4 إلى 5 أجزاء يومياً</span>
+            </button>
+            <button class="plan-card" data-start-khatmah="15">
+              <strong>15 يوماً</strong>
+              <span>جزءان يومياً</span>
+            </button>
+            <button class="plan-card" data-start-khatmah="30">
+              <strong>30 يوماً</strong>
+              <span>جزء واحد يومياً</span>
+            </button>
           </div>
-          <div class="stat-bar-track">
-            <div class="stat-bar-fill" id="khatmahProgressFill" style="width: 0%"></div>
-          </div>
-          <div class="khatmah-percent muted" id="khatmahPercentText">0% مكتمل</div>
         </div>
 
-        <div class="khatmah-days-grid" id="khatmahDaysGrid"></div>
-      </div>
-    </section>
-
-    <!-- TAB: PERSONAL PLAYLISTS -->
-    <section class="tab-section" id="tab-playlists">
-      <div class="section-head">
-        <h2>قوائم التشغيل الشخصية</h2>
-        <p class="muted">أنشئ قوائمك الخاصة واجمع فيها السور والتلاوات التي تفضلها</p>
-      </div>
-
-      <form id="createPlaylistForm" class="playlist-create-bar">
-        <input
-          type="text"
-          id="newPlaylistName"
-          class="input-search"
-          required
-          maxlength="45"
-          placeholder="اسم القائمة الجديدة (مثال: تلاوات الفجر، سورة الكهف، أذكار النوم)..."
-        />
-        <button type="submit" class="btn-primary">+ إنشاء قائمة</button>
-      </form>
-
-      <div class="playlists-layout">
-        <div class="playlists-grid" id="playlistsGrid">
-          <p class="empty-state">لم تنشئ أي قائمة تشغيل بعد.</p>
-        </div>
-
-        <div class="card hidden" id="playlistDetailCard">
-          <div class="playlist-detail-head">
-            <div>
-              <h3 id="playlistDetailTitle">—</h3>
-              <p class="muted" id="playlistDetailCount">0 مقاطع</p>
+        <div id="khatmahActiveView" class="hidden">
+          <div class="card khatmah-summary">
+            <div class="khatmah-summary-top">
+              <div>
+                <h3 id="khatmahTitle">ختمة 30 يوماً</h3>
+                <p class="muted" id="khatmahSubtitle">أتممت 0 من 30 ورداً</p>
+              </div>
+              <button class="btn-danger" id="resetKhatmahBtn">تغيير الخطة</button>
             </div>
-            <div class="playlist-detail-actions">
-              <button class="btn-primary" id="playWholePlaylistBtn">تشغيل الكل ▶</button>
-              <button class="btn-danger" id="deleteCurrentPlaylistBtn">حذف القائمة</button>
+            <div class="stat-bar-track">
+              <div class="stat-bar-fill" id="khatmahProgressFill" style="width: 0%"></div>
             </div>
+            <div class="khatmah-percent muted" id="khatmahPercentText">0% مكتمل</div>
           </div>
-          <div class="admin-list" id="playlistItemsList"></div>
+          <div class="khatmah-days-grid" id="khatmahDaysGrid"></div>
         </div>
       </div>
-    </section>
 
-    <!-- TAB: LISTENING STATS -->
-    <section class="tab-section" id="tab-stats">
-      <div class="section-head stats-head-row">
-        <div>
-          <h2>إحصائيات الاستماع</h2>
-          <p class="muted">ملخص وقت استماعك، أكثر القراء والسور تكراراً، وسجل نشاطك</p>
+      <!-- 2. المفضلة والعلامات -->
+      <div class="lib-pane hidden" id="pane-favorites">
+        <div class="section-head">
+          <h3>العلامات المرجعية</h3>
+          <p class="muted">المواضع والآيات التي حفظتها للعودة السريعة</p>
         </div>
-        <button class="btn-danger" id="clearStatsBtn">تصفير الإحصائيات</button>
+        <div class="bookmarks-grid" id="bookmarksGrid">
+          <p class="empty-state">لا توجد علامات مرجعية محفوظة بعد.</p>
+        </div>
+
+        <div class="section-head" style="margin-top: 28px;">
+          <h3>السور المفضلة</h3>
+          <p class="muted">السور التي قمت بحفظها للوصول السريع</p>
+        </div>
+        <div class="surah-grid" id="favoritesGrid">
+          <p class="empty-state">سجّل دخولك لعرض وحفظ السور المفضلة.</p>
+        </div>
       </div>
 
-      <div class="stats-kpi-grid" id="statsKpiGrid"></div>
+      <!-- 3. قوائم التشغيل -->
+      <div class="lib-pane hidden" id="pane-playlists">
+        <form id="createPlaylistForm" class="playlist-create-bar">
+          <input
+            type="text"
+            id="newPlaylistName"
+            class="input-search"
+            required
+            maxlength="45"
+            placeholder="اسم القائمة الجديدة (مثال: تلاوات الفجر، سورة الكهف)..."
+          />
+          <button type="submit" class="btn-primary">+ إنشاء قائمة</button>
+        </form>
 
-      <div class="dashboard-lists" style="margin-top: 16px;">
+        <div class="playlists-layout">
+          <div class="playlists-grid" id="playlistsGrid">
+            <p class="empty-state">لم تنشئ أي قائمة تشغيل بعد.</p>
+          </div>
+
+          <div class="card hidden" id="playlistDetailCard">
+            <div class="playlist-detail-head">
+              <div>
+                <h3 id="playlistDetailTitle">—</h3>
+                <p class="muted" id="playlistDetailCount">0 مقاطع</p>
+              </div>
+              <div class="playlist-detail-actions">
+                <button class="btn-primary" id="playWholePlaylistBtn">تشغيل الكل ▶</button>
+                <button class="btn-danger" id="deleteCurrentPlaylistBtn">حذف القائمة</button>
+              </div>
+            </div>
+            <div class="admin-list" id="playlistItemsList"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. تلاوات خاشعة -->
+      <div class="lib-pane hidden" id="pane-khashia">
+        <div class="khashia-grid" id="khashiaGrid">
+          <p class="empty-state">جاري تحميل التلاوات...</p>
+        </div>
+      </div>
+
+      <!-- 5. إحصائيات الاستماع -->
+      <div class="lib-pane hidden" id="pane-stats">
+        <div class="section-head stats-head-row">
+          <div>
+            <h3>سجل ونشاط الاستماع</h3>
+            <p class="muted">ملخص وقت استماعك، أكثر القراء والسور تكراراً</p>
+          </div>
+          <button class="btn-danger" id="clearStatsBtn">تصفير الإحصائيات</button>
+        </div>
+
+        <div class="stats-kpi-grid" id="statsKpiGrid"></div>
+
+        <div class="dashboard-lists" style="margin-top: 16px;">
+          <div class="card">
+            <h3>أكثر القراء استماعاً</h3>
+            <div id="statsTopReciters" class="stats-bars-list"></div>
+          </div>
+          <div class="card">
+            <h3>السور الأكثر تكراراً</h3>
+            <div id="statsTopSurahs" class="stats-bars-list"></div>
+          </div>
+        </div>
+
         <div class="card">
-          <h3>أكثر القراء استماعاً</h3>
-          <div id="statsTopReciters" class="stats-bars-list"></div>
+          <h3>سجل النشاط الأخير</h3>
+          <div id="statsActivityLog" class="admin-list"></div>
         </div>
-        <div class="card">
-          <h3>السور الأكثر تكراراً</h3>
-          <div id="statsTopSurahs" class="stats-bars-list"></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3>سجل النشاط الأخير</h3>
-        <div id="statsActivityLog" class="admin-list"></div>
       </div>
     </section>
     <!-- TAB 5: ADMIN DASHBOARD -->
@@ -539,11 +543,12 @@
     </section>
   </main>
 
-<!-- Sticky Pro Mini Audio Player -->
-  <div class="player hidden" id="audioPlayerBar">
-    <div class="container player-pro-inner">
-      <!-- يمين: صورة القارئ + اسم السورة -->
-      <div class="player-track-box" id="playerOpenFullTrigger" title="فتح المشغل الكامل">
+<!-- Floating Pill Audio Player -->
+  <div class="player player-floating hidden" id="audioPlayerBar">
+    <div class="player-drag-pill" id="playerDragHandle" title="اسحب للأعلى لفتح المشغل الكامل"></div>
+    <div class="player-capsule-inner">
+      <!-- يمين: صورة القارئ + السورة ومعلومات التلاوة -->
+      <div class="player-track-box" id="playerOpenFullTrigger" title="اضغط أو اسحب للأعلى للتفاصيل">
         <div class="player-avatar-wrap" id="playerAvatarWrap"></div>
         <div class="player-info">
           <div class="player-title" id="playerTitle">—</div>
@@ -551,10 +556,9 @@
         </div>
       </div>
 
-      <!-- وسط: أزرار التحكم + Waveform تفاعلي -->
+      <!-- وسط: أزرار التحكم وموجة الصوت التفاعلية -->
       <div class="player-center">
         <div class="player-controls">
-          <button class="ctrl-btn" id="repeatBtn" title="تكرار السورة (R)">↻</button>
           <button class="ctrl-btn" id="prevBtn" title="السابق">⏮</button>
           <button class="ctrl-btn play-main" id="playPauseBtn" title="تشغيل / إيقاف (Space)">▶</button>
           <button class="ctrl-btn" id="nextBtn" title="التالي">⏭</button>
@@ -571,31 +575,33 @@
         </div>
       </div>
 
-<!-- يسار: الأدوات الأساسية فقط + زر المشغل الكامل -->
+      <!-- يسار: الأدوات السريعة + فتح المشغل الكامل -->
       <div class="player-extras">
-        <div class="volume-box" title="مستوى الصوت">
-          <button class="mini-ctrl-icon" id="muteBtn" title="كتم الصوت">🔊</button>
+        <div class="volume-box" title="مستوى الصوت (↑/↓)">
+          <button class="mini-ctrl-icon" id="muteBtn" title="كتم الصوت (M)">🔊</button>
           <input type="range" id="volumeSlider" min="0" max="1" step="0.02" value="1" />
         </div>
         <button class="chip-btn" id="speedBtn" title="سرعة التشغيل">1x</button>
         <button class="chip-btn" id="openReaderBtn" title="وضع القراءة">قراءة 📖</button>
-        <button class="chip-btn" id="openFullPlayerBtn" title="المشغل الكامل">⛶ تفاصيل</button>
-        <button class="icon-btn" id="hidePlayerBtn" title="تصغير المشغل">⌄</button>
+        <button class="chip-btn open-full-cta" id="openFullPlayerBtn" title="المشغل الكامل (F)">⛶ كامل</button>
+        <button class="mini-btn hide-btn" id="hidePlayerBtn" title="تصغير المشغل">⌄</button>
       </div>
     </div>
   </div>
   <audio id="audioElement" preload="metadata"></audio>
 
-  <!-- زر إظهار المشغل عند إخفائه -->
+  <!-- زر إظهار المشغل العائم عند تصغيره -->
   <button class="player-restore-fab hidden" id="showPlayerFab" title="إظهار المشغل">
     <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
-    <span id="showPlayerFabTitle">إظهار المشغل</span>
+    <span id="showPlayerFabTitle">المشغل الصوتي</span>
     <span>⌃</span>
   </button>
 
-  <!-- Full Screen Audio Player Modal -->
+  <!-- Full Screen Audio Player Modal Sheet -->
   <div class="full-player-backdrop hidden" id="fullPlayerModal">
-    <div class="full-player-card">
+    <div class="full-player-sheet" id="fullPlayerSheet">
+      <div class="sheet-drag-handle" id="fullSheetDragHandle" title="اسحب للأسفل للتصغير"></div>
+      
       <div class="full-player-head">
         <button class="icon-btn" id="closeFullPlayerBtn" title="تصغير (Esc)">⌄ تصغير</button>
         <span class="badge-soft">المشغل الكامل</span>
@@ -642,7 +648,6 @@
       </div>
     </div>
   </div>
-
   <!-- Queue Modal -->
   <div class="modal-backdrop hidden" id="queueModal">
     <div class="modal queue-modal-box">
@@ -773,7 +778,29 @@
 
   <!-- Toast -->
   <div class="toast hidden" id="toast"></div>
-
+<!-- Bottom Mobile Navigation Bar -->
+  <nav class="bottom-nav" id="bottomNav">
+    <button class="bottom-nav-item active" data-tab="home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>الرئيسية</span>
+    </button>
+    <button class="bottom-nav-item" data-tab="quran">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <span>المصحف</span>
+    </button>
+    <button class="bottom-nav-item" data-tab="reciters">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>القراء</span>
+    </button>
+    <button class="bottom-nav-item" data-tab="reels">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 8 7 4-7 4V8z"/></svg>
+      <span>ريلز</span>
+    </button>
+    <button class="bottom-nav-item" data-tab="library">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+      <span>مكتبتي</span>
+    </button>
+  </nav>
   <script type="module" src="script.js"></script>
 </body>
 </html>

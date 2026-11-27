@@ -765,6 +765,7 @@ function renderKhashia() {
 
 function renderReels() {
   const grid = document.getElementById("reelsGrid");
+  if (!grid) return;
   if (!reelsList.length) {
     grid.innerHTML = `<p class="empty-state">لم يتم إضافة فيديوهات ريلز بعد.</p>`;
     return;
@@ -794,7 +795,10 @@ function renderReels() {
             <div class="reel-title">${escapeSafe(item.title)}</div>
             <div class="surah-meta">${escapeSafe(item.reciter || "تلاوة مختارة")}</div>
           </div>
-          <button class="chip-btn" data-dl-reel="${idx}">تحميل ↓</button>
+          <div class="reel-actions-row">
+            <button class="chip-btn" data-share-reel="${idx}" title="مشاركة الريلز">↗ مشاركة</button>
+            <button class="chip-btn" data-dl-reel="${idx}" title="تحميل">↓</button>
+          </div>
         </div>
       </article>`
     )
@@ -807,6 +811,34 @@ function renderReels() {
       videos.forEach((other) => {
         if (other !== vid) other.pause();
       });
+    });
+  });
+
+  // حدث مشاركة الريلز
+  grid.querySelectorAll("[data-share-reel]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const r = displayed[Number(btn.dataset.shareReel)];
+      if (!r) return;
+      const shareUrl = `${window.location.origin}${window.location.pathname}?tab=reels`;
+      const shareData = {
+        title: r.title,
+        text: `شاهد تلاوة خاشعة: ${r.title} (${r.reciter || "منصة تلاوات"})`,
+        url: r.videoUrl || shareUrl
+      };
+
+      try {
+        if (navigator.share) {
+          await navigator.share(shareData);
+        } else {
+          await navigator.clipboard.writeText(`${shareData.text}\n${shareData.url}`);
+          showToast("تم نسخ رابط الريلز بنجاح.");
+        }
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          await navigator.clipboard.writeText(shareData.url);
+          showToast("تم نسخ رابط المقطع.");
+        }
+      }
     });
   });
 
@@ -970,14 +1002,69 @@ function formatTime(sec) {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 // ================= 9. RECITERS DIRECTORY & PROFILE =================
-function switchTab(tabName) {
+function switchTab(tabName, subTab = null) {
+  // تحويل الأقسام القديمة إلى تبويباتها الفرعية داخل مكتبتي تلقائياً
+  const legacyToLibrarySubtabs = {
+    favorites: "favorites",
+    khatmah: "khatmah",
+    playlists: "playlists",
+    khashia: "khashia",
+    stats: "stats"
+  };
+
+  let targetTab = tabName;
+  let targetSubTab = subTab;
+
+  if (legacyToLibrarySubtabs[tabName]) {
+    targetTab = "library";
+    targetSubTab = legacyToLibrarySubtabs[tabName];
+  }
+
+  // تحديث أزرار الهيدر
   document.querySelectorAll(".nav-btn").forEach((b) => {
-    b.classList.toggle("active", b.dataset.tab === tabName);
+    b.classList.toggle("active", b.dataset.tab === targetTab);
   });
+
+  // تحديث أزرار الشريط السفلي للهواتف
+  document.querySelectorAll(".bottom-nav-item").forEach((b) => {
+    b.classList.toggle("active", b.dataset.tab === targetTab);
+  });
+
+  // إظهار القسم المطلوب
   document.querySelectorAll(".tab-section").forEach((s) => {
-    s.classList.toggle("active", s.id === `tab-${tabName}`);
+    s.classList.toggle("active", s.id === `tab-${targetTab}`);
+  });
+
+  // إذا تم فتح "مكتبتي"، تفعيل التبويب الداخلي المناسب
+  if (targetTab === "library" && targetSubTab) {
+    switchLibrarySubTab(targetSubTab);
+  }
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function switchLibrarySubTab(subTabKey) {
+  document.querySelectorAll(".lib-sub-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.subtab === subTabKey);
+  });
+  document.querySelectorAll(".lib-pane").forEach((pane) => {
+    pane.classList.toggle("active", pane.id === `pane-${subTabKey}`);
+    pane.classList.toggle("hidden", pane.id !== `pane-${subTabKey}`);
   });
 }
+
+// تفعيل ضغط أزرار التبويب الفرعي في مكتبتي
+document.querySelectorAll(".lib-sub-btn").forEach((btn) => {
+  btn.addEventListener("click", () => switchLibrarySubTab(btn.dataset.subtab));
+});
+
+// تفعيل أزرار الشريط السفلي للموبايل
+document.querySelectorAll(".bottom-nav-item").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    switchTab(btn.dataset.tab);
+    if (btn.dataset.tab === "home") renderHomePage();
+  });
+});
 
 function getReciterKhashia(reciter) {
   return khashiaList.filter(
@@ -2721,12 +2808,15 @@ showPlayerFab.addEventListener("click", () => setPlayerCollapsed(false));
 function openFullPlayer() {
   if (!currentPlaylist.length) return;
   fullPlayerModal.classList.remove("hidden");
+  document.body.style.overflow = "hidden"; // منع تمرير الصفحة بالخلف
   document.getElementById("fullSpeedBtn").textContent = `${SPEEDS[speedIndex]}x`;
   document.getElementById("fullRepeatBtn").classList.toggle("active", isRepeating);
   updateWaveformsProgress();
 }
+
 function closeFullPlayer() {
   fullPlayerModal.classList.add("hidden");
+  document.body.style.overflow = "";
 }
 
 document.getElementById("openFullPlayerBtn").addEventListener("click", openFullPlayer);
@@ -2889,7 +2979,59 @@ function restoreLastPlayerState() {
     { once: true }
   );
 }
+// ================= 19. TOUCH SWIPE GESTURES (SWIPE UP / DOWN) =================
+function initPlayerSwipeGestures() {
+  const miniBar = document.getElementById("audioPlayerBar");
+  const fullSheet = document.getElementById("fullPlayerSheet");
 
+  // 1. سحب المشغل المصغر لأعلى -> فتح المشغل الكامل
+  let miniTouchStartY = 0;
+  let miniTouchStartX = 0;
+
+  miniBar.addEventListener("touchstart", (e) => {
+    // تجاهل السحب لو اللمس كان على أزرار التحكم
+    if (e.target.closest("button") || e.target.closest("input")) return;
+    miniTouchStartY = e.touches[0].clientY;
+    miniTouchStartX = e.touches[0].clientX;
+  }, { passive: true });
+
+  miniBar.addEventListener("touchend", (e) => {
+    if (!miniTouchStartY) return;
+    const diffY = miniTouchStartY - e.changedTouches[0].clientY;
+    const diffX = Math.abs(e.changedTouches[0].clientX - miniTouchStartX);
+
+    // سحب رأسي للأعلى بمقدار 45px فأكثر مع مسافة أفقية محدودة
+    if (diffY > 45 && diffX < 80) {
+      if (navigator.vibrate) navigator.vibrate(15);
+      openFullPlayer();
+    }
+    miniTouchStartY = 0;
+  }, { passive: true });
+
+  // 2. سحب المشغل الكامل لأسفل -> تصغيره وإغلاقه
+  let sheetTouchStartY = 0;
+
+  fullSheet.addEventListener("touchstart", (e) => {
+    // التقاط السحب إذا كان المستخدم في أعلى الشيت أو عند مقبض السحب
+    if (fullSheet.scrollTop <= 10 || e.target.closest("#fullSheetDragHandle")) {
+      sheetTouchStartY = e.touches[0].clientY;
+    }
+  }, { passive: true });
+
+  fullSheet.addEventListener("touchend", (e) => {
+    if (!sheetTouchStartY) return;
+    const diffY = e.changedTouches[0].clientY - sheetTouchStartY;
+
+    // سحب لأسفل بمقدار 55px فأكثر
+    if (diffY > 55) {
+      if (navigator.vibrate) navigator.vibrate(15);
+      closeFullPlayer();
+    }
+    sheetTouchStartY = 0;
+  }, { passive: true });
+}
+
+initPlayerSwipeGestures();
 buildWaveformBars(miniWaveformEl, 36);
 buildWaveformBars(fullWaveformEl, 54);
 attachWaveformSeek(miniWaveformEl);

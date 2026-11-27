@@ -1911,28 +1911,56 @@ button:active {
   min-width: 0;
 }
 
-/* ================= PRO AUDIO PLAYER (WAVEFORM, VOLUME, FULL, QUEUE) ================= */
-.player {
-  transition: transform 0.28s ease, opacity 0.25s ease;
+/* ================= FLOATING PILL AUDIO PLAYER (ULTRA CLEAN) ================= */
+.player-floating {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%) translateY(0);
+  width: min(1040px, calc(100% - 36px));
+  z-index: 65;
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--border));
+  border-radius: 9999px;
+  box-shadow: 
+    0 16px 45px rgba(0, 0, 0, 0.28),
+    0 0 0 1px color-mix(in srgb, var(--gold) 20%, transparent);
+  padding: 8px 18px;
+  box-sizing: border-box;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease, bottom 0.3s ease;
 }
 
-.player.collapsed {
-  transform: translateY(120%);
+.player-drag-pill {
+  display: none;
+  width: 36px;
+  height: 4px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--muted) 40%, transparent);
+  margin: 0 auto 6px;
+  cursor: grab;
+}
+
+.player-capsule-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+}
+
+.player-floating.collapsed {
+  transform: translateX(-50%) translateY(140%);
   opacity: 0;
   pointer-events: none;
 }
 
-.player-pro-inner {
-  display: grid;
-  grid-template-columns: minmax(170px, 0.9fr) minmax(260px, 1.5fr) minmax(240px, 1.2fr);
-  align-items: center;
-  gap: 14px;
-}
-
 .player-track-box {
+  flex: 0 1 230px;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   cursor: pointer;
   min-width: 0;
 }
@@ -1941,8 +1969,17 @@ button:active {
   min-width: 0;
 }
 
-.player-title,
+.player-title {
+  font-size: 0.94rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .player-sub {
+  font-size: 0.76rem;
+  color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1951,42 +1988,91 @@ button:active {
 .player-avatar-wrap .avatar-circle {
   width: 44px;
   height: 44px;
-  border: 2px solid color-mix(in srgb, var(--gold) 45%, var(--border));
-  transition: box-shadow 0.25s ease;
+  border: 2px solid color-mix(in srgb, var(--gold) 50%, var(--border));
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
-.player.is-playing .player-avatar-wrap .avatar-circle {
+.player-floating.is-playing .player-avatar-wrap .avatar-circle {
   box-shadow: 0 0 0 4px var(--gold-soft);
-  animation: pulseRing 2s infinite;
+  animation: pulseAvatar 2.2s infinite ease-in-out;
 }
 
-@keyframes pulseRing {
-  0%, 100% { box-shadow: 0 0 0 2px var(--gold-soft); }
-  50% { box-shadow: 0 0 0 7px var(--gold-soft); }
+@keyframes pulseAvatar {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 3px var(--gold-soft); }
+  50% { transform: scale(1.04); box-shadow: 0 0 0 7px var(--gold-soft); }
 }
 
-/* Waveform التفاعلي */
+.player-center {
+  flex: 1 1 480px;
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.player-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+
+.ctrl-btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font-size: 0.85rem;
+}
+
+.ctrl-btn:hover {
+  background: var(--surface-hover);
+  border-color: var(--gold);
+}
+
+.play-main {
+  width: 40px;
+  height: 40px;
+  background: var(--accent);
+  color: var(--accent-text);
+  border: none;
+  font-size: 0.95rem;
+}
+
+.player-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
 .waveform-shell {
   position: relative;
   flex: 1;
-  height: 30px;
+  height: 26px;
   display: flex;
   align-items: center;
 }
 
 .waveform {
   width: 100%;
-  height: 28px;
+  height: 24px;
   display: flex;
   align-items: center;
-  gap: 2.5px;
+  gap: 2.2px;
   cursor: pointer;
 }
 
 .wave-bar {
   flex: 1;
   border-radius: 99px;
-  background: color-mix(in srgb, var(--muted) 32%, transparent);
+  background: color-mix(in srgb, var(--muted) 30%, transparent);
   transition: background 0.12s ease, transform 0.2s ease;
 }
 
@@ -1996,19 +2082,6 @@ button:active {
 
 .wave-bar.in-ab {
   background: var(--accent);
-}
-
-.is-playing .wave-bar.played {
-  animation: wavePulse 1.1s ease-in-out infinite alternate;
-}
-
-.is-playing .wave-bar.played:nth-child(odd) {
-  animation-delay: 0.25s;
-}
-
-@keyframes wavePulse {
-  from { transform: scaleY(0.86); }
-  to { transform: scaleY(1.08); }
 }
 
 .seek-overlay {
@@ -2053,24 +2126,43 @@ button:active {
   cursor: pointer;
 }
 
-/* زر استعادة المشغل العائم */
+.player-extras {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.open-full-cta {
+  background: var(--gold-soft);
+  color: var(--gold);
+  border-color: color-mix(in srgb, var(--gold) 40%, transparent);
+  font-weight: 600;
+}
+
+/* زر إظهار المشغل العائم عند الإخفاء */
 .player-restore-fab {
   position: fixed;
-  bottom: 18px;
-  left: 18px;
-  z-index: 65;
+  bottom: 22px;
+  left: 22px;
+  z-index: 68;
   background: var(--accent);
   color: var(--accent-text);
   border: 1px solid color-mix(in srgb, var(--gold) 50%, transparent);
   border-radius: 999px;
-  padding: 10px 16px;
-  font-size: 0.85rem;
+  padding: 9px 16px;
+  font-size: 0.84rem;
   font-weight: 500;
   display: inline-flex;
   align-items: center;
   gap: 10px;
   box-shadow: var(--shadow);
   cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.player-restore-fab:hover {
+  transform: translateY(-2px);
 }
 
 .eq-bars {
@@ -2091,7 +2183,6 @@ button:active {
 .player-restore-fab.is-playing .eq-bars i {
   animation: eqBounce 0.75s ease-in-out infinite alternate;
 }
-
 .player-restore-fab.is-playing .eq-bars i:nth-child(2) { animation-delay: 0.2s; }
 .player-restore-fab.is-playing .eq-bars i:nth-child(3) { animation-delay: 0.4s; }
 
@@ -2100,30 +2191,55 @@ button:active {
   to { height: 14px; }
 }
 
-/* المشغل كامل الشاشة (Full Player) */
+/* ================= FULL SHEET MODAL & GESTURES ================= */
 .full-player-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 110;
-  background: color-mix(in srgb, var(--bg) 96%, transparent);
-  backdrop-filter: blur(18px);
-  display: grid;
-  place-items: center;
-  padding: 18px;
-  animation: tabFadeIn 0.22s ease;
+  z-index: 120;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: backdropFade 0.25s ease;
 }
 
-.full-player-card {
+@keyframes backdropFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.full-player-sheet {
   width: 100%;
-  max-width: 640px;
+  max-width: 680px;
+  max-height: 92vh;
   background: var(--surface);
   border: 1px solid color-mix(in srgb, var(--gold) 35%, var(--border));
-  border-radius: 24px;
-  padding: 22px;
+  border-bottom: none;
+  border-radius: 28px 28px 0 0;
+  padding: 14px 24px 28px;
   box-shadow: var(--shadow);
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
+  overflow-y: auto;
+  animation: sheetSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  touch-action: pan-y;
+}
+
+@keyframes sheetSlideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+.sheet-drag-handle {
+  width: 48px;
+  height: 5px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--muted) 35%, transparent);
+  margin: 0 auto 4px;
+  cursor: grab;
 }
 
 .full-player-head {
@@ -2265,112 +2381,35 @@ kbd {
   font-family: monospace;
 }
 
-@media (max-width: 960px) {
-  .player-pro-inner {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-
-  .volume-box {
-    display: none;
-  }
-
-  .player-extras {
-    justify-content: center;
-  }
-}
-/* ================= MOBILE & PLAYER POLISH ================= */
-/* فلاتر الريلز */
-.reels-filter-bar {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 8px;
-  margin-bottom: 18px;
-  scrollbar-width: none;
-}
-.reels-filter-bar::-webkit-scrollbar {
-  display: none;
-}
-
-/* تنسيق المشغل السفلي لمنع أي تداخل نهائياً */
-.player-pro-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 4px 0;
-}
-
-.player-track-box {
-  flex: 0 1 240px;
-  min-width: 0;
-}
-
-.player-center {
-  flex: 1 1 480px;
-  max-width: 560px;
-}
-
-.player-extras {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: nowrap;
-}
-
-/* زر تشغيل السورة البارز والمنظم */
-.surah-action-play {
-  background: var(--accent);
-  color: var(--accent-text);
-  border: none;
-  border-radius: 999px;
-  padding: 6px 14px;
-  font-size: 0.8rem;
-  font-weight: 500;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.surah-action-play:hover {
-  opacity: 0.9;
-}
-
-.hide-btn {
-  opacity: 0.55;
-}
-.hide-btn:hover {
-  opacity: 1;
-}
-
-/* تحسين شكل بطاقة السورة في الموبايل والتابلت */
+/* ================= MOBILE ADAPTATION ================= */
 @media (max-width: 768px) {
-  body {
-    padding-bottom: 95px;
+  .player-floating {
+    bottom: calc(66px + env(safe-area-inset-bottom, 0px)) !important;
+    width: calc(100% - 20px) !important;
+    left: 10px !important;
+    transform: none !important;
+    border-radius: 20px;
+    padding: 7px 12px 9px;
   }
 
-  .nav {
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-  .nav::-webkit-scrollbar {
-    display: none;
+  .player-drag-pill {
+    display: block;
   }
 
-  /* مشغل الموبايل: شريط رفيع وأنيق جداً بدون زحمة */
-  .player {
-    padding: 8px 0;
+  .player-floating.collapsed {
+    transform: translateY(180%) !important;
   }
 
-  .player-pro-inner {
-    gap: 8px;
+  .player-center .player-progress,
+  .player-extras .volume-box,
+  .player-extras #speedBtn,
+  .player-extras #openReaderBtn,
+  .player-controls #abRepeatBtn {
+    display: none !important;
   }
 
   .player-track-box {
     flex: 1;
-    min-width: 0;
   }
 
   .player-avatar-wrap .avatar-circle {
@@ -2380,13 +2419,6 @@ kbd {
 
   .player-center {
     flex: 0 0 auto;
-  }
-
-  .player-progress,
-  .volume-box,
-  #speedBtn,
-  #openReaderBtn {
-    display: none !important;
   }
 
   .player-controls {
@@ -2403,24 +2435,147 @@ kbd {
     height: 38px;
   }
 
-  #abRepeatBtn {
-    display: none;
-  }
-
-  #openFullPlayerBtn {
+  .open-full-cta {
     padding: 6px 10px;
     font-size: 0.78rem;
   }
 
-  /* بطاقات السور على الموبايل */
-  .surah-card-top {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
+  .full-player-sheet {
+    max-height: 94vh;
+    padding: 12px 18px 24px;
+    border-radius: 24px 24px 0 0;
+  }
+}
+/* ================= LIBRARY UNIFIED & BOTTOM MOBILE NAV ================= */
+/* شريط التبويبات الفرعية في مكتبتي */
+.library-header {
+  margin-bottom: 22px;
+}
+
+.library-subnav {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-top: 14px;
+  border-bottom: 1px solid var(--border);
+  scrollbar-width: none;
+}
+.library-subnav::-webkit-scrollbar {
+  display: none;
+}
+
+.lib-sub-btn {
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 8px 16px;
+  font-size: 0.92rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: 0.15s ease;
+}
+
+.lib-sub-btn:hover {
+  color: var(--text);
+}
+
+.lib-sub-btn.active {
+  color: var(--gold);
+  border-bottom-color: var(--gold);
+  font-weight: 600;
+}
+
+.lib-pane {
+  animation: tabFadeIn 0.22s ease-out;
+}
+
+/* زر ومجموعة إجراءات الريلز */
+.reel-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* شريط التنقل السفلي للهواتف (Bottom Mobile Navigation Bar) */
+.bottom-nav {
+  display: none;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 70;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid var(--border);
+  padding: 6px 12px calc(6px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.08);
+}
+
+.bottom-nav-item {
+  flex: 1;
+  background: transparent;
+  border: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px 0;
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.bottom-nav-item svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.9;
+}
+
+.bottom-nav-item span {
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.bottom-nav-item.active {
+  color: var(--gold);
+}
+
+.bottom-nav-item:active {
+  transform: scale(0.92);
+}
+
+/* تفعيل وضع الموبايل */
+@media (max-width: 768px) {
+  /* إخفاء القائمة العلوية الطويلة في الهيدر */
+  .header .nav {
+    display: none !important;
   }
 
-  .card-actions {
-    width: 100%;
-    justify-content: space-between;
+  /* إظهار الشريط السفلي المريح للإبهام */
+  .bottom-nav {
+    display: flex;
+  }
+
+  /* رفع المشغل ليكون فوق شريط التنقل السفلي مباشرة بدون تداخل */
+  .player {
+    bottom: calc(58px + env(safe-area-inset-bottom, 0px)) !important;
+    border-radius: var(--radius);
+    margin: 0 10px 6px;
+    border: 1px solid var(--border);
+  }
+
+  /* رفع زر إظهار المشغل العائم */
+  .player-restore-fab {
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* مساحة أمان أسفل الصفحة حتى لا يختفي المحتوى وراء المشغل والشريط السفلي */
+  body {
+    padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
