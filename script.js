@@ -331,8 +331,8 @@ function closeAuthModal() {
 
 authBtn.addEventListener("click", async () => {
   if (currentUser) {
-    if (confirm(`هل تريد تسجيل الخروج من (${currentUser.email})؟`)) {
-      await logoutUser();
+if (await appConfirm(`هل تريد تسجيل الخروج من حسابك (${currentUser.email})؟`, "تسجيل الخروج", "خروج")) {
+  await logoutUser();
       showToast("تم تسجيل الخروج.");
     }
   } else {
@@ -1955,7 +1955,7 @@ function renderPlaylists() {
   };
 
   document.getElementById("deleteCurrentPlaylistBtn").onclick = async () => {
-   if (!(await appConfirm(\هل تريد حذف قائمة "${activePl.name}"؟`, "حذف القائمة", "حذف"))) return;`
+if (!(await appConfirm(`هل تريد حذف قائمة "${activePl.name}"؟`, "حذف القائمة", "حذف"))) return;
     userPlaylists = userPlaylists.filter((p) => p.id !== activePl.id);
     activePlaylistId = userPlaylists[0]?.id || null;
     await savePlaylistsState();
