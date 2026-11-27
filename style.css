@@ -720,31 +720,7 @@ button, input, select {
   grid-column: 1 / -1;
 }
 
-/* Mobile Responsive */
-@media (max-width: 780px) {
-  .player-inner {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
 
-  .player-info {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-  }
-
-  .player-extras {
-    justify-content: center;
-  }
-
-  .theme-label {
-    display: none;
-  }
-
-  body {
-    padding-bottom: 195px;
-  }
-}
 /* Reciters Switcher */
 .reciters-bar {
   display: flex;
@@ -2561,13 +2537,7 @@ kbd {
     display: flex;
   }
 
-  /* رفع المشغل ليكون فوق شريط التنقل السفلي مباشرة بدون تداخل */
-  .player {
-    bottom: calc(58px + env(safe-area-inset-bottom, 0px)) !important;
-    border-radius: var(--radius);
-    margin: 0 10px 6px;
-    border: 1px solid var(--border);
-  }
+
 
   /* رفع زر إظهار المشغل العائم */
   .player-restore-fab {
@@ -2793,18 +2763,21 @@ kbd {
     text-align: center;
   }
 }
-/* ================= MASTER MOBILE & OVERFLOW FIX ================= */
-/* منع أي سكرول أفقي في الصفحة كلها مع الحفاظ على ثبات الهيدر */
+/* ================= MASTER MOBILE & OVERFLOW FIX (V4) ================= */
 html,
 body {
-  overflow-x: clip !important;
-  max-width: 100% !important;
+  overflow-x: hidden !important;
+  max-width: 100vw !important;
   width: 100%;
 }
 
-.container,
 .main-content,
-.tab-section,
+.tab-section {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+.container,
 .card,
 .surah-card,
 .reciter-dir-card,
@@ -2814,13 +2787,13 @@ body {
   max-width: 100%;
 }
 
-/* منع تكسير الكلام داخل الأزرار والكبسولات في كل الشاشات */
+/* منع تكسير الكلام داخل الأزرار والكبسولات */
 .pill,
 .chip-btn,
 .surah-action-play,
 .btn-primary,
 .btn-outline {
-  white-space: nowrap;
+  white-space: nowrap !important;
 }
 
 .pill {
@@ -2831,23 +2804,19 @@ body {
   gap: 5px;
 }
 
-.surah-action-play {
-  flex-shrink: 0;
-}
-
 .input-search {
   min-width: 0 !important;
   width: 100%;
 }
 
-/* أشرطة الفلاتر: تمرير أفقي ناعم في سطر واحد */
+/* أشرطة الفلاتر أفقية بسكرول ناعم في سطر واحد */
 .filter-group,
 .reels-filter-bar,
 #reciterFilters,
 #quranTypeFilters {
-  display: flex;
-  flex-wrap: nowrap;
-  overflow-x: auto;
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
   max-width: 100%;
   gap: 8px;
   padding-bottom: 4px;
@@ -2866,13 +2835,17 @@ body {
   }
 
   .main-content {
-    padding-top: 16px;
+    padding-top: 14px;
   }
 
-  /* 1. هيدر موبايل في سطر واحد مضغوط وأنيق زي التطبيقات */
+  .theme-label {
+    display: none !important;
+  }
+
+  /* 1. هيدر موبايل في سطر واحد نظيف ومضغوط */
   .header-inner {
     flex-wrap: nowrap !important;
-    min-height: 58px;
+    min-height: 56px !important;
     padding-top: 8px;
     padding-bottom: 8px;
     gap: 8px;
@@ -2894,12 +2867,12 @@ body {
   }
 
   .brand-title {
-    font-size: 0.96rem;
+    font-size: 0.95rem;
     white-space: nowrap;
   }
 
   .brand-sub {
-    display: none;
+    display: none !important;
   }
 
   .header-actions {
@@ -2919,7 +2892,7 @@ body {
     text-overflow: ellipsis;
   }
 
-  /* 2. ضبط كل الشبكات على عمود واحد (أو عمودين للإحصائيات والقراء) بدون أي خروج */
+  /* 2. الشبكات عمود واحد بدون أي خروج جانبي */
   .surah-grid,
   .reciters-directory-grid,
   .reels-grid,
@@ -2944,13 +2917,12 @@ body {
     gap: 10px;
   }
 
-  /* 3. شريط المشايخ السريع */
   .reciter-chip {
     padding: 7px 11px;
     flex-shrink: 0;
   }
 
-  /* 4. أدوات مكتبة القرآن (بحث + فلاتر + خاشعة + ترتيب + عرض) */
+  /* 3. أدوات مكتبة القرآن مرتبة في شبكة متناسقة */
   .library-controls-row {
     flex-direction: column;
     align-items: stretch;
@@ -2983,7 +2955,7 @@ body {
     text-align: center;
   }
 
-  /* 5. إصلاح بطاقة السورة بالكامل: الاسم فوق في سطر مريح، والأزرار تحته موزعة بانتظام */
+  /* 4. بطاقة السورة: اسم السورة فوق في سطر مريح، والأزرار موزعة تحته */
   .surah-card {
     padding: 13px 14px !important;
   }
@@ -2991,7 +2963,7 @@ body {
   .surah-card-top {
     flex-direction: column !important;
     align-items: stretch !important;
-    gap: 12px !important;
+    gap: 10px !important;
   }
 
   .surah-main {
@@ -3002,10 +2974,6 @@ body {
   .surah-main > div:last-child {
     min-width: 0;
     flex: 1;
-  }
-
-  .surah-name {
-    font-size: 0.98rem;
   }
 
   .card-actions {
@@ -3021,19 +2989,85 @@ body {
   .surah-action-play {
     flex: 1;
     justify-content: center;
-    padding: 8px 12px;
-    font-size: 0.84rem;
+    padding: 8px 10px;
+    font-size: 0.82rem;
   }
 
   .card-actions .mini-btn {
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
     flex-shrink: 0;
   }
 
-  /* 6. بطاقة الريلز وفيديو الموبايل */
+  /* 5. إصلاح المشغل العائم على الموبايل (بدون أي خروج أو زحمة) */
+  .player-floating {
+    left: 10px !important;
+    right: 10px !important;
+    width: auto !important;
+    margin: 0 !important;
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
+    transform: none !important;
+    border-radius: 18px !important;
+    padding: 7px 12px 9px !important;
+  }
+
+  .player-floating.collapsed {
+    transform: translateY(180%) !important;
+  }
+
+  .player-capsule-inner {
+    gap: 8px !important;
+  }
+
+  .player-track-box {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    gap: 9px !important;
+  }
+
+  .player-info {
+    display: block !important;
+    min-width: 0 !important;
+    flex: 1;
+  }
+
+  .player-title {
+    font-size: 0.88rem !important;
+  }
+
+  .player-sub {
+    font-size: 0.72rem !important;
+  }
+
+  .player-avatar-wrap .avatar-circle {
+    width: 38px !important;
+    height: 38px !important;
+  }
+
+  /* إخفاء الأزرار الزائدة في الشريط الصغير (كلها موجودة في المشغل الكامل) */
+  .player-center .player-progress,
+  .player-controls #prevBtn,
+  .player-controls #abRepeatBtn,
+  .player-extras .volume-box,
+  .player-extras #speedBtn,
+  .player-extras #openReaderBtn {
+    display: none !important;
+  }
+
+  .player-center,
+  .player-extras {
+    flex: 0 0 auto !important;
+    gap: 6px !important;
+  }
+
+  .open-full-cta {
+    padding: 6px 9px !important;
+    font-size: 0.76rem !important;
+  }
+
+  /* 6. الريلز والفيديو */
   .reel-video {
-    max-height: 70vh;
+    max-height: 68vh;
     width: 100%;
   }
 
@@ -3047,7 +3081,7 @@ body {
     flex: 1;
   }
 
-  /* 7. تثبيت الشريط السفلي بعرض الشاشة بالضبط */
+  /* 7. الشريط السفلي */
   .bottom-nav {
     width: 100% !important;
     max-width: 100vw !important;
@@ -3060,7 +3094,6 @@ body {
     font-size: 0.68rem;
   }
 
-  /* 8. شريط آخر استماع */
   .resume-bar {
     padding: 12px;
   }
