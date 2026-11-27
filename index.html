@@ -561,12 +561,12 @@
     </section>
   </main>
 
-<!-- Floating Pill Audio Player -->
+<!-- Luxury Floating Emerald Dock Player -->
   <div class="player player-floating hidden" id="audioPlayerBar">
     <div class="player-drag-pill" id="playerDragHandle" title="اسحب للأعلى لفتح المشغل الكامل"></div>
     <div class="player-capsule-inner">
-      <!-- يمين: صورة القارئ + السورة ومعلومات التلاوة -->
-      <div class="player-track-box" id="playerOpenFullTrigger" title="اضغط أو اسحب للأعلى للتفاصيل">
+      <!-- يمين: صورة القارئ + اسم السورة -->
+      <div class="player-track-box" id="playerOpenFullTrigger" title="اضغط لفتح المشغل الكامل">
         <div class="player-avatar-wrap" id="playerAvatarWrap"></div>
         <div class="player-info">
           <div class="player-title" id="playerTitle">—</div>
@@ -574,35 +574,49 @@
         </div>
       </div>
 
-      <!-- وسط: أزرار التحكم وموجة الصوت التفاعلية -->
+      <!-- وسط: التحكم + الموجة الصوتية الرفيعة -->
       <div class="player-center">
         <div class="player-controls">
-          <button class="ctrl-btn" id="prevBtn" title="السابق">⏮</button>
-          <button class="ctrl-btn play-main" id="playPauseBtn" title="تشغيل / إيقاف (Space)">▶</button>
-          <button class="ctrl-btn" id="nextBtn" title="التالي">⏭</button>
-          <button class="ctrl-btn ab-btn" id="abRepeatBtn" title="تكرار مقطع محدد A-B (B)">A-B</button>
+          <button class="ghost-ctrl" id="prevBtn" title="السابق" aria-label="السابق">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+          </button>
+          <button class="play-orb" id="playPauseBtn" title="تشغيل / إيقاف (Space)" aria-label="تشغيل">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+          </button>
+          <button class="ghost-ctrl" id="nextBtn" title="التالي" aria-label="التالي">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+          </button>
+          <button class="ghost-pill ab-btn" id="abRepeatBtn" title="تكرار مقطع محدد A-B (B)">A-B</button>
         </div>
 
         <div class="player-progress">
-          <span id="currentTime">00:00</span>
+          <span class="time-mono" id="currentTime">00:00</span>
           <div class="waveform-shell">
             <div class="waveform" id="miniWaveform" title="اضغط للانتقال في التلاوة"></div>
             <input type="range" id="seekBar" class="seek-overlay" min="0" max="100" value="0" aria-label="شريط التقدم" />
           </div>
-          <span id="totalDuration">00:00</span>
+          <span class="time-mono" id="totalDuration">00:00</span>
         </div>
       </div>
 
-      <!-- يسار: الأدوات السريعة + فتح المشغل الكامل -->
+      <!-- يسار: الصوت + أدوات شفافة نظيفة -->
       <div class="player-extras">
         <div class="volume-box" title="مستوى الصوت (↑/↓)">
-          <button class="mini-ctrl-icon" id="muteBtn" title="كتم الصوت (M)">🔊</button>
+          <button class="ghost-ctrl" id="muteBtn" title="كتم الصوت (M)" aria-label="الصوت">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          </button>
           <input type="range" id="volumeSlider" min="0" max="1" step="0.02" value="1" />
         </div>
-        <button class="chip-btn" id="speedBtn" title="سرعة التشغيل">1x</button>
-        <button class="chip-btn" id="openReaderBtn" title="وضع القراءة">قراءة 📖</button>
-        <button class="chip-btn open-full-cta" id="openFullPlayerBtn" title="المشغل الكامل (F)">⛶ كامل</button>
-        <button class="mini-btn hide-btn" id="hidePlayerBtn" title="تصغير المشغل">⌄</button>
+        <button class="ghost-pill" id="speedBtn" title="سرعة التشغيل">1x</button>
+        <button class="ghost-ctrl" id="openReaderBtn" title="وضع القراءة والاستماع" aria-label="قراءة الآيات">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        </button>
+        <button class="ghost-ctrl open-full-cta" id="openFullPlayerBtn" title="المشغل الكامل (F)" aria-label="المشغل الكامل">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        </button>
+        <button class="ghost-ctrl hide-btn" id="hidePlayerBtn" title="تصغير المشغل" aria-label="إخفاء">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
       </div>
     </div>
   </div>
@@ -612,50 +626,64 @@
   <button class="player-restore-fab hidden" id="showPlayerFab" title="إظهار المشغل">
     <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
     <span id="showPlayerFabTitle">المشغل الصوتي</span>
-    <span>⌃</span>
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="18 15 12 9 6 15"/></svg>
   </button>
 
-<!-- Full Screen Audio Player Modal Sheet -->
+  <!-- Atmospheric Full Screen Audio Player -->
   <div class="full-player-backdrop hidden" id="fullPlayerModal">
     <div class="full-player-sheet" id="fullPlayerSheet">
+      <div class="full-ambient-bg" id="fullAmbientBg" aria-hidden="true"></div>
       <div class="sheet-drag-handle" id="fullSheetDragHandle" title="اسحب للأسفل للتصغير"></div>
 
       <div class="full-player-head">
-        <button class="icon-btn round-icon-btn" id="closeFullPlayerBtn" title="تصغير">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        <button class="full-head-btn" id="closeFullPlayerBtn" title="تصغير (Esc)" aria-label="تصغير">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
         </button>
-        <span class="full-head-label">قيد الاستماع</span>
-        <button class="icon-btn round-icon-btn" id="playerMoreBtn" title="خيارات التلاوة">
-          <svg viewBox="0 0 24 24" fill="currentColor">
-            <circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/>
-          </svg>
+        <div class="full-head-center">
+          <span class="live-dot"></span>
+          <span class="full-head-label">قيد الاستماع</span>
+        </div>
+        <button class="full-head-btn" id="playerMoreBtn" title="خيارات التلاوة" aria-label="خيارات">
+          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
         </button>
       </div>
 
       <div class="full-player-body">
         <div class="full-avatar-stage">
+          <div class="full-avatar-glow"></div>
           <div class="full-avatar-ring"></div>
           <div id="fullPlayerAvatarWrap"></div>
         </div>
 
-        <h2 class="full-player-title" id="fullPlayerTitle">—</h2>
-        <p class="muted" id="fullPlayerSub">—</p>
+        <div class="full-meta-block">
+          <h2 class="full-player-title" id="fullPlayerTitle">—</h2>
+          <p class="full-player-sub" id="fullPlayerSub">—</p>
+        </div>
+
         <div class="ab-status-pill hidden" id="abStatusPill">تكرار مقطع A-B</div>
 
         <div class="full-waveform-wrap">
           <div class="waveform waveform-lg" id="fullWaveform"></div>
-          <div class="full-times">
+          <div class="full-times time-mono">
             <span id="fullCurrentTime">00:00</span>
             <span id="fullTotalDuration">00:00</span>
           </div>
         </div>
 
         <div class="full-controls">
-          <button class="ctrl-btn" id="fullRepeatBtn" title="تكرار">↻</button>
-          <button class="ctrl-btn" id="fullPrevBtn" title="السابق">⏮</button>
-          <button class="ctrl-btn play-main play-xl" id="fullPlayPauseBtn" title="تشغيل / إيقاف">▶</button>
-          <button class="ctrl-btn" id="fullNextBtn" title="التالي">⏭</button>
-          <button class="ctrl-btn ab-btn" id="fullAbRepeatBtn" title="تكرار مقطع A-B">A-B</button>
+          <button class="ghost-ctrl" id="fullRepeatBtn" title="تكرار السورة (R)" aria-label="تكرار">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          </button>
+          <button class="ghost-ctrl ctrl-md" id="fullPrevBtn" title="السابق" aria-label="السابق">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+          </button>
+          <button class="play-orb play-xl" id="fullPlayPauseBtn" title="تشغيل / إيقاف (Space)" aria-label="تشغيل">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+          </button>
+          <button class="ghost-ctrl ctrl-md" id="fullNextBtn" title="التالي" aria-label="التالي">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+          </button>
+          <button class="ghost-pill ab-btn" id="fullAbRepeatBtn" title="تكرار مقطع A-B (B)">A-B</button>
         </div>
       </div>
     </div>
