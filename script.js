@@ -907,30 +907,39 @@ function renderReels() {
     });
   });
 
-  // حدث مشاركة الريلز
+// حدث مشاركة الريلز كملف فيديو صافي بدون أي نصوص أو أسماء
   grid.querySelectorAll("[data-share-reel]").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const r = displayed[Number(btn.dataset.shareReel)];
-      if (!r) return;
-      const shareUrl = `${window.location.origin}${window.location.pathname}?tab=reels`;
-      const shareData = {
-        title: r.title,
-        text: `شاهد تلاوة خاشعة: ${r.title} (${r.reciter || "منصة تلاوات"})`,
-        url: r.videoUrl || shareUrl
-      };
+      if (!r || !r.videoUrl) return;
+
+      const originalText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "جاري التجهيز...";
 
       try {
-        if (navigator.share) {
-          await navigator.share(shareData);
+        const response = await fetch(r.videoUrl);
+        const blob = await response.blob();
+        const file = new File([blob], "reel.mp4", { type: blob.type || "video/mp4" });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file] });
         } else {
-          await navigator.clipboard.writeText(`${shareData.text}\n${shareData.url}`);
-          showToast("تم نسخ رابط الريلز بنجاح.");
+          await navigator.clipboard.writeText(r.videoUrl);
+          showToast("المشاركة كفيديو مباشر مدعومة على الموبايل، تم نسخ الرابط بدون نص.");
         }
       } catch (err) {
         if (err.name !== "AbortError") {
-          await navigator.clipboard.writeText(shareData.url);
-          showToast("تم نسخ رابط المقطع.");
+          try {
+            await navigator.clipboard.writeText(r.videoUrl);
+            showToast("تم نسخ رابط الفيديو.");
+          } catch {
+            showToast("تعذرت مشاركة الفيديو حالياً.");
+          }
         }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = originalText;
       }
     });
   });
