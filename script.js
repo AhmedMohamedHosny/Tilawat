@@ -2834,15 +2834,20 @@ function updateProPlayerTrackUI(track) {
   document.getElementById("fullPlayerTitle").textContent = track.title;
   document.getElementById("fullPlayerSub").textContent = track.subtitle || rec.name;
   document.getElementById("showPlayerFabTitle").textContent = track.title;
-
+const ambientEl = document.getElementById("fullAmbientBg");
+  if (ambientEl) ambientEl.style.backgroundImage = rec.avatar ? `url("${rec.avatar}")` : "none";
   if (isPlayerCollapsed) showPlayerFab.classList.remove("hidden");
   if (!queueModal.classList.contains("hidden")) renderQueueModal();
 }
 
+const SVG_PLAY = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>`;
+const SVG_PAUSE = `<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.4"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.4"/></svg>`;
+
 function syncPlayingStateUI(playing) {
-  const icon = playing ? "⏸" : "▶";
-  playPauseBtn.textContent = icon;
-  document.getElementById("fullPlayPauseBtn").textContent = icon;
+  const svg = playing ? SVG_PAUSE : SVG_PLAY;
+  playPauseBtn.innerHTML = svg;
+  const fullBtn = document.getElementById("fullPlayPauseBtn");
+  if (fullBtn) fullBtn.innerHTML = svg;
   playerBar.classList.toggle("is-playing", playing);
   fullPlayerModal.classList.toggle("is-playing", playing);
   showPlayerFab.classList.toggle("is-playing", playing);
@@ -2912,13 +2917,18 @@ function handleABRepeatTick() {
 document.getElementById("abRepeatBtn").addEventListener("click", cycleABRepeat);
 document.getElementById("fullAbRepeatBtn").addEventListener("click", cycleABRepeat);
 
-// --- Volume Control ---
 function applyVolume(val) {
   const v = Math.max(0, Math.min(1, Number(val)));
   audioEl.volume = v;
   volumeSlider.value = v;
   localStorage.setItem("player_volume", String(v));
-  muteBtn.textContent = v === 0 ? "🔇" : v < 0.5 ? "🔉" : "🔊";
+  if (v === 0) {
+    muteBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
+  } else if (v < 0.5) {
+    muteBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>`;
+  } else {
+    muteBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
+  }
 }
 applyVolume(savedVolume);
 
@@ -3231,8 +3241,8 @@ function initPlayerSwipeGestures() {
 }
 
 initPlayerSwipeGestures();
-buildWaveformBars(miniWaveformEl, 36);
-buildWaveformBars(fullWaveformEl, 54);
+buildWaveformBars(miniWaveformEl, 46);
+buildWaveformBars(fullWaveformEl, 64);
 attachWaveformSeek(miniWaveformEl);
 attachWaveformSeek(fullWaveformEl);
 // Initial Render
