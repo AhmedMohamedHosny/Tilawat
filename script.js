@@ -24,7 +24,7 @@ const RECITERS = [
     style: "المصحف المرتل",
     school: "حجازية",
     country: "المملكة العربية السعودية",
-    avatar: "https://images.unsplash.com/photo-1591604129939-f1efa4d9f7fa?w=300&auto=format&fit=crop&q=80",
+    avatar: "https://tse3.mm.bing.net/th/id/OIP.hsjmlz7iiMdSEgTmKeyVRwHaHa?r=0&pid=Api&h=220&P=0",
     initials: "يد",
     bio: "إمام وخطيب المسجد الحرام بمكة المكرمة منذ عام 1441هـ. يتميز بالصوت الرخيم الخاشع والأداء المؤثر في صلوات التراويح والتهجد.",
     server: "https://server11.mp3quran.net/yasser/"
@@ -36,7 +36,7 @@ const RECITERS = [
     style: "المصحف المرتل",
     school: "مصرية",
     country: "مصر",
-    avatar: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/Mohamed_Siddiq_El-Minshawi.jpg/440px-Mohamed_Siddiq_El-Minshawi.jpg",
+    avatar: "https://tse4.mm.bing.net/th/id/OIP.Iu6LMMs4batNfDLmigF0JQHaFj?r=0&pid=Api&h=220&P=0",
     initials: "مم",
     bio: "من أعلام التلاوة في العالم الإسلامي، لُقّب بالصوت الباكي لما اتسم به أداؤه من خشوع فريد وروحانية عميقة.",
     server: "https://server10.mp3quran.net/minsh/"
@@ -48,7 +48,7 @@ const RECITERS = [
     style: "المصحف المرتل",
     school: "مصرية",
     country: "مصر",
-    avatar: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/Mahmoud_Khalil_Al-Hussary.jpg/440px-Mahmoud_Khalil_Al-Hussary.jpg",
+    avatar: "https://tse4.mm.bing.net/th/id/OIP.oud0gZ0LluLq32YlAN8vMwHaE7?r=0&pid=Api&h=220&P=0",
     initials: "مح",
     bio: "شيخ عموم المقارئ المصرية الأسبق، وأول من سجل المصحف المرتل صوتياً، والمرجع الأول في إتقان أحكام التجويد.",
     server: "https://server13.mp3quran.net/husr/"
@@ -60,7 +60,7 @@ const RECITERS = [
     style: "المصحف المرتل",
     school: "مصرية",
     country: "مصر",
-    avatar: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Mahmoud_Ali_Al_Banna.jpg/440px-Mahmoud_Ali_Al_Banna.jpg",
+    avatar: "https://gate.ahram.org.eg/Media/News/2023/6/29/2023-638236529594353916-435.jpg",
     initials: "مب",
     bio: "أحد عمالقة دولة التلاوة المصرية، اشتهر بعذوبة صوته وهدوئه الرائع وجمال الوقف والابتداء.",
     server: "https://server8.mp3quran.net/bna/"
@@ -72,7 +72,7 @@ const RECITERS = [
     style: "المصحف المرتل",
     school: "مصرية",
     country: "مصر",
-    avatar: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Abdulbasit_Abdusamad.jpg/440px-Abdulbasit_Abdusamad.jpg",
+    avatar: "https://mediaaws-live.almasryalyoum.com/AMAYLivePictures/portalimages/news/original/2021/05/06/1529648_0.jpeg",
     initials: "عب",
     bio: "صوت مكة والحنجرة الذهبية، حقق انتشاراً عالمياً واسعاً بقوة نفسه وجمال تصويره للمعاني القرآنية.",
     server: "https://server7.mp3quran.net/basit/"
@@ -84,7 +84,7 @@ const RECITERS = [
     style: "المصحف المرتل",
     school: "مصرية",
     country: "مصر",
-    avatar: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Mustafa_Ismail.jpg/440px-Mustafa_Ismail.jpg",
+    avatar: "https://amrkhaled.net/uploads/04-2022/ee72d2f4959d94df2ab67bcf78f6fbc20bed4ef4.jpg",
     initials: "مإ",
     bio: "قارئ الملوك والأزهر الشريف، تميز بتنقله الموسيقي المتقن بين المقامات بما يخدم معاني الآيات بخشوع.",
     server: "https://server8.mp3quran.net/mustafa/"
@@ -979,12 +979,13 @@ document.getElementById("prevBtn").addEventListener("click", () => {
 
 
 
-const repeatBtn = document.getElementById("repeatBtn");
-repeatBtn.addEventListener("click", () => {
+function toggleRepeatMode() {
   isRepeating = !isRepeating;
-  repeatBtn.classList.toggle("active", isRepeating);
+  document.getElementById("repeatBtn")?.classList.toggle("active", isRepeating);
+  document.getElementById("fullRepeatBtn")?.classList.toggle("active", isRepeating);
   showToast(isRepeating ? "تم تفعيل تكرار المقطع الحالي." : "تم إيقاف التكرار.");
-});
+}
+document.getElementById("repeatBtn")?.addEventListener("click", toggleRepeatMode);
 
 document.getElementById("speedBtn").addEventListener("click", (e) => {
   speedIndex = (speedIndex + 1) % SPEEDS.length;
@@ -2071,21 +2072,19 @@ const sleepStatusNote = document.getElementById("sleepStatusNote");
 const sleepFadeCheckbox = document.getElementById("sleepFadeCheckbox");
 
 function updateSleepUi() {
+  const sleepBtns = [sleepModalBtn, document.getElementById("fullSleepBtn")].filter(Boolean);
   if (sleepEndOfTrack) {
-    sleepModalBtn.textContent = "☾ نهاية السورة";
-    sleepModalBtn.classList.add("sleep-active");
-    sleepStatusNote.textContent = "سيتوقف الصوت تلقائياً عند انتهاء السورة الحالية.";
-    cancelSleepBtn.classList.remove("hidden");
+    sleepBtns.forEach((b) => { b.textContent = "☾ نهاية السورة"; b.classList.add("sleep-active"); });
+    if (sleepStatusNote) sleepStatusNote.textContent = "سيتوقف الصوت تلقائياً عند انتهاء السورة الحالية.";
+    cancelSleepBtn?.classList.remove("hidden");
   } else if (sleepRemainingSec > 0) {
-    sleepModalBtn.textContent = `☾ ${formatTime(sleepRemainingSec)}`;
-    sleepModalBtn.classList.add("sleep-active");
-    sleepStatusNote.textContent = `الوقت المتبقي قبل الإيقاف: ${formatTime(sleepRemainingSec)}`;
-    cancelSleepBtn.classList.remove("hidden");
+    sleepBtns.forEach((b) => { b.textContent = `☾ ${formatTime(sleepRemainingSec)}`; b.classList.add("sleep-active"); });
+    if (sleepStatusNote) sleepStatusNote.textContent = `الوقت المتبقي قبل الإيقاف: ${formatTime(sleepRemainingSec)}`;
+    cancelSleepBtn?.classList.remove("hidden");
   } else {
-    sleepModalBtn.textContent = "النوم ☾";
-    sleepModalBtn.classList.remove("sleep-active");
-    sleepStatusNote.textContent = "اختر وقت إيقاف التلاوة تلقائياً";
-    cancelSleepBtn.classList.add("hidden");
+    sleepBtns.forEach((b) => { b.textContent = "النوم ☾"; b.classList.remove("sleep-active"); });
+    if (sleepStatusNote) sleepStatusNote.textContent = "اختر وقت إيقاف التلاوة تلقائياً";
+    cancelSleepBtn?.classList.add("hidden");
   }
 }
 
@@ -2836,10 +2835,7 @@ document.getElementById("closeFullPlayerBtn").addEventListener("click", closeFul
 document.getElementById("fullPlayPauseBtn").addEventListener("click", () => playPauseBtn.click());
 document.getElementById("fullNextBtn").addEventListener("click", () => document.getElementById("nextBtn").click());
 document.getElementById("fullPrevBtn").addEventListener("click", () => document.getElementById("prevBtn").click());
-document.getElementById("fullRepeatBtn").addEventListener("click", () => {
-  repeatBtn.click();
-  document.getElementById("fullRepeatBtn").classList.toggle("active", isRepeating);
-});
+document.getElementById("fullRepeatBtn")?.addEventListener("click", toggleRepeatMode);
 document.getElementById("fullSpeedBtn").addEventListener("click", () => {
   document.getElementById("speedBtn").click();
   document.getElementById("fullSpeedBtn").textContent = `${SPEEDS[speedIndex]}x`;
@@ -2941,8 +2937,8 @@ document.addEventListener("keydown", (e) => {
     applyVolume(audioEl.volume - 0.1);
   } else if (k === "m") {
     muteBtn.click();
-  } else if (k === "r") {
-    repeatBtn.click();
+} else if (k === "r") {
+    toggleRepeatMode();
   } else if (k === "b") {
     cycleABRepeat();
   } else if (k === "f") {
@@ -2995,14 +2991,14 @@ function initPlayerSwipeGestures() {
   let miniTouchStartY = 0;
   let miniTouchStartX = 0;
 
-  miniBar.addEventListener("touchstart", (e) => {
+ miniBar?.addEventListener("touchstart", (e) => {
     // تجاهل السحب لو اللمس كان على أزرار التحكم
     if (e.target.closest("button") || e.target.closest("input")) return;
     miniTouchStartY = e.touches[0].clientY;
     miniTouchStartX = e.touches[0].clientX;
   }, { passive: true });
 
-  miniBar.addEventListener("touchend", (e) => {
+  miniBar?.addEventListener("touchend", (e) => {
     if (!miniTouchStartY) return;
     const diffY = miniTouchStartY - e.changedTouches[0].clientY;
     const diffX = Math.abs(e.changedTouches[0].clientX - miniTouchStartX);
@@ -3018,14 +3014,14 @@ function initPlayerSwipeGestures() {
   // 2. سحب المشغل الكامل لأسفل -> تصغيره وإغلاقه
   let sheetTouchStartY = 0;
 
-  fullSheet.addEventListener("touchstart", (e) => {
+  fullSheet?.addEventListener("touchstart", (e) => {
     // التقاط السحب إذا كان المستخدم في أعلى الشيت أو عند مقبض السحب
     if (fullSheet.scrollTop <= 10 || e.target.closest("#fullSheetDragHandle")) {
       sheetTouchStartY = e.touches[0].clientY;
     }
   }, { passive: true });
 
-  fullSheet.addEventListener("touchend", (e) => {
+  fullSheet?.addEventListener("touchend", (e) => {
     if (!sheetTouchStartY) return;
     const diffY = e.changedTouches[0].clientY - sheetTouchStartY;
 
