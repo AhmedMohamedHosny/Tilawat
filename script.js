@@ -9,6 +9,10 @@ registerWithEmailAndName,
   subscribeAuth,
   fetchKhashiaList,
   fetchReelsList,
+  subscribeReelsRealtime,
+  incrementReelHearts,
+  subscribeReelComments,
+  addReelComment,
 getUserFavorites,
   saveUserFavorites,
 getUserProfileData,
@@ -102,7 +106,7 @@ const RECITERS = [
     bio: "المصحف المعلم بصوت الشيخ محمد صديق المنشاوي مع ترديد الأطفال، مثالي للحفظ ومراجعة مخارج الحروف للصغار والكبار.",
     server: "https://server10.mp3quran.net/minsh/Almusshaf-Al-Mo-lim/"
   },
-  {
+{
     id: "husr_muallim",
     name: "الشيخ الحصري (المصحف المعلم)",
     short: "الحصري المعلم",
@@ -112,7 +116,8 @@ const RECITERS = [
     avatar: "https://tse4.mm.bing.net/th/id/OIP.oud0gZ0LluLq32YlAN8vMwHaE7?r=0&pid=Api&h=220&P=0",
     initials: "حم",
     bio: "المصحف المعلم بصوت الشيخ محمود خليل الحصري مع وقفات تعليمية متقنة لضبط أحكام التجويد والترديد خلف الشيخ.",
-    server: "https://server13.mp3quran.net/husr/Almusshaf-Al-Mo-lim/"
+    server: "",
+    qdcId: 12
   }
 
 ];
@@ -697,6 +702,7 @@ const reciter = customReciter || getActiveReciter();
         trackKey: `surah-${reciter.id}-${s.id}`,
         reciterId: reciter.id,
         reciterName: reciter.name,
+        surahId: s.id,
         title: `سورة ${s.name}`,
         subtitle: `${reciter.style} • ${reciter.name}`,
         audioUrl: getSurahAudioUrl(s.id, reciter),
@@ -798,6 +804,14 @@ async function loadDynamicContent() {
     renderKhashia();
     renderReels();
     renderHomePage();
+    if (!window._reelsRealtimeBound) {
+      window._reelsRealtimeBound = true;
+      subscribeReelsRealtime((liveReels) => {
+        reelsList = liveReels;
+        renderReels();
+        syncOpenReelsViewerCounts();
+      });
+    }
   } catch (err) {
     document.getElementById("khashiaGrid").innerHTML = `<p class="empty-state">تأكد من تفعيل Firestore وقواعد القراءة.</p>`;
     document.getElementById("reelsGrid").innerHTML = `<p class="empty-state">تأكد من تفعيل Firestore وقواعد القراءة.</p>`;
@@ -909,6 +923,122 @@ function renderKhashia() {
   });
 }
 
+let displayedReels = [];
+let activeViewerReelId = null;
+let reelCommentsUnsub = null;
+const pendingHeartsMap = new Map();
+const heartFlushTimers = new Map();
+
+function queueHeartIncrement(reelId, heartBtn, slideEl, tapX, tapY) {
+  const target = reelsList.find((r) => r.id === reelId);
+  if (target) target.hearts = (target.hearts || 0) + 1;
+
+  // تحديث العداد فوراً في الشاشة الكاملة والشبكة
+  document.querySelectorAll(`[data-heart-count="${reelId}"]`).forEach((el) => {
+    el.textContent = target ? target.hearts : Number(el.textContent || 0) + 1;
+  });
+
+  if (heartBtn) {
+    heartBtn.classList.add("heart-pop");
+    clearTimeout(heartBtn._popT);
+    heartBtn._popT = setTimeout(() => heartBtn.classList.remove("heart-pop"), 220);
+  }
+
+  // توليد قلوب طائرة متفاعلة
+  if (slideEl) spawnFloatingHeart(slideEl, tapX, tapY);
+  if (typeof triggerHaptic === "function") triggerHaptic(10);
+
+  // تجميع الضغطات السريعة وإرسالها لـ Firestore كل 500ms
+  pendingHeartsMap.set(reelId, (pendingHeartsMap.get(reelId) || 0) + 1);
+  clearTimeout(heartFlushTimers.get(reelId));
+  heartFlushTimers.set(
+    reelId,
+    setTimeout(async () => {
+      const delta = pendingHeartsMap.get(reelId) || 0;
+      if (delta <= 0) return;
+      pendingHeartsMap.set(reelId, 0);
+      try {
+        await incrementReelHearts(reelId, delta);
+      } catch (e) {
+        console.warn("Heart sync error:", e);
+      }
+    }, 500)
+  );
+}
+
+function spawnFloatingHeart(container, x, y) {
+  const h = document.createElement("span");
+  h.className = "floating-heart";
+  h.textContent = "❤";
+  const rect = container.getBoundingClientRect();
+  const posX = x !== undefined ? x - rect.left : rect.width * (0.35 + Math.random() * 0.3);
+  const posY = y !== undefined ? y - rect.top : rect.height * 0.62;
+  h.style.left = `${posX}px`;
+  h.style.top = `${posY}px`;
+  h.style.setProperty("--rot", `${Math.round((Math.random() - 0.5) * 34)}deg`);
+  h.style.setProperty("--drift", `${Math.round((Math.random() - 0.5) * 90)}px`);
+  container.appendChild(h);
+  setTimeout(() => h.remove(), 980);
+}
+
+function syncOpenReelsViewerCounts() {
+  reelsList.forEach((r) => {
+    document.querySelectorAll(`[data-heart-count="${r.id}"]`).forEach((el) => {
+      el.textContent = r.hearts || 0;
+    });
+    document.querySelectorAll(`[data-comment-count="${r.id}"]`).forEach((el) => {
+      el.textContent = r.commentsCount || 0;
+    });
+  });
+}
+
+async function shareReelAsFile(reel, triggerBtn = null) {
+  if (!reel || !reel.videoUrl) return;
+  const cache = (window._reelFileCache ||= new Map());
+
+  if (cache.has(reel.videoUrl)) {
+    const cachedFile = cache.get(reel.videoUrl);
+    if (navigator.canShare && navigator.canShare({ files: [cachedFile] })) {
+      try {
+        await navigator.share({ files: [cachedFile] });
+      } catch (err) {
+        if (err.name !== "AbortError") showToast("تعذرت المشاركة، جرب مرة أخرى.");
+      }
+    } else {
+      showToast("مشاركة الفيديو المباشرة تعمل على الموبايل، استخدم التنزيل على الكمبيوتر.");
+    }
+    return;
+  }
+
+  showToast("جاري تجهيز الفيديو للمشاركة...");
+  if (triggerBtn) triggerBtn.disabled = true;
+  try {
+    const optimizedUrl =
+      reel.videoUrl.includes("res.cloudinary.com") && reel.videoUrl.includes("/video/upload/")
+        ? reel.videoUrl.replace("/video/upload/", "/video/upload/f_mp4,vc_h264,ac_aac,q_auto:good,w_720/")
+        : reel.videoUrl;
+    let res = await fetch(optimizedUrl, { mode: "cors" });
+    if (!res.ok) res = await fetch(reel.videoUrl, { mode: "cors" });
+    const blob = await res.blob();
+    const file = new File([blob], "tilawat_reel.mp4", { type: "video/mp4" });
+    cache.set(reel.videoUrl, file);
+
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file] });
+      } catch (e) {
+        if (e.name !== "AbortError") showToast("الفيديو جاهز! اضغط مشاركة مرة أخرى الآن.");
+      }
+    } else {
+      showToast("المشاركة المباشرة كفيديو مدعومة على الموبايل فقط.");
+    }
+  } catch {
+    showToast("تعذر تجهيز الفيديو.");
+  } finally {
+    if (triggerBtn) triggerBtn.disabled = false;
+  }
+}
+
 function renderReels() {
   const grid = document.getElementById("reelsGrid");
   if (!grid) return;
@@ -925,6 +1055,7 @@ function renderReels() {
       (r) => r.reciter === activeReelFilter || (r.title && r.title.includes(activeReelFilter))
     );
   }
+  displayedReels = displayed;
 
   if (!displayed.length) {
     grid.innerHTML = `<p class="empty-state">لا توجد فيديوهات ريلز لهذا القارئ حالياً.</p>`;
@@ -934,115 +1065,301 @@ function renderReels() {
   grid.innerHTML = displayed
     .map(
       (item, idx) => `
-      <article class="reel-card">
-        <video class="reel-video" src="${item.videoUrl}" controls playsinline preload="metadata"></video>
+      <article class="reel-card" data-open-reel="${idx}">
+        <div class="reel-thumb-wrap">
+          <video class="reel-video" src="${item.videoUrl}" muted playsinline preload="metadata"></video>
+          <div class="reel-play-badge"><span>▶</span></div>
+          <div class="reel-card-stats">
+            <span class="reel-stat-chip">❤ <b data-heart-count="${item.id}">${item.hearts || 0}</b></span>
+            <span class="reel-stat-chip">💬 <b data-comment-count="${item.id}">${item.commentsCount || 0}</b></span>
+          </div>
+        </div>
         <div class="reel-footer">
           <div>
             <div class="reel-title">${escapeSafe(item.title)}</div>
             <div class="surah-meta">${escapeSafe(item.reciter || "تلاوة مختارة")}</div>
           </div>
-          <div class="reel-actions-row">
-            <button class="chip-btn" data-share-reel="${idx}" title="مشاركة الريلز">↗ مشاركة</button>
-            <button class="chip-btn" data-dl-reel="${idx}" title="تحميل">↓</button>
-          </div>
+          <button class="icon-btn round-icon-btn" data-card-reel-opts="${idx}" title="خيارات">⋮</button>
         </div>
       </article>`
     )
     .join("");
 
-  const videos = grid.querySelectorAll("video");
-  videos.forEach((vid) => {
-    vid.addEventListener("play", () => {
-      audioEl.pause();
-      videos.forEach((other) => {
-        if (other !== vid) other.pause();
-      });
+  grid.querySelectorAll("[data-open-reel]").forEach((card) => {
+    card.addEventListener("click", (e) => {
+      if (e.target.closest("[data-card-reel-opts]")) return;
+      openReelsViewer(Number(card.dataset.openReel));
     });
   });
 
-// حدث مشاركة الريلز كملف فيديو حقيقي (للحالات وواتساب بدون أي روابط أو نصوص)
-  grid.querySelectorAll("[data-share-reel]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const r = displayed[Number(btn.dataset.shareReel)];
-      if (!r || !r.videoUrl) return;
-
-      const cache = (window._reelFileCache ||= new Map());
-
-      // 1) لو الفيديو متجهز في الذاكرة، شاركه كفيديو فوراً في نفس لحظة الضغطة
-      if (cache.has(r.videoUrl)) {
-        const cachedFile = cache.get(r.videoUrl);
-        if (navigator.canShare && navigator.canShare({ files: [cachedFile] })) {
-          try {
-            await navigator.share({ files: [cachedFile] });
-            btn.textContent = "↗ مشاركة";
-            btn.classList.remove("btn-primary");
-          } catch (err) {
-            if (err.name !== "AbortError") {
-              showToast("تعذرت المشاركة، جرب مرة أخرى.");
-            }
-          }
-        } else {
-          showToast("مشاركة الفيديو المباشرة للحالات تعمل من متصفح الموبايل فقط.");
-        }
-        return;
-      }
-
-      // 2) تجهيز الفيديو لأول مرة بنسخة MP4 سريعة ومتوافقة مع حالات واتساب
-      const originalText = "↗ مشاركة";
-      btn.disabled = true;
-      btn.textContent = "جاري التجهيز...";
-
-      try {
-        const optimizedUrl =
-          r.videoUrl.includes("res.cloudinary.com") && r.videoUrl.includes("/video/upload/")
-            ? r.videoUrl.replace("/video/upload/", "/video/upload/f_mp4,vc_h264,ac_aac,q_auto:good,w_720/")
-            : r.videoUrl;
-
-        let response = await fetch(optimizedUrl, { mode: "cors" });
-        if (!response.ok) {
-          response = await fetch(r.videoUrl, { mode: "cors" });
-        }
-        const blob = await response.blob();
-        const file = new File([blob], "tilawat_reel.mp4", { type: "video/mp4" });
-        cache.set(r.videoUrl, file);
-
-        if (!navigator.canShare || !navigator.canShare({ files: [file] })) {
-          btn.textContent = originalText;
-          showToast("المشاركة كفيديو مباشر مدعومة على الموبايل فقط، استخدم زر التحميل على الكمبيوتر.");
-          return;
-        }
-
-        // محاولة المشاركة فوراً لو التحميل خلص سريعاً
-        try {
-          await navigator.share({ files: [file] });
-          btn.textContent = originalText;
-          btn.classList.remove("btn-primary");
-        } catch (shareErr) {
-          if (shareErr.name === "AbortError") {
-            btn.textContent = originalText;
-          } else {
-            // التحميل خد ثواني فانتهت مهلة الضغطة الأولى -> نخلي الزر جاهز للضغطة الفورية
-            btn.textContent = "جاهز! اضغط للمشاركة ↗";
-            btn.classList.add("btn-primary");
-            showToast("الفيديو جاهز! اضغط على الزر الآن لإرساله كفيديو أو حالة.");
-          }
-        }
-      } catch {
-        btn.textContent = originalText;
-        showToast("تعذر تجهيز الفيديو، تأكد من الاتصال بالإنترنت.");
-      } finally {
-        btn.disabled = false;
-      }
-    });
-  });
-
-  grid.querySelectorAll("[data-dl-reel]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const r = displayed[Number(btn.dataset.dlReel)];
-      handleProtectedDownload(r.videoUrl, `${r.title}.mp4`);
+  grid.querySelectorAll("[data-card-reel-opts]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const reel = displayedReels[Number(btn.dataset.cardReelOpts)];
+      if (reel) openReelOptions(reel);
     });
   });
 }
+
+// --- Fullscreen TikTok-Style Reels Viewer ---
+const reelsViewerModal = document.getElementById("reelsViewerModal");
+const reelsSnapFeed = document.getElementById("reelsSnapFeed");
+let reelsObserver = null;
+
+function openReelsViewer(startIndex = 0) {
+  if (!displayedReels.length || !reelsViewerModal || !reelsSnapFeed) return;
+  audioEl.pause();
+  document.body.style.overflow = "hidden";
+  reelsViewerModal.classList.remove("hidden");
+
+  reelsSnapFeed.innerHTML = displayedReels
+    .map(
+      (item, idx) => `
+      <div class="rv-slide" data-rv-idx="${idx}" data-rv-id="${item.id}">
+        <video class="rv-video" src="${item.videoUrl}" loop playsinline preload="metadata"></video>
+        <div class="rv-pause-indicator">▶</div>
+        <div class="rv-gradient-bottom"></div>
+
+        <div class="rv-meta">
+          <span class="rv-meta-reciter">${escapeSafe(item.reciter || "تلاوة مختارة")}</span>
+          <div class="rv-meta-title">${escapeSafe(item.title)}</div>
+        </div>
+
+        <div class="rv-actions">
+          <button class="rv-action-btn" data-rv-heart="${item.id}" title="أضف قلوباً كما تشاء">
+            <span class="rv-action-circle">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            </span>
+            <span data-heart-count="${item.id}">${item.hearts || 0}</span>
+          </button>
+
+          <button class="rv-action-btn" data-rv-comments="${item.id}" title="التعليقات">
+            <span class="rv-action-circle">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </span>
+            <span data-comment-count="${item.id}">${item.commentsCount || 0}</span>
+          </button>
+
+          <button class="rv-action-btn" data-rv-share="${idx}" title="مشاركة">
+            <span class="rv-action-circle">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            </span>
+            <span>مشاركة</span>
+          </button>
+
+          <button class="rv-action-btn" data-rv-more="${idx}" title="المزيد">
+            <span class="rv-action-circle">
+              <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>
+            </span>
+          </button>
+        </div>
+      </div>`
+    )
+    .join("");
+
+  // ربط أحداث كل شريحة (ضغطة للإيقاف/التشغيل + ضغطتين لقلب طائر)
+  reelsSnapFeed.querySelectorAll(".rv-slide").forEach((slide) => {
+    const vid = slide.querySelector("video");
+    const reelId = slide.dataset.rvId;
+    let lastTap = 0;
+
+    vid.addEventListener("click", (e) => {
+      const now = Date.now();
+      if (now - lastTap < 280) {
+        const heartBtn = slide.querySelector(`[data-rv-heart="${reelId}"]`);
+        queueHeartIncrement(reelId, heartBtn, slide, e.clientX, e.clientY);
+      } else {
+        if (vid.paused) {
+          vid.play().catch(() => {});
+          slide.classList.remove("is-paused");
+        } else {
+          vid.pause();
+          slide.classList.add("is-paused");
+        }
+      }
+      lastTap = now;
+    });
+  });
+
+  reelsSnapFeed.querySelectorAll("[data-rv-heart]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const slide = btn.closest(".rv-slide");
+      queueHeartIncrement(btn.dataset.rvHeart, btn, slide);
+    });
+  });
+
+  reelsSnapFeed.querySelectorAll("[data-rv-comments]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openReelComments(btn.dataset.rvComments);
+    });
+  });
+
+  reelsSnapFeed.querySelectorAll("[data-rv-share]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      shareReelAsFile(displayedReels[Number(btn.dataset.rvShare)], btn);
+    });
+  });
+
+  reelsSnapFeed.querySelectorAll("[data-rv-more]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const slide = btn.closest(".rv-slide");
+      openReelOptions(displayedReels[Number(btn.dataset.rvMore)], slide?.querySelector("video"));
+    });
+  });
+
+  // تشغيل تلقائي للمقطع الظاهر فقط عند التبديل الرأسي
+  if (reelsObserver) reelsObserver.disconnect();
+  reelsObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        const slide = entry.target;
+        const vid = slide.querySelector("video");
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
+          activeViewerReelId = slide.dataset.rvId;
+          vid.play().catch(() => {});
+          slide.classList.remove("is-paused");
+        } else {
+          vid.pause();
+        }
+      });
+    },
+    { root: reelsSnapFeed, threshold: 0.65 }
+  );
+
+  const slides = reelsSnapFeed.querySelectorAll(".rv-slide");
+  slides.forEach((s) => reelsObserver.observe(s));
+  if (slides[startIndex]) {
+    slides[startIndex].scrollIntoView({ behavior: "instant" });
+  }
+}
+
+function closeReelsViewer() {
+  if (!reelsViewerModal) return;
+  reelsSnapFeed?.querySelectorAll("video").forEach((v) => v.pause());
+  if (reelsObserver) reelsObserver.disconnect();
+  reelsViewerModal.classList.add("hidden");
+  document.body.style.overflow = "";
+}
+
+document.getElementById("closeReelsViewerBtn")?.addEventListener("click", closeReelsViewer);
+document.getElementById("rvNextBtn")?.addEventListener("click", () => {
+  reelsSnapFeed?.scrollBy({ top: window.innerHeight, behavior: "smooth" });
+});
+document.getElementById("rvPrevBtn")?.addEventListener("click", () => {
+  reelsSnapFeed?.scrollBy({ top: -window.innerHeight, behavior: "smooth" });
+});
+
+// --- درج التعليقات ---
+const reelCommentsModal = document.getElementById("reelCommentsModal");
+let commentsTargetReelId = null;
+
+function openReelComments(reelId) {
+  commentsTargetReelId = reelId;
+  const reel = reelsList.find((r) => r.id === reelId);
+  document.getElementById("reelCommentsTitle").textContent = `التعليقات (${reel?.commentsCount || 0})`;
+  const listEl = document.getElementById("reelCommentsList");
+  listEl.innerHTML = `<p class="empty-state">جاري تحميل التعليقات...</p>`;
+  reelCommentsModal?.classList.remove("hidden");
+
+  if (reelCommentsUnsub) reelCommentsUnsub();
+  reelCommentsUnsub = subscribeReelComments(reelId, (comments) => {
+    document.getElementById("reelCommentsTitle").textContent = `التعليقات (${comments.length})`;
+    if (!comments.length) {
+      listEl.innerHTML = `<p class="empty-state">لا توجد تعليقات بعد، اكتب أول تعليق.</p>`;
+      return;
+    }
+    listEl.innerHTML = comments
+      .map((c) => {
+        const dt = c.createdAt?.toDate
+          ? c.createdAt.toDate().toLocaleString("ar-EG", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
+          : "الآن";
+        return `
+        <div class="comment-row">
+          <div class="comment-head">
+            <span class="comment-author">${escapeSafe(c.authorName || "زائر")}</span>
+            <span class="muted">${dt}</span>
+          </div>
+          <div class="comment-body">${escapeSafe(c.text)}</div>
+        </div>`;
+      })
+      .join("");
+  });
+}
+
+function closeReelComments() {
+  reelCommentsModal?.classList.add("hidden");
+  if (reelCommentsUnsub) {
+    reelCommentsUnsub();
+    reelCommentsUnsub = null;
+  }
+}
+
+document.getElementById("closeReelCommentsBtn")?.addEventListener("click", closeReelComments);
+reelCommentsModal?.addEventListener("click", (e) => { if (e.target === reelCommentsModal) closeReelComments(); });
+
+document.getElementById("reelCommentForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const input = document.getElementById("reelCommentInput");
+  const text = input.value.trim();
+  if (!text || !commentsTargetReelId) return;
+  const authorName = currentUser?.displayName || currentUser?.email?.split("@")[0] || "مستمع";
+  input.value = "";
+  try {
+    await addReelComment(commentsTargetReelId, { authorName, text });
+  } catch {
+    showToast("تعذر إرسال التعليق، تأكد من صلاحيات Firestore.");
+  }
+});
+
+// --- قائمة الثلاث نقاط للريلز ---
+const reelOptionsModal = document.getElementById("reelOptionsModal");
+let optionsTargetReel = null;
+let optionsTargetVideo = null;
+
+function openReelOptions(reel, videoEl = null) {
+  optionsTargetReel = reel;
+  optionsTargetVideo = videoEl;
+  document.getElementById("reelOptionsTitle").textContent = reel.title || "خيارات الريلز";
+  const muteTxt = document.getElementById("roMuteText");
+  if (muteTxt && videoEl) {
+    muteTxt.textContent = videoEl.muted ? "تشغيل الصوت" : "كتم الصوت";
+  }
+  reelOptionsModal?.classList.remove("hidden");
+}
+
+function closeReelOptions() {
+  reelOptionsModal?.classList.add("hidden");
+}
+
+document.getElementById("closeReelOptionsBtn")?.addEventListener("click", closeReelOptions);
+reelOptionsModal?.addEventListener("click", (e) => { if (e.target === reelOptionsModal) closeReelOptions(); });
+
+document.getElementById("roShareBtn")?.addEventListener("click", () => {
+  closeReelOptions();
+  if (optionsTargetReel) shareReelAsFile(optionsTargetReel);
+});
+document.getElementById("roDownloadBtn")?.addEventListener("click", () => {
+  closeReelOptions();
+  if (optionsTargetReel) handleProtectedDownload(optionsTargetReel.videoUrl, `${optionsTargetReel.title || "reel"}.mp4`);
+});
+document.getElementById("roMuteBtn")?.addEventListener("click", () => {
+  if (optionsTargetVideo) {
+    optionsTargetVideo.muted = !optionsTargetVideo.muted;
+    showToast(optionsTargetVideo.muted ? "تم كتم صوت الفيديو." : "تم تشغيل الصوت.");
+  }
+  closeReelOptions();
+});
+document.getElementById("roCopyLinkBtn")?.addEventListener("click", async () => {
+  closeReelOptions();
+  if (optionsTargetReel?.videoUrl) {
+    await navigator.clipboard.writeText(optionsTargetReel.videoUrl);
+    showToast("تم نسخ رابط الفيديو.");
+  }
+});
 
 // مستمع فلتر الريلز
 document.querySelectorAll("#reelsFilterBar .pill").forEach((pill) => {
@@ -1060,7 +1377,7 @@ function playQueue(queue, index, startTime = 0) {
   loadAndPlayTrack(startTime);
 }
 
-function loadAndPlayTrack(startTime = 0) {
+async function loadAndPlayTrack(startTime = 0) {
   const track = currentPlaylist[currentTrackIndex];
   if (!track) return;
 if (track.reciterId) {
@@ -1071,7 +1388,17 @@ if (track.reciterId) {
   playerBar.classList.remove("hidden");
   document.getElementById("playerTitle").textContent = track.title;
   document.getElementById("playerSub").textContent = track.subtitle;
-
+// جلب الرابط الرسمي للمصحف المعلم (الحصري وغيره) من QDC API عند الحاجة
+  const recObj = RECITERS.find((r) => r.id === track.reciterId);
+  const derivedSurahId = track.surahId || (track.trackKey?.startsWith("surah-") ? Number(track.trackKey.split("-").pop()) : null);
+  if (recObj?.qdcId && derivedSurahId) {
+    try {
+      const qdcUrl = await getQdcSurahUrl(recObj.qdcId, derivedSurahId);
+      if (qdcUrl) track.audioUrl = qdcUrl;
+    } catch {
+      showToast("جاري تجربة السيرفر البديل...");
+    }
+  }
   audioEl.src = track.audioUrl;
   audioEl.playbackRate = SPEEDS[speedIndex];
 
@@ -3360,6 +3687,53 @@ document.getElementById("prefHaptics")?.addEventListener("change", (e) => {
   appPrefs.haptics = e.target.checked;
   saveAppPrefs();
 });
+const prefDefaultReciter = document.getElementById("prefDefaultReciter");
+if (prefDefaultReciter) {
+  prefDefaultReciter.innerHTML = RECITERS.map(
+    (r) => `<option value="${r.id}">${r.name}</option>`
+  ).join("");
+  prefDefaultReciter.value = selectedReciterId;
+  prefDefaultReciter.addEventListener("change", (e) => {
+    selectedReciterId = e.target.value;
+    localStorage.setItem("selected_reciter", selectedReciterId);
+    renderReciters();
+    renderSurahs();
+    showToast(`تم تعيين القارئ الافتراضي: ${getActiveReciter().short}`);
+  });
+}
+
+const prefClickSound = document.getElementById("prefClickSound");
+if (prefClickSound) {
+  prefClickSound.checked = appPrefs.clickSound !== false;
+  prefClickSound.addEventListener("change", (e) => {
+    appPrefs.clickSound = e.target.checked;
+    saveAppPrefs();
+  });
+}
+
+document.getElementById("settingsImportDataBtn")?.addEventListener("click", () => {
+  document.getElementById("settingsImportFile")?.click();
+});
+
+document.getElementById("settingsImportFile")?.addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (Array.isArray(data.favorites)) favorites = data.favorites;
+    if (Array.isArray(data.bookmarks)) { bookmarks = data.bookmarks; localStorage.setItem("quran_bookmarks", JSON.stringify(bookmarks)); }
+    if (data.khatmahPlan) { khatmahPlan = data.khatmahPlan; localStorage.setItem("khatmah_plan", JSON.stringify(khatmahPlan)); }
+    if (Array.isArray(data.userPlaylists)) { userPlaylists = data.userPlaylists; localStorage.setItem("user_playlists", JSON.stringify(userPlaylists)); }
+    if (Array.isArray(data.adhkarLog)) { adhkarLog = data.adhkarLog; localStorage.setItem("adhkar_log_v1", JSON.stringify(adhkarLog)); }
+    if (data.listeningStats) { listeningStats = data.listeningStats; localStorage.setItem("listening_stats", JSON.stringify(listeningStats)); }
+    renderSurahs(); renderFavorites(); renderBookmarks(); renderKhatmah(); renderPlaylists(); renderStats(); renderHomePage();
+    showToast("تم استيراد النسخة الاحتياطية بنجاح.");
+  } catch {
+    showToast("ملف النسخة الاحتياطية غير صالح.");
+  } finally {
+    e.target.value = "";
+  }
+});
 
 document.getElementById("prefReaderFont")?.addEventListener("input", (e) => {
   readerFontSize = Number(e.target.value);
@@ -3412,91 +3786,133 @@ document.getElementById("settingsRefreshCacheBtn")?.addEventListener("click", as
   }
 });
 
-// تحديث سيرفرات المصحف المعلم للمنشاوي والحصري تلقائياً من MP3Quran API
+const qdcAudioCache = new Map();
+
+async function getQdcSurahUrl(recitationId, surahId) {
+  const key = `${recitationId}-${surahId}`;
+  if (qdcAudioCache.has(key)) return qdcAudioCache.get(key);
+  const res = await fetch(`https://api.quran.com/api/v4/chapter_recitations/${recitationId}/${surahId}`);
+  const json = await res.json();
+  const url = json?.audio_file?.audio_url;
+  if (url) qdcAudioCache.set(key, url);
+  return url;
+}
+
 async function resolveMuallimServers() {
-  const cached = JSON.parse(localStorage.getItem("muallim_servers_v1") || "null");
-  if (cached) {
-    RECITERS.forEach((r) => {
-      if (cached[r.id]?.server) r.server = cached[r.id].server;
-    });
-    return;
-  }
+  localStorage.removeItem("muallim_servers_v1");
   try {
     const res = await fetch("https://www.mp3quran.net/api/v3/reciters?language=ar");
     const json = await res.json();
     const list = json.reciters || [];
-    const map = {};
 
-    const minsh = list.find((x) => x.name.includes("المنشاوي"));
-    const minshM = minsh?.moshaf?.find((m) => m.name.includes("المعلم"));
-    if (minshM?.server) {
-      map.minsh_muallim = { server: minshM.server.endsWith("/") ? minshM.server : minshM.server + "/" };
+    const minshList = list.filter((x) => x.name.includes("المنشاوي"));
+    for (const r of minshList) {
+      const m = r.moshaf?.find((x) => x.name.includes("معلم"));
+      if (m?.server) {
+        const target = RECITERS.find((x) => x.id === "minsh_muallim");
+        if (target) target.server = m.server.endsWith("/") ? m.server : m.server + "/";
+        break;
+      }
     }
 
-    const husr = list.find((x) => x.name.includes("الحصري"));
-    const husrM = husr?.moshaf?.find((m) => m.name.includes("المعلم"));
-    if (husrM?.server) {
-      map.husr_muallim = { server: husrM.server.endsWith("/") ? husrM.server : husrM.server + "/" };
-    }
-
-    if (Object.keys(map).length) {
-      localStorage.setItem("muallim_servers_v1", JSON.stringify(map));
-      RECITERS.forEach((r) => {
-        if (map[r.id]?.server) r.server = map[r.id].server;
-      });
+    const husrList = list.filter((x) => x.name.includes("الحصري"));
+    for (const r of husrList) {
+      const m = r.moshaf?.find((x) => x.name.includes("معلم"));
+      if (m?.server) {
+        const target = RECITERS.find((x) => x.id === "husr_muallim");
+        if (target) target.server = m.server.endsWith("/") ? m.server : m.server + "/";
+        break;
+      }
     }
   } catch (e) {
-    console.warn("Fallback Muallim servers active", e);
+    console.warn("MP3Quran lookup skipped, QDC fallback ready", e);
   }
 }
-// ================= 21. ADHKAR & MULTI-STYLE TASBIH =================
+resolveMuallimServers();
+// صوت نقرة هادئ عبر Web Audio API (بدون ملفات خارجية)
+let audioCtx = null;
+function playSoftTick(accent = false) {
+  if (appPrefs.clickSound === false) return;
+  try {
+    audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(accent ? 660 : 440, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (accent ? 0.14 : 0.06));
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + (accent ? 0.15 : 0.07));
+  } catch {}
+}
+
 const ADHKAR_DATA = {
   morning: {
     title: "أذكار الصباح",
     items: [
-      { text: "أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير.", count: 1, note: "يُقال عند الصباح" },
-      { text: "اللهم بك أصبحنا، وبك أمسينا، وبك نحيا، وبك نموت، وإليك النشور.", count: 1, note: "استفتاح اليوم بالتوكل على الله" },
-      { text: "اللهم أنت ربي لا إله إلا أنت، خلقتني وأنا عبدك، وأنا على عهدك ووعدك ما استطعت، أعوذ بك من شر ما صنعت، أبوء لك بنعمتك عليّ وأبوء بذنبي فاغفر لي فإنه لا يغفر الذنوب إلا أنت.", count: 1, note: "سيد الاستغفار" },
-      { text: "بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم.", count: 3, note: "حفظ من كل ضرر" },
-      { text: "رضيت بالله رباً، وبالإسلام ديناً، وبمحمد صلى الله عليه وسلم نبياً.", count: 3, note: "ثلاث مرات صباحاً" },
-      { text: "يا حي يا قيوم برحمتك أستغيث، أصلح لي شأني كله ولا تكلني إلى نفسي طرفة عين.", count: 1, note: "دعاء صلاح الشأن" },
+      { text: "قراءة آية الكرسي (سورة البقرة: 255).", count: 1, note: "حفظ من الله طوال اليوم" },
+      { text: "قراءة سورة الإخلاص، وسورة الفلق، وسورة الناس.", count: 3, note: "تكفي من كل شيء بإذن الله" },
+      { text: "أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير.", count: 1, note: "استفتاح الصباح بالحمد والتوحيد" },
+      { text: "اللهم بك أصبحنا، وبك أمسينا، وبك نحيا، وبك نموت، وإليك النشور.", count: 1, note: "التوكل على الله في بداية اليوم" },
+      { text: "اللهم أنت ربي لا إله إلا أنت، خلقتني وأنا عبدك، وأنا على عهدك ووعدك ما استطعت، أعوذ بك من شر ما صنعت، أبوء لك بنعمتك عليّ وأبوء بذنبي فاغفر لي.", count: 1, note: "سيد الاستغفار" },
+      { text: "اللهم إني أصبحت أشهدك وأشهد حملة عرشك وملائكتك وجميع خلقك أنك أنت الله لا إله إلا أنت وحدك لا شريك لك وأن محمداً عبدك ورسولك.", count: 4, note: "أربع مرات في الصباح" },
+      { text: "اللهم ما أصبح بي من نعمة أو بأحد من خلقك فمنك وحدك لا شريك لك فلك الحمد ولك الشكر.", count: 1, note: "شكر نعم اليوم" },
+      { text: "اللهم عافني في بدني، اللهم عافني في سمعي، اللهم عافني في بصري، لا إله إلا أنت.", count: 3, note: "سؤال العافية التامة" },
+      { text: "بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم.", count: 3, note: "تحصين من كل أذى" },
+      { text: "رضيت بالله رباً، وبالإسلام ديناً، وبمحمد صلى الله عليه وسلم نبياً.", count: 3, note: "تثبيت الرضا واليقين" },
+      { text: "يا حي يا قيوم برحمتك أستغيث، أصلح لي شأني كله ولا تكلني إلى نفسي طرفة عين.", count: 1, note: "الاستعانة بالله في كل أمر" },
       { text: "حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم.", count: 7, note: "سبع مرات صباحاً" },
-      { text: "سبحان الله وبحمده، عدد خلقه، ورضا نفسه، وزنة عرشه، ومداد كلماته.", count: 3, note: "أجر عظيم في الصباح" },
-      { text: "اللهم إني أسألك علماً نافعاً، ورزقاً طيباً، وعملاً متقبلاً.", count: 1, note: "دعاء البركة في اليوم" },
-      { text: "سبحان الله وبحمده.", count: 100, note: "مائة مرة" }
+      { text: "اللهم إني أسألك العفو والعافية في الدنيا والآخرة، اللهم استر عوراتي وآمن روعاتي.", count: 1, note: "دعاء الأمان والستر" },
+      { text: "اللهم إني أسألك علماً نافعاً، ورزقاً طيباً، وعملاً متقبلاً.", count: 1, note: "بركة العلم والرزق" },
+      { text: "سبحان الله وبحمده، عدد خلقه، ورضا نفسه، وزنة عرشه، ومداد كلماته.", count: 3, note: "ذكر مضاعف الأجر" },
+      { text: "لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير.", count: 10, note: "حرز وبركة" },
+      { text: "أستغفر الله وأتوب إليه.", count: 100, note: "استغفار اليوم" },
+      { text: "سبحان الله وبحمده.", count: 100, note: "تُحط بها الخطايا" }
     ]
   },
   evening: {
     title: "أذكار المساء",
     items: [
-      { text: "أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير.", count: 1, note: "يُقال عند المساء" },
+      { text: "قراءة آية الكرسي (سورة البقرة: 255).", count: 1, note: "حفظ حتى الصباح" },
+      { text: "قراءة سورة الإخلاص، وسورة الفلق، وسورة الناس.", count: 3, note: "ثلاث مرات مساءً" },
+      { text: "أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير.", count: 1, note: "ختام النهار بالحمد" },
       { text: "اللهم بك أمسينا، وبك أصبحنا، وبك نحيا، وبك نموت، وإليك المصير.", count: 1, note: "دعاء المساء" },
-      { text: "أعوذ بكلمات الله التامات من شر ما خلق.", count: 3, note: "ثلاث مرات مساءً" },
-      { text: "بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم.", count: 3, note: "حفظ وتحصين" },
+      { text: "اللهم أنت ربي لا إله إلا أنت، خلقتني وأنا عبدك، وأنا على عهدك ووعدك ما استطعت، أعوذ بك من شر ما صنعت، أبوء لك بنعمتك عليّ وأبوء بذنبي فاغفر لي.", count: 1, note: "سيد الاستغفار مساءً" },
+      { text: "أعوذ بكلمات الله التامات من شر ما خلق.", count: 3, note: "حصن المساء" },
+      { text: "بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم.", count: 3, note: "حفظ وأمان" },
       { text: "رضيت بالله رباً، وبالإسلام ديناً، وبمحمد صلى الله عليه وسلم نبياً.", count: 3, note: "ثلاث مرات مساءً" },
-      { text: "اللهم عافني في بدني، اللهم عافني في سمعي، اللهم عافني في بصري، لا إله إلا أنت.", count: 3, note: "دعاء العافية" },
+      { text: "اللهم عافني في بدني، اللهم عافني في سمعي، اللهم عافني في بصري، لا إله إلا أنت.", count: 3, note: "سؤال العافية" },
+      { text: "اللهم ما أمسى بي من نعمة أو بأحد من خلقك فمنك وحدك لا شريك لك فلك الحمد ولك الشكر.", count: 1, note: "شكر الله على نعم اليوم" },
+      { text: "يا حي يا قيوم برحمتك أستغيث، أصلح لي شأني كله ولا تكلني إلى نفسي طرفة عين.", count: 1, note: "تفويض الأمر لله" },
       { text: "حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم.", count: 7, note: "سبع مرات مساءً" },
-      { text: "اللهم صلِّ وسلم على نبينا محمد.", count: 10, note: "عشر مرات" }
+      { text: "اللهم صلِّ وسلم على نبينا محمد.", count: 10, note: "الصلاة على النبي ﷺ" },
+      { text: "سبحان الله وبحمده.", count: 100, note: "مائة مرة" }
     ]
   },
   sleep: {
     title: "أذكار النوم",
     items: [
-      { text: "باسمك اللهم أموت وأحيا.", count: 1, note: "عند وضع الجنب للنوم" },
-      { text: "باسمك ربي وضعت جنبي وبك أرفعه، إن أمسكت نفسي فارحمها، وإن أرسلتها فاحفظها بما تحفظ به عبادك الصالحين.", count: 1, note: "حفظ أثناء النوم" },
-      { text: "اللهم قني عذابك يوم تبعث عبادك.", count: 3, note: "ثلاث مرات قبل النوم" },
-      { text: "اللهم أسلمت نفسي إليك، وفوضت أمري إليك، ووجهت وجهي إليك، وألجأت ظهري إليك رغبة ورهبة إليك.", count: 1, note: "ختام اليوم بالإسلام لله" },
-      { text: "سبحان الله.", count: 33, note: "تسبيح قبل النوم" },
-      { text: "الحمد لله.", count: 33, note: "تحميد قبل النوم" },
-      { text: "الله أكبر.", count: 34, note: "تكبير قبل النوم" }
+      { text: "جمع الكفين والنفث فيهما مع قراءة الإخلاص والفلق والناس ومسح ما استطاع من الجسد.", count: 3, note: "سنة نبوية قبل النوم" },
+      { text: "قراءة آية الكرسي وآخر آيتين من سورة البقرة.", count: 1, note: "كفاية وحفظ طوال الليل" },
+      { text: "باسمك ربي وضعت جنبي وبك أرفعه، إن أمسكت نفسي فارحمها، وإن أرسلتها فاحفظها بما تحفظ به عبادك الصالحين.", count: 1, note: "عند الاضطجاع" },
+      { text: "باسمك اللهم أموت وأحيا.", count: 1, note: "دعاء النوم" },
+      { text: "اللهم قني عذابك يوم تبعث عبادك.", count: 3, note: "ثلاث مرات" },
+      { text: "الحمد لله الذي أطعمنا وسقانا وكفانا وآوانا، فكم ممن لا كافي له ولا مؤوي.", count: 1, note: "استشعار نعم الله" },
+      { text: "اللهم أسلمت نفسي إليك، وفوضت أمري إليك، ووجهت وجهي إليك، وألجأت ظهري إليك رغبة ورهبة إليك.", count: 1, note: "آخر ما يُقال قبل النوم" },
+      { text: "سبحان الله.", count: 33, note: "تسبيح" },
+      { text: "الحمد لله.", count: 33, note: "تحميد" },
+      { text: "الله أكبر.", count: 34, note: "تكبير" }
     ]
   },
   wakeup: {
     title: "أذكار الاستيقاظ",
     items: [
       { text: "الحمد لله الذي أحيانا بعد ما أماتنا وإليه النشور.", count: 1, note: "أول ما يُقال عند الاستيقاظ" },
-      { text: "الحمد لله الذي عافاني في جسدي، وردّ عليّ روحي، وأذن لي بذكره.", count: 1, note: "شكر الله على العافية" },
-      { text: "لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير، سبحان الله والحمد لله ولا إله إلا الله والله أكبر ولا حول ولا قوة إلا بالله.", count: 1, note: "عند التعار من الليل أو الاستيقاظ" }
+      { text: "الحمد لله الذي عافاني في جسدي، وردّ عليّ روحي، وأذن لي بذكره.", count: 1, note: "حمد الله على تجدد الحياة" },
+      { text: "لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير، سبحان الله والحمد لله ولا إله إلا الله والله أكبر ولا حول ولا قوة إلا بالله.", count: 1, note: "ذكر عظيم عند الانتباه من النوم" },
+      { text: "اللهم اغفر لي.", count: 3, note: "استفتاح اليوم بالاستغفار" }
     ]
   },
   prayer: {
@@ -3504,40 +3920,93 @@ const ADHKAR_DATA = {
     items: [
       { text: "أستغفر الله.", count: 3, note: "مباشرة بعد السلام" },
       { text: "اللهم أنت السلام ومنك السلام، تباركت يا ذا الجلال والإكرام.", count: 1, note: "بعد الاستغفار" },
-      { text: "لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير، اللهم لا مانع لما أعطيت ولا معطي لما منعت.", count: 1, note: "ذكر بعد الفريضة" },
+      { text: "لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير، اللهم لا مانع لما أعطيت ولا معطي لما منعت.", count: 1, note: "توحيد وتسليم لله" },
+      { text: "لا حول ولا قوة إلا بالله، لا إله إلا الله ولا نعبد إلا إياه، له النعمة وله الفضل وله الثناء الحسن.", count: 1, note: "ثناء دبر الفريضة" },
       { text: "اللهم أعني على ذكرك، وشكرك، وحسن عبادتك.", count: 1, note: "دعاء دبر كل صلاة" },
-      { text: "سبحان الله.", count: 33, note: "ثلاثاً وثلاثين مرة" },
-      { text: "الحمد لله.", count: 33, note: "ثلاثاً وثلاثين مرة" },
-      { text: "الله أكبر.", count: 33, note: "ثلاثاً وثلاثين مرة" },
+      { text: "قراءة آية الكرسي.", count: 1, note: "بعد كل صلاة مكتوبة" },
+      { text: "سبحان الله.", count: 33, note: "ثلاثاً وثلاثين" },
+      { text: "الحمد لله.", count: 33, note: "ثلاثاً وثلاثين" },
+      { text: "الله أكبر.", count: 33, note: "ثلاثاً وثلاثين" },
       { text: "لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير.", count: 1, note: "تمام المائة" }
     ]
   },
   misc: {
     title: "أذكار متفرقة",
     items: [
-      { text: "لا إله إلا أنت سبحانك إني كنت من الظالمين.", count: 1, note: "دعاء الكرب والهم" },
-      { text: "بسم الله توكلت على الله ولا حول ولا قوة إلا بالله.", count: 1, note: "عند الخروج من المنزل" },
+      { text: "لا إله إلا أنت سبحانك إني كنت من الظالمين.", count: 3, note: "لتفريج الهم والكرب" },
+      { text: "بسم الله توكلت على الله ولا حول ولا قوة إلا بالله.", count: 1, note: "عند الخروج من البيت" },
+      { text: "اللهم إني أسألك خير المولج وخير المخرج، بسم الله ولجنا وبسم الله خرجنا وعلى الله ربنا توكلنا.", count: 1, note: "عند دخول البيت" },
       { text: "اللهم افتح لي أبواب رحمتك.", count: 1, note: "عند دخول المسجد" },
       { text: "اللهم إني أسألك من فضلك.", count: 1, note: "عند الخروج من المسجد" },
+      { text: "اللهم إني أعوذ بك من الهم والحزن، والعجز والكسل، والبخل والجبن، وضلع الدين وغلبة الرجال.", count: 1, note: "دعاء انشراح الصدر" },
       { text: "الحمد لله الذي أطعمني هذا ورزقنيه من غير حول مني ولا قوة.", count: 1, note: "بعد الفراغ من الطعام" },
       { text: "سبحانك اللهم وبحمدك، أشهد أن لا إله إلا أنت، أستغفرك وأتوب إليك.", count: 1, note: "كفارة المجلس" },
-      { text: "اللهم مصرف القلوب صرف قلوبنا على طاعتك.", count: 1, note: "دعاء الثبات" },
+      { text: "يا مقلب القلوب ثبت قلبي على دينك.", count: 3, note: "دعاء الثبات" },
+      { text: "اللهم لا سهل إلا ما جعلته سهلاً، وأنت تجعل الحزن إذا شئت سهلاً.", count: 1, note: "عند تيسير الأمور" },
       { text: "ربنا آتنا في الدنيا حسنة وفي الآخرة حسنة وقنا عذاب النار.", count: 1, note: "من جوامع الدعاء" }
     ]
   }
 };
 
-let activeAdhkarCat = "morning";
-let adhkarProgress = JSON.parse(localStorage.getItem("adhkar_progress_v1") || "{}");
+let adhkarFontSize = Number(localStorage.getItem("adhkar_font_size") || 1.38);
+let adhkarLog = JSON.parse(localStorage.getItem("adhkar_log_v1") || "[]");
 
-function getTodayKey() {
-  return new Date().toISOString().slice(0, 10);
+function applyAdhkarFont() {
+  document.documentElement.style.setProperty("--adhkar-font", `${adhkarFontSize}rem`);
+  localStorage.setItem("adhkar_font_size", String(adhkarFontSize));
+}
+applyAdhkarFont();
+
+async function recordAdhkarCompletion(catKey, catTitle, totalItems) {
+  const entry = {
+    id: Date.now().toString(),
+    catKey,
+    title: catTitle,
+    totalItems,
+    at: Date.now()
+  };
+  adhkarLog = [entry, ...adhkarLog].slice(0, 80);
+  localStorage.setItem("adhkar_log_v1", JSON.stringify(adhkarLog));
+  if (currentUser) {
+    saveUserProfileData(currentUser.uid, { adhkarLog }).catch(() => {});
+  }
+  playSoftTick(true);
+  document.getElementById("adhkarDoneTitle").textContent = `تقبّل الله طاعتك`;
+  document.getElementById("adhkarDoneMsg").textContent = `أتممت «${catTitle}» بالكامل (${totalItems} ذكراً) وتم حفظ الإتمام في سجلك.`;
+  document.getElementById("adhkarCompleteModal")?.classList.remove("hidden");
 }
 
-// تصفير تقدم الأذكار تلقائياً في بداية كل يوم جديد
-if (adhkarProgress._date !== getTodayKey()) {
-  adhkarProgress = { _date: getTodayKey() };
-  localStorage.setItem("adhkar_progress_v1", JSON.stringify(adhkarProgress));
+function renderAdhkarLogModal() {
+  const statsEl = document.getElementById("adhkarLogStats");
+  const listEl = document.getElementById("adhkarLogList");
+  if (!listEl) return;
+
+  const todayPrefix = getTodayKey();
+  const todayCount = adhkarLog.filter((x) => new Date(x.at).toISOString().slice(0, 10) === todayPrefix).length;
+
+  if (statsEl) {
+    statsEl.innerHTML = `
+      <div class="kpi-card"><span class="kpi-label">أذكار اليوم</span><span class="kpi-value">${todayCount}</span></div>
+      <div class="kpi-card"><span class="kpi-label">إجمالي الإتمامات</span><span class="kpi-value">${adhkarLog.length}</span></div>`;
+  }
+
+  listEl.innerHTML = adhkarLog.length
+    ? adhkarLog
+        .map((item) => {
+          const dt = new Date(item.at).toLocaleString("ar-EG", {
+            weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"
+          });
+          return `
+          <div class="admin-row">
+            <div>
+              <strong>${escapeSafe(item.title)}</strong>
+              <div class="surah-meta">${dt} • ${item.totalItems} ذكراً</div>
+            </div>
+            <span class="badge-soft">مكتمل ✓</span>
+          </div>`;
+        })
+        .join("")
+    : `<p class="empty-state">لم تُكمل أي قسم من الأذكار بعد — أتمّ أذكارك لتُحفظ هنا تلقائياً.</p>`;
 }
 
 function renderAdhkar() {
@@ -3555,11 +4024,17 @@ function renderAdhkar() {
       const current = catState[idx] || 0;
       const remaining = Math.max(0, item.count - current);
       const isDone = remaining === 0;
+      const itemPct = Math.round((current / item.count) * 100);
       if (isDone) doneCount++;
 
       return `
       <article class="dhikr-card ${isDone ? "completed" : ""}" data-dhikr-tap="${idx}">
+        <div class="dhikr-card-bar" style="width:${itemPct}%"></div>
         <div>
+          <div class="dhikr-top-meta">
+            <span class="dhikr-index-badge">ذكر ${idx + 1}</span>
+            ${isDone ? `<span class="dhikr-done-badge">أُتم بحمد الله ✓</span>` : `<span class="surah-meta">المتبقي: ${remaining}</span>`}
+          </div>
           <p class="dhikr-text">${escapeSafe(item.text)}</p>
           <div class="dhikr-virtue">${escapeSafe(item.note)}</div>
         </div>
@@ -3584,10 +4059,17 @@ function renderAdhkar() {
       adhkarProgress[activeAdhkarCat] ||= {};
       const cur = adhkarProgress[activeAdhkarCat][idx] || 0;
       if (cur < item.count) {
-        adhkarProgress[activeAdhkarCat][idx] = cur + 1;
+        const nextVal = cur + 1;
+        adhkarProgress[activeAdhkarCat][idx] = nextVal;
         localStorage.setItem("adhkar_progress_v1", JSON.stringify(adhkarProgress));
-        if (typeof triggerHaptic === "function") triggerHaptic(cur + 1 === item.count ? 28 : 10);
+        playSoftTick(nextVal === item.count);
+        if (typeof triggerHaptic === "function") triggerHaptic(nextVal === item.count ? 28 : 10);
+
+        const allDoneNow = cat.items.every((it, i) => (adhkarProgress[activeAdhkarCat][i] || 0) >= it.count);
         renderAdhkar();
+        if (allDoneNow) {
+          recordAdhkarCompletion(activeAdhkarCat, cat.title, cat.items.length);
+        }
       }
     });
   });
@@ -3605,6 +4087,42 @@ function renderAdhkar() {
     });
   });
 }
+
+// أزرار خط الأذكار + السجل + نافذة التهنئة
+document.getElementById("adhkarFontInc")?.addEventListener("click", () => {
+  adhkarFontSize = Math.min(2.1, +(adhkarFontSize + 0.12).toFixed(2));
+  applyAdhkarFont();
+});
+document.getElementById("adhkarFontDec")?.addEventListener("click", () => {
+  adhkarFontSize = Math.max(1.05, +(adhkarFontSize - 0.12).toFixed(2));
+  applyAdhkarFont();
+});
+document.getElementById("openAdhkarLogBtn")?.addEventListener("click", () => {
+  renderAdhkarLogModal();
+  document.getElementById("adhkarLogModal")?.classList.remove("hidden");
+});
+document.getElementById("closeAdhkarLogModal")?.addEventListener("click", () => {
+  document.getElementById("adhkarLogModal")?.classList.add("hidden");
+});
+document.getElementById("adhkarLogModal")?.addEventListener("click", (e) => {
+  if (e.target.id === "adhkarLogModal") e.target.classList.add("hidden");
+});
+document.getElementById("clearAdhkarLogBtn")?.addEventListener("click", async () => {
+  if (!(await appConfirm("هل تريد مسح سجل الأذكار المكتملة؟", "مسح السجل", "مسح"))) return;
+  adhkarLog = [];
+  localStorage.setItem("adhkar_log_v1", "[]");
+  if (currentUser) saveUserProfileData(currentUser.uid, { adhkarLog: [] }).catch(() => {});
+  renderAdhkarLogModal();
+  showToast("تم مسح السجل.");
+});
+document.getElementById("adhkarDoneCloseBtn")?.addEventListener("click", () => {
+  document.getElementById("adhkarCompleteModal")?.classList.add("hidden");
+});
+document.getElementById("adhkarDoneOpenLogBtn")?.addEventListener("click", () => {
+  document.getElementById("adhkarCompleteModal")?.classList.add("hidden");
+  renderAdhkarLogModal();
+  document.getElementById("adhkarLogModal")?.classList.remove("hidden");
+});
 
 // التبديل بين الأذكار والمسبحة
 document.querySelectorAll(".adhkar-mode-btn").forEach((btn) => {
@@ -3662,7 +4180,7 @@ function incrementTasbih() {
   tasbihState.count += 1;
   tasbihState.todayTotal += 1;
   tasbihState.allTotal += 1;
-
+playSoftTick(hitTarget);
   const hitTarget = tasbihState.target > 0 && tasbihState.count === tasbihState.target;
   if (typeof triggerHaptic === "function") triggerHaptic(hitTarget ? 45 : 12);
 

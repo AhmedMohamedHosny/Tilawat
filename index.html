@@ -474,10 +474,16 @@
           <button class="pill" data-acat="misc">أذكار متفرقة</button>
         </div>
 
-        <div class="card adhkar-progress-card">
+<div class="card adhkar-progress-card">
           <div class="adhkar-prog-top">
-            <strong id="adhkarCatTitle">أذكار الصباح</strong>
-            <div style="display:flex; align-items:center; gap:8px;">
+            <div>
+              <strong id="adhkarCatTitle">أذكار الصباح</strong>
+              <div class="surah-meta" id="adhkarCatHint">اضغط على أي بطاقة للعد التنازلي</div>
+            </div>
+            <div class="adhkar-prog-tools">
+              <button class="chip-btn" id="adhkarFontDec" title="تصغير الخط">A-</button>
+              <button class="chip-btn" id="adhkarFontInc" title="تكبير الخط">A+</button>
+              <button class="chip-btn" id="openAdhkarLogBtn" title="سجل إتمام الأذكار">السجل</button>
               <span class="badge-soft" id="adhkarProgressText">0 / 0</span>
               <button class="chip-btn" id="resetAdhkarCatBtn" title="إعادة العد">إعادة ↻</button>
             </div>
@@ -1080,6 +1086,20 @@
               </div>
               <input type="checkbox" id="prefHaptics" checked />
             </label>
+            <label class="settings-switch-row">
+              <div>
+                <strong>صوت نقرة هادئ في المسبحة والأذكار</strong>
+                <div class="surah-meta">نغمة خفيفة عند كل تسبيحة أو ذكر</div>
+              </div>
+              <input type="checkbox" id="prefClickSound" checked />
+            </label>
+
+            <div class="settings-range-row" style="border-bottom:1px solid var(--border);">
+              <div class="settings-range-head">
+                <strong>القارئ الافتراضي عند فتح التطبيق</strong>
+              </div>
+              <select id="prefDefaultReciter" class="input-select"></select>
+            </div>
 
             <div class="settings-range-row">
               <div class="settings-range-head">
@@ -1096,6 +1116,8 @@
           <div class="settings-section-title">البيانات والتطبيق</div>
           <div class="settings-actions-grid">
             <button class="btn-outline" id="settingsExportDataBtn">تصدير نسخة احتياطية</button>
+            <button class="btn-outline" id="settingsImportDataBtn">استيراد نسخة احتياطية</button>
+            <input type="file" id="settingsImportFile" accept="application/json" class="hidden" />
             <button class="btn-outline" id="settingsRestoreSurahsBtn">إظهار السور المخفية</button>
             <button class="btn-outline" id="settingsRefreshCacheBtn">تحديث التطبيق والكاش</button>
           </div>
@@ -1139,6 +1161,103 @@
         <button class="btn-outline" id="appConfirmCancelBtn">إلغاء</button>
         <button class="btn-primary" id="appConfirmOkBtn">تأكيد</button>
       </div>
+    </div>
+  </div>
+  <!-- Fullscreen TikTok-Style Reels Viewer -->
+  <div class="reels-viewer-backdrop hidden" id="reelsViewerModal">
+    <div class="reels-viewer-topbar">
+      <button class="rv-icon-btn" id="closeReelsViewerBtn" aria-label="رجوع">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+      <span class="rv-top-title">ريلز تلاوات</span>
+      <div class="rv-nav-arrows">
+        <button class="rv-icon-btn" id="rvPrevBtn" title="السابق">▲</button>
+        <button class="rv-icon-btn" id="rvNextBtn" title="التالي">▼</button>
+      </div>
+    </div>
+
+    <!-- حاوية التمرير الرأسي للمقاطع -->
+    <div class="reels-snap-feed" id="reelsSnapFeed"></div>
+  </div>
+
+  <!-- درج تعليقات الريلز -->
+  <div class="modal-backdrop sheet-backdrop hidden" id="reelCommentsModal">
+    <div class="action-sheet comments-sheet">
+      <div class="sheet-drag-handle"></div>
+      <div class="action-sheet-head">
+        <strong id="reelCommentsTitle">التعليقات</strong>
+        <button class="icon-btn round-icon-btn" id="closeReelCommentsBtn">✕</button>
+      </div>
+      <div class="comments-list" id="reelCommentsList">
+        <p class="empty-state">لا توجد تعليقات بعد، كن أول من يعلّق.</p>
+      </div>
+      <form id="reelCommentForm" class="comment-input-bar">
+        <input type="text" id="reelCommentInput" required maxlength="220" placeholder="اكتب تعليقاً طيباً..." autocomplete="off" />
+        <button type="submit" class="btn-primary">إرسال</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- قائمة الثلاث نقاط (⋮) الخاصة بالريلز -->
+  <div class="modal-backdrop sheet-backdrop hidden" id="reelOptionsModal">
+    <div class="action-sheet">
+      <div class="sheet-drag-handle"></div>
+      <div class="action-sheet-head">
+        <strong id="reelOptionsTitle">خيارات الريلز</strong>
+        <button class="icon-btn round-icon-btn" id="closeReelOptionsBtn">✕</button>
+      </div>
+      <div class="action-sheet-list">
+        <button class="sheet-item" id="roShareBtn">
+          <span class="sheet-item-right">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            <span>مشاركة كفيديو / حالة</span>
+          </span>
+        </button>
+        <button class="sheet-item" id="roDownloadBtn">
+          <span class="sheet-item-right">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>تنزيل الفيديو</span>
+          </span>
+        </button>
+        <button class="sheet-item" id="roMuteBtn">
+          <span class="sheet-item-right">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            <span id="roMuteText">كتم / تشغيل الصوت</span>
+          </span>
+        </button>
+        <button class="sheet-item" id="roCopyLinkBtn">
+          <span class="sheet-item-right">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            <span>نسخ رابط المقطع</span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة تهنئة عند إتمام الأذكار -->
+  <div class="modal-backdrop confirm-backdrop hidden" id="adhkarCompleteModal">
+    <div class="modal confirm-card adhkar-done-card">
+      <div class="adhkar-done-icon">✦</div>
+      <h3 id="adhkarDoneTitle">تقبّل الله طاعتك</h3>
+      <p class="muted" id="adhkarDoneMsg">أتممت الأذكار بالكامل وتم حفظها في سجلك اليومي.</p>
+      <div class="confirm-actions">
+        <button class="btn-outline" id="adhkarDoneOpenLogBtn">عرض السجل</button>
+        <button class="btn-primary" id="adhkarDoneCloseBtn">آمين</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة سجل الأذكار المكتملة -->
+  <div class="modal-backdrop hidden" id="adhkarLogModal">
+    <div class="modal queue-modal-box">
+      <div class="modal-head">
+        <h3>سجل الأذكار المكتملة</h3>
+        <button class="icon-btn" id="closeAdhkarLogModal">✕</button>
+      </div>
+      <div class="adhkar-log-stats" id="adhkarLogStats"></div>
+      <div class="admin-list queue-scroll" id="adhkarLogList"></div>
+      <button class="btn-danger" id="clearAdhkarLogBtn" style="align-self:flex-start;">مسح السجل</button>
     </div>
   </div>
   <!-- Toast -->

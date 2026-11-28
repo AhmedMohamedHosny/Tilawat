@@ -21,8 +21,11 @@ import {
   setDoc,
   getDoc,
   query,
-  orderBy,
-  serverTimestamp
+orderBy,
+  serverTimestamp,
+  updateDoc,
+  increment,
+  onSnapshot
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -127,4 +130,36 @@ export async function updateUserDisplayName(newName) {
   if (!auth.currentUser) return;
   await updateProfile(auth.currentUser, { displayName: newName });
   await saveUserProfileData(auth.currentUser.uid, { displayName: newName });
+}
+// --- Reels Interactive Hearts & Live Comments ---
+export async function incrementReelHearts(reelId, delta = 1) {
+  const ref = doc(db, "reels", reelId);
+  return setDoc(ref, { hearts: increment(delta) }, { merge: true });
+}
+
+export function subscribeReelsRealtime(callback) {
+  const q = query(collection(db, "reels"), orderBy("createdAt", "desc"));
+  return onSnapshot(q, (snap) => {
+    callback(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+  });
+}
+
+export function subscribeReelComments(reelId, callback) {
+  const q = query(
+    collection(db, "reels", reelId, "comments"),
+    orderBy("createdAt", "desc"),
+    limit(60)
+  );
+  return onSnapshot(q, (snap) => {
+    callback(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+  });
+}
+
+export async function addReelComment(reelId, { authorName, text }) {
+  await addDoc(collection(db, "reels", reelId, "comments"), {
+    authorName: authorName || "زائر",
+    text,
+    createdAt: serverTimestamp()
+  });
+  await setDoc(doc(db, "reels", reelId), { commentsCount: increment(1) }, { merge: true });
 }
