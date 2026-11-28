@@ -1,5 +1,5 @@
 // sw.js
-const CACHE_NAME = "tilawat-v8";
+const CACHE_NAME = "tilawat-v9";
 
 const STATIC_ASSETS = [
   "./",

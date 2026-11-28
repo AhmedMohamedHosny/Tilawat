@@ -5251,3 +5251,57 @@ body {
     border-radius: 0;
   }
 }
+/* ================= V15: PINNED RECITER STYLING ================= */
+.reciter-chip {
+  position: relative;
+}
+
+.reciter-chip.is-pinned {
+  border-color: color-mix(in srgb, var(--gold) 70%, var(--border));
+}
+
+.pin-chip-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 0.85rem;
+  opacity: 0.4;
+  padding: 4px;
+  border-radius: 50%;
+  margin-right: 4px;
+  transition: opacity 0.16s ease, transform 0.16s ease, background 0.16s ease;
+}
+
+.reciter-chip:hover .pin-chip-btn,
+.pin-chip-btn.pinned {
+  opacity: 1;
+}
+
+.pin-chip-btn.pinned {
+  background: var(--gold-soft);
+  transform: rotate(-20deg) scale(1.1);
+}
+
+.mini-btn.pin-active {
+  background: var(--gold-soft);
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.home-reciter-card {
+  position: relative;
+}
+
+.home-pin-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  font-size: 0.78rem;
+  background: var(--gold-soft);
+  border: 1px solid color-mix(in srgb, var(--gold) 50%, transparent);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}

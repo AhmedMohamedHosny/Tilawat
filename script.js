@@ -118,16 +118,236 @@ const RECITERS = [
     avatar: "https://tse4.mm.bing.net/th/id/OIP.oud0gZ0LluLq32YlAN8vMwHaE7?r=0&pid=Api&h=220&P=0",
     initials: "حم",
     bio: "المصحف المعلم بصوت الشيخ محمود خليل الحصري مع وقفات تعليمية متقنة لضبط أحكام التجويد والترديد خلف الشيخ.",
-    server: "",
+server: "",
     qdcId: 12
+  },
+  {
+    id: "afs",
+    name: "الشيخ مشاري راشد العفاسي",
+    short: "العفاسي",
+    style: "المصحف المرتل",
+    school: "حجازية",
+    country: "الكويت",
+    avatar: "https://up.yimg.com/ib/th/id/OIP.mVWphpdzpULtkIidYC2wsQHaEK?pid=Api&rs=1&c=1&qlt=95&w=194&h=109",
+    initials: "مع",
+    bio: "إمام المسجد الكبير بالكويت، يتميز بصوت نديّ وعذب يُعد من الأكثر استماعاً في العالم الإسلامي.",
+    server: "https://server8.mp3quran.net/afs/",
+    apiMatch: "مشاري العفاسي"
+  },
+  {
+    id: "ayyub",
+    name: "الشيخ محمد أيوب",
+    short: "محمد أيوب",
+    style: "المصحف المرتل",
+    school: "حجازية",
+    country: "المملكة العربية السعودية",
+    avatar: "https://up.yimg.com/ib/th/id/OIP.d5M4s3lT1hLFPpXG5CTi3wHaHa?pid=Api&rs=1&c=1&qlt=95&w=111&h=111",
+    initials: "مأ",
+    bio: "إمام المسجد النبوي الشريف سابقاً، اشتهر بترتيله الحجازي الهادئ وصوته الخاشع المتقن.",
+    server: "https://server8.mp3quran.net/ayyub/",
+    apiMatch: "محمد أيوب"
+  },
+  {
+    id: "maher",
+    name: "الشيخ ماهر المعيقلي",
+    short: "ماهر المعيقلي",
+    style: "المصحف المرتل",
+    school: "حجازية",
+    country: "المملكة العربية السعودية",
+    avatar: "https://images.search.yahoo.com/search/images;_ylt=A2RSEgqlsQprywIATXVXNyoA;_ylu=Y29sbwNldS13ZXN0LTEEcG9zAzEEdnRpZAMEc2VjA3Nj?type=E210US91105G0&p=%D8%B5%D9%88%D8%B1+%D8%A7%D9%84%D8%B4%D9%8A%D8%AE+%D9%85%D8%A7%D9%87%D8%B1+%D8%A7%D9%84%D9%85%D8%B9%D9%8A%D9%82%D9%84%D9%8A&fr=mcafee&th=474&tw=474&imgurl=https%3A%2F%2Fwww.sqorebda3.com%2Fvb%2Fattachments%2F66728%2F&rurl=https%3A%2F%2Fwww.sqorebda3.com%2Fvb%2Fthreads%2F47987%2F&size=54KB&name=%D8%B5%D9%88%D8%B1+%D8%AE%D9%84%D9%81%D9%8A%D8%A7%D8%AA+%D9%88%D8%B1%D9%85%D8%B2%D9%8A%D8%A7%D8%AA+%D9%84%D9%84%D9%85%D8%B9%D9%8A%D9%82%D9%84%D9%89+%2C+%D8%A7%D9%84%D8%B4%D9%8A%D8%AE+%D9%85%D8%A7%D9%87%D8%B1+%D8%A7%D9%84%D9%85%D8%B9%D9%8A%D9%82%D9%84%D9%89+%D8%A8%D8%A7%D9%84%D8%B5%D9%88%D8%B1+%D8%AC%D8%AF%D9%8A%D8%AF%D8%A9+%2C+Photos+...&oid=1&h=854&w=854&turl=https%3A%2F%2Ftse1.mm.bing.net%2Fth%2Fid%2FOIP.jvX_YFM8GE02C3arfM_1OgHaHa%3Fpid%3DApi&tt=%D8%B5%D9%88%D8%B1+%D8%AE%D9%84%D9%81%D9%8A%D8%A7%D8%AA+%D9%88%D8%B1%D9%85%D8%B2%D9%8A%D8%A7%D8%AA+%D9%84%D9%84%D9%85%D8%B9%D9%8A%D9%82%D9%84%D9%89+%2C+%D8%A7%D9%84%D8%B4%D9%8A%D8%AE+%D9%85%D8%A7%D9%87%D8%B1+%D8%A7%D9%84%D9%85%D8%B9%D9%8A%D9%82%D9%84%D9%89+%D8%A8%D8%A7%D9%84%D8%B5%D9%88%D8%B1+%D8%AC%D8%AF%D9%8A%D8%AF%D8%A9+%2C+Photos+...&sigr=Q1xA0eRmpMKp&sigit=TQdM4dRSuiwm&sigi=NCU12FRWGhrx&sign=.ZxuzW9OiNAK&sigt=.ZxuzW9OiNAK",
+    initials: "مم",
+    bio: "إمام وخطيب المسجد الحرام بمكة المكرمة، يجمع بين العذوبة وسلاسة التلاوة والخشوع.",
+    server: "https://server12.mp3quran.net/maher/",
+    apiMatch: "ماهر المعيقلي"
+  },
+  {
+    id: "s_gmd",
+    name: "الشيخ سعد الغامدي",
+    short: "سعد الغامدي",
+    style: "المصحف المرتل",
+    school: "حجازية",
+    country: "المملكة العربية السعودية",
+    avatar: "https://images.search.yahoo.com/search/images;_ylt=A2RSDDe1sQprvQIAfepXNyoA;_ylu=Y29sbwNldS13ZXN0LTEEcG9zAzEEdnRpZAMEc2VjA3Nj?type=E210US91105G0&p=%D8%B5%D9%88%D8%B1+%D8%A7%D9%84%D8%B4%D9%8A%D8%AE+%D8%B3%D8%B9%D8%AF+%D8%A7%D9%84%D8%BA%D8%A7%D9%85%D8%AF%D9%8A&fr=mcafee&th=474&tw=474&imgurl=https%3A%2F%2Fstatic.suratmp3.com%2Fpics%2Freciters%2Fthumbs%2F2_600_600.jpg&rurl=https%3A%2F%2Fsuratmp3.com%2Fquran%2Freciters%2F2%2Fhq&size=21KB&name=%D8%A7%D9%84%D8%B4%D9%8A%D8%AE+%D8%B3%D8%B9%D8%AF+%D8%A7%D9%84%D8%BA%D8%A7%D9%85%D8%AF%D9%8A+%D8%AC%D9%88%D8%AF%D8%A9+%D8%B9%D8%A7%D9%84%D9%8A%D8%A9+-+%D8%AA%D8%AD%D9%85%D9%8A%D9%84+%D9%88+%D8%A7%D8%B3%D8%AA%D9%85%D8%A7%D8%B9+%D8%AD%D9%81%D8%B5+%D8%B9%D9%86+%D8%B9%D8%A7%D8%B5%D9%85+-+%D8%A7%D9%84%D9%82%D8%B1%D8%A2%D9%86+...&oid=1&h=600&w=600&turl=https%3A%2F%2Ftse1.mm.bing.net%2Fth%2Fid%2FOIP.mFiYZCIWqYbS_xFTh3pHOQHaHa%3Fpid%3DApi&tt=%D8%A7%D9%84%D8%B4%D9%8A%D8%AE+%D8%B3%D8%B9%D8%AF+%D8%A7%D9%84%D8%BA%D8%A7%D9%85%D8%AF%D9%8A+%D8%AC%D9%88%D8%AF%D8%A9+%D8%B9%D8%A7%D9%84%D9%8A%D8%A9+-+%D8%AA%D8%AD%D9%85%D9%8A%D9%84+%D9%88+%D8%A7%D8%B3%D8%AA%D9%85%D8%A7%D8%B9+%D8%AD%D9%81%D8%B5+%D8%B9%D9%86+%D8%B9%D8%A7%D8%B5%D9%85+-+%D8%A7%D9%84%D9%82%D8%B1%D8%A2%D9%86+...&sigr=a7nG_DvA4R1D&sigit=kWJLnanWRViT&sigi=OYEhGmJrl_ly&sign=TGNS42ycJJZ0&sigt=TGNS42ycJJZ0",
+    initials: "سغ",
+    bio: "من أشهر قراء العالم الإسلامي، تميز بدقة الأداء ووضوح المخارج والسكينة في التلاوة.",
+    server: "https://server7.mp3quran.net/s_gmd/",
+    apiMatch: "سعد الغامدي"
+  },
+  {
+    id: "qtm",
+    name: "الشيخ ناصر القطامي",
+    short: "ناصر القطامي",
+    style: "المصحف المرتل",
+    school: "حجازية",
+    country: "المملكة العربية السعودية",
+    avatar: "https://up.yimg.com/ib/th/id/OIP.rO3sFC5t5isXYK9oEpt_FgHaHa?pid=Api&rs=1&c=1&qlt=95&w=108&h=108",
+    initials: "نق",
+    bio: "من أبرز القراء المعاصرين في المملكة، يُعرف بصوته المؤثر وتدبره العميق للآيات.",
+    server: "https://server6.mp3quran.net/qtm/",
+    apiMatch: "ناصر القطامي"
+  },
+  {
+    id: "islam",
+    name: "القارئ إسلام صبحي",
+    short: "إسلام صبحي",
+    style: "المصحف المرتل",
+    school: "مصرية",
+    country: "مصر",
+    avatar: "https://tse4.mm.bing.net/th/id/OIP.hCuiPx0UfNpsNEoNA826pQAAAA?r=0&pid=Api&h=220&P=0",
+    initials: "إص",
+    bio: "قارئ مصري شاب نالت تلاواته الخاشعة انتشاراً واسعاً لهدوئها وروحانيتها العالية.",
+    server: "https://server14.mp3quran.net/islam/Rewayat-Hafs-A-n-Assem/",
+    apiMatch: "إسلام صبحي"
+  },
+  {
+    id: "frs_a",
+    name: "الشيخ فارس عباد",
+    short: "فارس عباد",
+    style: "المصحف المرتل",
+    school: "حجازية",
+    country: "اليمن",
+    avatar: "https://tse4.mm.bing.net/th/id/OIP.hCuiPx0UfNpsNEoNA826pQAAAA?r=0&pid=Api&h=220&P=0",
+    initials: "فع",
+    bio: "قارئ يمني متميز بنبرته الشجية وأدائه الخاشع الذي يلامس القلوب.",
+    server: "https://server8.mp3quran.net/frs_a/",
+    apiMatch: "فارس عباد"
+  },
+  {
+    id: "abkr",
+    name: "الشيخ إدريس أبكر",
+    short: "إدريس أبكر",
+    style: "المصحف المرتل",
+    school: "حجازية",
+    country: "المملكة العربية السعودية",
+    avatar: "https://tse4.mm.bing.net/th/id/OIP.hCuiPx0UfNpsNEoNA826pQAAAA?r=0&pid=Api&h=220&P=0",
+    initials: "إأ",
+    bio: "إمام جامع الشيخ زايد الكبير سابقاً، اشتهر بالصوت القوي والأداء الخاشع المؤثر.",
+    server: "https://server6.mp3quran.net/abkr/",
+    apiMatch: "إدريس أبكر"
+  },
+  {
+    id: "sds",
+    name: "الشيخ عبد الرحمن السديس",
+    short: "السديس",
+    style: "المصحف المرتل",
+    school: "حجازية",
+    country: "المملكة العربية السعودية",
+    avatar: "https://tse4.mm.bing.net/th/id/OIP.hCuiPx0UfNpsNEoNA826pQAAAA?r=0&pid=Api&h=220&P=0",
+    initials: "عس",
+    bio: "إمام وخطيب المسجد الحرام ورئيس الشؤون الدينية، من أشهر الأصوات القرآنية عالمياً.",
+    server: "https://server11.mp3quran.net/sds/",
+    apiMatch: "عبدالرحمن السديس"
+  },
+  {
+    id: "shur",
+    name: "الشيخ سعود الشريم",
+    short: "الشريم",
+    style: "المصحف المرتل",
+    school: "حجازية",
+    country: "المملكة العربية السعودية",
+    avatar: "https://up.yimg.com/ib/th/id/OIP.PrHosYDsgWugcIZ8wVDZ8QHaHa?pid=Api&rs=1&c=1&qlt=95&w=114&h=114",
+    initials: "سش",
+    bio: "إمام وخطيب المسجد الحرام سابقاً، تميز بترتيله المتزن وصوته المهيب.",
+    server: "https://server7.mp3quran.net/shur/",
+    apiMatch: "سعود الشريم"
+  },
+  {
+    id: "jleel",
+    name: "الشيخ خالد الجليل",
+    short: "خالد الجليل",
+    style: "المصحف المرتل",
+    school: "حجازية",
+    country: "المملكة العربية السعودية",
+    avatar: "https://up.yimg.com/ib/th/id/OIP.aAh5zYHvO2u6ChqRo_YqNAAAAA?pid=Api&rs=1&c=1&qlt=95&w=103&h=103",
+    initials: "خج",
+    bio: "إمام جامع الملك خالد بالرياض، يتميز بنبرة مؤثرة تجمع بين القوة والخشوع.",
+    server: "https://server10.mp3quran.net/jleel/",
+    apiMatch: "خالد الجليل"
+  },
+  {
+    id: "ajm",
+    name: "الشيخ أحمد العجمي",
+    short: "أحمد العجمي",
+    style: "المصحف المرتل",
+    school: "حجازية",
+    country: "المملكة العربية السعودية",
+    avatar: "https://tse3.mm.bing.net/th/id/OIP.q8WVleqH0e9EyJLLWGnanQHaHa?r=0&pid=Api&h=220&P=0",
+    initials: "أع",
+    bio: "من أعلام التلاوة في الخليج، عُرف بصوته العذب وتلاواته المؤثرة في المحافل.",
+    server: "https://server10.mp3quran.net/ajm/",
+    apiMatch: "أحمد بن علي العجمي"
+  },
+  {
+    id: "hazza",
+    name: "الشيخ هزاع البلوشي",
+    short: "هزاع البلوشي",
+    style: "المصحف المرتل",
+    school: "حجازية",
+    country: "سلطنة عُمان",
+    avatar: "https://tse3.mm.bing.net/th/id/OIP.nJFLpDE9XBH0kCx4-NGORgHaHa?r=0&pid=Api&h=220&P=0",
+    initials: "هب",
+    bio: "قارئ عُماني شاب يتميز بصوت هادئ مريح للنفس وانتشار واسع بين الشباب.",
+    server: "https://server11.mp3quran.net/hazza/",
+    apiMatch: "هزاع البلوشي"
+  },
+{
+    id: "obada",
+    name: "الشيخ محمد عبادة",
+    short: "محمد عبادة",
+    style: "المصحف المرتل",
+    school: "مصرية",
+    country: "مصر",
+    avatar: "https://tse2.mm.bing.net/th/id/OIP.-xjNBJnR2TWA9GJej91FhwHaHa?r=0&pid=Api&h=220&P=0",
+    initials: "مع",
+    bio: "قارئ مصري متميز بالتلاوات الخاشعة والأداء المؤثر، المصحف المرتل كاملاً.",
+    server: "https://archive.org/download/z02402xxxxxxxxxxx/",
+    archiveId: "z02402xxxxxxxxxxx"
   }
-
 ];
+
 const DEFAULT_RECITERS_COUNT = RECITERS.length;
-let selectedReciterId = localStorage.getItem("selected_reciter") || "yasser";
+let pinnedReciterId = localStorage.getItem("pinned_reciter") || null;
+let selectedReciterId = pinnedReciterId || localStorage.getItem("selected_reciter") || "yasser";
+
+function getOrderedReciters() {
+  if (!pinnedReciterId) return RECITERS;
+  const pinned = RECITERS.find((r) => r.id === pinnedReciterId);
+  if (!pinned) return RECITERS;
+  return [pinned, ...RECITERS.filter((r) => r.id !== pinnedReciterId)];
+}
+
+async function togglePinReciter(id) {
+  const rec = RECITERS.find((r) => r.id === id);
+  if (!rec) return;
+  if (pinnedReciterId === id) {
+    pinnedReciterId = null;
+    localStorage.removeItem("pinned_reciter");
+    showToast(`تم إلغاء تثبيت ${rec.short}.`);
+  } else {
+    pinnedReciterId = id;
+    selectedReciterId = id;
+    localStorage.setItem("pinned_reciter", id);
+    localStorage.setItem("selected_reciter", id);
+    showToast(`تم تثبيت ${rec.short} كقارئك الأول والمفضل 📌`);
+  }
+  if (currentUser) {
+    saveUserProfileData(currentUser.uid, { pinnedReciterId }).catch(() => {});
+  }
+  if (typeof triggerHaptic === "function") triggerHaptic(18);
+  renderReciters();
+  renderSurahs();
+  renderHomePage();
+  renderRecitersDirectory();
+  if (activeProfileReciterId) openReciterProfile(activeProfileReciterId, false);
+  if (activeDetailSurahId) openSurahDetail(activeDetailSurahId);
+}
 const getActiveReciter = () => RECITERS.find((r) => r.id === selectedReciterId) || RECITERS[0];
-const getSurahAudioUrl = (surahId, reciter = getActiveReciter()) =>
-  `${reciter.server}${String(surahId).padStart(3, "0")}.mp3`;
+const getSurahAudioUrl = (surahId, reciter = getActiveReciter()) => {
+  if (reciter.id === "obada") {
+    return getObadaSurahUrlSync(surahId);
+  }
+  return `${reciter.server}${String(surahId).padStart(3, "0")}.mp3`;
+};
 
 // قائمة السور الـ 114 كاملة
 const SURAHS = [
@@ -441,6 +661,17 @@ updateSettingsAccountUI(user, resolvedName, admin);
       followedReciters = profileData.followedReciters;
       localStorage.setItem("followed_reciters", JSON.stringify(followedReciters));
     }
+    if (profileData.pinnedReciterId) {
+   pinnedReciterId = profileData.pinnedReciterId;
+   selectedReciterId = pinnedReciterId;
+   localStorage.setItem("pinned_reciter", pinnedReciterId);
+   localStorage.setItem("selected_reciter", selectedReciterId);
+   renderReciters();
+ }
+ if (Array.isArray(profileData.adhkarLog)) {
+   adhkarLog = profileData.adhkarLog;
+   localStorage.setItem("adhkar_log_v1", JSON.stringify(adhkarLog));
+ }
     if (profileData.bookmarks) {
       bookmarks = profileData.bookmarks;
       localStorage.setItem("quran_bookmarks", JSON.stringify(bookmarks));
@@ -513,28 +744,38 @@ async function handleProtectedDownload(url, filename) {
 function buildAvatarHtml(reciter, sizeClass = "") {
   return `
     <div class="avatar-circle ${sizeClass}">
-      <img src="${reciter.avatar}" alt="${reciter.name}" onerror="this.remove()" />
+      ${reciter.avatar ? `<img src="${reciter.avatar}" alt="${escapeSafe(reciter.name)}" onerror="this.remove()" />` : ""}
       <span>${reciter.initials}</span>
     </div>`;
 }
-
 function renderReciters() {
   const bar = document.getElementById("recitersBar");
   const active = getActiveReciter();
   document.getElementById("activeReciterSubtitle").textContent = `${active.name} • ${active.style}`;
 
-  bar.innerHTML = RECITERS.map(
-    (r) => `
-    <button class="reciter-chip ${r.id === selectedReciterId ? "active" : ""}" data-reciter="${r.id}">
-      ${buildAvatarHtml(r, "avatar-sm")}
-      <div>
-        <div class="reciter-name">${r.short}</div>
-        <div class="reciter-style">${r.style}</div>
-      </div>
-    </button>`
-  ).join("");
+  bar.innerHTML = getOrderedReciters()
+    .map((r) => {
+      const isPinned = r.id === pinnedReciterId;
+      return `
+      <div class="reciter-chip ${r.id === selectedReciterId ? "active" : ""} ${isPinned ? "is-pinned" : ""}" data-reciter="${r.id}" role="button" tabindex="0">
+        ${buildAvatarHtml(r, "avatar-sm")}
+        <div>
+          <div class="reciter-name">${r.short}</div>
+          <div class="reciter-style">${r.style}</div>
+        </div>
+        <button class="pin-chip-btn ${isPinned ? "pinned" : ""}" data-pin-reciter="${r.id}" title="${isPinned ? "إلغاء التثبيت" : "تثبيت كقارئ أول"}">📌</button>
+      </div>`;
+    })
+    .join("");
 
-bar.querySelectorAll("[data-reciter]").forEach((btn) => {
+  bar.querySelectorAll("[data-pin-reciter]").forEach((pinBtn) => {
+    pinBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      togglePinReciter(pinBtn.dataset.pinReciter);
+    });
+  });
+
+  bar.querySelectorAll("[data-reciter]").forEach((btn) => {
     btn.addEventListener("click", () => {
       selectedReciterId = btn.dataset.reciter;
       localStorage.setItem("selected_reciter", selectedReciterId);
@@ -1179,8 +1420,12 @@ function openReelsViewer(startIndex = 0) {
     .join("");
 
   // ربط أحداث كل شريحة (ضغطة للإيقاف/التشغيل + ضغطتين لقلب طائر)
-  reelsSnapFeed.querySelectorAll(".rv-slide").forEach((slide) => {
-const detectOrientation = () => {
+reelsSnapFeed.querySelectorAll(".rv-slide").forEach((slide) => {
+    const vid = slide.querySelector("video");
+    const reelId = slide.dataset.rvId;
+    let lastTap = 0;
+
+    const detectOrientation = () => {
       if (!vid.videoWidth || !vid.videoHeight) return;
       const isLandscape = vid.videoWidth > vid.videoHeight;
       slide.classList.toggle("is-landscape", isLandscape);
@@ -1437,6 +1682,12 @@ if (track.reciterId) {
       showToast("جاري تجربة السيرفر البديل...");
     }
   }
+  if (track.reciterId === "obada") {
+    if (!obadaSurahsMap[derivedSurahId]) {
+      await resolveObadaArchiveFiles();
+    }
+    track.audioUrl = getObadaSurahUrlSync(derivedSurahId);
+  }
   // فحص هل السورة محفوظة أوفلاين داخل التطبيق وتشغيلها بدون إنترنت
   const offlineBlobUrl = await getOfflineTrackBlobUrl(track.trackKey);
   if (offlineBlobUrl) {
@@ -1540,10 +1791,11 @@ document.getElementById("fullDownloadBtn")?.addEventListener("click", handleDown
 
 let lastSavedSec = -1;
 audioEl.addEventListener("timeupdate", () => {
-  if (!audioEl.duration) return;
-  seekBar.value = (audioEl.currentTime / audioEl.duration) * 100;
+const isLive = !isFinite(audioEl.duration);
+  if (!audioEl.duration && !isLive) return;
+  seekBar.value = isLive ? 100 : (audioEl.currentTime / audioEl.duration) * 100;
   currentTimeEl.textContent = formatTime(audioEl.currentTime);
-  totalDurationEl.textContent = formatTime(audioEl.duration);
+  totalDurationEl.textContent = isLive ? "مباشر" : formatTime(audioEl.duration);
 
   const sec = Math.floor(audioEl.currentTime);
   const track = currentPlaylist[currentTrackIndex];
@@ -1568,9 +1820,10 @@ seekBar.addEventListener("input", () => {
 });
 
 function formatTime(sec) {
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60);
-  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+if (!isFinite(sec) || isNaN(sec) || sec < 0) return "بث مباشر";
+const m = Math.floor(sec / 60);
+const s = Math.floor(sec % 60);
+return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 // ================= 9. RECITERS DIRECTORY & PROFILE =================
 function switchTab(tabName, subTab = null) {
@@ -1578,6 +1831,7 @@ function switchTab(tabName, subTab = null) {
   const legacyToLibrarySubtabs = {
     favorites: "favorites",
     khatmah: "khatmah",
+    offline: "offline",
     playlists: "playlists",
     khashia: "khashia",
     stats: "stats"
@@ -1654,7 +1908,7 @@ function renderRecitersDirectory() {
   const grid = document.getElementById("recitersDirectoryGrid");
   if (!grid) return;
 
-  const filtered = RECITERS.filter((r) => {
+ const filtered = getOrderedReciters().filter((r) => {
     const matchSearch =
       !reciterDirSearch ||
       r.name.includes(reciterDirSearch) ||
@@ -1676,6 +1930,7 @@ function renderRecitersDirectory() {
   grid.innerHTML = filtered
     .map((r) => {
       const isFav = favoriteReciters.includes(r.id);
+      const isPinned = r.id === pinnedReciterId;
       const listens = reciterListens[r.id] || 0;
       const khCount = getReciterKhashia(r).length;
       return `
@@ -1695,6 +1950,7 @@ function renderRecitersDirectory() {
         </div>
         <div class="reciter-dir-actions">
           <button class="btn-primary" data-open-profile="${r.id}">عرض البروفايل</button>
+          <button class="mini-btn ${isPinned ? "pin-active" : ""}" data-pin-reciter="${r.id}" title="${isPinned ? "إلغاء التثبيت" : "تثبيت كقارئ أول"}">📌</button>
           <button class="mini-btn ${isFav ? "fav-active" : ""}" data-fav-reciter="${r.id}" title="إضافة للمفضلة">${isFav ? "♥" : "♡"}</button>
           <button class="mini-btn" data-share-reciter="${r.id}" title="مشاركة صفحة القارئ">↗</button>
         </div>
@@ -1713,6 +1969,9 @@ function renderRecitersDirectory() {
   grid.querySelectorAll("[data-share-reciter]").forEach((btn) => {
     btn.addEventListener("click", () => shareReciterProfile(btn.dataset.shareReciter));
   });
+  grid.querySelectorAll("[data-pin-reciter]").forEach((btn) => {
+  btn.addEventListener("click", () => togglePinReciter(btn.dataset.pinReciter));
+});
 }
 
 function openReciterProfile(reciterId, updateUrl = true) {
@@ -1730,6 +1989,7 @@ function openReciterProfile(reciterId, updateUrl = true) {
   }
 
   const isFav = favoriteReciters.includes(reciter.id);
+  const isPinned = reciter.id === pinnedReciterId;
   const isFollowed = followedReciters.includes(reciter.id);
   const listens = reciterListens[reciter.id] || 0;
   const reciterKhashia = getReciterKhashia(reciter);
@@ -1752,14 +2012,20 @@ function openReciterProfile(reciterId, updateUrl = true) {
         <button class="btn-outline ${isFav ? "active-state" : ""}" id="profileFavBtn">
           ${isFav ? "♥ في المفضلة" : "♡ إضافة للمفضلة"}
         </button>
+
         <button class="btn-outline ${isFollowed ? "active-state" : ""}" id="profileFollowBtn">
           ${isFollowed ? "✓ متابَع لآخر التلاوات" : "+ متابعة آخر تلاواته"}
         </button>
+<button class="btn-outline ${isPinned ? "active-state" : ""}" id="profilePinBtn">
+  ${isPinned ? "📌 مثبّت في المقدمة" : "📌 تثبيت كقارئ أول"}
+</button>
         <button class="btn-outline" id="profileShareBtn">مشاركة الصفحة ↗</button>
+        
       </div>
     </div>`;
 
   document.getElementById("profileFavBtn").onclick = () => toggleFavoriteReciter(reciter.id);
+  document.getElementById("profilePinBtn").onclick = () => togglePinReciter(reciter.id);
   document.getElementById("profileFollowBtn").onclick = () => toggleFollowReciter(reciter.id);
   document.getElementById("profileShareBtn").onclick = () => shareReciterProfile(reciter.id);
 
@@ -2793,10 +3059,11 @@ function renderHomePage() {
 
   // --- 4: أشهر القراء ---
   const recGrid = document.getElementById("homeRecitersGrid");
-  recGrid.innerHTML = RECITERS.map((r) => {
+  recGrid.innerHTML = getOrderedReciters().map((r) => {
     const listens = reciterListens[r.id] || 0;
     return `
       <div class="home-reciter-card" data-home-reciter="${r.id}">
+      ${r.id === pinnedReciterId ? `<span class="home-pin-badge" title="القارئ المثبّت">📌</span>` : ""}
         ${buildAvatarHtml(r)}
         <div class="surah-name">${r.short}</div>
         <div class="surah-meta">${listens > 0 ? `${listens} استماع` : r.country}</div>
@@ -3051,7 +3318,7 @@ function openSurahDetail(surahId) {
   const activeTrack = currentPlaylist[currentTrackIndex];
   const listEl = document.getElementById("surahRecitersList");
 
-  listEl.innerHTML = RECITERS.map((r) => {
+  listEl.innerHTML = getOrderedReciters().map((r) => {
     const isThisPlaying = activeTrack && activeTrack.trackKey === `surah-${r.id}-${surah.id}`;
     return `
       <div class="surah-reciter-row ${isThisPlaying ? "playing" : ""}">
@@ -3210,8 +3477,9 @@ function attachWaveformSeek(container) {
 }
 
 function updateWaveformsProgress() {
-  const dur = audioEl.duration || 0;
-  const ratio = dur ? audioEl.currentTime / dur : 0;
+const isLive = !isFinite(audioEl.duration);
+  const dur = isLive ? Infinity : (audioEl.duration || 0);
+  const ratio = isLive ? 1 : (dur ? audioEl.currentTime / dur : 0);
   const aRatio = dur && abPointA !== null ? abPointA / dur : null;
   const bRatio = dur && abPointB !== null ? abPointB / dur : null;
 
@@ -3859,7 +4127,42 @@ async function getQdcSurahUrl(recitationId, surahId) {
   if (url) qdcAudioCache.set(key, url);
   return url;
 }
+// --- محرك جلب سور أرشيف للشيخ محمد عبادة ---
+let obadaSurahsMap = JSON.parse(localStorage.getItem("obada_surahs_map_v1") || "{}");
 
+function getObadaSurahUrlSync(surahId) {
+  const pad = String(surahId).padStart(3, "0");
+  if (obadaSurahsMap[surahId]) {
+    return `https://archive.org/download/z02402xxxxxxxxxxx/${encodeURIComponent(obadaSurahsMap[surahId])}`;
+  }
+  const s = SURAHS.find((item) => item.id === surahId);
+  const fallbackName = `تلاوة محمد عبادة سورة ${pad}  ${s ? s.name : ""}  mp3.mp3`;
+  return `https://archive.org/download/z02402xxxxxxxxxxx/${encodeURIComponent(fallbackName)}`;
+}
+
+async function resolveObadaArchiveFiles() {
+  if (Object.keys(obadaSurahsMap).length >= 114) return;
+  try {
+    const res = await fetch("https://archive.org/metadata/z02402xxxxxxxxxxx/files");
+    const json = await res.json();
+    const files = (json.result || []).filter((f) => f.name && f.name.endsWith(".mp3"));
+    const map = {};
+    for (let i = 1; i <= 114; i++) {
+      const pad = String(i).padStart(3, "0");
+      const match = files.find((f) => f.name.includes(pad));
+      if (match) {
+        map[i] = match.name;
+      }
+    }
+    if (Object.keys(map).length > 0) {
+      obadaSurahsMap = { ...obadaSurahsMap, ...map };
+      localStorage.setItem("obada_surahs_map_v1", JSON.stringify(obadaSurahsMap));
+    }
+  } catch (err) {
+    console.warn("Archive.org files lookup skipped", err);
+  }
+}
+resolveObadaArchiveFiles();
 async function resolveMuallimServers() {
   localStorage.removeItem("muallim_servers_v1");
   try {
@@ -3886,6 +4189,15 @@ async function resolveMuallimServers() {
         break;
       }
     }
+    // التحقق التلقائي من سيرفرات القراء الجدد من MP3Quran API
+ RECITERS.forEach((rec) => {
+   if (!rec.apiMatch) return;
+   const found = list.find((x) => x.name.includes(rec.apiMatch));
+   const moshaf = found?.moshaf?.find((m) => m.surah_total >= 114) || found?.moshaf?.[0];
+   if (moshaf?.server) {
+     rec.server = moshaf.server.endsWith("/") ? moshaf.server : moshaf.server + "/";
+   }
+ });
   } catch (e) {
     console.warn("MP3Quran lookup skipped, QDC fallback ready", e);
   }
@@ -4962,6 +5274,7 @@ syncLibraryControlsUI();
 restoreLastPlayerState();
 renderAdhkar();
 renderTasbih();
+renderOfflineLibrary();
 // PWA Service Worker Registration
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
