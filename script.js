@@ -3947,7 +3947,17 @@ const ADHKAR_DATA = {
     ]
   }
 };
+let activeAdhkarCat = "morning";
+let adhkarProgress = JSON.parse(localStorage.getItem("adhkar_progress_v1") || "{}");
 
+function getTodayKey() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+if (adhkarProgress._date !== getTodayKey()) {
+  adhkarProgress = { _date: getTodayKey() };
+  localStorage.setItem("adhkar_progress_v1", JSON.stringify(adhkarProgress));
+}
 let adhkarFontSize = Number(localStorage.getItem("adhkar_font_size") || 1.38);
 let adhkarLog = JSON.parse(localStorage.getItem("adhkar_log_v1") || "[]");
 
@@ -4180,8 +4190,9 @@ function incrementTasbih() {
   tasbihState.count += 1;
   tasbihState.todayTotal += 1;
   tasbihState.allTotal += 1;
-playSoftTick(hitTarget);
+
   const hitTarget = tasbihState.target > 0 && tasbihState.count === tasbihState.target;
+  playSoftTick(hitTarget);
   if (typeof triggerHaptic === "function") triggerHaptic(hitTarget ? 45 : 12);
 
   if (tasbihState.target > 0 && tasbihState.count > tasbihState.target) {
@@ -4321,7 +4332,7 @@ document.getElementById("tasbihResetBtn")?.addEventListener("click", () => {
   saveTasbihState();
   renderTasbih();
 });
-resolveMuallimServers();
+
 initPlayerSwipeGestures();
 buildWaveformBars(miniWaveformEl, 46);
 buildWaveformBars(fullWaveformEl, 64);
