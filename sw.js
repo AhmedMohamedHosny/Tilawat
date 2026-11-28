@@ -1,10 +1,13 @@
-// sw.js
-const CACHE_NAME = "tilawat-v20";
+// sw.js - منصة تلاوات v21
+const CACHE_NAME = "tilawat-v21";
 const OFFLINE_AUDIO_CACHE = "tilawat-offline-audio-v1";
+const MUSHAF_FONTS_CACHE = "tilawat-mushaf-fonts-v1";
 
 const STATIC_ASSETS = [
   "./",
   "./index.html",
+  "./style.css",
+  "./script.js",
   "./mushaf.html",
   "./protect.js",
   "./schedule.js",
@@ -13,7 +16,9 @@ const STATIC_ASSETS = [
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)));
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
+  );
   self.skipWaiting();
 });
 
@@ -21,7 +26,13 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
-        keys.map((k) => (k !== CACHE_NAME && k !== OFFLINE_AUDIO_CACHE ? caches.delete(k) : null))
+        keys.map((k) =>
+          k !== CACHE_NAME &&
+          k !== OFFLINE_AUDIO_CACHE &&
+          k !== MUSHAF_FONTS_CACHE
+            ? caches.delete(k)
+            : null
+        )
       )
     )
   );
@@ -32,12 +43,13 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== "GET") return;
 
-  // 1) للصوتيات: لو السورة محفوظة في كاش الأوفلاين نشغّلها منه فوراً حتى بدون إنترنت
+  // 1) كاش التلاوات الصوتية للعمل أوفلاين
   if (
     url.pathname.endsWith(".mp3") ||
     url.hostname.includes("mp3quran.net") ||
     url.hostname.includes("archive.org") ||
-    url.hostname.includes("quranicaudio.com")
+    url.hostname.includes("quranicaudio.com") ||
+    url.hostname.includes("everyayah.com")
   ) {
     event.respondWith(
       caches.open(OFFLINE_AUDIO_CACHE).then((cache) =>
@@ -50,7 +62,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 2) استثناء الفيديو و Firebase و Cloudinary
+  // 2) استثناء الفيديو وقواعد البيانات والخدمات السحابية
   if (
     url.pathname.endsWith(".mp4") ||
     url.hostname.includes("cloudinary.com") ||
@@ -60,7 +72,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 3) Network First لملفات التطبيق الأساسية
+  // 3) Network-first لملفات الموقع مع الرجوع للكاش
   event.respondWith(
     fetch(event.request)
       .then((res) => {
@@ -71,7 +83,9 @@ self.addEventListener("fetch", (event) => {
         return res;
       })
       .catch(() =>
-        caches.match(event.request).then((c) => c || (event.request.mode === "navigate" ? caches.match("./index.html") : undefined))
+        caches.match(event.request).then(
+          (c) => c || (event.request.mode === "navigate" ? caches.match("./index.html") : undefined)
+        )
       )
   );
 });

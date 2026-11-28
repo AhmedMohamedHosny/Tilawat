@@ -5557,6 +5557,106 @@ document.getElementById("findMosquesBtn")?.addEventListener("click", async () =>
     listEl.innerHTML = `<p class="empty-state">تعذر الاتصال بخدمة الخرائط الآن، استخدم زر «فتح في خرائط جوجل» بالأعلى.</p>`;
   }
 });
+// ================= WEB AUDIO API VOLUME BOOSTER =================
+let audioCtx = null;
+let gainNode = null;
+let audioSourceNode = null;
+let currentBoostDb = Number(localStorage.getItem("tilawat_volume_boost_db") || 0);
+
+function initAudioBooster() {
+  if (gainNode) return; // تم التهيئة مسبقاً
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    
+    audioCtx = new AudioContextClass();
+    const audioEl = document.getElementById("audioEl") || document.querySelector("audio");
+    if (!audioEl) return;
+
+    // تفعيل CORS على عنصر الصوت لضمان سماح الـ Web Audio API بتضخيمه
+    audioEl.crossOrigin = "anonymous";
+
+    audioSourceNode = audioCtx.createMediaElementSource(audioEl);
+    gainNode = audioCtx.createGain();
+
+    // ربط المصدر بالـ Gain ثم بالسماعات
+    audioSourceNode.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+
+    // تطبيق الديسيبل المحفوظ
+    setVolumeBoostDb(currentBoostDb, false);
+  } catch (e) {
+    console.warn("تعذر تهيئة مضخم الصوت:", e);
+  }
+}
+
+function setVolumeBoostDb(db, showMsg = true) {
+  currentBoostDb = Number(db);
+  localStorage.setItem("tilawat_volume_boost_db", String(currentBoostDb));
+
+  // حساب معامل الضرب: 10^(dB / 20)
+  const multiplier = Math.pow(10, currentBoostDb / 20);
+
+  if (gainNode && audioCtx) {
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    gainNode.gain.setValueAtTime(multiplier, audioCtx.currentTime);
+  }
+
+  // تحديث الشاشات والأزرار
+  updateBoosterUI(currentBoostDb, multiplier);
+  if (showMsg && typeof showToast === "function") {
+    showToast(currentBoostDb > 0 ? `تم تضخيم الصوت إلى +${currentBoostDb} dB (${Math.round(multiplier * 100)}%)` : "تمت استعادة الصوت الطبيعي (100%)");
+  }
+}
+
+function updateBoosterUI(db, multiplier) {
+  const displayVal = document.getElementById("boosterValueDisplay");
+  const displayDesc = document.getElementById("boosterDescDisplay");
+  const badge = document.getElementById("playerBoosterBadge");
+
+  if (displayVal) displayVal.textContent = db > 0 ? `+${db} dB` : `0 dB`;
+  if (displayDesc) {
+    const mult = multiplier || Math.pow(10, db / 20);
+    displayDesc.textContent = db > 0 ? `مضخم إلى ${Math.round(mult * 100)}% من طاقة الصوت` : `الصوت الطبيعي (100%)`;
+  }
+  if (badge) badge.textContent = db > 0 ? `+${db}dB` : `0dB`;
+
+  document.querySelectorAll(".booster-btn").forEach((btn) => {
+    btn.classList.toggle("active", Number(btn.dataset.db) === db);
+  });
+}
+
+// فتح نافذة المضخم
+function openVolumeBoosterModal() {
+  document.getElementById("closePlayerOptionsBtn")?.click();
+  initAudioBooster();
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  updateBoosterUI(currentBoostDb);
+  document.getElementById("volumeBoosterModal")?.classList.remove("hidden");
+}
+
+function closeVolumeBoosterModal() {
+  document.getElementById("volumeBoosterModal")?.classList.add("hidden");
+}
+
+// ربط أحداث أزرار النافذة
+document.getElementById("closeBoosterModalBtn")?.addEventListener("click", closeVolumeBoosterModal);
+document.getElementById("saveBoosterBtn")?.addEventListener("click", closeVolumeBoosterModal);
+document.getElementById("openBoosterFromPlayerBtn")?.addEventListener("click", openVolumeBoosterModal);
+
+document.querySelectorAll(".booster-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    initAudioBooster();
+    setVolumeBoostDb(btn.dataset.db, true);
+  });
+});
+
+// فك تجميد الـ AudioContext مع أول تشغيل يضغط عليه المستخدم
+document.addEventListener("click", () => {
+  if (audioCtx && audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
+}, { once: true });
 initPlayerSwipeGestures();
 buildWaveformBars(miniWaveformEl, 46);
 buildWaveformBars(fullWaveformEl, 64);

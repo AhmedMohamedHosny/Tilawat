@@ -1018,6 +1018,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
             <span>مؤقت النوم</span>
           </span>
+          
           <span class="sheet-item-meta" id="fullSleepStatus">إيقاف</span>
         </button>
 
@@ -1028,7 +1029,16 @@
           </span>
           <span class="sheet-item-meta" id="fullSpeedValue">1x</span>
         </button>
-
+<button class="sheet-item" id="openBoosterFromPlayerBtn">
+  <span class="sheet-item-right">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
+    </svg>
+    <span>مضخم الصوت</span>
+  </span>
+  <span class="sheet-item-meta" id="playerBoosterBadge">0dB</span>
+</button>
         <button class="sheet-item" id="fullQueueBtn">
           <span class="sheet-item-right">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
@@ -1546,5 +1556,43 @@
   <script type="module" src="script.js"></script>
   <script src="protect.js"></script>
   <script src="schedule.js"></script>
+  <!-- نافذة مضخم الصوت الاحترافي -->
+<div class="modal-backdrop center-modal hidden" id="volumeBoosterModal">
+  <div class="sheet-card" style="max-width: 380px; text-align: center;">
+    <div class="sheet-head">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
+        </svg>
+        <h3 style="margin: 0; color: var(--gold); font-size: 17px;">مضخم وتعلية الصوت</h3>
+      </div>
+      <button class="icon-btn round-icon-btn" id="closeBoosterModalBtn">✕</button>
+    </div>
+
+    <p style="font-size: 12.5px; color: var(--muted); margin: 6px 0 14px; line-height: 1.6;">
+      تجاوز الحد الأقصى للموبايل والسماعات للتسجيلات الهادئة والنادرة
+    </p>
+
+    <!-- مؤشر ديسيبل الحالي -->
+    <div class="booster-gauge">
+      <span id="boosterValueDisplay">0 dB</span>
+      <small id="boosterDescDisplay">الصوت الطبيعي (100%)</small>
+    </div>
+
+    <!-- شبكة أزرار الديسيبل -->
+    <div class="booster-grid">
+      <button class="booster-btn active" data-db="0">0 dB<br><small>عادي</small></button>
+      <button class="booster-btn" data-db="3">+3 dB<br><small>140%</small></button>
+      <button class="booster-btn" data-db="6">+6 dB<br><small>200%</small></button>
+      <button class="booster-btn" data-db="9">+9 dB<br><small>280%</small></button>
+      <button class="booster-btn" data-db="12">+12 dB<br><small>400%</small></button>
+    </div>
+
+    <button class="btn-primary" id="saveBoosterBtn" style="width: 100%; margin-top: 14px; padding: 11px;">
+      تم الاعتماد ✓
+    </button>
+  </div>
+</div>
 </body>
 </html>
