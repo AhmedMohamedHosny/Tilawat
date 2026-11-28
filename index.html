@@ -38,6 +38,8 @@
         <button class="nav-btn" data-tab="reciters">القراء</button>
         <button class="nav-btn" data-tab="reels">ريلز</button>
         <button class="nav-btn" data-tab="adhkar">الأذكار والمسبحة</button>
+        <button class="nav-btn" data-tab="radio">الإذاعات</button>
+        <button class="nav-btn" data-tab="prayer">الصلاة والقبلة</button>
         <button class="nav-btn" data-tab="library">مكتبتي</button>
         <button class="nav-btn hidden" id="adminNavBtn" data-tab="dashboard">لوحة التحكم</button>
       </nav>
@@ -321,6 +323,7 @@
           <button class="lib-sub-btn active" data-subtab="khatmah">خطة الختمة</button>
           <button class="lib-sub-btn" data-subtab="favorites">المفضلة والعلامات</button>
           <button class="lib-sub-btn" data-subtab="playlists">قوائم التشغيل</button>
+          <button class="lib-sub-btn" data-subtab="offline">التحميلات (أوفلاين)</button>
           <button class="lib-sub-btn" data-subtab="stats">إحصائيات الاستماع</button>
         </div>
       </div>
@@ -417,8 +420,19 @@
           </div>
         </div>
       </div>
-
-
+<!-- 4. السور المحفوظة أوفلاين داخل التطبيق -->
+      <div class="lib-pane hidden" id="pane-offline">
+        <div class="section-head stats-head-row">
+          <div>
+            <h3>التلاوات المحفوظة للتشغيل بدون إنترنت</h3>
+            <p class="muted" id="offlineStorageMeta">السور التي تحفظها من المصحف تعمل هنا تلقائياً حتى عند انقطاع الإنترنت</p>
+          </div>
+          <button class="btn-danger" id="clearAllOfflineBtn">مسح الكل</button>
+        </div>
+        <div class="surah-grid" id="offlineSurahsGrid">
+          <p class="empty-state">لم تحفظ أي سورة للتشغيل أوفلاين بعد. اضغط زر (↓) بجانب أي سورة لحفظها داخل التطبيق.</p>
+        </div>
+      </div>
 
       <!-- 5. إحصائيات الاستماع -->
       <div class="lib-pane hidden" id="pane-stats">
@@ -573,6 +587,111 @@
         </div>
       </div>
     </section>
+    <!-- TAB: ISLAMIC SERVICES (الإذاعات + الصلاة والأذان + القبلة + أقرب مسجد) -->
+    <section class="tab-section" id="tab-islamic">
+      <div class="library-header">
+        <div class="section-head" style="margin-bottom:10px;">
+          <h2>الإذاعات والعبادات</h2>
+          <p class="muted">بث مباشر لإذاعات القرآن الكريم، مواقيت الصلاة والأذان، اتجاه القبلة، وأقرب مسجد</p>
+        </div>
+
+        <div class="library-subnav" id="islamicSubNav">
+          <button class="lib-sub-btn active" data-isub="radio">إذاعات القرآن</button>
+          <button class="lib-sub-btn" data-isub="prayer">مواقيت الصلاة والأذان</button>
+          <button class="lib-sub-btn" data-isub="qibla">اتجاه القبلة</button>
+          <button class="lib-sub-btn" data-isub="mosque">أقرب مسجد</button>
+        </div>
+      </div>
+
+      <!-- 1. إذاعات القرآن المباشرة -->
+      <div class="islamic-pane active" id="ipane-radio">
+        <div class="section-toolbar">
+          <input type="search" id="radioSearchInput" class="input-search" placeholder="ابحث في أكثر من 100 إذاعة (مثال: القاهرة، المنشاوي، الحصري، التفسير)..." autocomplete="off" />
+        </div>
+        <div class="radio-grid" id="radioGrid">
+          <p class="empty-state">جاري تحميل الإذاعات المباشرة...</p>
+        </div>
+      </div>
+
+      <!-- 2. مواقيت الصلاة والأذان -->
+      <div class="islamic-pane hidden" id="ipane-prayer">
+        <div class="card prayer-hero-card">
+          <div class="prayer-hero-top">
+            <div>
+              <span class="badge-soft" id="prayerHijriDate">—</span>
+              <h3 id="prayerLocationName" style="margin-top:6px;">القاهرة، مصر</h3>
+            </div>
+            <button class="btn-outline" id="refreshPrayerLocBtn">تحديث موقعي 📍</button>
+          </div>
+
+          <div class="next-prayer-banner">
+            <span class="muted">الصلاة القادمة</span>
+            <strong id="nextPrayerName">—</strong>
+            <div class="next-prayer-timer time-mono" id="nextPrayerCountdown">--:--:--</div>
+          </div>
+
+          <div class="adhan-bar">
+            <label class="sleep-toggle">
+              <input type="checkbox" id="adhanAudioToggle" checked />
+              <span>تنبيه بصوت الأذان عند دخول وقت الصلاة</span>
+            </label>
+            <button class="chip-btn" id="testAdhanBtn">سماع الأذان ▶</button>
+          </div>
+        </div>
+
+        <div class="prayer-times-grid" id="prayerTimesGrid"></div>
+      </div>
+
+      <!-- 3. اتجاه القبلة -->
+      <div class="islamic-pane hidden" id="ipane-qibla">
+        <div class="card qibla-card">
+          <h3>اتجاه القبلة نحو الكعبة المشرفة</h3>
+          <p class="muted" id="qiblaStatusText">اضغط لتحديد موقعك وتفعيل البوصلة</p>
+
+          <div class="qibla-compass-wrap">
+            <div class="qibla-dial" id="qiblaCompassDial">
+              <span class="compass-dir n">ش</span>
+              <span class="compass-dir s">ج</span>
+              <span class="compass-dir e">شر</span>
+              <span class="compass-dir w">غ</span>
+              <div class="qibla-needle" id="qiblaCompassNeedle">
+                <div class="qibla-kaaba-icon">🕋</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="qibla-metrics">
+            <div class="kpi-card">
+              <span class="kpi-label">زاوية القبلة من الشمال</span>
+              <span class="kpi-value" id="qiblaAngleValue">—°</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">المسافة إلى مكة</span>
+              <span class="kpi-value" id="qiblaDistanceValue">— كم</span>
+            </div>
+          </div>
+
+          <button class="btn-primary" id="enableCompassBtn">تفعيل البوصلة والموقع 🧭</button>
+        </div>
+      </div>
+
+      <!-- 4. أقرب مسجد -->
+      <div class="islamic-pane hidden" id="ipane-mosque">
+        <div class="card mosque-head-card">
+          <div>
+            <h3>أقرب المساجد حولك</h3>
+            <p class="muted">يعرض أقرب المساجد لموقعك الحالي مع المسافة ورابط التوجيه المباشر</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn-primary" id="findMosquesBtn">البحث عن أقرب مسجد 📍</button>
+            <button class="btn-outline" id="openMapsMosquesBtn">فتح في خرائط جوجل ↗</button>
+          </div>
+        </div>
+        <div class="admin-list" id="mosquesList">
+          <p class="empty-state">اضغط «البحث عن أقرب مسجد» لتحديد المساجد القريبة منك.</p>
+        </div>
+      </div>
+    </section>
     <!-- TAB 5: ADMIN DASHBOARD -->
     <section class="tab-section" id="tab-dashboard">
       <div class="section-head">
@@ -665,6 +784,56 @@
             <button type="submit" class="btn-primary" id="reelSubmitBtn">رفع ونشر الريلز</button>
           </form>
         </div>
+        <div class="card">
+          <h3>إضافة قارئ جديد للمنصة</h3>
+          <form id="reciterForm" class="form-stack">
+            <label class="field">
+              <span>اسم القارئ الكامل</span>
+              <input type="text" id="reciterName" required placeholder="مثال: الشيخ ماهر المعيقلي" />
+            </label>
+            <label class="field">
+              <span>الاسم المختصر</span>
+              <input type="text" id="reciterShort" required placeholder="مثال: ماهر المعيقلي" />
+            </label>
+            <label class="field">
+              <span>نوع التلاوة</span>
+              <input type="text" id="reciterStyle" value="المصحف المرتل" placeholder="المصحف المرتل / المعلم / المجود" />
+            </label>
+            <label class="field">
+              <span>المدرسة / التصنيف</span>
+              <select id="reciterSchool" class="input-select">
+                <option value="حجازية">المدرسة السعودية</option>
+                <option value="مصرية">المدرسة المصرية</option>
+                <option value="معلم">المصحف المعلم</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>الدولة</span>
+              <input type="text" id="reciterCountry" placeholder="مثال: المملكة العربية السعودية" />
+            </label>
+            <label class="field">
+              <span>رابط سيرفر السور (ينتهي بـ / ويحتوي 001.mp3 .. 114.mp3)</span>
+              <input type="url" id="reciterServer" required placeholder="https://server12.mp3quran.net/maher/" />
+            </label>
+            <label class="field">
+              <span>صورة القارئ (رفع ملف)</span>
+              <input type="file" id="reciterAvatarFile" accept="image/*" />
+            </label>
+            <label class="field">
+              <span>أو رابط صورة مباشر</span>
+              <input type="url" id="reciterAvatarUrl" placeholder="https://..." />
+            </label>
+            <label class="field">
+              <span>نبذة مختصرة</span>
+              <input type="text" id="reciterBio" placeholder="نبذة تعريفية عن القارئ..." />
+            </label>
+            <div class="progress-wrap hidden" id="reciterProgressWrap">
+              <div class="progress-bar" id="reciterProgressBar"></div>
+              <span class="progress-text" id="reciterProgressText">0%</span>
+            </div>
+            <button type="submit" class="btn-primary" id="reciterSubmitBtn">إضافة القارئ</button>
+          </form>
+        </div>
       </div>
 
       <!-- Manage Content Lists -->
@@ -672,6 +841,10 @@
         <div class="card">
           <h3>إدارة التلاوات الخاشعة</h3>
           <div id="adminKhashiaList" class="admin-list"></div>
+        </div>
+        <div class="card">
+          <h3>إدارة القراء المضافين</h3>
+          <div id="adminRecitersList" class="admin-list"></div>
         </div>
         <div class="card">
           <h3>إدارة الريلز</h3>
@@ -919,6 +1092,13 @@
           <p class="muted" id="readerSurahMeta">الشيخ ياسر الدوسري</p>
         </div>
         <div class="reader-tools">
+          <select id="readerTafsirSelect" class="mini-select" title="اختر التفسير">
+            <option value="ar.muyassar">التفسير الميسر</option>
+            <option value="ar.jalalayn">تفسير الجلالين</option>
+            <option value="ar.waseet">التفسير الوسيط</option>
+            <option value="ar.baghawi">تفسير البغوي</option>
+            <option value="ar.qurtubi">تفسير القرطبي</option>
+          </select>
           <button class="chip-btn" id="readerFontDec" title="تصغير الخط">A-</button>
           <button class="chip-btn" id="readerFontInc" title="تكبير الخط">A+</button>
           <button class="chip-btn" id="readerPlayBtn">تشغيل التلاوة ▶</button>
@@ -1231,6 +1411,12 @@
             <span>نسخ رابط المقطع</span>
           </span>
         </button>
+        <button class="sheet-item hidden" id="roDeleteReelBtn" style="color:var(--danger);">
+          <span class="sheet-item-right">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+            <span>حذف هذا الريلز (مشرف)</span>
+          </span>
+        </button>
       </div>
     </div>
   </div>
@@ -1285,6 +1471,13 @@
         <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
       </svg>
       <span>الأذكار</span>
+    </button>
+    <button class="bottom-nav-item" data-tab="radio">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/>
+        <circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/>
+      </svg>
+      <span>إسلاميات</span>
     </button>
     <button class="bottom-nav-item" data-tab="library">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>

@@ -8,7 +8,9 @@ registerWithEmailAndName,
   logoutUser,
   subscribeAuth,
   fetchKhashiaList,
-  fetchReelsList,
+fetchReelsList,
+  deleteReelItem,
+  fetchCustomReciters,
   subscribeReelsRealtime,
   incrementReelHearts,
   subscribeReelComments,
@@ -121,7 +123,7 @@ const RECITERS = [
   }
 
 ];
-
+const DEFAULT_RECITERS_COUNT = RECITERS.length;
 let selectedReciterId = localStorage.getItem("selected_reciter") || "yasser";
 const getActiveReciter = () => RECITERS.find((r) => r.id === selectedReciterId) || RECITERS[0];
 const getSurahAudioUrl = (surahId, reciter = getActiveReciter()) =>
@@ -608,10 +610,10 @@ function renderSurahs() {
   }
 
   const activeTrack = currentPlaylist[currentTrackIndex];
-
-  grid.innerHTML = filtered
+grid.innerHTML = filtered
     .map((s) => {
       const isFav = favorites.includes(s.id);
+      const isOffline = Boolean(offlineTracksMap[`surah-${selectedReciterId}-${s.id}`]);
       const isPlaying = activeTrack && activeTrack.trackKey === `surah-${selectedReciterId}-${s.id}`;
       const prog = surahProgressMap[s.id];
       const pct = prog && prog.percent ? Math.min(100, Math.round(prog.percent)) : 0;
@@ -631,12 +633,12 @@ function renderSurahs() {
             </div>
           </div>
 
-<div class="card-actions">
+          <div class="card-actions">
             <button class="surah-action-play" data-play-surah="${s.id}" title="تشغيل فوري">▶ تشغيل</button>
             <button class="mini-btn" data-read-surah="${s.id}" title="قراءة">📖</button>
             <button class="mini-btn ${isFav ? "fav-active" : ""}" data-fav-surah="${s.id}" title="المفضلة">${isFav ? "♥" : "♡"}</button>
             <button class="mini-btn" data-add-pl-surah="${s.id}" title="إضافة لقائمة">+</button>
-            <button class="mini-btn" data-dl-surah="${s.id}" title="تحميل">↓</button>
+            <button class="mini-btn ${isOffline ? "offline-saved" : ""}" data-dl-surah="${s.id}" title="${isOffline ? "محفوظة أوفلاين ✓" : "حفظ للتشغيل أوفلاين"}">${isOffline ? "✓" : "↓"}</button>
             <button class="mini-btn hide-btn" data-hide-surah="${s.id}" title="إخفاء مؤقت">✕</button>
           </div>
         </div>
@@ -732,10 +734,12 @@ const reciter = customReciter || getActiveReciter();
   });
 
 container.querySelectorAll("[data-dl-surah]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-const reciter = customReciter || getActiveReciter();
+    btn.addEventListener("click", async () => {
+      const reciter = customReciter || getActiveReciter();
       const s = SURAHS.find((item) => item.id === Number(btn.dataset.dlSurah));
-      if (s) handleProtectedDownload(getSurahAudioUrl(s.id, reciter), `سورة_${s.name}_${reciter.short}.mp3`);
+      if (!s) return;
+      const track = buildSurahTrack(s.id, reciter);
+      if (track) await saveTrackOffline(track, btn);
     });
   });
   container.querySelectorAll("[data-read-surah]").forEach((btn) => {
@@ -801,6 +805,16 @@ async function loadDynamicContent() {
       fetchKhashiaList(),
       fetchReelsList()
     ]);
+    try {
+      const customRecs = await fetchCustomReciters();
+      RECITERS.length = DEFAULT_RECITERS_COUNT;
+      customRecs.forEach((cr) => {
+        if (!RECITERS.some((r) => r.id === cr.id)) RECITERS.push(cr);
+      });
+      syncCustomRecitersUI();
+    } catch (e) {
+      console.warn("Custom reciters load warning:", e);
+    }
     renderKhashia();
     renderReels();
     renderHomePage();
@@ -1091,7 +1105,14 @@ function renderReels() {
       openReelsViewer(Number(card.dataset.openReel));
     });
   });
-
+grid.querySelectorAll("video.reel-video").forEach((vid) => {
+    const applyRatio = () => {
+      if (!vid.videoWidth || !vid.videoHeight) return;
+      vid.style.aspectRatio = `${vid.videoWidth} / ${vid.videoHeight}`;
+    };
+    if (vid.readyState >= 1) applyRatio();
+    else vid.addEventListener("loadedmetadata", applyRatio, { once: true });
+  });
   grid.querySelectorAll("[data-card-reel-opts]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -1159,9 +1180,14 @@ function openReelsViewer(startIndex = 0) {
 
   // ربط أحداث كل شريحة (ضغطة للإيقاف/التشغيل + ضغطتين لقلب طائر)
   reelsSnapFeed.querySelectorAll(".rv-slide").forEach((slide) => {
-    const vid = slide.querySelector("video");
-    const reelId = slide.dataset.rvId;
-    let lastTap = 0;
+const detectOrientation = () => {
+      if (!vid.videoWidth || !vid.videoHeight) return;
+      const isLandscape = vid.videoWidth > vid.videoHeight;
+      slide.classList.toggle("is-landscape", isLandscape);
+      slide.classList.toggle("is-portrait", !isLandscape);
+    };
+    if (vid.readyState >= 1) detectOrientation();
+    else vid.addEventListener("loadedmetadata", detectOrientation, { once: true });
 
     vid.addEventListener("click", (e) => {
       const now = Date.now();
@@ -1328,6 +1354,7 @@ function openReelOptions(reel, videoEl = null) {
   if (muteTxt && videoEl) {
     muteTxt.textContent = videoEl.muted ? "تشغيل الصوت" : "كتم الصوت";
   }
+  document.getElementById("roDeleteReelBtn")?.classList.toggle("hidden", !isAdminUser(currentUser));
   reelOptionsModal?.classList.remove("hidden");
 }
 
@@ -1360,7 +1387,18 @@ document.getElementById("roCopyLinkBtn")?.addEventListener("click", async () => 
     showToast("تم نسخ رابط الفيديو.");
   }
 });
-
+document.getElementById("roDeleteReelBtn")?.addEventListener("click", async () => {
+  if (!optionsTargetReel || !isAdminUser(currentUser)) return;
+  closeReelOptions();
+  if (!(await appConfirm(`هل تريد حذف هذا الريلز "${optionsTargetReel.title}" نهائياً؟`, "حذف الريلز", "حذف"))) return;
+  try {
+    await deleteReelItem(optionsTargetReel.id);
+    closeReelsViewer();
+    showToast("تم حذف الريلز بنجاح.");
+  } catch {
+    showToast("تعذر حذف الريلز، تأكد من صلاحيات Firestore.");
+  }
+});
 // مستمع فلتر الريلز
 document.querySelectorAll("#reelsFilterBar .pill").forEach((pill) => {
   pill.addEventListener("click", () => {
@@ -1399,7 +1437,16 @@ if (track.reciterId) {
       showToast("جاري تجربة السيرفر البديل...");
     }
   }
-  audioEl.src = track.audioUrl;
+  // فحص هل السورة محفوظة أوفلاين داخل التطبيق وتشغيلها بدون إنترنت
+  const offlineBlobUrl = await getOfflineTrackBlobUrl(track.trackKey);
+  if (offlineBlobUrl) {
+    if (window._activeOfflineObjUrl) URL.revokeObjectURL(window._activeOfflineObjUrl);
+    window._activeOfflineObjUrl = offlineBlobUrl;
+    audioEl.src = offlineBlobUrl;
+  } else {
+    audioEl.src = track.audioUrl;
+  }
+ 
   audioEl.playbackRate = SPEEDS[speedIndex];
 
   if (startTime > 0) {
@@ -1543,7 +1590,10 @@ function switchTab(tabName, subTab = null) {
     targetTab = "library";
     targetSubTab = legacyToLibrarySubtabs[tabName];
   }
-
+if (tabName === "radio" || tabName === "prayer" || tabName === "qibla" || tabName === "mosque") {
+    targetTab = "islamic";
+    targetSubTab = tabName;
+  }
   // تحديث أزرار الهيدر
   document.querySelectorAll(".nav-btn").forEach((b) => {
     b.classList.toggle("active", b.dataset.tab === targetTab);
@@ -1563,7 +1613,9 @@ function switchTab(tabName, subTab = null) {
   if (targetTab === "library" && targetSubTab) {
     switchLibrarySubTab(targetSubTab);
   }
-
+if (targetTab === "islamic") {
+    switchIslamicSubTab(targetSubTab || "radio");
+  }
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -1914,14 +1966,20 @@ async function openSurahReader(surahId, reciter = getActiveReciter(), highlightA
       ? `<div class="bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>`
       : "";
 
-    readerBody.innerHTML =
+readerBody.innerHTML =
       bismillahHtml +
       ayahs
         .map(
           (a) => `
         <div class="ayah-row" data-ayah="${a.numberInSurah}">
-          <div class="ayah-text">${a.text} <span class="ayah-num">${a.numberInSurah}</span></div>
-          <button class="mini-btn" data-bm-ayah="${a.numberInSurah}" title="حفظ علامة مرجعية عند هذه الآية">🔖</button>
+          <div class="ayah-row-main">
+            <div class="ayah-text">${a.text} <span class="ayah-num">${a.numberInSurah}</span></div>
+            <div class="ayah-side-tools">
+              <button class="mini-btn" data-bm-ayah="${a.numberInSurah}" title="حفظ علامة مرجعية">🔖</button>
+              <button class="mini-btn" data-tafsir-ayah="${a.numberInSurah}" title="عرض التفسير">تفسير</button>
+            </div>
+          </div>
+          <div class="tafsir-box hidden" id="tafsir-box-${a.numberInSurah}"></div>
         </div>`
         )
         .join("");
@@ -1937,6 +1995,10 @@ async function openSurahReader(surahId, reciter = getActiveReciter(), highlightA
           time: Math.floor(audioEl.currentTime || 0)
         });
       });
+    });
+
+    readerBody.querySelectorAll("[data-tafsir-ayah]").forEach((btn) => {
+      btn.addEventListener("click", () => toggleAyahTafsir(surahId, Number(btn.dataset.tafsirAyah)));
     });
 
     if (highlightAyahNum) {
@@ -3774,7 +3836,7 @@ document.getElementById("settingsRefreshCacheBtn")?.addEventListener("click", as
   try {
     if ("caches" in window) {
       const keys = await caches.keys();
-      await Promise.all(keys.map((k) => caches.delete(k)));
+     await Promise.all(keys.map((k) => (k !== OFFLINE_AUDIO_CACHE ? caches.delete(k) : null)));
     }
     if ("serviceWorker" in navigator) {
       const regs = await navigator.serviceWorker.getRegistrations();
@@ -4332,7 +4394,553 @@ document.getElementById("tasbihResetBtn")?.addEventListener("click", () => {
   saveTasbihState();
   renderTasbih();
 });
+// ================= 22. OFFLINE STORAGE, TAFSIRS, CUSTOM RECITERS & ISLAMIC SERVICES =================
+const OFFLINE_AUDIO_CACHE = "tilawat-offline-audio-v1";
+let offlineTracksMap = JSON.parse(localStorage.getItem("offline_tracks_v1") || "{}");
 
+function saveOfflineMap() {
+  localStorage.setItem("offline_tracks_v1", JSON.stringify(offlineTracksMap));
+}
+
+async function saveTrackOffline(track, btnEl = null) {
+  if (!("caches" in window)) {
+    return handleProtectedDownload(track.audioUrl, track.filename);
+  }
+  if (offlineTracksMap[track.trackKey]) {
+    showToast("السورة محفوظة بالفعل للتشغيل بدون إنترنت ✓");
+    return;
+  }
+
+  let audioUrl = track.audioUrl;
+  const recObj = RECITERS.find((r) => r.id === track.reciterId);
+  if (recObj?.qdcId && track.surahId) {
+    try {
+      const qdcUrl = await getQdcSurahUrl(recObj.qdcId, track.surahId);
+      if (qdcUrl) audioUrl = qdcUrl;
+    } catch {}
+  }
+
+  if (btnEl) { btnEl.disabled = true; btnEl.textContent = "…"; }
+  showToast(`جاري حفظ ${track.title} للتشغيل أوفلاين...`);
+
+  try {
+    const res = await fetch(audioUrl, { mode: "cors" });
+    if (!res.ok) throw new Error("fetch failed");
+    const cache = await caches.open(OFFLINE_AUDIO_CACHE);
+    await cache.put(new Request(`https://offline.tilawat/${track.trackKey}`), res.clone());
+
+    offlineTracksMap[track.trackKey] = { ...track, audioUrl, savedAt: Date.now() };
+    saveOfflineMap();
+    renderSurahs();
+    renderOfflineLibrary();
+    showToast(`تم حفظ ${track.title} بنجاح! تعمل الآن بدون إنترنت ✓`);
+  } catch {
+    showToast("تعذر الحفظ الداخلي من هذا السيرفر، جاري التحميل المباشر...");
+    handleProtectedDownload(audioUrl, track.filename);
+  } finally {
+    if (btnEl) btnEl.disabled = false;
+  }
+}
+
+async function getOfflineTrackBlobUrl(trackKey) {
+  if (!trackKey || !("caches" in window)) return null;
+  try {
+    const cache = await caches.open(OFFLINE_AUDIO_CACHE);
+    const match = await cache.match(`https://offline.tilawat/${trackKey}`);
+    if (!match) return null;
+    const blob = await match.blob();
+    return URL.createObjectURL(blob);
+  } catch {
+    return null;
+  }
+}
+
+async function deleteOfflineTrack(trackKey) {
+  try {
+    const cache = await caches.open(OFFLINE_AUDIO_CACHE);
+    await cache.delete(`https://offline.tilawat/${trackKey}`);
+  } catch {}
+  delete offlineTracksMap[trackKey];
+  saveOfflineMap();
+  renderSurahs();
+  renderOfflineLibrary();
+  showToast("تم حذف السورة من التخزين الأوفلاين.");
+}
+
+function renderOfflineLibrary() {
+  const grid = document.getElementById("offlineSurahsGrid");
+  const meta = document.getElementById("offlineStorageMeta");
+  if (!grid) return;
+
+  const list = Object.values(offlineTracksMap).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+  if (meta) meta.textContent = `${list.length} سورة محفوظة داخل التطبيق وتعمل بدون إنترنت`;
+
+  if (!list.length) {
+    grid.innerHTML = `<p class="empty-state">لم تحفظ أي سورة للتشغيل أوفلاين بعد. اضغط زر (↓) بجانب أي سورة في المصحف لحفظها هنا.</p>`;
+    return;
+  }
+
+  grid.innerHTML = list
+    .map(
+      (t, idx) => `
+      <div class="surah-card">
+        <div class="surah-card-top">
+          <div class="surah-main" data-play-offline="${idx}">
+            <div class="surah-emblem"><span class="surah-emblem-num">✓</span><span class="surah-emblem-type">أوفلاين</span></div>
+            <div>
+              <div class="surah-name">${escapeSafe(t.title)}</div>
+              <div class="surah-meta">${escapeSafe(t.reciterName || t.subtitle)}</div>
+            </div>
+          </div>
+          <div class="card-actions">
+            <button class="surah-action-play" data-play-offline="${idx}">▶ تشغيل</button>
+            <button class="btn-danger" data-del-offline="${t.trackKey}">حذف</button>
+          </div>
+        </div>
+      </div>`
+    )
+    .join("");
+
+  grid.querySelectorAll("[data-play-offline]").forEach((el) => {
+    el.addEventListener("click", () => playQueue(list, Number(el.dataset.playOffline)));
+  });
+
+  grid.querySelectorAll("[data-del-offline]").forEach((btn) => {
+    btn.addEventListener("click", () => deleteOfflineTrack(btn.dataset.delOffline));
+  });
+}
+
+document.getElementById("clearAllOfflineBtn")?.addEventListener("click", async () => {
+  if (!Object.keys(offlineTracksMap).length) return;
+  if (!(await appConfirm("هل تريد حذف جميع السور المحفوظة أوفلاين؟", "مسح التحميلات", "مسح"))) return;
+  await caches.delete(OFFLINE_AUDIO_CACHE).catch(() => {});
+  offlineTracksMap = {};
+  saveOfflineMap();
+  renderSurahs();
+  renderOfflineLibrary();
+  showToast("تم مسح جميع التحميلات الأوفلاين.");
+});
+
+// --- التفسير المتعدد ---
+const tafsirCache = new Map();
+const TAFSIR_LABELS = {
+  "ar.muyassar": "التفسير الميسر",
+  "ar.jalalayn": "تفسير الجلالين",
+  "ar.waseet": "التفسير الوسيط",
+  "ar.baghawi": "تفسير البغوي",
+  "ar.qurtubi": "تفسير القرطبي"
+};
+let selectedTafsirEdition = localStorage.getItem("selected_tafsir") || "ar.muyassar";
+
+const readerTafsirSelect = document.getElementById("readerTafsirSelect");
+if (readerTafsirSelect) {
+  readerTafsirSelect.value = selectedTafsirEdition;
+  readerTafsirSelect.addEventListener("change", (e) => {
+    selectedTafsirEdition = e.target.value;
+    localStorage.setItem("selected_tafsir", selectedTafsirEdition);
+    // تحديث أي تفسير مفتوح حالياً بالتفسير الجديد
+    document.querySelectorAll(".tafsir-box:not(.hidden)").forEach((box) => {
+      const ayahNum = Number(box.id.replace("tafsir-box-", ""));
+      if (openReaderSurahId && ayahNum) toggleAyahTafsir(openReaderSurahId, ayahNum, true);
+    });
+  });
+}
+
+async function toggleAyahTafsir(surahId, ayahNum, forceReload = false) {
+  const box = document.getElementById(`tafsir-box-${ayahNum}`);
+  if (!box) return;
+  if (!forceReload && !box.classList.contains("hidden")) {
+    box.classList.add("hidden");
+    return;
+  }
+
+  box.classList.remove("hidden");
+  box.innerHTML = `<span class="muted">جاري تحميل ${TAFSIR_LABELS[selectedTafsirEdition] || "التفسير"}...</span>`;
+
+  try {
+    const cacheKey = `${selectedTafsirEdition}-${surahId}`;
+    let map = tafsirCache.get(cacheKey);
+    if (!map) {
+      const res = await fetch(`https://api.alquran.cloud/v1/surah/${surahId}/${selectedTafsirEdition}`);
+      const json = await res.json();
+      map = new Map(json.data.ayahs.map((a) => [a.numberInSurah, a.text]));
+      tafsirCache.set(cacheKey, map);
+    }
+    const text = map.get(ayahNum) || "لا يتوفر تفسير لهذه الآية في هذا الإصدار.";
+    box.innerHTML = `<span class="tafsir-box-label">${TAFSIR_LABELS[selectedTafsirEdition] || "التفسير"} • آية ${ayahNum}</span>${escapeSafe(text)}`;
+  } catch {
+    box.innerHTML = `<span class="muted">تعذر تحميل التفسير حالياً، تأكد من الاتصال بالإنترنت.</span>`;
+  }
+}
+
+// --- تحديث واجهات القراء بعد دمج القراء المضافين من المشرف ---
+function syncCustomRecitersUI() {
+  renderReciters();
+  renderRecitersDirectory();
+  renderHomePage();
+  const defSelect = document.getElementById("prefDefaultReciter");
+  if (defSelect) {
+    defSelect.innerHTML = RECITERS.map((r) => `<option value="${r.id}">${r.name}</option>`).join("");
+    defSelect.value = selectedReciterId;
+  }
+  ["khashiaReciter", "reelReciter"].forEach((id) => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    RECITERS.forEach((r) => {
+      if (!Array.from(sel.options).some((o) => o.value === r.name)) {
+        const opt = document.createElement("option");
+        opt.value = r.name;
+        opt.textContent = r.name;
+        sel.appendChild(opt);
+      }
+    });
+  });
+}
+
+// --- التبديل الداخلي في تبويب الإذاعات والعبادات ---
+function switchIslamicSubTab(subKey) {
+  document.querySelectorAll("[data-isub]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.isub === subKey);
+  });
+  document.querySelectorAll(".islamic-pane").forEach((pane) => {
+    pane.classList.toggle("active", pane.id === `ipane-${subKey}`);
+    pane.classList.toggle("hidden", pane.id !== `ipane-${subKey}`);
+  });
+  if (subKey === "radio" && !radiosLoaded) loadQuranRadios();
+  if (subKey === "prayer" && !prayerTimings) loadPrayerTimes();
+  if (subKey === "qibla") initQiblaBearing();
+}
+
+document.querySelectorAll("[data-isub]").forEach((btn) => {
+  btn.addEventListener("click", () => switchIslamicSubTab(btn.dataset.isub));
+});
+
+// ================= 23. QURAN RADIOS (إذاعات القرآن المباشرة) =================
+const PINNED_RADIOS = [
+  { id: "rad_cairo", name: "إذاعة القرآن الكريم من القاهرة", url: "https://stream.radiojar.com/8s5u5tpdtwzuv", badge: "القاهرة • بث مباشر" },
+  { id: "rad_saudi", name: "إذاعة القرآن الكريم من السعودية", url: "https://stream.radiojar.com/4wqre23fytzuv", badge: "الرياض • بث مباشر" }
+];
+let allRadiosList = [...PINNED_RADIOS];
+let radiosLoaded = false;
+let radioSearchQuery = "";
+
+async function loadQuranRadios() {
+  radiosLoaded = true;
+  renderRadios();
+  try {
+    const res = await fetch("https://www.mp3quran.net/api/v3/radios?language=ar");
+    const json = await res.json();
+    const apiRadios = (json.radios || []).map((r) => ({
+      id: `rad_api_${r.id}`,
+      name: r.name,
+      url: r.url,
+      badge: "بث مباشر 24 ساعة"
+    }));
+    allRadiosList = [...PINNED_RADIOS, ...apiRadios.filter((x) => !x.name.includes("القاهرة") || true)];
+    renderRadios();
+  } catch {
+    renderRadios();
+  }
+}
+
+function renderRadios() {
+  const grid = document.getElementById("radioGrid");
+  if (!grid) return;
+
+  const filtered = allRadiosList.filter(
+    (r) => !radioSearchQuery || r.name.includes(radioSearchQuery)
+  );
+  const activeTrack = currentPlaylist[currentTrackIndex];
+
+  if (!filtered.length) {
+    grid.innerHTML = `<p class="empty-state">لا توجد إذاعة مطابقة لهذا البحث.</p>`;
+    return;
+  }
+
+  grid.innerHTML = filtered
+    .slice(0, 60)
+    .map((r, idx) => {
+      const isPlaying = activeTrack && activeTrack.trackKey === r.id;
+      return `
+      <div class="radio-card ${isPlaying ? "playing" : ""}" data-play-radio="${idx}">
+        <div style="min-width:0;">
+          <div class="radio-badge-live">${escapeSafe(r.badge)}</div>
+          <div class="surah-name" style="margin-top:4px;">${escapeSafe(r.name)}</div>
+        </div>
+        <span class="mini-btn">${isPlaying ? "⏸" : "▶"}</span>
+      </div>`;
+    })
+    .join("");
+
+  grid.querySelectorAll("[data-play-radio]").forEach((card) => {
+    card.addEventListener("click", () => {
+      const r = filtered[Number(card.dataset.playRadio)];
+      if (!r) return;
+      playQueue(
+        [{
+          trackKey: r.id,
+          reciterName: "إذاعة مباشرة",
+          title: r.name,
+          subtitle: "بث إذاعي مباشر • منصة تلاوات",
+          audioUrl: r.url,
+          filename: `${r.name}.mp3`
+        }],
+        0
+      );
+      renderRadios();
+    });
+  });
+}
+
+document.getElementById("radioSearchInput")?.addEventListener("input", (e) => {
+  radioSearchQuery = e.target.value.trim();
+  renderRadios();
+});
+
+// ================= 24. PRAYER TIMES & ADHAN =================
+let userCoords = JSON.parse(localStorage.getItem("user_coords_v1") || JSON.stringify({ lat: 30.0444, lng: 31.2357, label: "القاهرة، مصر" }));
+let prayerTimings = null;
+let prayerCountdownTimer = null;
+let lastAdhanTriggeredKey = "";
+const adhanAudio = new Audio("https://www.islamcan.com/audio/adhan/azan1.mp3");
+
+const PRAYER_NAMES_AR = [
+  { key: "Fajr", label: "الفجر" },
+  { key: "Sunrise", label: "الشروق" },
+  { key: "Dhuhr", label: "الظهر" },
+  { key: "Asr", label: "العصر" },
+  { key: "Maghrib", label: "المغرب" },
+  { key: "Isha", label: "العشاء" }
+];
+
+function requestUserLocation() {
+  return new Promise((resolve) => {
+    if (!navigator.geolocation) return resolve(userCoords);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        userCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude, label: "موقعك الحالي (GPS)" };
+        localStorage.setItem("user_coords_v1", JSON.stringify(userCoords));
+        resolve(userCoords);
+      },
+      () => resolve(userCoords),
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  });
+}
+
+async function loadPrayerTimes(forceGeo = false) {
+  if (forceGeo) {
+    showToast("جاري تحديد موقعك...");
+    await requestUserLocation();
+  }
+  const locEl = document.getElementById("prayerLocationName");
+  if (locEl) locEl.textContent = userCoords.label;
+
+  try {
+    const res = await fetch(`https://api.aladhan.com/v1/timings?latitude=${userCoords.lat}&longitude=${userCoords.lng}&method=5`);
+    const json = await res.json();
+    prayerTimings = json.data.timings;
+    const hijri = json.data.date?.hijri;
+    if (hijri && document.getElementById("prayerHijriDate")) {
+      document.getElementById("prayerHijriDate").textContent = `${hijri.weekday?.ar || ""} ${hijri.day} ${hijri.month?.ar || ""} ${hijri.year} هـ`;
+    }
+    renderPrayerTimesUI();
+    clearInterval(prayerCountdownTimer);
+    prayerCountdownTimer = setInterval(updateNextPrayerCountdown, 1000);
+    updateNextPrayerCountdown();
+  } catch {
+    showToast("تعذر جلب مواقيت الصلاة حالياً.");
+  }
+}
+
+function to12HourAr(hhmm) {
+  const [hStr, mStr] = hhmm.split(":");
+  let h = Number(hStr);
+  const period = h >= 12 ? "م" : "ص";
+  h = h % 12 || 12;
+  return `${h}:${mStr} ${period}`;
+}
+
+function getNextPrayerInfo() {
+  if (!prayerTimings) return null;
+  const now = new Date();
+  for (const p of PRAYER_NAMES_AR) {
+    const [h, m] = prayerTimings[p.key].split(":").map(Number);
+    const d = new Date(now);
+    d.setHours(h, m, 0, 0);
+    if (d > now) return { ...p, targetDate: d };
+  }
+  const [fh, fm] = prayerTimings.Fajr.split(":").map(Number);
+  const tomorrow = new Date(now);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  tomorrow.setHours(fh, fm, 0, 0);
+  return { key: "Fajr", label: "الفجر", targetDate: tomorrow };
+}
+
+function renderPrayerTimesUI() {
+  const grid = document.getElementById("prayerTimesGrid");
+  if (!grid || !prayerTimings) return;
+  const next = getNextPrayerInfo();
+
+  grid.innerHTML = PRAYER_NAMES_AR.map(
+    (p) => `
+    <div class="prayer-time-tile ${next?.key === p.key ? "next-up" : ""}">
+      <span class="muted">${p.label}</span>
+      <strong class="time-mono">${to12HourAr(prayerTimings[p.key])}</strong>
+    </div>`
+  ).join("");
+}
+
+function updateNextPrayerCountdown() {
+  const next = getNextPrayerInfo();
+  if (!next) return;
+  const diffSec = Math.max(0, Math.floor((next.targetDate - new Date()) / 1000));
+  const h = String(Math.floor(diffSec / 3600)).padStart(2, "0");
+  const m = String(Math.floor((diffSec % 3600) / 60)).padStart(2, "0");
+  const s = String(diffSec % 60).padStart(2, "0");
+
+  const nameEl = document.getElementById("nextPrayerName");
+  const timerEl = document.getElementById("nextPrayerCountdown");
+  if (nameEl) nameEl.textContent = `صلاة ${next.label}`;
+  if (timerEl) timerEl.textContent = `${h}:${m}:${s}`;
+
+  const triggerKey = `${getTodayKey()}-${next.key}`;
+  if (diffSec === 0 && lastAdhanTriggeredKey !== triggerKey && next.key !== "Sunrise") {
+    lastAdhanTriggeredKey = triggerKey;
+    if (document.getElementById("adhanAudioToggle")?.checked) {
+      audioEl.pause();
+      adhanAudio.currentTime = 0;
+      adhanAudio.play().catch(() => {});
+      showToast(`حان الآن موعد أذان ${next.label}`);
+    }
+    renderPrayerTimesUI();
+  }
+}
+
+document.getElementById("refreshPrayerLocBtn")?.addEventListener("click", () => loadPrayerTimes(true));
+document.getElementById("testAdhanBtn")?.addEventListener("click", (e) => {
+  if (!adhanAudio.paused) {
+    adhanAudio.pause();
+    adhanAudio.currentTime = 0;
+    e.target.textContent = "سماع الأذان ▶";
+  } else {
+    audioEl.pause();
+    adhanAudio.play().catch(() => showToast("تعذر تشغيل صوت الأذان حالياً."));
+    e.target.textContent = "إيقاف الأذان ⏹";
+  }
+});
+
+// ================= 25. QIBLA COMPASS =================
+let qiblaBearingDeg = 136;
+
+function computeQiblaBearing(lat, lng) {
+  const rad = Math.PI / 180;
+  const phi1 = lat * rad;
+  const phi2 = 21.422487 * rad;
+  const dLambda = (39.826206 - lng) * rad;
+  const y = Math.sin(dLambda);
+  const x = Math.cos(phi1) * Math.tan(phi2) - Math.sin(phi1) * Math.cos(dLambda);
+  const brng = (Math.atan2(y, x) / rad + 360) % 360;
+
+  // المسافة بالكيلومتر (Haversine)
+  const R = 6371;
+  const dLat = phi2 - phi1;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(phi1) * Math.cos(phi2) * Math.sin(dLambda / 2) ** 2;
+  const distKm = Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+  return { brng: Math.round(brng), distKm };
+}
+
+function initQiblaBearing() {
+  const { brng, distKm } = computeQiblaBearing(userCoords.lat, userCoords.lng);
+  qiblaBearingDeg = brng;
+  document.getElementById("qiblaAngleValue").textContent = `${brng}°`;
+  document.getElementById("qiblaDistanceValue").textContent = `${distKm} كم`;
+  const needle = document.getElementById("qiblaCompassNeedle");
+  if (needle) needle.style.transform = `rotate(${brng}deg)`;
+  document.getElementById("qiblaStatusText").textContent = `حسب موقعك (${userCoords.label}) — وجّه أعلى الهاتف نحو الشمال أو فعّل البوصلة الحية`;
+}
+
+document.getElementById("enableCompassBtn")?.addEventListener("click", async () => {
+  await requestUserLocation();
+  initQiblaBearing();
+
+  const startOrientation = () => {
+    window.addEventListener("deviceorientationabsolute", handleCompassMove, true);
+    window.addEventListener("deviceorientation", handleCompassMove, true);
+    document.getElementById("qiblaStatusText").textContent = "البوصلة الحية مفعّلة — أدِر هاتفك حتى تشير الكعبة للأعلى";
+  };
+
+  if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+    try {
+      const state = await DeviceOrientationEvent.requestPermission();
+      if (state === "granted") startOrientation();
+    } catch {
+      showToast("اسمح بالوصول لحساسات الحركة لتفعيل البوصلة.");
+    }
+  } else {
+    startOrientation();
+  }
+});
+
+function handleCompassMove(e) {
+  const heading = e.webkitCompassHeading ?? (typeof e.alpha === "number" ? 360 - e.alpha : null);
+  if (heading === null || isNaN(heading)) return;
+  const dial = document.getElementById("qiblaCompassDial");
+  if (dial) dial.style.transform = `rotate(${-heading}deg)`;
+}
+
+// ================= 26. NEAREST MOSQUES (أقرب مسجد) =================
+document.getElementById("openMapsMosquesBtn")?.addEventListener("click", async () => {
+  await requestUserLocation();
+  window.open(`https://www.google.com/maps/search/مسجد/@${userCoords.lat},${userCoords.lng},15z`, "_blank");
+});
+
+document.getElementById("findMosquesBtn")?.addEventListener("click", async () => {
+  const listEl = document.getElementById("mosquesList");
+  if (!listEl) return;
+  listEl.innerHTML = `<p class="empty-state">جاري تحديد موقعك والبحث عن أقرب المساجد...</p>`;
+  await requestUserLocation();
+
+  try {
+    const queryStr = `[out:json][timeout:15];(node["amenity"="place_of_worship"]["religion"="muslim"](around:2500,${userCoords.lat},${userCoords.lng});way["amenity"="place_of_worship"]["religion"="muslim"](around:2500,${userCoords.lat},${userCoords.lng}););out center 20;`;
+    const res = await fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(queryStr)}`);
+    const json = await res.json();
+    const items = (json.elements || [])
+      .map((el) => {
+        const lat = el.lat ?? el.center?.lat;
+        const lng = el.lon ?? el.center?.lon;
+        if (!lat || !lng) return null;
+        const name = el.tags?.["name:ar"] || el.tags?.name || "مسجد قريب";
+        const dLat = (lat - userCoords.lat) * 111320;
+        const dLng = (lng - userCoords.lng) * 111320 * Math.cos((userCoords.lat * Math.PI) / 180);
+        const distM = Math.round(Math.hypot(dLat, dLng));
+        return { name, lat, lng, distM };
+      })
+      .filter(Boolean)
+      .sort((a, b) => a.distM - b.distM)
+      .slice(0, 15);
+
+    if (!items.length) {
+      listEl.innerHTML = `<p class="empty-state">لم نجد مساجد مسجلة في نطاق 2.5 كم — اضغط «فتح في خرائط جوجل» للبحث الشامل.</p>`;
+      return;
+    }
+
+    listEl.innerHTML = items
+      .map(
+        (m) => `
+        <div class="admin-row">
+          <div>
+            <strong>${escapeSafe(m.name)}</strong>
+            <div class="surah-meta">يبعد حوالي ${m.distM < 1000 ? `${m.distM} متر` : `${(m.distM / 1000).toFixed(1)} كم`}</div>
+          </div>
+          <a class="chip-btn" href="https://www.google.com/maps/dir/?api=1&destination=${m.lat},${m.lng}" target="_blank" rel="noopener" style="text-decoration:none;">الاتجاه ↗</a>
+        </div>`
+      )
+      .join("");
+  } catch {
+    listEl.innerHTML = `<p class="empty-state">تعذر الاتصال بخدمة الخرائط الآن، استخدم زر «فتح في خرائط جوجل» بالأعلى.</p>`;
+  }
+});
 initPlayerSwipeGestures();
 buildWaveformBars(miniWaveformEl, 46);
 buildWaveformBars(fullWaveformEl, 64);

@@ -4,8 +4,11 @@ import {
   deleteKhashiaItem,
   addReelItem,
   deleteReelItem,
-  fetchKhashiaList,
-  fetchReelsList
+fetchKhashiaList,
+  fetchReelsList,
+  fetchCustomReciters,
+  addCustomReciter,
+  deleteCustomReciter
 } from "./firebase.js";
 
 // استبدل القيم التالية ببيانات حسابك في Cloudinary (Unsigned Upload Preset)
@@ -161,7 +164,54 @@ reelForm.addEventListener("submit", async (e) => {
       rProgBar.style.width = "0%";
     }
   });
+// --- 3) نموذج إضافة قارئ جديد من لوحة المشرف ---
+  const reciterForm = document.getElementById("reciterForm");
+  const reciterSubmitBtn = document.getElementById("reciterSubmitBtn");
+  const recProgWrap = document.getElementById("reciterProgressWrap");
+  const recProgBar = document.getElementById("reciterProgressBar");
+  const recProgText = document.getElementById("reciterProgressText");
 
+  reciterForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = document.getElementById("reciterName").value.trim();
+    const short = document.getElementById("reciterShort").value.trim() || name;
+    const style = document.getElementById("reciterStyle").value.trim() || "المصحف المرتل";
+    const school = document.getElementById("reciterSchool").value;
+    const country = document.getElementById("reciterCountry").value.trim() || "مصر";
+    const bio = document.getElementById("reciterBio").value.trim() || "قارئ للقرآن الكريم.";
+    let server = document.getElementById("reciterServer").value.trim();
+    const avatarFile = document.getElementById("reciterAvatarFile").files[0];
+    const avatarUrlInput = document.getElementById("reciterAvatarUrl").value.trim();
+
+    if (!server) return showToast("أدخل رابط سيرفر السور (مثل رابط MP3Quran).");
+    if (!server.endsWith("/")) server += "/";
+
+    try {
+      reciterSubmitBtn.disabled = true;
+      let avatar = avatarUrlInput;
+      if (avatarFile) {
+        recProgWrap?.classList.remove("hidden");
+        avatar = await uploadToCloudinary(avatarFile, "image", (p) => {
+          if (recProgBar) recProgBar.style.width = `${p}%`;
+          if (recProgText) recProgText.textContent = `جاري رفع الصورة ${p}%`;
+        });
+      }
+
+      const initials = short.replace("الشيخ", "").trim().slice(0, 2) || "قر";
+      await addCustomReciter({ name, short, style, school, country, bio, server, avatar, initials });
+
+      reciterForm.reset();
+      showToast("تمت إضافة القارئ بنجاح وسيظهر للجميع.");
+      await renderAdminLists(showToast, onContentUpdated);
+      await onContentUpdated();
+    } catch (err) {
+      showToast(err.message || "تعذر إضافة القارئ.");
+    } finally {
+      reciterSubmitBtn.disabled = false;
+      recProgWrap?.classList.add("hidden");
+      if (recProgBar) recProgBar.style.width = "0%";
+    }
+  });
   renderAdminLists(showToast, onContentUpdated);
 }
 
@@ -169,9 +219,10 @@ async function renderAdminLists(showToast, onContentUpdated) {
   const khashiaContainer = document.getElementById("adminKhashiaList");
   const reelsContainer = document.getElementById("adminReelsList");
 
-  const [khashiaItems, reelItems] = await Promise.all([
+const [khashiaItems, reelItems, customReciters] = await Promise.all([
     fetchKhashiaList(),
-    fetchReelsList()
+    fetchReelsList(),
+    fetchCustomReciters().catch(() => [])
   ]);
 
   khashiaContainer.innerHTML = khashiaItems.length
@@ -217,6 +268,30 @@ async function renderAdminLists(showToast, onContentUpdated) {
       await onContentUpdated();
     });
   });
+  const recitersContainer = document.getElementById("adminRecitersList");
+  if (recitersContainer) {
+    recitersContainer.innerHTML = customReciters.length
+      ? customReciters
+          .map(
+            (r) => `
+          <div class="admin-row">
+            <span>${escapeHtml(r.name)} (${escapeHtml(r.style || "")})</span>
+            <button class="btn-danger" data-del-reciter="${r.docId}">حذف</button>
+          </div>`
+          )
+          .join("")
+      : `<p class="muted">لا يوجد قراء مضافون من لوحة التحكم بعد.</p>`;
+
+    recitersContainer.querySelectorAll("[data-del-reciter]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (!(await window.appConfirm("هل تريد حذف هذا القارئ؟", "حذف قارئ", "حذف"))) return;
+        await deleteCustomReciter(btn.dataset.delReciter);
+        showToast("تم حذف القارئ.");
+        await renderAdminLists(showToast, onContentUpdated);
+        await onContentUpdated();
+      });
+    });
+  }
 }
 
 function escapeHtml(str = "") {

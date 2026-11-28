@@ -4921,3 +4921,333 @@ body {
 #reelOptionsModal {
   z-index: 245 !important;
 }
+/* ================= V13: TAFSIR, OFFLINE BADGES, RADIO, PRAYER, QIBLA & MOSQUE ================= */
+/* 1. التفسير داخل وضع القراءة */
+.ayah-row {
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+
+.ayah-row-main {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.ayah-side-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.tafsir-box {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid color-mix(in srgb, var(--gold) 35%, var(--border));
+  border-right: 3px solid var(--gold);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 0.92rem;
+  line-height: 1.85;
+  color: var(--text);
+  animation: tabFadeIn 0.2s ease;
+}
+
+.tafsir-box-label {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--gold);
+  margin-bottom: 4px;
+}
+
+/* 2. شارة الحفظ أوفلاين على السور */
+.mini-btn.offline-saved {
+  background: var(--gold-soft);
+  color: var(--gold);
+  border-color: color-mix(in srgb, var(--gold) 55%, transparent);
+  font-weight: 700;
+}
+
+.offline-pill {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--gold);
+  background: var(--gold-soft);
+  padding: 1px 7px;
+  border-radius: 999px;
+  margin-right: 6px;
+}
+
+/* 3. الإذاعات المباشرة */
+.radio-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 12px;
+}
+
+.radio-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  transition: border-color 0.18s ease, transform 0.16s ease;
+}
+
+.radio-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--gold) 55%, var(--border));
+}
+
+.radio-card.playing {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold-soft) 50%, var(--surface));
+}
+
+.radio-badge-live {
+  font-size: 0.7rem;
+  color: #ef4444;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.radio-badge-live::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ef4444;
+}
+
+/* 4. مواقيت الصلاة والأذان */
+.prayer-hero-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 16px;
+  background: linear-gradient(135deg, var(--surface) 35%, var(--gold-soft) 100%);
+}
+
+.prayer-hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.next-prayer-banner {
+  background: var(--bg);
+  border: 1px solid color-mix(in srgb, var(--gold) 35%, var(--border));
+  border-radius: 14px;
+  padding: 16px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.next-prayer-banner strong {
+  font-size: 1.35rem;
+  color: var(--gold);
+}
+
+.next-prayer-timer {
+  font-size: 1.7rem;
+  font-weight: 700;
+}
+
+.adhan-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.prayer-times-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 10px;
+}
+
+.prayer-time-tile {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 12px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.prayer-time-tile.next-up {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+
+.prayer-time-tile strong {
+  font-size: 1.2rem;
+}
+
+/* 5. بوصلة القبلة */
+.qibla-card {
+  max-width: 520px;
+  margin: 0 auto;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.qibla-compass-wrap {
+  padding: 14px 0;
+}
+
+.qibla-dial {
+  position: relative;
+  width: 230px;
+  height: 230px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--gold) 55%, var(--border));
+  background: radial-gradient(circle, var(--surface) 40%, var(--bg) 100%);
+  box-shadow: var(--shadow);
+  display: grid;
+  place-items: center;
+  transition: transform 0.2s ease-out;
+}
+
+.compass-dir {
+  position: absolute;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.compass-dir.n { top: 10px; color: var(--gold); }
+.compass-dir.s { bottom: 10px; }
+.compass-dir.e { right: 12px; }
+.compass-dir.w { left: 12px; }
+
+.qibla-needle {
+  position: absolute;
+  inset: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: transform 0.25s ease-out;
+}
+
+.qibla-needle::before {
+  content: "";
+  width: 4px;
+  height: 78px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, var(--gold), transparent);
+  margin-top: 26px;
+}
+
+.qibla-kaaba-icon {
+  position: absolute;
+  top: 0;
+  font-size: 1.45rem;
+}
+
+.qibla-metrics {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* 6. أقرب مسجد */
+.mosque-head-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 768px) {
+  .bottom-nav {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .bottom-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .bottom-nav-item {
+    min-width: 56px;
+  }
+  .radio-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+/* ================= V14: ADAPTIVE VIDEO RATIO (YOUTUBE 16:9 + TIKTOK 9:16) ================= */
+.reels-grid {
+  align-items: start;
+}
+
+/* كل فيديو في الشبكة ياخد أبعاده الأصلية بدون قص أو تكبير */
+.reel-video {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: auto !important;
+  min-height: 180px;
+  max-height: 460px;
+  object-fit: contain !important;
+  background: #000;
+  display: block;
+}
+
+/* الفيديو في الشاشة الكاملة */
+.rv-video {
+  object-fit: contain !important;
+  max-width: 100% !important;
+}
+
+/* لو الفيديو طولي (تيك توك / ريلز) */
+.rv-slide.is-portrait .rv-video {
+  max-width: 520px !important;
+  height: 100% !important;
+}
+
+/* لو الفيديو عرضي (يوتيوب 16:9) يظهر عريض وواضح بدون قص */
+.rv-slide.is-landscape .rv-video {
+  width: 100% !important;
+  max-width: 1060px !important;
+  height: auto !important;
+  max-height: 78dvh !important;
+  object-fit: contain !important;
+  border-radius: 12px;
+}
+
+@media (max-width: 768px) {
+  .rv-slide.is-portrait .rv-video {
+    max-width: 100% !important;
+    object-fit: cover !important;
+  }
+
+  .rv-slide.is-landscape .rv-video {
+    max-width: 100% !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: 58dvh !important;
+    object-fit: contain !important;
+    border-radius: 0;
+  }
+}

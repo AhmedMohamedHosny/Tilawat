@@ -163,3 +163,20 @@ export async function addReelComment(reelId, { authorName, text }) {
   });
   await setDoc(doc(db, "reels", reelId), { commentsCount: increment(1) }, { merge: true });
 }
+// --- Custom Reciters (القراء المضافون من لوحة المشرف) ---
+export async function fetchCustomReciters() {
+  const q = query(collection(db, "reciters"), orderBy("createdAt", "desc"));
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: "custom_" + d.id, docId: d.id, ...d.data() }));
+}
+
+export async function addCustomReciter(data) {
+  return addDoc(collection(db, "reciters"), {
+    ...data,
+    createdAt: serverTimestamp()
+  });
+}
+
+export async function deleteCustomReciter(docId) {
+  return deleteDoc(doc(db, "reciters", docId));
+}
