@@ -1281,51 +1281,7 @@
         padding: 7px 4px;
       }
     }
-  /* ================= TAJWEED COLOR CODING ================= */
-    .ctrl-round-btn.tajweed-on {
-      background: linear-gradient(135deg, #10b981, #047857);
-      border-color: #34d399;
-      color: #fff;
-      box-shadow: 0 0 14px rgba(16, 185, 129, 0.45);
-    }
 
-    .tajweed-legend-bar {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      flex-wrap: wrap;
-      padding: 5px 10px;
-      background: color-mix(in srgb, var(--mushaf-border) 16%, var(--mushaf-bg));
-      border-bottom: 1px dashed color-mix(in srgb, var(--mushaf-border) 50%, transparent);
-      font-size: 11px;
-      font-weight: 700;
-    }
-
-    .tj-dot {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .tj-dot::before {
-      content: "";
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-    }
-
-    .tj-madd { color: #dc2626 !important; }
-    .tj-madd.tj-dot::before { background: #dc2626; }
-
-    .tj-qalqalah { color: #2563eb !important; }
-    .tj-qalqalah.tj-dot::before { background: #2563eb; }
-
-    .tj-ghunnah { color: #16a34a !important; }
-    .tj-ghunnah.tj-dot::before { background: #16a34a; }
-
-    .tj-tafkheem { color: #ea580c !important; }
-    .tj-tafkheem.tj-dot::before { background: #ea580c; }
     /* ================= HIFZ / RECITATION TEST MODE ================= */
     .ctrl-round-btn.hifz-on {
       background: linear-gradient(135deg, #eccd82, #c19442);
@@ -1450,7 +1406,143 @@
       color: #fca5a5;
       font-weight: 700;
     }
+/* ================= INSTANT RECITER COMPARISON MODAL ================= */
+    .compare-card {
+      max-width: 580px !important;
+      max-height: 90vh !important;
+    }
 
+    .compare-ayah-box {
+      font-family: "Amiri Quran", "Amiri", serif;
+      font-size: 21px;
+      line-height: 2.1;
+      text-align: center;
+      color: var(--gold);
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(224, 190, 116, 0.28);
+      border-radius: 16px;
+      padding: 14px 18px;
+      max-height: 120px;
+      overflow-y: auto;
+    }
+
+    .compare-master-cta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(135deg, rgba(224, 190, 116, 0.18), rgba(111, 191, 115, 0.16));
+      border: 1px solid var(--gold);
+      border-radius: 14px;
+      padding: 10px 14px;
+    }
+
+    .compare-reciters-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .compare-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1.5px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 12px 14px;
+      transition: all 0.2s ease;
+    }
+
+    .compare-row.is-active {
+      background: rgba(224, 190, 116, 0.14);
+      border-color: var(--gold);
+      box-shadow: 0 4px 16px rgba(224, 190, 116, 0.2);
+    }
+
+    .compare-reciter-info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .compare-reciter-name {
+      font-weight: 700;
+      font-size: 14.5px;
+      color: var(--ui-text);
+    }
+
+    .compare-reciter-style {
+      font-size: 11.5px;
+      color: var(--gold);
+    }
+
+    .compare-track-bar {
+      width: 100%;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      margin-top: 5px;
+    }
+
+    .compare-track-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--gold);
+      transition: width 0.15s linear;
+    }
+
+    .compare-play-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: none;
+      background: var(--ui-card);
+      color: var(--ui-text);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+    }
+
+    .compare-play-btn svg { width: 18px; height: 18px; }
+
+    .compare-row.is-active .compare-play-btn {
+      background: linear-gradient(135deg, #eccd82, #c19442);
+      color: #081913;
+      transform: scale(1.05);
+    }
+
+    /* زر ومؤشر استوديو الفيديو */
+    .video-engine-box {
+      border: 1px dashed rgba(224, 190, 116, 0.5);
+      border-radius: 14px;
+      padding: 12px;
+      background: rgba(224, 190, 116, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .video-progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .video-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #10b981, #e0be74);
+      transition: width 0.2s ease;
+    }
     /* ================= AYAH CARD DESIGN STUDIO MODAL ================= */
     .studio-sheet {
       max-width: 560px !important;
@@ -1561,13 +1653,7 @@
           <button class="ctrl-round-btn hidden has-bookmark" id="bookmarkJumpBtn" title="الانتقال لعلامة الوقف" aria-label="علامة الوقف">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
           </button>
-          <button class="ctrl-round-btn" id="tajweedModeBtn" title="المصحف المجوّد الملون" aria-label="تجويد">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"/>
-              <path d="m4.93 4.93 4.24 4.24M14.83 14.83l4.24 4.24M14.83 9.17l4.24-4.24M4.93 19.07l4.24-4.24"/>
-              <circle cx="12" cy="12" r="4"/>
-            </svg>
-          </button>
+
           <button class="ctrl-round-btn" id="hifzModeBtn" title="وضع التسميع واختبار الحفظ" aria-label="وضع التسميع">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
           </button>
@@ -1730,6 +1816,12 @@
         <button class="sheet-action-btn" id="actPlayFromHereBtn">
           <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
           <span>تشغيل التلاوة من هذه الآية (آية بآية)</span>
+        </button>
+        <button class="sheet-action-btn" id="actCompareRecitersBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+          <span>مقارنة تلاوات الآية بين كبار القراء (3 أصوات)</span>
         </button>
         <button class="sheet-action-btn" id="actSelectRangeBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
@@ -1931,7 +2023,36 @@
       </div>
     </div>
   </div>
+<!-- 7B. INSTANT RECITER COMPARISON MODAL -->
+  <div class="modal-backdrop hidden" id="ayahCompareModal">
+    <div class="sheet-card compare-card">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div class="sheet-head-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+          <div>
+            <h3>مقارنة التلاوات للآية الواحدة</h3>
+            <div id="compareModalSub" style="font-size:11px; color:var(--ui-muted);">استشعر الفروق الأدائية والمقامات بين كبار القراء</div>
+          </div>
+        </div>
+        <button class="ctrl-round-btn" id="closeCompareModalBtn">✕</button>
+      </div>
 
+      <div class="compare-ayah-box" id="compareAyahPreview"></div>
+
+      <div class="compare-master-cta">
+        <div>
+          <strong style="color:var(--gold); font-size:13px;">التشغيل المتتابع للمقارنة</strong>
+          <div style="font-size:11px; color:var(--ui-muted);">تشغيل القراء الثلاثة تباعاً لنفس الآية تلقائياً</div>
+        </div>
+        <button type="button" class="primary-cta" id="startConsecutiveCompareBtn" style="width:auto; padding:8px 16px; font-size:12.5px;">
+          تشغيل الكل ▶
+        </button>
+      </div>
+
+      <div class="compare-reciters-list" id="compareRecitersContainer"></div>
+    </div>
+  </div>
   <!-- 8. AYAH CARD DESIGN STUDIO MODAL (استوديو بطاقات الآيات) -->
   <div class="modal-backdrop hidden" id="ayahStudioModal">
     <div class="sheet-card studio-sheet">
@@ -1975,9 +2096,30 @@
           <input type="checkbox" id="studioShowTafsir" />
         </label>
 
-        <div class="studio-actions-row">
-          <button type="button" class="primary-cta" id="studioShareBtn">مشاركة البطاقة ↗</button>
+<div class="studio-actions-row">
+          <button type="button" class="primary-cta" id="studioShareBtn">مشاركة البطاقة (صورة) ↗</button>
           <button type="button" class="jump-tool-btn primary" id="studioDownloadBtn" style="padding:11px; font-size:13.5px;">تنزيل PNG ⬇</button>
+        </div>
+
+        <!-- قسم توليد فيديو ستوري متحرك مع تلاوة الآية -->
+        <div class="video-engine-box">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div class="studio-label" style="margin:0;">توليد فيديو ستوري متحرك (مع الصوت)</div>
+            <select id="studioReciterSelect" class="reciter-select" style="max-width:180px; padding:4px 8px; font-size:11.5px;">
+              <option value="minsh">الشيخ محمد صديق المنشاوي</option>
+              <option value="husary">الشيخ محمود خليل الحصري</option>
+              <option value="basit">الشيخ عبد الباسط عبد الصمد</option>
+              <option value="afs">الشيخ مشاري العفاسي</option>
+              <option value="maher">الشيخ ماهر المعيقلي</option>
+              <option value="dosr">الشيخ ياسر الدوسري</option>
+            </select>
+          </div>
+          <div class="video-progress-track hidden" id="studioVideoProgTrack">
+            <div class="video-progress-fill" id="studioVideoProgFill"></div>
+          </div>
+          <button type="button" class="primary-cta" id="studioRecordVideoBtn" style="background:linear-gradient(135deg, #10b981, #047857); color:#fff;">
+            🎬 توليد وتنزيل فيديو ستوري للآية (MP4/WebM)
+          </button>
         </div>
       </div>
     </div>
@@ -2124,7 +2266,6 @@
 
     let currentReciter = resolveInitialReciter();
     let mushafFontScale = Number(localStorage.getItem("tilawat_mushaf_scale") || 1);
-    let tajweedActive = localStorage.getItem("tilawat_tajweed_mode") === "1";
     let isPlaying = false;
     let isPlayingQueue = false;
     let ayahQueue = [];
@@ -2615,18 +2756,13 @@
           }
         }
 
-const useQcf = Boolean(fontLoaded && !pageData?._fallback && !tajweedActive);
+const useQcf = Boolean(fontLoaded && !pageData?._fallback);
         const rowClass = isSpecial || words.length <= 3 ? "qcf-line-row center-line" : "qcf-line-row";
         const wordFont = useQcf ? `'QCF_V2_P${safePage}', 'Amiri Quran', serif` : `'Amiri Quran', serif`;
 
         linesHtml += `<div class="${rowClass}">`;
         words.forEach((w) => {
-          let displayGlyph = "";
-          if (tajweedActive && w.text && !w.isEnd) {
-            displayGlyph = colorizeTajweedText(w.text);
-          } else {
-            displayGlyph = useQcf && w.code ? w.code : escapeHtml(w.text || "");
-          }
+          const displayGlyph = useQcf && w.code ? w.code : escapeHtml(w.text || "");
           const wid = `${w.key}:${w.wIdx}`;
           linesHtml += `<span class="qcf-word" data-vkey="${w.key}" data-wid="${wid}" data-widx="${w.wIdx}" data-wtext="${escapeHtml(w.text || "")}" data-wfirst="${w.isFirst ? "1" : "0"}" data-wend="${w.isEnd ? "1" : "0"}" style="font-family:${wordFont}; font-size:calc(${baseSize} * var(--font-scale));">${displayGlyph}</span>`;
         });
@@ -2641,13 +2777,7 @@ const useQcf = Boolean(fontLoaded && !pageData?._fallback && !tajweedActive);
           ${ribbonHtml}
           ${buildCornerSvg("tl")}${buildCornerSvg("tr")}${buildCornerSvg("bl")}${buildCornerSvg("br")}
           <div class="page-top-meta">
-            ${tajweedActive ? `
-          <div class="tajweed-legend-bar">
-            <span class="tj-dot tj-madd">مد</span>
-            <span class="tj-dot tj-ghunnah">غنة وإخفاء</span>
-            <span class="tj-dot tj-qalqalah">قلقلة</span>
-            <span class="tj-dot tj-tafkheem">تفخيم</span>
-          </div>` : ""}
+
             <span>${juzHeader}</span>
             <span>سُورَةُ ${pageSurah.name}</span>
           </div>
@@ -3113,7 +3243,288 @@ const useQcf = Boolean(fontLoaded && !pageData?._fallback && !tajweedActive);
       const v = versesByKey.get(activeActionKey);
       if (v) openAyahStudioModal(v);
     });
+// فتح نافذة مقارنة التلاوات
+    document.getElementById("actCompareRecitersBtn")?.addEventListener("click", () => {
+      closeAyahActionSheet();
+      const v = versesByKey.get(activeActionKey);
+      if (v) openAyahCompareModal(v);
+    });
 
+    // ================= 10D. INSTANT RECITER COMPARISON ENGINE =================
+    const ayahCompareModal = document.getElementById("ayahCompareModal");
+    let compareVerse = null;
+    let compareAudio = new Audio();
+    let compareCurrentReciterKey = null;
+    let compareConsecutiveMode = false;
+    let compareConsecutiveIdx = 0;
+
+    // القراء الثلاثة للمقارنة (يمكن التبديل بينهم)
+    const DEFAULT_COMPARE_KEYS = ["minsh", "basit", "husary"];
+    const COMPARE_RECITERS_CONFIG = [
+      { key: "minsh", name: "الشيخ محمد صديق المنشاوي", style: "المدرسة المصرية • الصوت الباكي وخشوع المقامات" },
+      { key: "basit", name: "الشيخ عبد الباسط عبد الصمد", style: "المدرسة المصرية • الحنجرة الذهبية وقوة النفس" },
+      { key: "husary", name: "الشيخ محمود خليل الحصري", style: "المدرسة المصرية • شيخ المقارئ والإتقان التجويدي" },
+      { key: "afs", name: "الشيخ مشاري راشد العفاسي", style: "المدرسة الحجازية • عذوبة الصوت والترتيل الهادئ" }
+    ];
+
+    function stopCompareAudio() {
+      compareAudio.pause();
+      compareAudio.currentTime = 0;
+      compareAudio.removeAttribute("src");
+      compareCurrentReciterKey = null;
+      compareConsecutiveMode = false;
+      document.querySelectorAll(".compare-row").forEach((r) => r.classList.remove("is-active"));
+      document.querySelectorAll(".compare-play-btn").forEach((b) => b.innerHTML = SVG_PLAY);
+      document.querySelectorAll(".compare-track-fill").forEach((f) => f.style.width = "0%");
+      const masterBtn = document.getElementById("startConsecutiveCompareBtn");
+      if (masterBtn) masterBtn.textContent = "تشغيل الكل ▶";
+    }
+
+    function openAyahCompareModal(v) {
+      compareVerse = v;
+      stopAudio();
+      stopCompareAudio();
+      const sObj = SURAHS.find((s) => s.n === v.surah);
+      document.getElementById("compareModalSub").textContent = `سورة ${sObj ? sObj.name : ""} — الآية ${v.ayah}`;
+      document.getElementById("compareAyahPreview").textContent = `﴿ ${v.text} ﴾`;
+
+      const list = document.getElementById("compareRecitersContainer");
+      list.innerHTML = DEFAULT_COMPARE_KEYS.map((key) => {
+        const conf = COMPARE_RECITERS_CONFIG.find((x) => x.key === key) || MUSHAF_RECITERS[key];
+        return `
+          <div class="compare-row" id="compareRow_${key}">
+            <div class="compare-reciter-info">
+              <span class="compare-reciter-name">${conf.name}</span>
+              <span class="compare-reciter-style">${conf.style || "المصحف المرتل"}</span>
+              <div class="compare-track-bar">
+                <div class="compare-track-fill" id="compareFill_${key}"></div>
+              </div>
+            </div>
+            <button type="button" class="compare-play-btn" data-compare-play="${key}" title="استماع">
+              ${SVG_PLAY}
+            </button>
+          </div>`;
+      }).join("");
+
+      list.querySelectorAll("[data-compare-play]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const key = btn.dataset.comparePlay;
+          if (compareCurrentReciterKey === key && !compareAudio.paused) {
+            compareAudio.pause();
+            btn.innerHTML = SVG_PLAY;
+            document.getElementById(`compareRow_${key}`)?.classList.remove("is-active");
+          } else {
+            playCompareReciter(key);
+          }
+        });
+      });
+
+      ayahCompareModal.classList.remove("hidden");
+    }
+
+    function playCompareReciter(key) {
+      if (!compareVerse) return;
+      const url = getAyahAudioUrl(key, compareVerse.surah, compareVerse.ayah);
+      if (!url) return showToast("الصوت غير متاح لهذا القارئ.");
+
+      document.querySelectorAll(".compare-row").forEach((r) => r.classList.remove("is-active"));
+      document.querySelectorAll(".compare-play-btn").forEach((b) => b.innerHTML = SVG_PLAY);
+      document.querySelectorAll(".compare-track-fill").forEach((f) => f.style.width = "0%");
+
+      compareCurrentReciterKey = key;
+      const row = document.getElementById(`compareRow_${key}`);
+      const btn = row?.querySelector(".compare-play-btn");
+      row?.classList.add("is-active");
+      if (btn) btn.innerHTML = SVG_PAUSE;
+
+      compareAudio.crossOrigin = "anonymous";
+      compareAudio.src = url;
+      compareAudio.play().catch(() => showToast("تعذر تشغيل الصوت."));
+    }
+
+    compareAudio.addEventListener("timeupdate", () => {
+      if (!compareAudio.duration || !compareCurrentReciterKey) return;
+      const pct = (compareAudio.currentTime / compareAudio.duration) * 100;
+      const fill = document.getElementById(`compareFill_${compareCurrentReciterKey}`);
+      if (fill) fill.style.width = `${pct}%`;
+    });
+
+    compareAudio.addEventListener("ended", () => {
+      const row = document.getElementById(`compareRow_${compareCurrentReciterKey}`);
+      const btn = row?.querySelector(".compare-play-btn");
+      if (btn) btn.innerHTML = SVG_PLAY;
+      row?.classList.remove("is-active");
+
+      // الانتقال التلقائي للقارئ التالي عند تفعيل التشغيل المتتابع
+      if (compareConsecutiveMode) {
+        compareConsecutiveIdx++;
+        if (compareConsecutiveIdx < DEFAULT_COMPARE_KEYS.length) {
+          playCompareReciter(DEFAULT_COMPARE_KEYS[compareConsecutiveIdx]);
+        } else {
+          stopCompareAudio();
+          showToast("اكتملت مقارنة التلاوات للآية المباركة ✓");
+        }
+      } else {
+        compareCurrentReciterKey = null;
+      }
+    });
+
+    document.getElementById("startConsecutiveCompareBtn")?.addEventListener("click", () => {
+      if (compareConsecutiveMode && !compareAudio.paused) {
+        stopCompareAudio();
+      } else {
+        compareConsecutiveMode = true;
+        compareConsecutiveIdx = 0;
+        const masterBtn = document.getElementById("startConsecutiveCompareBtn");
+        if (masterBtn) masterBtn.textContent = "إيقاف ⏹";
+        playCompareReciter(DEFAULT_COMPARE_KEYS[0]);
+      }
+    });
+
+    document.getElementById("closeCompareModalBtn")?.addEventListener("click", () => {
+      stopCompareAudio();
+      ayahCompareModal.classList.add("hidden");
+    });
+    ayahCompareModal?.addEventListener("click", (e) => {
+      if (e.target === ayahCompareModal) {
+        stopCompareAudio();
+        ayahCompareModal.classList.add("hidden");
+      }
+    });
+
+    // ================= 10E. ANIMATED AYAH VIDEO GENERATOR =================
+    let isRecordingVideo = false;
+
+    document.getElementById("studioRecordVideoBtn")?.addEventListener("click", async () => {
+      if (!studioVerse || isRecordingVideo) return;
+      const reciterKey = document.getElementById("studioReciterSelect")?.value || "minsh";
+      const audioUrl = getAyahAudioUrl(reciterKey, studioVerse.surah, studioVerse.ayah);
+      if (!audioUrl) return showToast("الصوت غير متاح لهذا القارئ.");
+
+      const btn = document.getElementById("studioRecordVideoBtn");
+      const progTrack = document.getElementById("studioVideoProgTrack");
+      const progFill = document.getElementById("studioVideoProgFill");
+
+      isRecordingVideo = true;
+      btn.disabled = true;
+      btn.textContent = "جاري تحميل الصوت وتجهيز الرندر...";
+      progTrack?.classList.remove("hidden");
+      if (progFill) progFill.style.width = "10%";
+
+      try {
+        // 1) جلب ملف الصوت وفك تشفيره لحساب المدة بدقة
+        const audioRes = await fetch(audioUrl, { mode: "cors" });
+        if (!audioRes.ok) throw new Error("تعذر جلب ملف الصوت");
+        const audioBlob = await audioRes.blob();
+        const arrayBuf = await audioBlob.arrayBuffer();
+
+        const actx = new (window.AudioContext || window.webkitAudioContext)();
+        const audioBuffer = await actx.decodeAudioData(arrayBuf);
+        const durationSec = Math.min(30, audioBuffer.duration);
+
+        // 2) إنشاء مسار الصوت المتزامن للتسجيل
+        const dest = actx.createMediaStreamDestination();
+        const sourceNode = actx.createBufferSource();
+        sourceNode.buffer = audioBuffer;
+        sourceNode.connect(dest);
+        sourceNode.connect(actx.destination); // لسماع الصوت أثناء التوليد
+
+        // 3) دمج فيديو الكانفاس والصوت في ستريم واحد
+        const canvasStream = studioCanvas.captureStream(30);
+        const combinedStream = new MediaStream([
+          ...canvasStream.getVideoTracks(),
+          ...dest.stream.getAudioTracks()
+        ]);
+
+        const mimeType = MediaRecorder.isTypeSupported("video/mp4;codecs=avc1")
+          ? "video/mp4;codecs=avc1"
+          : MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+            ? "video/webm;codecs=vp9"
+            : "video/webm";
+
+        const recorder = new MediaRecorder(combinedStream, { mimeType, videoBitsPerSecond: 4500000 });
+        const recordedChunks = [];
+        recorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
+
+        recorder.start();
+        sourceNode.start();
+
+        const startTime = performance.now();
+        const totalMs = durationSec * 1000;
+
+        // 4) حلقة رندر متحركة (أنيميشن ذبذبات ونبض ذهبي حول الآية أثناء التلاوة)
+        const animLoop = () => {
+          if (!isRecordingVideo) return;
+          const elapsed = performance.now() - startTime;
+          const progress = Math.min(1, elapsed / totalMs);
+
+          if (progFill) progFill.style.width = `${Math.round(progress * 100)}%`;
+          btn.textContent = `🎬 جاري التسجيل الحي للستوري (${Math.round(progress * 100)}%)...`;
+
+          // إعادة رسم البطاقة مع حركة جزيئات ونبض حي
+          renderStudioCard();
+
+          // رسم تأثيرات حية متحركة فوق الكانفاس
+          const ctx = studioCanvas.getContext("2d");
+          const W = studioCanvas.width;
+          const H = studioCanvas.height;
+
+          // هالة نبض مذهبة حول الإطار
+          const pulseAlpha = 0.25 + Math.sin(elapsed / 260) * 0.15;
+          ctx.strokeStyle = `rgba(224, 190, 116, ${pulseAlpha})`;
+          ctx.lineWidth = 3;
+          ctx.strokeRect(48, 48, W - 96, H - 96);
+
+          // شريط تقدم التلاوة أسفل الآية
+          ctx.fillStyle = "rgba(224, 190, 116, 0.75)";
+          ctx.fillRect(120, H - 120, (W - 240) * progress, 4);
+
+          if (progress < 1) {
+            requestAnimationFrame(animLoop);
+          } else {
+            recorder.stop();
+            try { actx.close(); } catch {}
+          }
+        };
+
+        requestAnimationFrame(animLoop);
+
+        // 5) عند اكتمال التسجيل
+        recorder.onstop = async () => {
+          isRecordingVideo = false;
+          btn.disabled = false;
+          btn.textContent = "🎬 توليد وتنزيل فيديو ستوري للآية (MP4/WebM)";
+          progTrack?.classList.add("hidden");
+
+          const ext = mimeType.includes("mp4") ? "mp4" : "webm";
+          const videoBlob = new Blob(recordedChunks, { type: mimeType });
+          const file = new File([videoBlob], `tilawat_story_${studioVerse.surah}_${studioVerse.ayah}.${ext}`, { type: mimeType });
+
+          // مشاركة مباشرة أو تنزيل فوري
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            try {
+              await navigator.share({ files: [file], title: `تلاوة آية من سورة ${studioVerse.surah}` });
+              return;
+            } catch {}
+          }
+
+          const a = document.createElement("a");
+          a.download = file.name;
+          a.href = URL.createObjectURL(videoBlob);
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+          showToast("تم توليد وتنزيل فيديو الستوري بنجاح ✓");
+        };
+
+      } catch (err) {
+        console.error(err);
+        isRecordingVideo = false;
+        btn.disabled = false;
+        btn.textContent = "🎬 توليد وتنزيل فيديو ستوري للآية (MP4/WebM)";
+        progTrack?.classList.add("hidden");
+        showToast("تعذر توليد الفيديو، تأكد من اتصال الإنترنت.");
+      }
+    });
     // ================= 10B. HIFZ / RECITATION TEST ENGINE =================
     const HIFZ_MISTAKES_KEY = "tilawat_hifz_mistakes_v1";
     let hifzActive = false;
@@ -4286,48 +4697,7 @@ const useQcf = Boolean(fontLoaded && !pageData?._fallback && !tajweedActive);
       : paramSurah >= 1 && paramSurah <= 114
         ? SURAH_START_PAGES[paramSurah - 1]
         : currentPage;
-// محرك تلوين أحكام التجويد
-    function colorizeTajweedText(rawText) {
-      if (!rawText) return "";
-      let res = "";
-      const chars = Array.from(rawText);
-      for (let i = 0; i < chars.length; i++) {
-        const ch = chars[i];
-        const next = chars[i + 1] || "";
 
-        // 1) المدود (أحمر)
-        if (ch === "ٓ" || ch === "~" || next === "ٓ" || ch === "ٰ" || (/[اويى]/.test(ch) && /[َُِ]/.test(chars[i - 1] || "") && /[ء]/.test(next))) {
-          res += `<span class="tj-madd">${ch}</span>`;
-        }
-        // 2) القلقلة (أزرق) - قطب جد الساكنة
-        else if (/[قطبجد]/.test(ch) && (next === "ْ" || next === "ۡ" || i === chars.length - 1)) {
-          res += `<span class="tj-qalqalah">${ch}</span>`;
-        }
-        // 3) الغنة والمشدد والإخفاء (أخضر)
-        else if ((ch === "ن" || ch === "م") && (next === "ّ" || chars[i - 1] === "ّ") || /[ًٌٍ]/.test(ch)) {
-          res += `<span class="tj-ghunnah">${ch}</span>`;
-        }
-        // 4) حروف التفخيم (برتقالي) - خص ضغط قظ
-        else if (/[خصضغطقظ]/.test(ch) || (ch === "ر" && /[َُ]/.test(chars[i - 1] || ""))) {
-          res += `<span class="tj-tafkheem">${ch}</span>`;
-        } else {
-          res += escapeHtml(ch);
-        }
-      }
-      return res;
-    }
-
-    const tjBtn = document.getElementById("tajweedModeBtn");
-    if (tjBtn) {
-      tjBtn.classList.toggle("tajweed-on", tajweedActive);
-      tjBtn.addEventListener("click", () => {
-        tajweedActive = !tajweedActive;
-        localStorage.setItem("tilawat_tajweed_mode", tajweedActive ? "1" : "0");
-        tjBtn.classList.toggle("tajweed-on", tajweedActive);
-        showToast(tajweedActive ? "تم تفعيل المصحف المجوّد الملون 🌿" : "تمت العودة للمصحف العادي");
-        openMushafAtPage(currentPage);
-      });
-    }
     openMushafAtPage(startPage, paramAyah);
   </script>
   <script src="protect.js"></script>
