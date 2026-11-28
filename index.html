@@ -39,6 +39,7 @@
         <button class="nav-btn" data-tab="reciters">القراء</button>
         <button class="nav-btn" data-tab="reels">ريلز</button>
         <button class="nav-btn" data-tab="adhkar">الأذكار والمسبحة</button>
+        <button class="nav-btn" data-tab="schedule">جدولي</button>
         <button class="nav-btn" data-tab="radio">الإذاعات</button>
         <button class="nav-btn" data-tab="prayer">الصلاة والقبلة</button>
         <button class="nav-btn" data-tab="library">مكتبتي</button>
@@ -79,7 +80,14 @@
 
         <div class="hero-resume-card" id="homeLastPlayedCard"></div>
       </div>
-
+<!-- آخر وقوف ومتابعة القراءة في المصحف الشريف -->
+      <div class="home-block">
+        <div class="home-block-head">
+          <h3>المصحف الشريف • آخر موضع قراءة</h3>
+          <a class="text-link-btn" href="mushaf.html" style="text-decoration:none;">فتح المصحف الكامل ←</a>
+        </div>
+        <div class="home-mushaf-card" id="homeMushafCard"></div>
+      </div>
       <!-- 10: ملخص إحصائيات الاستماع الشخصية -->
       <div class="home-block">
         <div class="home-block-head">
@@ -229,6 +237,10 @@
           <div class="surah-reciters-list" id="surahRecitersList"></div>
         </div>
       </div>
+    </section>
+    <!-- تبويب جدول الطاعة والمهام اليومية -->
+    <section class="tab-section" id="tab-schedule">
+      <div class="schedule-root" id="scheduleRoot"></div>
     </section>
 <!-- TAB: RECITERS DIRECTORY & PROFILE -->
     <section class="tab-section" id="tab-reciters">
@@ -1505,6 +1517,14 @@
       </svg>
       <span>الأذكار</span>
     </button>
+    <button class="bottom-nav-item" data-tab="schedule">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="4" width="18" height="18" rx="3"/>
+    <path d="M16 2v4M8 2v4M3 10h18"/>
+    <path d="m9 16 2 2 4-4"/>
+  </svg>
+  <span>جدولي</span>
+</button>
     <button class="bottom-nav-item" data-tab="radio">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/>
@@ -1524,5 +1544,7 @@
     </button>
   </nav>
   <script type="module" src="script.js"></script>
+  <script src="protect.js"></script>
+  <script src="schedule.js"></script>
 </body>
 </html>

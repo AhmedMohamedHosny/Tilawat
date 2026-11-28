@@ -672,6 +672,14 @@ updateSettingsAccountUI(user, resolvedName, admin);
    adhkarLog = profileData.adhkarLog;
    localStorage.setItem("adhkar_log_v1", JSON.stringify(adhkarLog));
  }
+ // مزامنة آخر وقوف في المصحف بين الجهاز وحساب المستخدم في Firestore
+    const localBm = JSON.parse(localStorage.getItem("tilawat_mushaf_bookmark") || "null");
+    const cloudBm = profileData.mushafBookmark || null;
+    if (cloudBm && (!localBm || (cloudBm.savedAt || 0) > (localBm.savedAt || 0))) {
+      localStorage.setItem("tilawat_mushaf_bookmark", JSON.stringify(cloudBm));
+    } else if (localBm && (!cloudBm || (localBm.savedAt || 0) > (cloudBm.savedAt || 0))) {
+      saveUserProfileData(user.uid, { mushafBookmark: localBm }).catch(() => {});
+    }
     if (profileData.bookmarks) {
       bookmarks = profileData.bookmarks;
       localStorage.setItem("quran_bookmarks", JSON.stringify(bookmarks));
@@ -3286,8 +3294,72 @@ function renderHomePage() {
       });
     });
   }
+  renderHomeMushafCard();
+}
+function renderHomeMushafCard() {
+  const wrap = document.getElementById("homeMushafCard");
+  if (!wrap) return;
+
+  let bm = null;
+  let lastRead = null;
+  try { bm = JSON.parse(localStorage.getItem("tilawat_mushaf_bookmark") || "null"); } catch {}
+  try { lastRead = JSON.parse(localStorage.getItem("tilawat_mushaf_last_read") || "null"); } catch {}
+
+  if (bm && bm.page && bm.key) {
+    const resumeHref = `mushaf.html?page=${bm.page}&ayah=${encodeURIComponent(bm.key)}`;
+    const lastBtn =
+      lastRead && lastRead.page && Number(lastRead.page) !== Number(bm.page)
+        ? `<a class="btn-outline" href="mushaf.html?page=${lastRead.page}">آخر صفحة (${lastRead.page})</a>`
+        : "";
+
+    wrap.innerHTML = `
+      <div class="home-mushaf-ribbon is-bookmark" title="علامة الوقف المحفوظة"></div>
+      <div class="home-mushaf-info">
+        <div class="home-mushaf-tags">
+          <span class="hero-eyebrow">آخر وقوف في المصحف</span>
+          <span class="badge-soft">صفحة ${bm.page}</span>
+          <span class="badge-soft">سورة ${escapeSafe(bm.surahName || "")} • آية ${bm.ayah}</span>
+        </div>
+        ${bm.text ? `<div class="home-mushaf-ayah">﴿ ${escapeSafe(bm.text)} ﴾</div>` : ""}
+      </div>
+      <div class="home-mushaf-actions">
+        <a class="btn-primary" href="${resumeHref}">استكمال من العلامة ←</a>
+        ${lastBtn}
+      </div>`;
+  } else if (lastRead && lastRead.page) {
+    wrap.innerHTML = `
+      <div class="home-mushaf-ribbon"></div>
+      <div class="home-mushaf-info">
+        <div class="home-mushaf-tags">
+          <span class="hero-eyebrow">آخر صفحة قرأتها</span>
+          <span class="badge-soft">صفحة ${lastRead.page}</span>
+        </div>
+        <div class="hero-resume-title">سورة ${escapeSafe(lastRead.surahName || "الفاتحة")}</div>
+        <div class="surah-meta">${escapeSafe(lastRead.juzHeader || "اضغط مطولاً على أي آية داخل المصحف لحفظ علامة الوقف")}</div>
+      </div>
+      <div class="home-mushaf-actions">
+        <a class="btn-primary" href="mushaf.html?page=${lastRead.page}">متابعة القراءة ←</a>
+      </div>`;
+  } else {
+    wrap.innerHTML = `
+      <div class="home-mushaf-ribbon"></div>
+      <div class="home-mushaf-info">
+        <div class="home-mushaf-tags">
+          <span class="hero-eyebrow">مصحف المدينة المنورة</span>
+          <span class="badge-soft">604 صفحة • بالرسم العثماني</span>
+        </div>
+        <div class="hero-resume-title">ابدأ وردك اليومي من المصحف الشريف</div>
+        <div class="surah-meta">قراءة آية بآية، تكرار للحفظ، 5 تفاسير، و8 ثيمات ورقية مريحة للعين.</div>
+      </div>
+      <div class="home-mushaf-actions">
+        <a class="btn-primary" href="mushaf.html">فتح المصحف الآن ←</a>
+      </div>`;
+  }
 }
 
+// تحديث الكارت تلقائياً فور الرجوع من صفحة المصحف دون الحاجة لعمل Refresh
+window.addEventListener("focus", renderHomeMushafCard);
+window.addEventListener("pageshow", renderHomeMushafCard);
 // أزرار التنقل السريع في الرئيسية واللوجو
 document.getElementById("brandHomeBtn").addEventListener("click", () => {
   switchTab("home");
@@ -3330,6 +3402,7 @@ function openSurahDetail(surahId) {
     </div>
     <div class="profile-actions-row">
       <button class="btn-primary" id="detailReadBtn">قراءة الآيات 📖</button>
+      <a class="btn-outline" href="mushaf.html?surah=${surah.id}" style="text-decoration:none;">المصحف الورقي</a>
       <button class="btn-outline ${isFav ? "active-state" : ""}" id="detailFavBtn">
         ${isFav ? "♥ في المفضلة" : "♡ للمفضلة"}
       </button>
