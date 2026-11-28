@@ -19,6 +19,10 @@ getUserFavorites,
   saveUserFavorites,
 getUserProfileData,
   saveUserProfileData,
+  createGroupKhatmah,
+  subscribeGroupKhatmah,
+  updateGroupKhatmahPart,
+  subscribeSiteBanner,
   updateUserDisplayName
 } from "./firebase.js";
 import { initDashboard } from "./dashboard.js";
@@ -381,6 +385,8 @@ const SURAHS = [
   [109,"الكافرون",6,"مكية"],[110,"النصر",3,"مدنية"],[111,"المسد",5,"مكية"],[112,"الإخلاص",4,"مكية"],
   [113,"الفلق",5,"مكية"],[114,"الناس",6,"مكية"]
 ].map(([id, name, ayahs, type]) => ({ id, name, ayahs, type }));
+window.TILAWAT_RECITERS = RECITERS;
+window.TILAWAT_SURAHS = SURAHS;
 // مصفوفات الصفحة الرئيسية في الأعلى لتفادي أخطاء التحميل
 const CURATED_PLAYLISTS = [
   {
@@ -672,6 +678,28 @@ updateSettingsAccountUI(user, resolvedName, admin);
    adhkarLog = profileData.adhkarLog;
    localStorage.setItem("adhkar_log_v1", JSON.stringify(adhkarLog));
  }
+ // مزامنة جدول الطاعة والمهام اليومية مع السحابة
+    const localSchUpdated = Number(localStorage.getItem("tilawat_schedule_updated_v1") || 0);
+    const cloudSch = profileData.scheduleData || null;
+    if (cloudSch && (cloudSch.updatedAt || 0) > localSchUpdated) {
+      if (typeof window.tilawatApplyCloudSchedule === "function") {
+        window.tilawatApplyCloudSchedule(cloudSch);
+      } else {
+        if (cloudSch.config) localStorage.setItem("tilawat_schedule_config_v1", JSON.stringify(cloudSch.config));
+        if (cloudSch.logs) localStorage.setItem("tilawat_schedule_logs_v1", JSON.stringify(cloudSch.logs));
+        localStorage.setItem("tilawat_schedule_updated_v1", String(cloudSch.updatedAt || Date.now()));
+      }
+    } else if (localSchUpdated > 0 && (!cloudSch || localSchUpdated > (cloudSch.updatedAt || 0))) {
+      try {
+        const localCfg = JSON.parse(localStorage.getItem("tilawat_schedule_config_v1") || "null");
+        const localLogs = JSON.parse(localStorage.getItem("tilawat_schedule_logs_v1") || "{}");
+        if (localCfg) {
+          saveUserProfileData(user.uid, {
+            scheduleData: { config: localCfg, logs: localLogs, updatedAt: localSchUpdated }
+          }).catch(() => {});
+        }
+      } catch {}
+    }
  // مزامنة آخر وقوف في المصحف بين الجهاز وحساب المستخدم في Firestore
     const localBm = JSON.parse(localStorage.getItem("tilawat_mushaf_bookmark") || "null");
     const cloudBm = profileData.mushafBookmark || null;
@@ -5557,81 +5585,243 @@ document.getElementById("findMosquesBtn")?.addEventListener("click", async () =>
     listEl.innerHTML = `<p class="empty-state">تعذر الاتصال بخدمة الخرائط الآن، استخدم زر «فتح في خرائط جوجل» بالأعلى.</p>`;
   }
 });
-// ================= WEB AUDIO API VOLUME BOOSTER =================
-let audioCtx = null;
-let gainNode = null;
-let audioSourceNode = null;
+// ================= WEB AUDIO API VOLUME BOOSTER + EQ PRESETS (PRO ENGINE) =================
+let boosterCtx = null;
+let boosterSource = null;
+let boosterGain = null;
+let boosterCompressor = null;
+let eqHighPass = null;
+let eqLowShelf = null;
+let eqPresence = null;
+let eqHighShelf = null;
+let reverbConvolver = null;
+let dryGainNode = null;
+let wetGainNode = null;
+
 let currentBoostDb = Number(localStorage.getItem("tilawat_volume_boost_db") || 0);
+let currentAudioPreset = localStorage.getItem("tilawat_audio_preset") || "normal";
 
-function initAudioBooster() {
-  if (gainNode) return; // تم التهيئة مسبقاً
-  try {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextClass) return;
-    
-    audioCtx = new AudioContextClass();
-    const audioEl = document.getElementById("audioEl") || document.querySelector("audio");
-    if (!audioEl) return;
+const AUDIO_PRESET_LABELS = {
+  normal: "طبيعي",
+  vintage: "توضيح القديم",
+  warm: "دافئ للنوم",
+  mosque: "صدى المسجد"
+};
 
-    // تفعيل CORS على عنصر الصوت لضمان سماح الـ Web Audio API بتضخيمه
-    audioEl.crossOrigin = "anonymous";
-
-    audioSourceNode = audioCtx.createMediaElementSource(audioEl);
-    gainNode = audioCtx.createGain();
-
-    // ربط المصدر بالـ Gain ثم بالسماعات
-    audioSourceNode.connect(gainNode);
-    gainNode.connect(audioCtx.destination);
-
-    // تطبيق الديسيبل المحفوظ
-    setVolumeBoostDb(currentBoostDb, false);
-  } catch (e) {
-    console.warn("تعذر تهيئة مضخم الصوت:", e);
+// توليد استجابة صدى مسجد هادئة برمجياً (بدون ملفات خارجية)
+function buildMosqueImpulse(ctx, seconds = 1.65, decay = 2.8) {
+  const rate = ctx.sampleRate;
+  const length = Math.floor(rate * seconds);
+  const impulse = ctx.createBuffer(2, length, rate);
+  for (let ch = 0; ch < 2; ch++) {
+    const data = impulse.getChannelData(ch);
+    for (let i = 0; i < length; i++) {
+      const env = Math.pow(1 - i / length, decay);
+      // تأخير خفيف في البداية (Pre-delay) لمحاكاة رحابة المسجد بدون طمس الحروف
+      const preDelay = Math.floor(rate * 0.025);
+      data[i] = i < preDelay ? 0 : (Math.random() * 2 - 1) * env * 0.6;
+    }
   }
+  return impulse;
+}
+
+function ensureAudioEngineGraph() {
+  if (boosterGain) return true;
+  try {
+    const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtxClass || !audioEl) return false;
+
+    boosterCtx = new AudioCtxClass();
+    boosterSource = boosterCtx.createMediaElementSource(audioEl);
+
+    // 1) سلسلة الفلاتر (4-Band Mastering EQ)
+    eqHighPass = boosterCtx.createBiquadFilter();
+    eqHighPass.type = "highpass";
+    eqHighPass.frequency.value = 20;
+
+    eqLowShelf = boosterCtx.createBiquadFilter();
+    eqLowShelf.type = "lowshelf";
+    eqLowShelf.frequency.value = 180;
+    eqLowShelf.gain.value = 0;
+
+    eqPresence = boosterCtx.createBiquadFilter();
+    eqPresence.type = "peaking";
+    eqPresence.frequency.value = 2800;
+    eqPresence.Q.value = 1.1;
+    eqPresence.gain.value = 0;
+
+    eqHighShelf = boosterCtx.createBiquadFilter();
+    eqHighShelf.type = "highshelf";
+    eqHighShelf.frequency.value = 5200;
+    eqHighShelf.gain.value = 0;
+
+    // 2) مضخم الصوت (Gain)
+    boosterGain = boosterCtx.createGain();
+
+    // 3) فرع الصدى الهادئ (Dry / Wet Mix)
+    dryGainNode = boosterCtx.createGain();
+    wetGainNode = boosterCtx.createGain();
+    dryGainNode.gain.value = 1;
+    wetGainNode.gain.value = 0;
+
+    reverbConvolver = boosterCtx.createConvolver();
+    reverbConvolver.buffer = buildMosqueImpulse(boosterCtx);
+
+    // 4) مانع التشويش النهائي (Limiter)
+    boosterCompressor = boosterCtx.createDynamicsCompressor();
+    boosterCompressor.threshold.setValueAtTime(-6, boosterCtx.currentTime);
+    boosterCompressor.knee.setValueAtTime(12, boosterCtx.currentTime);
+    boosterCompressor.ratio.setValueAtTime(12, boosterCtx.currentTime);
+    boosterCompressor.attack.setValueAtTime(0.003, boosterCtx.currentTime);
+    boosterCompressor.release.setValueAtTime(0.15, boosterCtx.currentTime);
+
+    // توصيل السلسلة
+    boosterSource.connect(eqHighPass);
+    eqHighPass.connect(eqLowShelf);
+    eqLowShelf.connect(eqPresence);
+    eqPresence.connect(eqHighShelf);
+    eqHighShelf.connect(boosterGain);
+
+    boosterGain.connect(dryGainNode);
+    dryGainNode.connect(boosterCompressor);
+
+    boosterGain.connect(reverbConvolver);
+    reverbConvolver.connect(wetGainNode);
+    wetGainNode.connect(boosterCompressor);
+
+    boosterCompressor.connect(boosterCtx.destination);
+    return true;
+  } catch (err) {
+    console.warn("Audio EQ Engine warning:", err);
+    return false;
+  }
+}
+
+function enableCorsForAudioProcessing() {
+  if (!audioEl || audioEl.crossOrigin === "anonymous") return;
+  const wasPlaying = !audioEl.paused;
+  const savedTime = audioEl.currentTime || 0;
+  const curSrc = audioEl.src;
+  audioEl.crossOrigin = "anonymous";
+  if (curSrc) {
+    audioEl.src = curSrc;
+    audioEl.addEventListener("loadedmetadata", () => {
+      audioEl.currentTime = Math.min(savedTime, audioEl.duration || savedTime);
+      if (wasPlaying) audioEl.play().catch(() => {});
+    }, { once: true });
+  }
+}
+
+function applyAudioEngineSettings(showMsg = false, customMsg = "") {
+  const needsProcessing = currentBoostDb > 0 || currentAudioPreset !== "normal";
+  if (needsProcessing) {
+    enableCorsForAudioProcessing();
+    ensureAudioEngineGraph();
+  }
+
+  const multiplier = Math.pow(10, currentBoostDb / 20);
+
+  if (boosterCtx && boosterGain) {
+    if (boosterCtx.state === "suspended") boosterCtx.resume().catch(() => {});
+    const now = boosterCtx.currentTime;
+
+    // تطبيق التضخيم
+    boosterGain.gain.setTargetAtTime(multiplier, now, 0.04);
+
+    // تطبيق المعادل حسب النمط المختار
+    if (currentAudioPreset === "vintage") {
+      // توضيح التسجيلات القديمة: قطع الهمهمة تحت 115Hz + تقليل الوش العالي + إبراز وضوح صوت القارئ
+      eqHighPass.frequency.setTargetAtTime(115, now, 0.05);
+      eqLowShelf.gain.setTargetAtTime(-2.5, now, 0.05);
+      eqPresence.frequency.setTargetAtTime(2800, now, 0.05);
+      eqPresence.gain.setTargetAtTime(5.2, now, 0.05);
+      eqHighShelf.frequency.setTargetAtTime(6500, now, 0.05);
+      eqHighShelf.gain.setTargetAtTime(-4.5, now, 0.05);
+      dryGainNode.gain.setTargetAtTime(1, now, 0.05);
+      wetGainNode.gain.setTargetAtTime(0, now, 0.05);
+    } else if (currentAudioPreset === "warm") {
+      // صوت دافئ قبل النوم: دفء خفيف في الترددات المنخفضة + تنعيم الحدة العالية
+      eqHighPass.frequency.setTargetAtTime(30, now, 0.05);
+      eqLowShelf.gain.setTargetAtTime(3.2, now, 0.05);
+      eqPresence.frequency.setTargetAtTime(2400, now, 0.05);
+      eqPresence.gain.setTargetAtTime(-1.8, now, 0.05);
+      eqHighShelf.frequency.setTargetAtTime(4200, now, 0.05);
+      eqHighShelf.gain.setTargetAtTime(-5.5, now, 0.05);
+      dryGainNode.gain.setTargetAtTime(1, now, 0.05);
+      wetGainNode.gain.setTargetAtTime(0, now, 0.05);
+    } else if (currentAudioPreset === "mosque") {
+      // صدى المسجد الهادئ: رحابة روحانية مع الحفاظ على وضوح مخارج الحروف
+      eqHighPass.frequency.setTargetAtTime(75, now, 0.05);
+      eqLowShelf.gain.setTargetAtTime(1.2, now, 0.05);
+      eqPresence.frequency.setTargetAtTime(2600, now, 0.05);
+      eqPresence.gain.setTargetAtTime(2.0, now, 0.05);
+      eqHighShelf.frequency.setTargetAtTime(5500, now, 0.05);
+      eqHighShelf.gain.setTargetAtTime(0.8, now, 0.05);
+      dryGainNode.gain.setTargetAtTime(0.88, now, 0.06);
+      wetGainNode.gain.setTargetAtTime(0.32, now, 0.06);
+    } else {
+      // النمط الطبيعي
+      eqHighPass.frequency.setTargetAtTime(20, now, 0.05);
+      eqLowShelf.gain.setTargetAtTime(0, now, 0.05);
+      eqPresence.gain.setTargetAtTime(0, now, 0.05);
+      eqHighShelf.gain.setTargetAtTime(0, now, 0.05);
+      dryGainNode.gain.setTargetAtTime(1, now, 0.05);
+      wetGainNode.gain.setTargetAtTime(0, now, 0.05);
+    }
+  }
+
+  updateBoosterUI(currentBoostDb, multiplier, currentAudioPreset);
+  if (showMsg) showToast(customMsg || "تم تحديث إعدادات الصوت ✓");
 }
 
 function setVolumeBoostDb(db, showMsg = true) {
-  currentBoostDb = Number(db);
+  currentBoostDb = Number(db) || 0;
   localStorage.setItem("tilawat_volume_boost_db", String(currentBoostDb));
-
-  // حساب معامل الضرب: 10^(dB / 20)
-  const multiplier = Math.pow(10, currentBoostDb / 20);
-
-  if (gainNode && audioCtx) {
-    if (audioCtx.state === "suspended") audioCtx.resume();
-    gainNode.gain.setValueAtTime(multiplier, audioCtx.currentTime);
-  }
-
-  // تحديث الشاشات والأزرار
-  updateBoosterUI(currentBoostDb, multiplier);
-  if (showMsg && typeof showToast === "function") {
-    showToast(currentBoostDb > 0 ? `تم تضخيم الصوت إلى +${currentBoostDb} dB (${Math.round(multiplier * 100)}%)` : "تمت استعادة الصوت الطبيعي (100%)");
-  }
+  const mult = Math.round(Math.pow(10, currentBoostDb / 20) * 100);
+  applyAudioEngineSettings(
+    showMsg,
+    currentBoostDb > 0 ? `تم تضخيم الصوت إلى +${currentBoostDb} dB (${mult}%)` : "تمت استعادة مستوى الصوت الطبيعي (100%)"
+  );
 }
 
-function updateBoosterUI(db, multiplier) {
+function setAudioPreset(preset, showMsg = true) {
+  currentAudioPreset = AUDIO_PRESET_LABELS[preset] ? preset : "normal";
+  localStorage.setItem("tilawat_audio_preset", currentAudioPreset);
+  applyAudioEngineSettings(showMsg, `تم تفعيل نمط الصوت: ${AUDIO_PRESET_LABELS[currentAudioPreset]}`);
+}
+
+function updateBoosterUI(db, multiplier, preset = currentAudioPreset) {
   const displayVal = document.getElementById("boosterValueDisplay");
   const displayDesc = document.getElementById("boosterDescDisplay");
   const badge = document.getElementById("playerBoosterBadge");
+  const mult = multiplier || Math.pow(10, db / 20);
+  const presetLabel = AUDIO_PRESET_LABELS[preset] || "طبيعي";
 
-  if (displayVal) displayVal.textContent = db > 0 ? `+${db} dB` : `0 dB`;
+  if (displayVal) displayVal.textContent = db > 0 ? `+${db} dB` : "0 dB";
   if (displayDesc) {
-    const mult = multiplier || Math.pow(10, db / 20);
-    displayDesc.textContent = db > 0 ? `مضخم إلى ${Math.round(mult * 100)}% من طاقة الصوت` : `الصوت الطبيعي (100%)`;
+    displayDesc.textContent =
+      db > 0
+        ? `طاقة ${Math.round(mult * 100)}% • النمط: ${presetLabel}`
+        : `الصوت الطبيعي (100%) • النمط: ${presetLabel}`;
   }
-  if (badge) badge.textContent = db > 0 ? `+${db}dB` : `0dB`;
+  if (badge) {
+    if (db > 0 && preset !== "normal") badge.textContent = `+${db}dB • ${presetLabel}`;
+    else if (db > 0) badge.textContent = `+${db}dB`;
+    else if (preset !== "normal") badge.textContent = presetLabel;
+    else badge.textContent = "0dB";
+  }
 
   document.querySelectorAll(".booster-btn").forEach((btn) => {
     btn.classList.toggle("active", Number(btn.dataset.db) === db);
   });
+  document.querySelectorAll("[data-eq-preset]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.eqPreset === preset);
+  });
 }
 
-// فتح نافذة المضخم
 function openVolumeBoosterModal() {
-  document.getElementById("closePlayerOptionsBtn")?.click();
-  initAudioBooster();
-  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
-  updateBoosterUI(currentBoostDb);
+  closePlayerOptions();
+  updateBoosterUI(currentBoostDb, null, currentAudioPreset);
   document.getElementById("volumeBoosterModal")?.classList.remove("hidden");
 }
 
@@ -5639,24 +5829,62 @@ function closeVolumeBoosterModal() {
   document.getElementById("volumeBoosterModal")?.classList.add("hidden");
 }
 
-// ربط أحداث أزرار النافذة
+// حماية تلقائية لو سيرفر معين لا يدعم CORS
+audioEl.addEventListener("error", () => {
+  if (audioEl.crossOrigin === "anonymous" && audioEl.src) {
+    const curSrc = audioEl.src;
+    audioEl.removeAttribute("crossorigin");
+    currentBoostDb = 0;
+    currentAudioPreset = "normal";
+    localStorage.setItem("tilawat_volume_boost_db", "0");
+    localStorage.setItem("tilawat_audio_preset", "normal");
+    updateBoosterUI(0, 1, "normal");
+    audioEl.src = curSrc;
+    audioEl.play().catch(() => {});
+    showToast("سيرفر هذا القارئ لا يدعم المعالج الصوتي، تم التشغيل بالصوت الطبيعي.");
+  }
+});
+
 document.getElementById("closeBoosterModalBtn")?.addEventListener("click", closeVolumeBoosterModal);
 document.getElementById("saveBoosterBtn")?.addEventListener("click", closeVolumeBoosterModal);
+document.getElementById("volumeBoosterModal")?.addEventListener("click", (e) => {
+  if (e.target.id === "volumeBoosterModal") closeVolumeBoosterModal();
+});
 document.getElementById("openBoosterFromPlayerBtn")?.addEventListener("click", openVolumeBoosterModal);
 
 document.querySelectorAll(".booster-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    initAudioBooster();
-    setVolumeBoostDb(btn.dataset.db, true);
-  });
+  btn.addEventListener("click", () => setVolumeBoostDb(Number(btn.dataset.db), true));
+});
+document.querySelectorAll("[data-eq-preset]").forEach((btn) => {
+  btn.addEventListener("click", () => setAudioPreset(btn.dataset.eqPreset, true));
 });
 
-// فك تجميد الـ AudioContext مع أول تشغيل يضغط عليه المستخدم
-document.addEventListener("click", () => {
-  if (audioCtx && audioCtx.state === "suspended") {
-    audioCtx.resume();
+updateBoosterUI(currentBoostDb, null, currentAudioPreset);
+
+// شريط الإعلان والتذكير المباشر من لوحة المشرف
+subscribeSiteBanner((banner) => {
+  const bar = document.getElementById("siteAnnouncementBar");
+  const txt = document.getElementById("siteBannerText");
+  const link = document.getElementById("siteBannerLink");
+  if (!bar || !txt) return;
+  if (banner && banner.enabled && banner.text) {
+    txt.textContent = banner.text;
+    if (link) {
+      if (banner.link) {
+        link.href = banner.link;
+        link.classList.remove("hidden");
+      } else {
+        link.classList.add("hidden");
+      }
+    }
+    bar.classList.remove("hidden");
+  } else {
+    bar.classList.add("hidden");
   }
-}, { once: true });
+});
+document.getElementById("closeSiteBannerBtn")?.addEventListener("click", () => {
+  document.getElementById("siteAnnouncementBar")?.classList.add("hidden");
+});
 initPlayerSwipeGestures();
 buildWaveformBars(miniWaveformEl, 46);
 buildWaveformBars(fullWaveformEl, 64);
@@ -5679,6 +5907,404 @@ restoreLastPlayerState();
 renderAdhkar();
 renderTasbih();
 renderOfflineLibrary();
+// ================= 27. CLOUD BRIDGE FOR SCHEDULE.JS =================
+window.tilawatPushScheduleCloud = async (payload) => {
+  if (!currentUser) return false;
+  try {
+    await saveUserProfileData(currentUser.uid, { scheduleData: payload });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+window.tilawatGetUserReportMeta = () => ({
+  userName: currentUser?.displayName || currentUser?.email?.split("@")[0] || "",
+  isLoggedIn: Boolean(currentUser),
+  totalListeningSeconds: listeningStats?.totalSeconds || 0
+});
+
+// ================= 28. GROUP KHATMAH (الختمة الجماعية عبر رابط لحظياً) =================
+const GK_RECENT_KEY = "tilawat_recent_gkhatmahs_v1";
+const GK_GUEST_NAME_KEY = "tilawat_gk_reader_name";
+let gkUnsub = null;
+let activeGkId = null;
+let activeGkData = null;
+
+function getRecentGroupKhatmahs() {
+  try { return JSON.parse(localStorage.getItem(GK_RECENT_KEY) || "[]"); } catch { return []; }
+}
+
+function saveRecentGroupKhatmah(id, title) {
+  const list = getRecentGroupKhatmahs().filter((x) => x.id !== id);
+  list.unshift({ id, title, at: Date.now() });
+  localStorage.setItem(GK_RECENT_KEY, JSON.stringify(list.slice(0, 8)));
+  renderRecentGroupKhatmahs();
+}
+
+function renderRecentGroupKhatmahs() {
+  const wrap = document.getElementById("gkRecentWrap");
+  const listEl = document.getElementById("gkRecentList");
+  if (!wrap || !listEl) return;
+  const list = getRecentGroupKhatmahs();
+  if (!list.length) {
+    wrap.classList.add("hidden");
+    return;
+  }
+  wrap.classList.remove("hidden");
+  listEl.innerHTML = list
+    .map(
+      (item) => `
+      <div class="admin-row">
+        <div style="cursor:pointer; flex:1;" data-open-gk="${escapeSafe(item.id)}">
+          <strong>${escapeSafe(item.title || "ختمة جماعية")}</strong>
+          <div class="surah-meta">كود: ${escapeSafe(item.id.slice(0, 8))}…</div>
+        </div>
+        <button type="button" class="chip-btn" data-open-gk="${escapeSafe(item.id)}">فتح ←</button>
+      </div>`
+    )
+    .join("");
+
+  listEl.querySelectorAll("[data-open-gk]").forEach((el) => {
+    el.addEventListener("click", () => openGroupKhatmahRoom(el.dataset.openGk));
+  });
+}
+
+function getGroupKhatmahShareUrl(id) {
+  return `${window.location.origin}${window.location.pathname}?gkhatmah=${encodeURIComponent(id)}`;
+}
+
+function closeGroupKhatmahRoom() {
+  if (gkUnsub) { gkUnsub(); gkUnsub = null; }
+  activeGkId = null;
+  activeGkData = null;
+  document.getElementById("gkRoomView")?.classList.add("hidden");
+  document.getElementById("gkBackToListBtn")?.classList.add("hidden");
+  document.getElementById("gkLobbyView")?.classList.remove("hidden");
+  const url = new URL(window.location);
+  url.searchParams.delete("gkhatmah");
+  window.history.replaceState({}, "", url);
+  renderRecentGroupKhatmahs();
+}
+
+function openGroupKhatmahRoom(khatmahId, updateUrl = true) {
+  if (!khatmahId) return;
+  const cleanId = khatmahId.includes("gkhatmah=")
+    ? new URL(khatmahId).searchParams.get("gkhatmah")
+    : khatmahId.trim();
+  if (!cleanId) return showToast("الرابط أو الكود غير صالح.");
+
+  if (gkUnsub) gkUnsub();
+  activeGkId = cleanId;
+
+  document.getElementById("gkLobbyView")?.classList.add("hidden");
+  document.getElementById("gkRoomView")?.classList.remove("hidden");
+  document.getElementById("gkBackToListBtn")?.classList.remove("hidden");
+
+  if (updateUrl) {
+    const url = new URL(window.location);
+    url.searchParams.set("gkhatmah", cleanId);
+    window.history.replaceState({}, "", url);
+  }
+
+  const grid = document.getElementById("gkPartsGrid");
+  if (grid) grid.innerHTML = `<p class="empty-state">جاري تحميل بيانات الختمة الجماعية...</p>`;
+
+  gkUnsub = subscribeGroupKhatmah(cleanId, (data) => {
+    if (!data) {
+      showToast("لم يتم العثور على هذه الختمة الجماعية.");
+      closeGroupKhatmahRoom();
+      return;
+    }
+    activeGkData = data;
+    saveRecentGroupKhatmah(data.id, data.title);
+    renderGroupKhatmahRoom(data);
+  });
+}
+
+function renderGroupKhatmahRoom(data) {
+  document.getElementById("gkRoomTitle").textContent = data.title || "ختمة جماعية";
+  document.getElementById("gkRoomNiyyah").textContent =
+    data.niyyah || `أنشأها: ${data.creatorName || "مشارك"} • تحديث مباشر للجميع`;
+
+  const parts = data.parts || {};
+  let doneCount = 0;
+  let reservedCount = 0;
+  for (let i = 1; i <= 30; i++) {
+    const p = parts[i];
+    if (p?.status === "done") doneCount++;
+    else if (p?.status === "reserved") reservedCount++;
+  }
+  const freeCount = 30 - doneCount - reservedCount;
+  const pct = Math.round((doneCount / 30) * 100);
+
+  document.getElementById("gkProgressCounts").textContent =
+    `مكتمل ${doneCount} • محجوز ${reservedCount} • متاح ${freeCount}`;
+  document.getElementById("gkProgressPct").textContent = pct === 100 ? "100% — تمت الختمة 🎉" : `${pct}%`;
+  document.getElementById("gkProgressBar").style.width = `${pct}%`;
+
+  const grid = document.getElementById("gkPartsGrid");
+  if (!grid) return;
+
+  const cards = [];
+  for (let j = 1; j <= 30; j++) {
+    const p = parts[j];
+    const startSurahId = JUZ_START_SURAH[j - 1] || 1;
+    const status = p?.status || "free";
+    const statusLabel =
+      status === "done"
+        ? `أتمّه: ${escapeSafe(p.readerName || "قارئ")} ✓`
+        : status === "reserved"
+          ? `محجوز: ${escapeSafe(p.readerName || "قارئ")}`
+          : "متاح للحجز";
+
+    let actionBtns = "";
+    if (status === "free") {
+      actionBtns = `<button type="button" class="btn-primary" data-gk-reserve="${j}">حجز الجزء</button>`;
+    } else if (status === "reserved") {
+      actionBtns = `
+        <button type="button" class="btn-primary" data-gk-done="${j}">أتممته ✓</button>
+        <a class="btn-outline" href="mushaf.html?surah=${startSurahId}" style="text-decoration:none; text-align:center;">المصحف</a>
+        <button type="button" class="btn-danger" data-gk-release="${j}" title="إلغاء الحجز">✕</button>`;
+    } else {
+      actionBtns = `
+        <span class="gk-done-pill">مكتمل بحمد الله ✓</span>
+        <button type="button" class="btn-danger" data-gk-release="${j}" title="تراجع">↺</button>`;
+    }
+
+    cards.push(`
+      <div class="gk-part-card is-${status}">
+        <div class="gk-part-head">
+          <strong>الجزء ${j}</strong>
+          <span class="gk-status-dot"></span>
+        </div>
+        <div class="surah-meta">${statusLabel}</div>
+        <div class="gk-part-actions">${actionBtns}</div>
+      </div>`);
+  }
+  grid.innerHTML = cards.join("");
+
+  grid.querySelectorAll("[data-gk-reserve]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const juz = Number(btn.dataset.gkReserve);
+      const defaultName =
+        currentUser?.displayName ||
+        localStorage.getItem(GK_GUEST_NAME_KEY) ||
+        "";
+      const name = prompt(`اكتب اسمك لحجز الجزء ${juz}:`, defaultName);
+      if (!name || !name.trim()) return;
+      const cleanName = name.trim().slice(0, 30);
+      localStorage.setItem(GK_GUEST_NAME_KEY, cleanName);
+      try {
+        await updateGroupKhatmahPart(activeGkId, juz, {
+          status: "reserved",
+          readerName: cleanName,
+          updatedAt: Date.now()
+        });
+        showToast(`تم حجز الجزء ${juz} باسم ${cleanName} ✓`);
+      } catch {
+        showToast("تعذر الحجز، تأكد من قواعد Firestore.");
+      }
+    });
+  });
+
+  grid.querySelectorAll("[data-gk-done]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const juz = Number(btn.dataset.gkDone);
+      const existing = activeGkData?.parts?.[juz];
+      try {
+        await updateGroupKhatmahPart(activeGkId, juz, {
+          status: "done",
+          readerName: existing?.readerName || currentUser?.displayName || "قارئ",
+          updatedAt: Date.now()
+        });
+        showToast(`تقبّل الله! تم تسجيل إتمام الجزء ${juz} ✓`);
+      } catch {
+        showToast("تعذر تحديث حالة الجزء.");
+      }
+    });
+  });
+
+  grid.querySelectorAll("[data-gk-release]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const juz = Number(btn.dataset.gkRelease);
+      if (!(await appConfirm(`هل تريد إتاحة الجزء ${juz} للحجز مجدداً؟`, "إلغاء حجز الجزء", "نعم"))) return;
+      try {
+        await updateGroupKhatmahPart(activeGkId, juz, null);
+        showToast(`أصبح الجزء ${juz} متاحاً للحجز.`);
+      } catch {
+        showToast("تعذر تعديل حالة الجزء.");
+      }
+    });
+  });
+}
+
+document.getElementById("gkCreateForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const title = document.getElementById("gkTitleInput").value.trim();
+  const niyyah = document.getElementById("gkNiyyahInput").value.trim();
+  const btn = document.getElementById("gkCreateBtn");
+  if (!title) return;
+
+  btn.disabled = true;
+  try {
+    const creatorName = currentUser?.displayName || localStorage.getItem(GK_GUEST_NAME_KEY) || "مشارك";
+    const id = await createGroupKhatmah({ title, niyyah, creatorName });
+    e.target.reset();
+    showToast("تم إنشاء الختمة الجماعية! شارك الرابط مع العائلة والأصدقاء ✓");
+    openGroupKhatmahRoom(id);
+  } catch {
+    showToast("تعذر إنشاء الختمة، تأكد من قواعد Firestore لـ group_khatmahs.");
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+document.getElementById("gkJoinForm")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const val = document.getElementById("gkJoinCodeInput").value.trim();
+  if (!val) return;
+  openGroupKhatmahRoom(val);
+  document.getElementById("gkJoinCodeInput").value = "";
+});
+
+document.getElementById("gkBackToListBtn")?.addEventListener("click", closeGroupKhatmahRoom);
+
+document.getElementById("gkCopyLinkBtn")?.addEventListener("click", async () => {
+  if (!activeGkId) return;
+  await navigator.clipboard.writeText(getGroupKhatmahShareUrl(activeGkId));
+  showToast("تم نسخ رابط الختمة الجماعية ✓");
+});
+
+document.getElementById("gkShareWaBtn")?.addEventListener("click", () => {
+  if (!activeGkId || !activeGkData) return;
+  const link = getGroupKhatmahShareUrl(activeGkId);
+  const text = `شارك معنا في «${activeGkData.title}» على منصة تلاوات 🌿\n${activeGkData.niyyah ? activeGkData.niyyah + "\n" : ""}اختر الجزء الذي ستقرؤه من الرابط:\n${link}`;
+  if (navigator.share) {
+    navigator.share({ title: activeGkData.title, text, url: link }).catch(() => {});
+  } else {
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+  }
+});
+
+renderRecentGroupKhatmahs();
+
+// فتح الختمة الجماعية تلقائياً إذا جاء المستخدم من رابط مشاركة (?gkhatmah=...)
+(() => {
+  const gkParam = new URLSearchParams(window.location.search).get("gkhatmah");
+  if (gkParam) {
+    switchTab("library", "khatmah");
+    openGroupKhatmahRoom(gkParam, false);
+    setTimeout(() => {
+      document.getElementById("groupKhatmahSection")?.scrollIntoView({ behavior: "smooth" });
+    }, 250);
+  }
+})();
+
+// ================= 29. DRIVE / FOCUS MODE (وضع القيادة والتركيز) =================
+const driveModeModal = document.getElementById("driveModeModal");
+let driveWakeLock = null;
+
+async function requestDriveWakeLock() {
+  try {
+    if ("wakeLock" in navigator) {
+      driveWakeLock = await navigator.wakeLock.request("screen");
+    }
+  } catch {}
+}
+
+function releaseDriveWakeLock() {
+  try {
+    if (driveWakeLock) {
+      driveWakeLock.release();
+      driveWakeLock = null;
+    }
+  } catch {}
+}
+
+function syncDriveModeUI() {
+  if (!driveModeModal || driveModeModal.classList.contains("hidden")) return;
+  const track = currentPlaylist[currentTrackIndex];
+  document.getElementById("driveTrackTitle").textContent = track?.title || "لا توجد تلاوة نشطة";
+  document.getElementById("driveReciterName").textContent = track?.reciterName || track?.subtitle || "منصة تلاوات";
+
+  const isPlayingNow = !audioEl.paused && !audioEl.ended;
+  const playIcon = isPlayingNow ? SVG_PAUSE : SVG_PLAY;
+  const btn = document.getElementById("drivePlayPauseBtn");
+  if (btn) btn.innerHTML = playIcon;
+
+  const isLive = audioEl.duration === Infinity;
+  const dur = isLive ? Infinity : (audioEl.duration || 0);
+  const cur = audioEl.currentTime || 0;
+  document.getElementById("driveCurrentTime").textContent = formatTime(cur);
+  document.getElementById("driveTotalTime").textContent = formatTime(dur);
+  const pct = isLive ? 100 : (dur > 0 ? Math.min(100, (cur / dur) * 100) : 0);
+  const fill = document.getElementById("driveProgressFill");
+  if (fill) fill.style.width = `${pct}%`;
+}
+
+function openDriveMode() {
+  closePlayerOptions();
+  closeFullPlayer();
+  if (!currentPlaylist.length) {
+    const defTrack = buildSurahTrack(1, getActiveReciter());
+    if (defTrack) playQueue([defTrack], 0);
+  }
+  driveModeModal?.classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+  requestDriveWakeLock();
+  syncDriveModeUI();
+}
+
+function closeDriveMode() {
+  driveModeModal?.classList.add("hidden");
+  document.body.style.overflow = "";
+  releaseDriveWakeLock();
+}
+
+document.getElementById("openDriveModeBtn")?.addEventListener("click", openDriveMode);
+document.getElementById("closeDriveModeBtn")?.addEventListener("click", closeDriveMode);
+document.getElementById("drivePlayPauseBtn")?.addEventListener("click", () => {
+  triggerHaptic(16);
+  playPauseBtn.click();
+});
+document.getElementById("driveBack15Btn")?.addEventListener("click", () => {
+  triggerHaptic(12);
+  audioEl.currentTime = Math.max(0, (audioEl.currentTime || 0) - 15);
+  syncDriveModeUI();
+});
+document.getElementById("driveFwd15Btn")?.addEventListener("click", () => {
+  triggerHaptic(12);
+  if (isFinite(audioEl.duration)) {
+    audioEl.currentTime = Math.min(audioEl.duration, (audioEl.currentTime || 0) + 15);
+    syncDriveModeUI();
+  }
+});
+document.getElementById("drivePrevTrackBtn")?.addEventListener("click", () => {
+  triggerHaptic(16);
+  document.getElementById("prevBtn")?.click();
+  setTimeout(syncDriveModeUI, 120);
+});
+document.getElementById("driveNextTrackBtn")?.addEventListener("click", () => {
+  triggerHaptic(16);
+  document.getElementById("nextBtn")?.click();
+  setTimeout(syncDriveModeUI, 120);
+});
+
+["play", "pause", "loadedmetadata", "timeupdate"].forEach((evt) => {
+  audioEl.addEventListener(evt, syncDriveModeUI);
+});
+
+document.addEventListener("keydown", (e) => {
+  const tag = document.activeElement?.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || document.activeElement?.isContentEditable) return;
+  if (e.key === "Escape" && !driveModeModal?.classList.contains("hidden")) {
+    closeDriveMode();
+  } else if ((e.key || "").toLowerCase() === "d") {
+    if (driveModeModal?.classList.contains("hidden")) openDriveMode();
+    else closeDriveMode();
+  }
+});
 // PWA Service Worker Registration
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {

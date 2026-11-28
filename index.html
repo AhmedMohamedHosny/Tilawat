@@ -58,7 +58,15 @@
       </div>
     </div>
   </header>
-
+<!-- شريط الإعلان والتذكير الفوري من لوحة التحكم -->
+  <div class="site-banner hidden" id="siteAnnouncementBar">
+    <div class="container site-banner-inner">
+      <span class="site-banner-dot"></span>
+      <span id="siteBannerText"></span>
+      <a id="siteBannerLink" class="chip-btn hidden" href="#" style="text-decoration:none;">فتح ←</a>
+      <button class="icon-btn" id="closeSiteBannerBtn" style="padding:3px 8px;" aria-label="إغلاق">✕</button>
+    </div>
+  </div>
   <!-- Main Content -->
   <main class="container main-content">
 <!-- TAB 0: HOME DASHBOARD -->
@@ -380,7 +388,68 @@
           <div class="khatmah-days-grid" id="khatmahDaysGrid"></div>
         </div>
       </div>
+<!-- الختمة الجماعية (للعائلة والأصدقاء عبر رابط) -->
+        <div class="card gk-section-card" id="groupKhatmahSection">
+          <div class="gk-head">
+            <div>
+              <span class="hero-eyebrow">ختمة العائلة والأصدقاء</span>
+              <h3 style="margin:6px 0 2px;">الختمة الجماعية المباشرة</h3>
+              <p class="muted">أنشئ ختمة (صدقة جارية أو ختمة شهرية) وشارك رابطها على واتساب ليحجز كل فرد جزءه بتحديث لحظي.</p>
+            </div>
+            <button type="button" class="btn-outline hidden" id="gkBackToListBtn">← ختمة أخرى</button>
+          </div>
 
+          <!-- شاشة إنشاء أو الانضمام لختمة جماعية -->
+          <div id="gkLobbyView">
+            <form id="gkCreateForm" class="form-stack" style="margin-top:12px;">
+              <div class="admin-two-col">
+                <label class="field">
+                  <span>اسم الختمة الجماعية</span>
+                  <input type="text" id="gkTitleInput" required maxlength="60" placeholder="مثال: ختمة العائلة / صدقة جارية لروح..." />
+                </label>
+                <label class="field">
+                  <span>دعاء أو نية الختمة (اختياري)</span>
+                  <input type="text" id="gkNiyyahInput" maxlength="90" placeholder="مثال: اللهم اجعلها في ميزان حسناتنا..." />
+                </label>
+              </div>
+              <button type="submit" class="btn-primary" id="gkCreateBtn">إنشاء ختمة جماعية وتوليد الرابط</button>
+            </form>
+
+            <form id="gkJoinForm" class="playlist-create-bar" style="margin-top:14px; margin-bottom:0;">
+              <input type="text" id="gkJoinCodeInput" class="input-search" placeholder="لديك رابط أو كود ختمة جماعية؟ الصقه هنا للانضمام..." />
+              <button type="submit" class="btn-outline">دخول الختمة</button>
+            </form>
+
+            <div id="gkRecentWrap" class="hidden" style="margin-top:14px;">
+              <div class="surah-meta" style="margin-bottom:8px;">ختماتك الجماعية الأخيرة:</div>
+              <div id="gkRecentList" class="admin-list"></div>
+            </div>
+          </div>
+
+          <!-- شاشة الختمة الجماعية النشطة (30 جزءاً لحظياً) -->
+          <div id="gkRoomView" class="hidden">
+            <div class="gk-room-banner">
+              <div>
+                <h3 id="gkRoomTitle" style="margin:0; color:var(--gold);">—</h3>
+                <p class="muted" id="gkRoomNiyyah" style="margin:4px 0 0;">—</p>
+              </div>
+              <div class="gk-share-actions">
+                <button type="button" class="btn-primary" id="gkShareWaBtn">مشاركة على واتساب ↗</button>
+                <button type="button" class="btn-outline" id="gkCopyLinkBtn">نسخ الرابط</button>
+              </div>
+            </div>
+
+            <div class="gk-progress-meta">
+              <span id="gkProgressCounts">مكتمل 0 • محجوز 0 • متاح 30</span>
+              <strong id="gkProgressPct" style="color:var(--gold);">0%</strong>
+            </div>
+            <div class="stat-bar-track" style="margin-bottom:14px;">
+              <div class="stat-bar-fill" id="gkProgressBar" style="width:0%"></div>
+            </div>
+
+            <div class="gk-parts-grid" id="gkPartsGrid"></div>
+          </div>
+        </div>
       <!-- 2. المفضلة والعلامات -->
       <div class="lib-pane hidden" id="pane-favorites">
         <div class="section-head">
@@ -707,88 +776,108 @@
       </div>
     </section>
     <!-- TAB 5: ADMIN DASHBOARD -->
+<!-- TAB 5: SUPER ADMIN DASHBOARD -->
     <section class="tab-section" id="tab-dashboard">
       <div class="section-head">
-        <h2>لوحة التحكم</h2>
-        <p class="muted">إضافة وإدارة التلاوات الخاشعة وفيديوهات الريلز عبر Cloudinary</p>
+        <h2>لوحة تحكم المشرف الشاملة</h2>
+        <p class="muted">رفع جماعي ذكي للتلاوات والريلز، تعديل وحذف المحتوى، إدارة التعليقات والقراء، والتنبيهات الفورية</p>
       </div>
 
-      <div class="dashboard-grid">
-        <!-- Add Khashia Form -->
+      <!-- ملخص إحصائيات المنصة -->
+      <div class="stats-kpi-grid" id="adminKpiStrip" style="margin-bottom:18px;"></div>
+
+      <!-- تبويبات لوحة التحكم -->
+      <div class="library-subnav" id="adminSubNav" style="margin-bottom:20px;">
+        <button class="lib-sub-btn active" data-atab="bulk-khashia">رفع تلاوات (جماعي ذكي)</button>
+        <button class="lib-sub-btn" data-atab="bulk-reels">رفع ريلز (جماعي)</button>
+        <button class="lib-sub-btn" data-atab="manage-content">إدارة وتعديل المحتوى</button>
+        <button class="lib-sub-btn" data-atab="manage-comments">إدارة التعليقات</button>
+        <button class="lib-sub-btn" data-atab="manage-reciters">إدارة القراء</button>
+        <button class="lib-sub-btn" data-atab="site-banner">شريط التنبيهات</button>
+      </div>
+
+      <!-- 1. الرفع الجماعي الذكي للتلاوات الخاشعة -->
+      <div class="admin-pane active" id="apane-bulk-khashia">
         <div class="card">
-          <h3>إضافة تلاوة خاشعة</h3>
+          <h3>رفع تلاوات خاشعة (ملف واحد أو عشرات الملفات دفعة واحدة)</h3>
+          <p class="muted" style="margin-bottom:14px;">اختر الشيخ أولاً، ثم حدد كل ملفات الصوت من جهازك — سيتعرف الموقع تلقائياً على اسم السورة والعنوان والمدة، ويمكنك التعديل قبل النشر الجماعي.</p>
           <form id="khashiaForm" class="form-stack">
-            <label class="field">
-              <span>عنوان التلاوة</span>
-              <input type="text" id="khashiaTitle" required placeholder="مثال: ما تيسر من سورة غافر" />
+            <div class="admin-two-col">
               <label class="field">
-              <span>القارئ</span>
-              <select id="khashiaReciter" class="input-select">
-                <option value="الشيخ ياسر الدوسري">الشيخ ياسر الدوسري</option>
-                <option value="الشيخ محمد صديق المنشاوي">الشيخ محمد صديق المنشاوي</option>
-                <option value="الشيخ محمود خليل الحصري">الشيخ محمود خليل الحصري</option>
-                <option value="الشيخ محمود علي البنا">الشيخ محمود علي البنا</option>
-                <option value="الشيخ عبد الباسط عبد الصمد">الشيخ عبد الباسط عبد الصمد</option>
-                <option value="الشيخ مصطفى إسماعيل">الشيخ مصطفى إسماعيل</option>
-              </select>
-            </label>
-            </label>
+                <span>القارئ (تظهر قائمة كل القراء تلقائياً)</span>
+                <select id="khashiaReciter" class="input-select"></select>
+              </label>
+              <label class="field">
+                <span>وصف عام اختياري لكل التلاوات المحددة</span>
+                <input type="text" id="khashiaSubtitle" placeholder="مثال: تراويح 1445هـ - الحرم المكي" />
+              </label>
+            </div>
 
-            <label class="field">
-              <span>وصف مختصر (اختياري)</span>
-              <input type="text" id="khashiaSubtitle" placeholder="مثال: صلاة التراويح - الحرم المكي" />
-            </label>
+            <div class="admin-two-col">
+              <label class="field">
+                <span>صورة غلاف موحدة (اختياري — إذا تُركت فارغة تُستخدم صورة الشيخ تلقائياً)</span>
+                <input type="file" id="khashiaImageFile" accept="image/*" />
+              </label>
+              <label class="field">
+                <span>حدد ملف صوت أو عدة ملفات MP3 معاً (Multiple)</span>
+                <input type="file" id="khashiaAudioFile" accept="audio/*" multiple />
+              </label>
+            </div>
 
-            <label class="field">
-              <span>صورة الغلاف (ترفع على Cloudinary)</span>
-              <input type="file" id="khashiaImageFile" accept="image/*" required />
-            </label>
+            <div class="admin-two-col">
+              <label class="field">
+                <span>أو رابط صوت مباشر (لتلاوة واحدة فقط)</span>
+                <input type="url" id="khashiaAudioUrl" placeholder="https://..." />
+              </label>
+              <label class="field">
+                <span>عنوان التلاوة (في حالة الرابط المباشر فقط)</span>
+                <input type="text" id="khashiaTitle" placeholder="مثال: ما تيسر من سورة مريم" />
+              </label>
+            </div>
 
-            <label class="field">
-              <span>ملف الصوت MP3 (يرفع على Cloudinary)</span>
-              <input type="file" id="khashiaAudioFile" accept="audio/*" />
-            </label>
-
-            <label class="field">
-              <span>أو رابط صوت مباشر (اختياري بديل عن رفع الملف)</span>
-              <input type="url" id="khashiaAudioUrl" placeholder="https://..." />
-            </label>
+            <!-- قائمة مراجعة وتعديل الملفات قبل الرفع -->
+            <div id="khashiaQueueWrap" class="hidden">
+              <div class="home-block-head" style="margin-top:8px;">
+                <strong id="khashiaQueueCount">الملفات الجاهزة للرفع (0)</strong>
+                <button type="button" class="btn-danger" id="clearKhashiaQueueBtn">مسح القائمة</button>
+              </div>
+              <div id="khashiaQueueList" class="admin-queue-list"></div>
+            </div>
 
             <div class="progress-wrap hidden" id="khashiaProgressWrap">
               <div class="progress-bar" id="khashiaProgressBar"></div>
               <span class="progress-text" id="khashiaProgressText">0%</span>
             </div>
 
-            <button type="submit" class="btn-primary" id="khashiaSubmitBtn">نشر التلاوة</button>
+            <button type="submit" class="btn-primary" id="khashiaSubmitBtn">رفع ونشر التلاوات</button>
           </form>
         </div>
+      </div>
 
-        <!-- Add Reel Form -->
+      <!-- 2. الرفع الجماعي للريلز -->
+      <div class="admin-pane hidden" id="apane-bulk-reels">
         <div class="card">
-          <h3>إضافة فيديو ريلز</h3>
+          <h3>رفع فيديوهات ريلز (فيديو واحد أو عدة فيديوهات معاً)</h3>
+          <p class="muted" style="margin-bottom:14px;">اختر الشيخ وحدد الفيديوهات من جهازك، يقرأ الموقع العناوين والمدد تلقائياً ويرفعها بالتتابع على Cloudinary بدون تجميد.</p>
           <form id="reelForm" class="form-stack">
-<label class="field">
-              <span>عنوان الريلز</span>
-              <input type="text" id="reelTitle" required placeholder="مثال: آيات السكينة - سورة الفتح" />
-            </label>
+            <div class="admin-two-col">
+              <label class="field">
+                <span>القارئ</span>
+                <select id="reelReciter" class="input-select"></select>
+              </label>
+              <label class="field">
+                <span>حدد ملفات الفيديو MP4 (يمكنك اختيار أكثر من فيديو)</span>
+                <input type="file" id="reelVideoFile" accept="video/*" multiple required />
+              </label>
+            </div>
 
-            <label class="field">
-              <span>القارئ</span>
-              <select id="reelReciter" class="input-select">
-                <option value="الشيخ ياسر الدوسري">الشيخ ياسر الدوسري</option>
-                <option value="الشيخ محمد صديق المنشاوي">الشيخ محمد صديق المنشاوي</option>
-                <option value="الشيخ محمود خليل الحصري">الشيخ محمود خليل الحصري</option>
-                <option value="الشيخ محمود علي البنا">الشيخ محمود علي البنا</option>
-                <option value="الشيخ عبد الباسط عبد الصمد">الشيخ عبد الباسط عبد الصمد</option>
-                <option value="الشيخ مصطفى إسماعيل">الشيخ مصطفى إسماعيل</option>
-                <option value="عام">تلاوة عامة</option>
-              </select>
-            </label>
-
-            <label class="field">
-              <span>ملف الفيديو MP4 (يرفع على Cloudinary)</span>
-              <input type="file" id="reelVideoFile" accept="video/*" required />
-            </label>
+            <div id="reelQueueWrap" class="hidden">
+              <div class="home-block-head" style="margin-top:8px;">
+                <strong id="reelQueueCount">الفيديوهات الجاهزة للرفع (0)</strong>
+                <button type="button" class="btn-danger" id="clearReelQueueBtn">مسح القائمة</button>
+              </div>
+              <div id="reelQueueList" class="admin-queue-list"></div>
+            </div>
 
             <div class="progress-wrap hidden" id="reelProgressWrap">
               <div class="progress-bar" id="reelProgressBar"></div>
@@ -798,71 +887,98 @@
             <button type="submit" class="btn-primary" id="reelSubmitBtn">رفع ونشر الريلز</button>
           </form>
         </div>
-        <div class="card">
-          <h3>إضافة قارئ جديد للمنصة</h3>
-          <form id="reciterForm" class="form-stack">
-            <label class="field">
-              <span>اسم القارئ الكامل</span>
-              <input type="text" id="reciterName" required placeholder="مثال: الشيخ ماهر المعيقلي" />
-            </label>
-            <label class="field">
-              <span>الاسم المختصر</span>
-              <input type="text" id="reciterShort" required placeholder="مثال: ماهر المعيقلي" />
-            </label>
-            <label class="field">
-              <span>نوع التلاوة</span>
-              <input type="text" id="reciterStyle" value="المصحف المرتل" placeholder="المصحف المرتل / المعلم / المجود" />
-            </label>
-            <label class="field">
-              <span>المدرسة / التصنيف</span>
-              <select id="reciterSchool" class="input-select">
-                <option value="حجازية">المدرسة السعودية</option>
-                <option value="مصرية">المدرسة المصرية</option>
-                <option value="معلم">المصحف المعلم</option>
-              </select>
-            </label>
-            <label class="field">
-              <span>الدولة</span>
-              <input type="text" id="reciterCountry" placeholder="مثال: المملكة العربية السعودية" />
-            </label>
-            <label class="field">
-              <span>رابط سيرفر السور (ينتهي بـ / ويحتوي 001.mp3 .. 114.mp3)</span>
-              <input type="url" id="reciterServer" required placeholder="https://server12.mp3quran.net/maher/" />
-            </label>
-            <label class="field">
-              <span>صورة القارئ (رفع ملف)</span>
-              <input type="file" id="reciterAvatarFile" accept="image/*" />
-            </label>
-            <label class="field">
-              <span>أو رابط صورة مباشر</span>
-              <input type="url" id="reciterAvatarUrl" placeholder="https://..." />
-            </label>
-            <label class="field">
-              <span>نبذة مختصرة</span>
-              <input type="text" id="reciterBio" placeholder="نبذة تعريفية عن القارئ..." />
-            </label>
-            <div class="progress-wrap hidden" id="reciterProgressWrap">
-              <div class="progress-bar" id="reciterProgressBar"></div>
-              <span class="progress-text" id="reciterProgressText">0%</span>
-            </div>
-            <button type="submit" class="btn-primary" id="reciterSubmitBtn">إضافة القارئ</button>
-          </form>
+      </div>
+
+      <!-- 3. إدارة وتعديل وحذف المحتوى -->
+      <div class="admin-pane hidden" id="apane-manage-content">
+        <div class="section-toolbar">
+          <input type="search" id="adminContentSearch" class="input-search" placeholder="ابحث داخل التلاوات الخاشعة والريلز للتعديل أو الحذف..." />
+        </div>
+        <div class="dashboard-lists">
+          <div class="card">
+            <h3>التلاوات الخاشعة المنشورة</h3>
+            <div id="adminKhashiaList" class="admin-list"></div>
+          </div>
+          <div class="card">
+            <h3>فيديوهات الريلز المنشورة</h3>
+            <div id="adminReelsList" class="admin-list"></div>
+          </div>
         </div>
       </div>
 
-      <!-- Manage Content Lists -->
-      <div class="dashboard-lists">
+      <!-- 4. إدارة التعليقات -->
+      <div class="admin-pane hidden" id="apane-manage-comments">
         <div class="card">
-          <h3>إدارة التلاوات الخاشعة</h3>
-          <div id="adminKhashiaList" class="admin-list"></div>
+          <div class="home-block-head">
+            <h3>مراجعة وإدارة تعليقات الريلز</h3>
+            <button type="button" class="chip-btn" id="refreshAdminCommentsBtn">تحديث ↻</button>
+          </div>
+          <label class="field" style="margin-bottom:14px;">
+            <span>اختر مقطع الريلز لعرض تعليقاته</span>
+            <select id="adminCommentsReelSelect" class="input-select"></select>
+          </label>
+          <div id="adminCommentsList" class="admin-list">
+            <p class="muted">اختر ريلز من القائمة بالأعلى لعرض التعليقات وحذف أي تعليق غير مناسب.</p>
+          </div>
         </div>
-        <div class="card">
-          <h3>إدارة القراء المضافين</h3>
-          <div id="adminRecitersList" class="admin-list"></div>
+      </div>
+
+      <!-- 5. إدارة القراء -->
+      <div class="admin-pane hidden" id="apane-manage-reciters">
+        <div class="dashboard-grid">
+          <div class="card">
+            <h3>إضافة قارئ جديد للمنصة</h3>
+            <form id="reciterForm" class="form-stack">
+              <label class="field"><span>اسم القارئ الكامل</span><input type="text" id="reciterName" required placeholder="مثال: الشيخ ماهر المعيقلي" /></label>
+              <label class="field"><span>الاسم المختصر</span><input type="text" id="reciterShort" required placeholder="مثال: ماهر المعيقلي" /></label>
+              <label class="field"><span>نوع التلاوة</span><input type="text" id="reciterStyle" value="المصحف المرتل" /></label>
+              <label class="field">
+                <span>المدرسة / التصنيف</span>
+                <select id="reciterSchool" class="input-select">
+                  <option value="حجازية">المدرسة السعودية</option>
+                  <option value="مصرية">المدرسة المصرية</option>
+                  <option value="معلم">المصحف المعلم</option>
+                </select>
+              </label>
+              <label class="field"><span>الدولة</span><input type="text" id="reciterCountry" placeholder="مثال: مصر / السعودية" /></label>
+              <label class="field"><span>رابط سيرفر السور (ينتهي بـ /)</span><input type="url" id="reciterServer" required placeholder="https://server12.mp3quran.net/maher/" /></label>
+              <label class="field"><span>صورة القارئ (رفع ملف)</span><input type="file" id="reciterAvatarFile" accept="image/*" /></label>
+              <label class="field"><span>أو رابط صورة مباشر</span><input type="url" id="reciterAvatarUrl" placeholder="https://..." /></label>
+              <label class="field"><span>نبذة مختصرة</span><input type="text" id="reciterBio" placeholder="نبذة تعريفية عن القارئ..." /></label>
+              <div class="progress-wrap hidden" id="reciterProgressWrap">
+                <div class="progress-bar" id="reciterProgressBar"></div>
+                <span class="progress-text" id="reciterProgressText">0%</span>
+              </div>
+              <button type="submit" class="btn-primary" id="reciterSubmitBtn">إضافة القارئ</button>
+            </form>
+          </div>
+          <div class="card">
+            <h3>القراء المضافون من لوحة التحكم</h3>
+            <div id="adminRecitersList" class="admin-list"></div>
+          </div>
         </div>
-        <div class="card">
-          <h3>إدارة الريلز</h3>
-          <div id="adminReelsList" class="admin-list"></div>
+      </div>
+
+      <!-- 6. شريط الإعلان والتنبيه الفوري للموقع -->
+      <div class="admin-pane hidden" id="apane-site-banner">
+        <div class="card" style="max-width:640px;">
+          <h3>شريط الإعلان والتذكير الفوري لكل المستخدمين</h3>
+          <p class="muted" style="margin-bottom:14px;">مثال: «لا تنسَ قراءة سورة الكهف اليوم» أو «غداً صيام الإثنين — ذكّر غيرك».</p>
+          <form id="bannerForm" class="form-stack">
+            <label class="sleep-toggle">
+              <input type="checkbox" id="bannerEnabled" />
+              <span>تفعيل إظهار الشريط في أعلى الموقع للجميع</span>
+            </label>
+            <label class="field">
+              <span>نص التذكير أو الإعلان</span>
+              <input type="text" id="bannerText" maxlength="160" placeholder="اكتب نص الإعلان هنا..." />
+            </label>
+            <label class="field">
+              <span>رابط اختياري (مثال: mushaf.html?surah=18)</span>
+              <input type="text" id="bannerLink" placeholder="mushaf.html?surah=18" />
+            </label>
+            <button type="submit" class="btn-primary" id="bannerSubmitBtn">حفظ وتحديث الشريط للجميع</button>
+          </form>
         </div>
       </div>
     </section>
@@ -1039,6 +1155,13 @@
   </span>
   <span class="sheet-item-meta" id="playerBoosterBadge">0dB</span>
 </button>
+<button class="sheet-item" id="openDriveModeBtn">
+          <span class="sheet-item-right">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 14.5V21M3.5 9.5l6 2M20.5 9.5l-6 2"/></svg>
+            <span>وضع القيادة والتركيز</span>
+          </span>
+          <span class="sheet-item-meta">D</span>
+        </button>
         <button class="sheet-item" id="fullQueueBtn">
           <span class="sheet-item-right">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
@@ -1594,5 +1717,51 @@
     </button>
   </div>
 </div>
+<!-- وضع القيادة والتركيز (Drive / Focus Mode) -->
+  <div class="drive-mode-backdrop hidden" id="driveModeModal">
+    <div class="drive-top-bar">
+      <div class="drive-badge">
+        <span class="drive-dot"></span>
+        <span>وضع القيادة والتركيز</span>
+      </div>
+      <button type="button" class="drive-exit-btn" id="closeDriveModeBtn">
+        <span>خروج</span>
+        <span>✕</span>
+      </button>
+    </div>
+
+    <div class="drive-main">
+      <div class="drive-reciter" id="driveReciterName">منصة تلاوات</div>
+      <h2 class="drive-title" id="driveTrackTitle">اختر سورة للبدء</h2>
+      <div class="drive-time-row time-mono">
+        <span id="driveCurrentTime">00:00</span>
+        <span id="driveTotalTime">00:00</span>
+      </div>
+      <div class="drive-progress-track">
+        <div class="drive-progress-fill" id="driveProgressFill" style="width:0%"></div>
+      </div>
+
+      <div class="drive-controls-primary">
+        <button type="button" class="drive-ctrl-btn" id="driveBack15Btn" aria-label="ترجيع 15 ثانية">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/></svg>
+          <span>-15 ث</span>
+        </button>
+
+        <button type="button" class="drive-play-giant" id="drivePlayPauseBtn" aria-label="تشغيل أو إيقاف">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+        </button>
+
+        <button type="button" class="drive-ctrl-btn" id="driveFwd15Btn" aria-label="تقديم 15 ثانية">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><polyline points="21 3 21 8 16 8"/></svg>
+          <span>+15 ث</span>
+        </button>
+      </div>
+
+      <div class="drive-controls-secondary">
+        <button type="button" class="drive-wide-btn" id="drivePrevTrackBtn">السورة السابقة ⏮</button>
+        <button type="button" class="drive-wide-btn" id="driveNextTrackBtn">⏭ السورة التالية</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

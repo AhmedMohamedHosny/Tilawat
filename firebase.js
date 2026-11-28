@@ -181,3 +181,61 @@ export async function addCustomReciter(data) {
 export async function deleteCustomReciter(docId) {
   return deleteDoc(doc(db, "reciters", docId));
 }
+// --- دوال لوحة التحكم الشاملة ---
+export async function updateKhashiaItem(id, data) {
+  await updateDoc(doc(db, "khashia", id), data);
+}
+
+export async function updateReelItem(id, data) {
+  await updateDoc(doc(db, "reels", id), data);
+}
+
+export async function fetchReelCommentsOnce(reelId) {
+  const q = query(
+    collection(db, "reels", reelId, "comments"),
+    orderBy("createdAt", "desc"),
+    limit(60)
+  );
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, reelId, ...d.data() }));
+}
+
+export async function deleteReelComment(reelId, commentId) {
+  await deleteDoc(doc(db, "reels", reelId, "comments", commentId));
+  await updateDoc(doc(db, "reels", reelId), { commentsCount: increment(-1) }).catch(() => {});
+}
+
+export async function saveSiteBanner(data) {
+  await setDoc(doc(db, "settings", "banner"), { ...data, updatedAt: serverTimestamp() }, { merge: true });
+}
+
+export function subscribeSiteBanner(callback) {
+  return onSnapshot(doc(db, "settings", "banner"), (snap) => {
+    callback(snap.exists() ? snap.data() : null);
+  }, () => callback(null));
+}
+// --- الختمة الجماعية (تحديث لحظي عبر Firestore) ---
+export async function createGroupKhatmah({ title, niyyah = "", creatorName = "مشارك" }) {
+  const ref = await addDoc(collection(db, "group_khatmahs"), {
+    title,
+    niyyah,
+    creatorName,
+    parts: {},
+    createdAt: serverTimestamp()
+  });
+  return ref.id;
+}
+
+export function subscribeGroupKhatmah(khatmahId, callback) {
+  return onSnapshot(
+    doc(db, "group_khatmahs", khatmahId),
+    (snap) => callback(snap.exists() ? { id: snap.id, ...snap.data() } : null),
+    () => callback(null)
+  );
+}
+
+export async function updateGroupKhatmahPart(khatmahId, juzNum, partData) {
+  return updateDoc(doc(db, "group_khatmahs", khatmahId), {
+    [`parts.${juzNum}`]: partData
+  });
+}

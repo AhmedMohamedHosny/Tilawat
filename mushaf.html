@@ -1256,6 +1256,222 @@
         padding: 7px 4px;
       }
     }
+  
+    /* ================= HIFZ / RECITATION TEST MODE ================= */
+    .ctrl-round-btn.hifz-on {
+      background: linear-gradient(135deg, #eccd82, #c19442);
+      border-color: transparent;
+      color: #081913;
+      box-shadow: 0 0 14px rgba(224, 190, 116, 0.45);
+    }
+
+    .mushaf-app.hifz-active .qcf-word:not([data-wend="1"]) {
+      color: transparent !important;
+      background: color-mix(in srgb, var(--mushaf-border) 22%, transparent);
+      border-bottom: 1.5px dashed color-mix(in srgb, var(--mushaf-border) 68%, transparent);
+      border-radius: 6px;
+      transition: color 0.22s ease, background 0.22s ease, border-color 0.22s ease;
+    }
+
+    .mushaf-app.hifz-active.hifz-keep-first .qcf-word[data-wfirst="1"] {
+      color: var(--mushaf-text) !important;
+      background: color-mix(in srgb, var(--mushaf-border) 14%, transparent);
+      border-bottom: 1.5px solid color-mix(in srgb, var(--mushaf-border) 55%, transparent);
+    }
+
+    .mushaf-app.hifz-active .qcf-word[data-wend="1"] {
+      opacity: 0.65;
+    }
+
+    .mushaf-app.hifz-active .qcf-word.hifz-revealed {
+      color: var(--mushaf-text) !important;
+      background: rgba(111, 191, 115, 0.2) !important;
+      border-bottom: 1.5px solid rgba(111, 191, 115, 0.7) !important;
+    }
+
+    .qcf-word.hifz-mistake {
+      color: var(--mushaf-text) !important;
+      background: rgba(239, 68, 68, 0.24) !important;
+      border-bottom: 2px solid #ef4444 !important;
+      box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.35);
+    }
+
+    /* Floating Hifz Control Bar */
+    .hifz-bar {
+      position: absolute;
+      bottom: calc(116px + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(620px, calc(100% - 20px));
+      z-index: 66;
+      background: var(--ui-glass);
+      backdrop-filter: blur(20px) saturate(160%);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
+      border: 1px solid var(--gold);
+      border-radius: 18px;
+      padding: 10px 12px;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    .hifz-bar-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hifz-mode-pills {
+      display: inline-flex;
+      gap: 4px;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .hifz-mode-pill {
+      border: none;
+      border-radius: 8px;
+      padding: 5px 10px;
+      background: transparent;
+      color: var(--ui-muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .hifz-mode-pill.active {
+      background: linear-gradient(135deg, #eccd82, #c19442);
+      color: #081913;
+    }
+
+    .hifz-bar-actions {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1.1fr;
+      gap: 6px;
+    }
+
+    .hifz-hint {
+      font-size: 11px;
+      color: var(--ui-muted);
+      text-align: center;
+    }
+
+    .mistake-row-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: 13px;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      border-right: 3px solid #ef4444;
+      background: rgba(239, 68, 68, 0.08);
+    }
+
+    .mistake-word-pill {
+      font-family: "Amiri Quran", "Amiri", serif;
+      font-size: 20px;
+      color: #fca5a5;
+      font-weight: 700;
+    }
+
+    /* ================= AYAH CARD DESIGN STUDIO MODAL ================= */
+    .studio-sheet {
+      max-width: 560px !important;
+      max-height: 92vh !important;
+    }
+
+    .studio-preview-stage {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: rgba(0, 0, 0, 0.36);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 10px;
+      min-height: 210px;
+      max-height: 44vh;
+      overflow: hidden;
+    }
+
+    #studioPreviewCanvas {
+      max-width: 100%;
+      max-height: 40vh;
+      width: auto;
+      height: auto;
+      border-radius: 10px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    }
+
+    .studio-controls-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .studio-label {
+      font-size: 11.5px;
+      color: var(--gold);
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+
+    .studio-bg-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .studio-bg-btn {
+      padding: 8px 4px;
+      border-radius: 11px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 2px solid transparent;
+      text-align: center;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+
+    .studio-bg-btn.active {
+      border-color: #e0be74 !important;
+      transform: scale(1.03);
+      box-shadow: 0 4px 12px rgba(224, 190, 116, 0.3);
+    }
+
+    .studio-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+
+    .studio-toggle-row input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--gold);
+    }
+
+    .studio-actions-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
   </style>
 </head>
 <body>
@@ -1275,6 +1491,9 @@
         <div style="display:flex; align-items:center; gap:6px;">
           <button class="ctrl-round-btn hidden has-bookmark" id="bookmarkJumpBtn" title="الانتقال لعلامة الوقف" aria-label="علامة الوقف">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          </button>
+          <button class="ctrl-round-btn" id="hifzModeBtn" title="وضع التسميع واختبار الحفظ" aria-label="وضع التسميع">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
           </button>
           <button class="ctrl-round-btn" id="quickNightBtn" title="الوضع الليلي السريع" aria-label="الوضع الليلي">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
@@ -1344,6 +1563,33 @@
       <input type="range" min="5" max="90" value="28" id="autoScrollSpeedSlider" style="flex:1; accent-color:var(--gold);" />
       <span id="autoScrollSpeedLabel" style="color:var(--gold); font-size:13px; font-weight:700; min-width:26px; text-align:center;">28</span>
       <button class="ctrl-round-btn" id="closeAutoScrollBtn" style="width:30px; height:30px; font-size:14px; color:var(--danger);">✕</button>
+    </div>
+
+
+    <!-- HIFZ / RECITATION TEST FLOATING BAR -->
+    <div class="hifz-bar hidden" id="hifzControlBar">
+      <div class="hifz-bar-top">
+        <div class="hifz-mode-pills">
+          <button class="hifz-mode-pill active" id="hifzModeAllBtn" data-hmode="all">إخفاء الكل</button>
+          <button class="hifz-mode-pill" id="hifzModeFirstBtn" data-hmode="first">إبقاء أول كلمة</button>
+        </div>
+        <button class="ctrl-round-btn" id="closeHifzBarBtn" style="width:30px; height:30px; font-size:13px; color:var(--danger);" title="إنهاء وضع التسميع">✕</button>
+      </div>
+      <div class="hifz-bar-actions">
+        <button class="jump-tool-btn primary" id="hifzRevealNextBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span>الكلمة التالية</span>
+        </button>
+        <button class="jump-tool-btn" id="hifzResetPageBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          <span>إخفاء الصفحة</span>
+        </button>
+        <button class="jump-tool-btn" id="openHifzReviewBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+          <span>للمراجعة (<b id="hifzMistakesBadge">0</b>)</span>
+        </button>
+      </div>
+      <div class="hifz-hint">المس أي كلمة مخفية لإظهارها • المسها مجدداً لتمييزها كخطأ في قائمة المراجعة</div>
     </div>
 
     <!-- BOTTOM FLOATING DOCK -->
@@ -1574,6 +1820,79 @@
       <div style="display:flex; gap:8px;">
         <button class="primary-cta" id="startFullOfflineBtn">تنزيل المصحف كاملاً (604 صفحة)</button>
         <button class="sheet-action-btn danger hidden" id="stopFullOfflineBtn" style="width:auto; padding:10px 16px;">إيقاف</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- 7. HIFZ REVIEW LIST MODAL (مواضع تحتاج مراجعة) -->
+  <div class="modal-backdrop hidden" id="hifzReviewModal">
+    <div class="sheet-card" style="height:80vh;">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div class="sheet-head-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+          <div>
+            <h3>مواضع تحتاج مراجعة</h3>
+            <div id="hifzReviewSub" style="font-size:11px; color:var(--ui-muted);">الكلمات التي أخطأت بها أثناء التسميع</div>
+          </div>
+        </div>
+        <button class="ctrl-round-btn" id="closeHifzReviewBtn">✕</button>
+      </div>
+      <div class="sheet-scroll" id="hifzReviewList" style="flex:1;"></div>
+      <div class="sheet-footer-row">
+        <button class="sheet-action-btn danger" id="clearAllMistakesBtn" style="padding:9px;">مسح كل مواضع المراجعة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. AYAH CARD DESIGN STUDIO MODAL (استوديو بطاقات الآيات) -->
+  <div class="modal-backdrop hidden" id="ayahStudioModal">
+    <div class="sheet-card studio-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div class="sheet-head-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          <div>
+            <h3>استوديو تصميم بطاقة الآية</h3>
+            <div id="studioAyahRef" style="font-size:11px; color:var(--ui-muted);">سورة الفاتحة — الآية 1</div>
+          </div>
+        </div>
+        <button class="ctrl-round-btn" id="closeStudioModalBtn">✕</button>
+      </div>
+
+      <div class="studio-preview-stage">
+        <canvas id="studioPreviewCanvas"></canvas>
+      </div>
+
+      <div class="studio-controls-grid">
+        <div>
+          <div class="studio-label">المقاس</div>
+          <div class="segmented-switch" id="studioRatioRow">
+            <button type="button" class="seg-tab-btn active" data-sratio="story">ستوري 9:16 (واتساب وإنستجرام)</button>
+            <button type="button" class="seg-tab-btn" data-sratio="square">مربع 1:1 (بوست)</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="studio-label">الخلفية والهوية</div>
+          <div class="studio-bg-grid" id="studioBgRow">
+            <button type="button" class="studio-bg-btn active" data-sbg="emerald" style="background:linear-gradient(135deg,#0f3a2c,#071a13); color:#e0be74;">زمردي مذهّب</button>
+            <button type="button" class="studio-bg-btn" data-sbg="parchment" style="background:linear-gradient(135deg,#fbf5e6,#e7d4ae); color:#5a3b10;">ورق مصحف</button>
+            <button type="button" class="studio-bg-btn" data-sbg="night" style="background:linear-gradient(135deg,#171a20,#050608); color:#f4f2eb;">ليلي هادئ</button>
+            <button type="button" class="studio-bg-btn" data-sbg="midnight" style="background:linear-gradient(135deg,#102344,#060e1f); color:#f4d35e;">كحلي الحرم</button>
+          </div>
+        </div>
+
+        <label class="studio-toggle-row">
+          <span>إظهار التفسير الميسر المختصر أسفل الآية</span>
+          <input type="checkbox" id="studioShowTafsir" />
+        </label>
+
+        <div class="studio-actions-row">
+          <button type="button" class="primary-cta" id="studioShareBtn">مشاركة البطاقة ↗</button>
+          <button type="button" class="jump-tool-btn primary" id="studioDownloadBtn" style="padding:11px; font-size:13.5px;">تنزيل PNG ⬇</button>
+        </div>
       </div>
     </div>
   </div>
@@ -2145,15 +2464,20 @@
           rub: v.rub_el_hizb_number,
           text: fullText
         });
-        (v.words || []).forEach((w) => {
+        const vWordsArr = v.words || [];
+        vWordsArr.forEach((w, wIdx) => {
           const ln = w.line_number || 1;
           if (!linesDict[ln]) linesDict[ln] = [];
+          const isEnd = w.char_type_name === "end" || (vWordsArr.length > 1 && wIdx === vWordsArr.length - 1 && /^[٠-٩0-9﴿﴾()]+$/.test((w.text_uthmani || "").trim()));
           linesDict[ln].push({
             code: w.code_v2,
             text: w.text_uthmani,
             key: v.verse_key,
             vSurah,
-            vAyah
+            vAyah,
+            wIdx,
+            isFirst: wIdx === 0,
+            isEnd
           });
         });
       });
@@ -2211,7 +2535,8 @@
         linesHtml += `<div class="${rowClass}">`;
         words.forEach((w) => {
           const displayGlyph = useQcf && w.code ? w.code : escapeHtml(w.text || "");
-          linesHtml += `<span class="qcf-word" data-vkey="${w.key}" style="font-family:${wordFont}; font-size:calc(${baseSize} * var(--font-scale));">${displayGlyph}</span>`;
+          const wid = `${w.key}:${w.wIdx}`;
+          linesHtml += `<span class="qcf-word" data-vkey="${w.key}" data-wid="${wid}" data-widx="${w.wIdx}" data-wtext="${escapeHtml(w.text || "")}" data-wfirst="${w.isFirst ? "1" : "0"}" data-wend="${w.isEnd ? "1" : "0"}" style="font-family:${wordFont}; font-size:calc(${baseSize} * var(--font-scale));">${displayGlyph}</span>`;
         });
         linesHtml += `</div>`;
       });
@@ -2430,6 +2755,11 @@
         return;
       }
 
+      if (hifzActive && word && word.dataset.wend !== "1") {
+        handleHifzWordTap(word);
+        return;
+      }
+
       document.getElementById("mushafApp").classList.toggle("controls-hidden");
     });
 
@@ -2490,6 +2820,7 @@
         const playingKey = ayahQueue[queueIdx];
         document.querySelectorAll(`.qcf-word[data-vkey="${playingKey}"]`).forEach((el) => el.classList.add("playing"));
       }
+      if (typeof syncHifzHighlights === "function") syncHifzHighlights();
     }
 
     function flashVerse(vkey) {
@@ -2678,48 +3009,266 @@
       }
     });
 
-    document.getElementById("actShareImageBtn").addEventListener("click", async () => {
+    document.getElementById("actShareImageBtn").addEventListener("click", () => {
       closeAyahActionSheet();
       const v = versesByKey.get(activeActionKey);
-      if (!v) return;
-      const sObj = SURAHS.find((s) => s.n === v.surah);
-      showToast("جاري تصميم بطاقة الآية...");
+      if (v) openAyahStudioModal(v);
+    });
 
-      const canvas = document.createElement("canvas");
-      canvas.width = 1080;
-      canvas.height = 1350;
-      const ctx = canvas.getContext("2d");
+    // ================= 10B. HIFZ / RECITATION TEST ENGINE =================
+    const HIFZ_MISTAKES_KEY = "tilawat_hifz_mistakes_v1";
+    let hifzActive = false;
+    let hifzMode = "all"; // "all" or "first"
+    const hifzRevealedSet = new Set(); // wid: "surah:ayah:wordIdx"
+    let hifzMistakes = [];
+    try { hifzMistakes = JSON.parse(localStorage.getItem(HIFZ_MISTAKES_KEY) || "[]"); } catch { hifzMistakes = []; }
 
-      const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-      grad.addColorStop(0, "#fdf6e3");
-      grad.addColorStop(1, "#efe0bb");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    function saveHifzMistakes() {
+      localStorage.setItem(HIFZ_MISTAKES_KEY, JSON.stringify(hifzMistakes));
+      const badge = document.getElementById("hifzMistakesBadge");
+      if (badge) badge.textContent = String(hifzMistakes.length);
+    }
 
-      ctx.strokeStyle = "#c8a96e";
-      ctx.lineWidth = 4;
-      ctx.strokeRect(36, 36, canvas.width - 72, canvas.height - 72);
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(52, 52, canvas.width - 104, canvas.height - 104);
+    function syncHifzHighlights() {
+      const mistakeIds = new Set(hifzMistakes.map((m) => m.wid));
+      document.querySelectorAll(".qcf-word").forEach((el) => {
+        const wid = el.dataset.wid;
+        if (!wid) return;
+        el.classList.toggle("hifz-revealed", hifzActive && hifzRevealedSet.has(wid));
+        el.classList.toggle("hifz-mistake", mistakeIds.has(wid));
+      });
+      const badge = document.getElementById("hifzMistakesBadge");
+      if (badge) badge.textContent = String(hifzMistakes.length);
+    }
 
-      try { await document.fonts.load("52px 'Amiri Quran'"); } catch {}
-      try { await document.fonts.load("34px 'Amiri'"); } catch {}
+    function setHifzModeActive(active) {
+      hifzActive = active;
+      const appEl = document.getElementById("mushafApp");
+      const btn = document.getElementById("hifzModeBtn");
+      const bar = document.getElementById("hifzControlBar");
 
-      ctx.textAlign = "center";
-      ctx.direction = "rtl";
-      ctx.fillStyle = "#8b6914";
-      ctx.font = "32px 'Amiri', serif";
-      ctx.fillText("﴾ القرآن الكريم ﴿", canvas.width / 2, 122);
+      appEl.classList.toggle("hifz-active", active);
+      appEl.classList.toggle("hifz-keep-first", active && hifzMode === "first");
+      btn?.classList.toggle("hifz-on", active);
+      bar?.classList.toggle("hidden", !active);
 
-      const ayahTxt = `${v.text} ﴿${v.ayah}﴾`;
-      ctx.fillStyle = "#1a1008";
-      ctx.font = "50px 'Amiri Quran', serif";
+      if (active) {
+        appEl.classList.remove("controls-hidden");
+        showToast("وضع التسميع مفعّل — المس الكلمات المخفية لإظهارها تدريجياً");
+      } else {
+        hifzRevealedSet.clear();
+        showToast("تم إنهاء وضع التسميع");
+      }
+      syncHifzHighlights();
+    }
 
-      const maxWidth = canvas.width - 170;
-      const words = ayahTxt.split(" ");
+    function handleHifzWordTap(wordEl) {
+      const wid = wordEl.dataset.wid;
+      if (!wid) return;
+      const isCueFirst = hifzMode === "first" && wordEl.dataset.wfirst === "1";
+      const alreadyRevealed = isCueFirst || hifzRevealedSet.has(wid);
+
+      if (!alreadyRevealed) {
+        hifzRevealedSet.add(wid);
+        wordEl.classList.add("hifz-revealed");
+        if (navigator.vibrate) navigator.vibrate(10);
+        return;
+      }
+
+      // الكلمة ظاهرة بالفعل: لمسة إضافية تعلّمها كخطأ يحتاج مراجعة أو تزيل العلامة
+      const existingIdx = hifzMistakes.findIndex((m) => m.wid === wid);
+      if (existingIdx >= 0) {
+        hifzMistakes.splice(existingIdx, 1);
+        wordEl.classList.remove("hifz-mistake");
+        saveHifzMistakes();
+        showToast("تمت إزالة علامة الخطأ من هذه الكلمة");
+      } else {
+        const vkey = wordEl.dataset.vkey || "1:1";
+        const [sNum, aNum] = vkey.split(":").map(Number);
+        const sObj = SURAHS.find((s) => s.n === sNum);
+        const vObj = versesByKey.get(vkey);
+        const pageNum = Number(wordEl.closest(".mushaf-page")?.dataset.page || currentPage);
+        hifzMistakes.unshift({
+          wid,
+          vkey,
+          surah: sNum,
+          surahName: sObj ? sObj.name : "",
+          ayah: aNum,
+          page: pageNum,
+          wordText: wordEl.dataset.wtext || "كلمة",
+          ayahSnippet: vObj ? vObj.text.slice(0, 80) : "",
+          at: Date.now()
+        });
+        wordEl.classList.add("hifz-mistake");
+        saveHifzMistakes();
+        if (navigator.vibrate) navigator.vibrate(25);
+        showToast("تمت إضافة الموضع إلى قائمة «مواضع تحتاج مراجعة»");
+      }
+    }
+
+    document.getElementById("hifzModeBtn")?.addEventListener("click", () => setHifzModeActive(!hifzActive));
+    document.getElementById("closeHifzBarBtn")?.addEventListener("click", () => setHifzModeActive(false));
+
+    document.querySelectorAll("[data-hmode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        hifzMode = btn.dataset.hmode;
+        document.querySelectorAll("[data-hmode]").forEach((b) => b.classList.toggle("active", b === btn));
+        document.getElementById("mushafApp").classList.toggle("hifz-keep-first", hifzActive && hifzMode === "first");
+        syncHifzHighlights();
+      });
+    });
+
+    document.getElementById("hifzRevealNextBtn")?.addEventListener("click", () => {
+      const pageEl = document.getElementById(`mpage_${currentPage}`);
+      if (!pageEl) return;
+      const words = Array.from(pageEl.querySelectorAll('.qcf-word:not([data-wend="1"])'));
+      const nextHidden = words.find((w) => {
+        if (hifzMode === "first" && w.dataset.wfirst === "1") return false;
+        return !hifzRevealedSet.has(w.dataset.wid);
+      });
+      if (nextHidden) {
+        hifzRevealedSet.add(nextHidden.dataset.wid);
+        nextHidden.classList.add("hifz-revealed");
+        if (navigator.vibrate) navigator.vibrate(10);
+      } else {
+        showToast("ظهرت جميع كلمات هذه الصفحة ✓");
+      }
+    });
+
+    document.getElementById("hifzResetPageBtn")?.addEventListener("click", () => {
+      const pageEl = document.getElementById(`mpage_${currentPage}`);
+      if (!pageEl) return;
+      pageEl.querySelectorAll(".qcf-word").forEach((w) => {
+        hifzRevealedSet.delete(w.dataset.wid);
+        w.classList.remove("hifz-revealed");
+      });
+      showToast("تمت إعادة إخفاء كلمات الصفحة للاختبار مجدداً");
+    });
+
+    // قائمة «مواضع تحتاج مراجعة»
+    const hifzReviewModal = document.getElementById("hifzReviewModal");
+    function renderHifzReviewList() {
+      const listEl = document.getElementById("hifzReviewList");
+      const subEl = document.getElementById("hifzReviewSub");
+      if (!listEl) return;
+      if (subEl) subEl.textContent = `${hifzMistakes.length} موضع مسجّل للمراجعة`;
+
+      if (!hifzMistakes.length) {
+        listEl.innerHTML = `<p style="text-align:center; padding:32px 14px; color:var(--ui-muted); font-size:14px;">لا توجد مواضع مسجلة للمراجعة حالياً — ممتاز! أثناء التسميع المس أي كلمة ظاهرة لتمييزها هنا.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = hifzMistakes
+        .map(
+          (m) => `
+          <div class="mistake-row-card">
+            <div style="flex:1; min-width:0; cursor:pointer;" data-jump-mistake-pg="${m.page}" data-jump-mistake-key="${m.vkey}">
+              <div class="mistake-word-pill">${escapeHtml(m.wordText)}</div>
+              <div style="font-size:12px; color:var(--gold); margin-top:2px;">سورة ${escapeHtml(m.surahName)} • الآية ${m.ayah} • صفحة ${m.page}</div>
+            </div>
+            <div style="display:flex; gap:6px; flex-shrink:0;">
+              <button class="jump-tool-btn primary" data-jump-mistake-pg="${m.page}" data-jump-mistake-key="${m.vkey}" style="padding:6px 10px;">فتح</button>
+              <button class="jump-tool-btn" data-done-mistake="${escapeHtml(m.wid)}" style="padding:6px 10px; color:#4ade80; border-color:rgba(74,222,128,0.4);">أُتقنت ✓</button>
+            </div>
+          </div>`
+        )
+        .join("");
+
+      listEl.querySelectorAll("[data-jump-mistake-pg]").forEach((el) => {
+        el.addEventListener("click", () => {
+          hifzReviewModal.classList.add("hidden");
+          openMushafAtPage(Number(el.dataset.jumpMistakePg), el.dataset.jumpMistakeKey);
+        });
+      });
+
+      listEl.querySelectorAll("[data-done-mistake]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const wid = btn.dataset.doneMistake;
+          hifzMistakes = hifzMistakes.filter((x) => x.wid !== wid);
+          saveHifzMistakes();
+          syncHifzHighlights();
+          renderHifzReviewList();
+          showToast("تمت إزالة الموضع من قائمة المراجعة ✓");
+        });
+      });
+    }
+
+    document.getElementById("openHifzReviewBtn")?.addEventListener("click", () => {
+      renderHifzReviewList();
+      hifzReviewModal.classList.remove("hidden");
+    });
+    document.getElementById("closeHifzReviewBtn")?.addEventListener("click", () => hifzReviewModal.classList.add("hidden"));
+    hifzReviewModal?.addEventListener("click", (e) => { if (e.target === hifzReviewModal) hifzReviewModal.classList.add("hidden"); });
+
+    document.getElementById("clearAllMistakesBtn")?.addEventListener("click", () => {
+      if (!hifzMistakes.length) return;
+      hifzMistakes = [];
+      saveHifzMistakes();
+      syncHifzHighlights();
+      renderHifzReviewList();
+      showToast("تم مسح قائمة المراجعة.");
+    });
+
+    // ================= 10C. AYAH CARD DESIGN STUDIO (9:16 & 1:1 + 4 THEMES + TAFSIR) =================
+    const ayahStudioModal = document.getElementById("ayahStudioModal");
+    const studioCanvas = document.getElementById("studioPreviewCanvas");
+    let studioVerse = null;
+    let studioRatio = "story"; // "story" (1080x1920) | "square" (1080x1080)
+    let studioBg = "emerald"; // "emerald" | "parchment" | "night" | "midnight"
+    let studioTafsirText = "";
+
+    const STUDIO_THEMES = {
+      emerald: {
+        bgTop: "#0e3b2c", bgBot: "#05140e",
+        frame: "#e0be74", frameInner: "rgba(224,190,116,0.45)",
+        text: "#f8f4ea", accent: "#e0be74",
+        tafsirBg: "rgba(255,255,255,0.07)", tafsirText: "rgba(248,244,234,0.88)",
+        patternColor: "rgba(224,190,116,0.07)"
+      },
+      parchment: {
+        bgTop: "#fcf6e8", bgBot: "#e9d7b1",
+        frame: "#b88b3a", frameInner: "rgba(184,139,58,0.45)",
+        text: "#1d1208", accent: "#7c5518",
+        tafsirBg: "rgba(124,85,24,0.08)", tafsirText: "#3a2811",
+        patternColor: "rgba(184,139,58,0.08)"
+      },
+      night: {
+        bgTop: "#13171d", bgBot: "#040507",
+        frame: "#d4af64", frameInner: "rgba(212,175,100,0.38)",
+        text: "#f4f4f6", accent: "#e0be74",
+        tafsirBg: "rgba(255,255,255,0.06)", tafsirText: "rgba(240,240,245,0.84)",
+        patternColor: "rgba(255,255,255,0.04)"
+      },
+      midnight: {
+        bgTop: "#102549", bgBot: "#050c1b",
+        frame: "#e5c16c", frameInner: "rgba(229,193,108,0.42)",
+        text: "#f2f6fc", accent: "#f4d35e",
+        tafsirBg: "rgba(255,255,255,0.07)", tafsirText: "rgba(236,242,252,0.88)",
+        patternColor: "rgba(244,211,94,0.06)"
+      }
+    };
+
+    async function fetchShortMuyassarTafsir(surahNum, ayahNum) {
+      const key = `ar.muyassar_${surahNum}`;
+      let map = tafsirCache.get(key);
+      if (!map) {
+        try {
+          const res = await fetchWithTimeout(`https://api.alquran.cloud/v1/surah/${surahNum}/ar.muyassar`, 8000);
+          const json = await res.json();
+          map = new Map((json.data?.ayahs || []).map((a) => [a.numberInSurah, a.text]));
+          tafsirCache.set(key, map);
+        } catch {
+          return "";
+        }
+      }
+      return map.get(ayahNum) || "";
+    }
+
+    function wrapArabicLines(ctx, text, maxWidth) {
+      const words = String(text || "").split(/\s+/).filter(Boolean);
       const lines = [];
       let line = "";
-      words.forEach((w) => {
+      for (const w of words) {
         const test = line ? `${line} ${w}` : w;
         if (ctx.measureText(test).width > maxWidth && line) {
           lines.push(line);
@@ -2727,35 +3276,239 @@
         } else {
           line = test;
         }
-      });
+      }
       if (line) lines.push(line);
+      return lines;
+    }
 
-      const lineH = 92;
-      const totalH = lines.length * lineH;
-      let y = canvas.height / 2 - totalH / 2 + 20;
-      lines.forEach((l) => {
-        ctx.fillText(l, canvas.width / 2, y);
-        y += lineH;
+    async function renderStudioCard() {
+      if (!studioVerse || !studioCanvas) return;
+      const sObj = SURAHS.find((s) => s.n === studioVerse.surah);
+      const theme = STUDIO_THEMES[studioBg] || STUDIO_THEMES.emerald;
+      const showTafsir = document.getElementById("studioShowTafsir")?.checked;
+
+      const W = 1080;
+      const H = studioRatio === "story" ? 1920 : 1080;
+      studioCanvas.width = W;
+      studioCanvas.height = H;
+      const ctx = studioCanvas.getContext("2d");
+
+      try { await document.fonts.load("52px 'Amiri Quran'"); } catch {}
+      try { await document.fonts.load("bold 34px 'Amiri'"); } catch {}
+
+      // 1) Rich radial + linear background
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, theme.bgTop);
+      grad.addColorStop(1, theme.bgBot);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      const radial = ctx.createRadialGradient(W / 2, H * 0.38, 60, W / 2, H * 0.45, W * 0.72);
+      radial.addColorStop(0, theme.patternColor);
+      radial.addColorStop(1, "transparent");
+      ctx.fillStyle = radial;
+      ctx.fillRect(0, 0, W, H);
+
+      // 2) Subtle Islamic geometric diamonds grid
+      ctx.save();
+      ctx.strokeStyle = theme.patternColor;
+      ctx.lineWidth = 1.5;
+      const step = 120;
+      for (let gx = 60; gx < W; gx += step) {
+        for (let gy = 60; gy < H; gy += step) {
+          ctx.beginPath();
+          ctx.moveTo(gx, gy - 26);
+          ctx.lineTo(gx + 26, gy);
+          ctx.lineTo(gx, gy + 26);
+          ctx.lineTo(gx - 26, gy);
+          ctx.closePath();
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      // 3) Double ornate gold frame + corner medallions
+      ctx.strokeStyle = theme.frame;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(42, 42, W - 84, H - 84);
+      ctx.strokeStyle = theme.frameInner;
+      ctx.lineWidth = 1.8;
+      ctx.strokeRect(60, 60, W - 120, H - 120);
+
+      [[60, 60], [W - 60, 60], [60, H - 60], [W - 60, H - 60]].forEach(([cx, cy]) => {
+        ctx.fillStyle = theme.frame;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+        ctx.fill();
       });
 
-      ctx.fillStyle = "#7b581e";
+      ctx.textAlign = "center";
+      ctx.direction = "rtl";
+
+      // 4) Top header emblem
+      const topY = studioRatio === "story" ? 175 : 132;
+      ctx.fillStyle = theme.accent;
       ctx.font = "bold 34px 'Amiri', serif";
-      ctx.fillText(`سورة ${sObj ? sObj.name : ""} — الآية ${v.ayah}`, canvas.width / 2, y + 48);
+      ctx.fillText("﴾ القرآن الكريم ﴿", W / 2, topY);
 
-      ctx.fillStyle = "rgba(123, 88, 30, 0.72)";
-      ctx.font = "26px 'Amiri', serif";
-      ctx.fillText("• منصة تلاوات — القرآن الكريم •", canvas.width / 2, canvas.height - 74);
+      ctx.strokeStyle = theme.frameInner;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(W / 2 - 110, topY + 28);
+      ctx.lineTo(W / 2 + 110, topY + 28);
+      ctx.stroke();
 
-      canvas.toBlob(async (blob) => {
-        const file = new File([blob], `tilawat_ayah_${v.surah}_${v.ayah}.png`, { type: "image/png" });
+      // 5) Auto-fit Ayah text + optional Tafsir
+      const fullAyah = `﴿ ${studioVerse.text} ﴾`;
+      const maxTextW = W - 190;
+      const availableH = studioRatio === "story"
+        ? (showTafsir ? 920 : 1280)
+        : (showTafsir ? 460 : 660);
+
+      let fontSize = studioRatio === "story" ? 56 : 48;
+      let ayahLines = [];
+      let lineH = fontSize * 1.85;
+      while (fontSize >= 28) {
+        ctx.font = `${fontSize}px 'Amiri Quran', 'Amiri', serif`;
+        ayahLines = wrapArabicLines(ctx, fullAyah, maxTextW);
+        lineH = Math.round(fontSize * 1.85);
+        if (ayahLines.length * lineH <= availableH) break;
+        fontSize -= 3;
+      }
+
+      // Tafsir lines calculation
+      let tafsirLines = [];
+      let tafsirFont = 27;
+      let tafsirLineH = 48;
+      let tafsirBoxH = 0;
+      if (showTafsir && studioTafsirText) {
+        const trimmedTafsir = studioTafsirText.length > 340 ? studioTafsirText.slice(0, 338) + "..." : studioTafsirText;
+        ctx.font = `${tafsirFont}px 'IBM Plex Sans Arabic', 'Amiri', serif`;
+        tafsirLines = wrapArabicLines(ctx, trimmedTafsir, W - 250).slice(0, studioRatio === "story" ? 7 : 4);
+        tafsirBoxH = tafsirLines.length * tafsirLineH + 92;
+      }
+
+      const ayahBlockH = ayahLines.length * lineH;
+      const refGap = 76;
+      const totalBlockH = ayahBlockH + refGap + (tafsirBoxH ? tafsirBoxH + 40 : 0);
+      let cursorY = Math.max(topY + 115, (H - totalBlockH) / 2 + lineH * 0.55);
+
+      // Draw Ayah
+      ctx.fillStyle = theme.text;
+      ctx.font = `${fontSize}px 'Amiri Quran', 'Amiri', serif`;
+      ayahLines.forEach((l) => {
+        ctx.fillText(l, W / 2, cursorY);
+        cursorY += lineH;
+      });
+
+      // Draw Surah & Ayah Reference
+      cursorY += 22;
+      ctx.fillStyle = theme.accent;
+      ctx.font = "bold 34px 'Amiri', serif";
+      ctx.fillText(`سورة ${sObj ? sObj.name : ""} — الآية ${studioVerse.ayah}`, W / 2, cursorY);
+
+      // Draw Optional Tafsir Panel
+      if (tafsirBoxH > 0) {
+        const boxTop = cursorY + 42;
+        const boxX = 100;
+        const boxW = W - 200;
+        ctx.fillStyle = theme.tafsirBg;
+        ctx.strokeStyle = theme.frameInner;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(boxX, boxTop, boxW, tafsirBoxH, 22);
+        else ctx.rect(boxX, boxTop, boxW, tafsirBoxH);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = theme.accent;
+        ctx.font = "bold 24px 'IBM Plex Sans Arabic', 'Amiri', serif";
+        ctx.fillText("التفسير الميسر", W / 2, boxTop + 42);
+
+        ctx.fillStyle = theme.tafsirText;
+        ctx.font = `${tafsirFont}px 'IBM Plex Sans Arabic', 'Amiri', serif`;
+        let ty = boxTop + 88;
+        tafsirLines.forEach((tl) => {
+          ctx.fillText(tl, W / 2, ty);
+          ty += tafsirLineH;
+        });
+      }
+
+      // 6) Footer brand signature
+      ctx.fillStyle = theme.accent;
+      ctx.globalAlpha = 0.85;
+      ctx.font = "600 25px 'IBM Plex Sans Arabic', 'Amiri', serif";
+      ctx.fillText("منصة تلاوات • القرآن الكريم", W / 2, H - 90);
+      ctx.globalAlpha = 1;
+    }
+
+    async function openAyahStudioModal(v) {
+      studioVerse = v;
+      studioTafsirText = "";
+      const sObj = SURAHS.find((s) => s.n === v.surah);
+      document.getElementById("studioAyahRef").textContent = `سورة ${sObj ? sObj.name : ""} — الآية ${v.ayah}`;
+      ayahStudioModal.classList.remove("hidden");
+
+      if (document.getElementById("studioShowTafsir")?.checked) {
+        studioTafsirText = await fetchShortMuyassarTafsir(v.surah, v.ayah);
+      }
+      renderStudioCard();
+    }
+
+    document.getElementById("closeStudioModalBtn")?.addEventListener("click", () => ayahStudioModal.classList.add("hidden"));
+    ayahStudioModal?.addEventListener("click", (e) => { if (e.target === ayahStudioModal) ayahStudioModal.classList.add("hidden"); });
+
+    document.querySelectorAll("#studioRatioRow [data-sratio]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        studioRatio = btn.dataset.sratio;
+        document.querySelectorAll("#studioRatioRow [data-sratio]").forEach((b) => b.classList.toggle("active", b === btn));
+        renderStudioCard();
+      });
+    });
+
+    document.querySelectorAll("#studioBgRow [data-sbg]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        studioBg = btn.dataset.sbg;
+        document.querySelectorAll("#studioBgRow [data-sbg]").forEach((b) => b.classList.toggle("active", b === btn));
+        renderStudioCard();
+      });
+    });
+
+    document.getElementById("studioShowTafsir")?.addEventListener("change", async (e) => {
+      if (e.target.checked && studioVerse && !studioTafsirText) {
+        showToast("جاري جلب التفسير الميسر...");
+        studioTafsirText = await fetchShortMuyassarTafsir(studioVerse.surah, studioVerse.ayah);
+      }
+      renderStudioCard();
+    });
+
+    document.getElementById("studioDownloadBtn")?.addEventListener("click", () => {
+      if (!studioVerse || !studioCanvas) return;
+      studioCanvas.toBlob((blob) => {
+        const a = document.createElement("a");
+        a.download = `tilawat_${studioVerse.surah}_${studioVerse.ayah}_${studioRatio}.png`;
+        a.href = URL.createObjectURL(blob);
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        showToast("تم تنزيل بطاقة الآية بجودة عالية ✓");
+      }, "image/png");
+    });
+
+    document.getElementById("studioShareBtn")?.addEventListener("click", () => {
+      if (!studioVerse || !studioCanvas) return;
+      studioCanvas.toBlob(async (blob) => {
+        const file = new File([blob], `tilawat_${studioVerse.surah}_${studioVerse.ayah}.png`, { type: "image/png" });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          try { await navigator.share({ files: [file] }); return; } catch {}
+          try {
+            await navigator.share({ files: [file], title: "آية من القرآن الكريم" });
+            return;
+          } catch {}
         }
-        const link = document.createElement("a");
-        link.download = file.name;
-        link.href = URL.createObjectURL(blob);
-        link.click();
-        showToast("تم حفظ بطاقة الآية ✓");
+        const a = document.createElement("a");
+        a.download = file.name;
+        a.href = URL.createObjectURL(blob);
+        a.click();
+        showToast("تم حفظ الصورة لمشاركتها ✓");
       }, "image/png");
     });
 

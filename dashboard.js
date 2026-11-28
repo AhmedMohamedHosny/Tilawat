@@ -1,36 +1,33 @@
-// dashboard.js
+// dashboard.js — Super Admin Dashboard (Bulk Smart Upload, Edit/Delete, Comments, Banner)
 import {
   addKhashiaItem,
+  updateKhashiaItem,
   deleteKhashiaItem,
   addReelItem,
+  updateReelItem,
   deleteReelItem,
-fetchKhashiaList,
+  fetchKhashiaList,
   fetchReelsList,
   fetchCustomReciters,
   addCustomReciter,
-  deleteCustomReciter
+  deleteCustomReciter,
+  fetchReelCommentsOnce,
+  deleteReelComment,
+  saveSiteBanner,
+  subscribeSiteBanner
 } from "./firebase.js";
 
-// استبدل القيم التالية ببيانات حسابك في Cloudinary (Unsigned Upload Preset)
 const CLOUDINARY_CLOUD_NAME = "ng39glhi";
 const CLOUDINARY_UPLOAD_PRESET = "tilawat";
 
 let dashboardInitialized = false;
+let khashiaQueue = [];
+let reelQueue = [];
+let cachedKhashia = [];
+let cachedReels = [];
 
-/**
- * رفع ملف إلى Cloudinary مع تتبع نسبة التقدم
- * resourceType: "image" للصور | "video" للفيديوهات والملفات الصوتية (Cloudinary يتعامل مع الصوت كـ video)
- */
 function uploadToCloudinary(file, resourceType = "auto", onProgress = () => {}) {
   return new Promise((resolve, reject) => {
-    if (
-      CLOUDINARY_CLOUD_NAME === "YOUR_CLOUD_NAME" ||
-      CLOUDINARY_UPLOAD_PRESET === "YOUR_UNSIGNED_UPLOAD_PRESET"
-    ) {
-      reject(new Error("يرجى ضبط CLOUDINARY_CLOUD_NAME و CLOUDINARY_UPLOAD_PRESET في ملف dashboard.js"));
-      return;
-    }
-
     const url = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/${resourceType}/upload`;
     const formData = new FormData();
     formData.append("file", file);
@@ -38,87 +35,251 @@ function uploadToCloudinary(file, resourceType = "auto", onProgress = () => {}) 
 
     const xhr = new XMLHttpRequest();
     xhr.open("POST", url);
-
     xhr.upload.addEventListener("progress", (e) => {
-      if (e.lengthComputable) {
-        const percent = Math.round((e.loaded / e.total) * 100);
-        onProgress(percent);
-      }
+      if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
     });
-
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) {
-        const res = JSON.parse(xhr.responseText);
-        resolve(res.secure_url);
+        resolve(JSON.parse(xhr.responseText).secure_url);
       } else {
-        reject(new Error("فشل الرفع على Cloudinary تأكد من إعدادات Upload Preset."));
+        reject(new Error("فشل الرفع على Cloudinary، تأكد من حجم الملف وإعدادات Preset."));
       }
     };
-
-    xhr.onerror = () => reject(new Error("حدث خطأ في الاتصال بـ Cloudinary."));
+    xhr.onerror = () => reject(new Error("خطأ في الاتصال بـ Cloudinary."));
     xhr.send(formData);
   });
 }
 
+// قراءة مدة الصوت أو الفيديو من الملف محلياً قبل الرفع
+function readMediaDuration(file, isVideo = false) {
+  return new Promise((resolve) => {
+    const el = document.createElement(isVideo ? "video" : "audio");
+    const objUrl = URL.createObjectURL(file);
+    el.preload = "metadata";
+    el.onloadedmetadata = () => {
+      const dur = isFinite(el.duration) ? el.duration : 0;
+      URL.revokeObjectURL(objUrl);
+      const m = Math.floor(dur / 60);
+      const s = Math.floor(dur % 60);
+      resolve(dur > 0 ? `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : "");
+    };
+    el.onerror = () => {
+      URL.revokeObjectURL(objUrl);
+      resolve("");
+    };
+    el.src = objUrl;
+  });
+}
+
+// استنتاج ذكي لعنوان التلاوة واسم السورة من اسم الملف
+function smartDetectTitleFromFilename(filename = "") {
+  const base = filename
+    .replace(/\.[^.]+$/, "")
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const surahs = window.TILAWAT_SURAHS || [];
+
+  // 1) لو اسم الملف عبارة عن رقم سورة (مثل 019 أو 18)
+  const pureNum = base.match(/^0*(\d{1,3})$/);
+  if (pureNum) {
+    const s = surahs.find((x) => x.id === Number(pureNum[1]));
+    if (s) return `تلاوة خاشعة من سورة ${s.name}`;
+  }
+
+  // 2) البحث عن اسم سورة داخل اسم الملف
+  const norm = (t) => t.replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
+  const normBase = norm(base);
+  const foundSurah = surahs.find((s) => s.name.length >= 3 && normBase.includes(norm(s.name)));
+  if (foundSurah && !base.includes("سورة")) {
+    return `${base} (سورة ${foundSurah.name})`;
+  }
+
+  return base || "تلاوة مختارة";
+}
+
+function populateAdminReciterSelects() {
+  const reciters = window.TILAWAT_RECITERS || [];
+  const kSel = document.getElementById("khashiaReciter");
+  const rSel = document.getElementById("reelReciter");
+
+  if (kSel && reciters.length) {
+    const prev = kSel.value;
+    kSel.innerHTML = reciters.map((r) => `<option value="${escapeHtml(r.name)}">${escapeHtml(r.name)}</option>`).join("");
+    if (prev) kSel.value = prev;
+  }
+  if (rSel && reciters.length) {
+    const prev = rSel.value;
+    rSel.innerHTML =
+      reciters.map((r) => `<option value="${escapeHtml(r.name)}">${escapeHtml(r.name)}</option>`).join("") +
+      `<option value="عام">تلاوة عامة</option>`;
+    if (prev) rSel.value = prev;
+  }
+}
+
+function getReciterAvatarByName(reciterName) {
+  const reciters = window.TILAWAT_RECITERS || [];
+  const found = reciters.find((r) => r.name === reciterName || r.short === reciterName);
+  return found?.avatar || "ahm.jpg";
+}
+
 export function initDashboard({ showToast, onContentUpdated }) {
+  populateAdminReciterSelects();
   if (dashboardInitialized) {
     renderAdminLists(showToast, onContentUpdated);
     return;
   }
   dashboardInitialized = true;
 
-  // --- 1) نموذج إضافة تلاوة خاشعة ---
+  // --- التبديل بين تبويبات لوحة التحكم ---
+  document.querySelectorAll("#adminSubNav [data-atab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.atab;
+      document.querySelectorAll("#adminSubNav [data-atab]").forEach((b) => b.classList.toggle("active", b === btn));
+      document.querySelectorAll(".admin-pane").forEach((p) => {
+        const active = p.id === `apane-${target}`;
+        p.classList.toggle("active", active);
+        p.classList.toggle("hidden", !active);
+      });
+      populateAdminReciterSelects();
+    });
+  });
+
+  // --- 1) الرفع الجماعي الذكي للتلاوات الخاشعة ---
+  const kAudioInput = document.getElementById("khashiaAudioFile");
+  const kQueueWrap = document.getElementById("khashiaQueueWrap");
+  const kQueueList = document.getElementById("khashiaQueueList");
+  const kQueueCount = document.getElementById("khashiaQueueCount");
+
+  function renderKhashiaQueue() {
+    if (!khashiaQueue.length) {
+      kQueueWrap?.classList.add("hidden");
+      return;
+    }
+    kQueueWrap?.classList.remove("hidden");
+    kQueueCount.textContent = `الملفات الجاهزة للرفع (${khashiaQueue.length})`;
+    kQueueList.innerHTML = khashiaQueue
+      .map(
+        (item, idx) => `
+      <div class="admin-queue-row">
+        <span class="badge-soft">${idx + 1}</span>
+        <input type="text" class="admin-inline-input" data-kq-title="${idx}" value="${escapeHtml(item.title)}" placeholder="عنوان التلاوة" />
+        <input type="text" class="admin-inline-input" data-kq-sub="${idx}" value="${escapeHtml(item.subtitle)}" placeholder="وصف مختصر (اختياري)" />
+        <span class="muted" style="white-space:nowrap;">${item.duration || ""}</span>
+        <button type="button" class="btn-danger" data-kq-del="${idx}">✕</button>
+      </div>`
+      )
+      .join("");
+
+    kQueueList.querySelectorAll("[data-kq-title]").forEach((inp) => {
+      inp.addEventListener("input", () => { khashiaQueue[Number(inp.dataset.kqTitle)].title = inp.value; });
+    });
+    kQueueList.querySelectorAll("[data-kq-sub]").forEach((inp) => {
+      inp.addEventListener("input", () => { khashiaQueue[Number(inp.dataset.kqSub)].subtitle = inp.value; });
+    });
+    kQueueList.querySelectorAll("[data-kq-del]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        khashiaQueue.splice(Number(btn.dataset.kqDel), 1);
+        renderKhashiaQueue();
+      });
+    });
+  }
+
+  kAudioInput?.addEventListener("change", async () => {
+    const files = Array.from(kAudioInput.files || []);
+    const globalSub = document.getElementById("khashiaSubtitle")?.value.trim() || "";
+    for (const file of files) {
+      const duration = await readMediaDuration(file, false);
+      khashiaQueue.push({
+        file,
+        title: smartDetectTitleFromFilename(file.name),
+        subtitle: globalSub,
+        duration
+      });
+    }
+    renderKhashiaQueue();
+  });
+
+  document.getElementById("clearKhashiaQueueBtn")?.addEventListener("click", () => {
+    khashiaQueue = [];
+    if (kAudioInput) kAudioInput.value = "";
+    renderKhashiaQueue();
+  });
+
   const khashiaForm = document.getElementById("khashiaForm");
   const khashiaSubmitBtn = document.getElementById("khashiaSubmitBtn");
   const kProgWrap = document.getElementById("khashiaProgressWrap");
   const kProgBar = document.getElementById("khashiaProgressBar");
   const kProgText = document.getElementById("khashiaProgressText");
 
-  khashiaForm.addEventListener("submit", async (e) => {
+  khashiaForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const title = document.getElementById("khashiaTitle").value.trim();
-    const subtitle = document.getElementById("khashiaSubtitle").value.trim();
+    const reciterName = document.getElementById("khashiaReciter").value;
+    const globalSub = document.getElementById("khashiaSubtitle").value.trim();
     const imageFile = document.getElementById("khashiaImageFile").files[0];
-    const audioFile = document.getElementById("khashiaAudioFile").files[0];
-    const audioUrlInput = document.getElementById("khashiaAudioUrl").value.trim();
+    const directUrl = document.getElementById("khashiaAudioUrl").value.trim();
+    const singleTitle = document.getElementById("khashiaTitle").value.trim();
 
-    if (!imageFile) return showToast("اختر صورة الغلاف أولاً.");
-    if (!audioFile && !audioUrlInput) return showToast("ارفع ملف صوت أو ضع رابط صوت مباشر.");
+    if (!khashiaQueue.length && !directUrl) {
+      return showToast("اختر ملف صوت (أو عدة ملفات) أو ضع رابطاً مباشراً.");
+    }
 
     try {
       khashiaSubmitBtn.disabled = true;
       kProgWrap.classList.remove("hidden");
-      kProgText.textContent = "جاري رفع الصورة...";
 
-      const coverUrl = await uploadToCloudinary(imageFile, "image", (p) => {
-        kProgBar.style.width = `${Math.round(p / 2)}%`;
-        kProgText.textContent = `الصورة ${p}%`;
-      });
-
-      let finalAudioUrl = audioUrlInput;
-      if (audioFile) {
-        kProgText.textContent = "جاري رفع الصوت...";
-        finalAudioUrl = await uploadToCloudinary(audioFile, "video", (p) => {
-          kProgBar.style.width = `${50 + Math.round(p / 2)}%`;
-          kProgText.textContent = `الصوت ${p}%`;
+      // استخدام صورة الغلاف المرفوعة أو صورة الشيخ التلقائية
+      let coverUrl = getReciterAvatarByName(reciterName);
+      if (imageFile) {
+        kProgText.textContent = "جاري رفع صورة الغلاف...";
+        coverUrl = await uploadToCloudinary(imageFile, "image", (p) => {
+          kProgBar.style.width = `${p}%`;
         });
       }
 
-const reciterName = document.getElementById("khashiaReciter").value;
-      await addKhashiaItem({
-        title,
-        subtitle: subtitle ? `${reciterName} • ${subtitle}` : reciterName,
-        reciter: reciterName,
-        coverUrl,
-        audioUrl: finalAudioUrl
-      });
+      if (khashiaQueue.length) {
+        const total = khashiaQueue.length;
+        let successCount = 0;
+        for (let i = 0; i < total; i++) {
+          const item = khashiaQueue[i];
+          kProgText.textContent = `جاري رفع (${i + 1} / ${total}): ${item.title}`;
+          const audioUrl = await uploadToCloudinary(item.file, "video", (p) => {
+            const overall = Math.round(((i + p / 100) / total) * 100);
+            kProgBar.style.width = `${overall}%`;
+            kProgText.textContent = `(${i + 1}/${total}) ${item.title} — ${p}%`;
+          });
+          const sub = (item.subtitle || globalSub).trim();
+          await addKhashiaItem({
+            title: item.title.trim() || "تلاوة خاشعة",
+            subtitle: sub ? `${reciterName} • ${sub}` : reciterName,
+            reciter: reciterName,
+            coverUrl,
+            audioUrl,
+            duration: item.duration || ""
+          });
+          successCount++;
+        }
+        khashiaQueue = [];
+        renderKhashiaQueue();
+        khashiaForm.reset();
+        showToast(`تم رفع ونشر ${successCount} تلاوة بنجاح ✓`);
+      } else {
+        await addKhashiaItem({
+          title: singleTitle || "تلاوة خاشعة",
+          subtitle: globalSub ? `${reciterName} • ${globalSub}` : reciterName,
+          reciter: reciterName,
+          coverUrl,
+          audioUrl: directUrl
+        });
+        khashiaForm.reset();
+        showToast("تم نشر التلاوة بنجاح ✓");
+      }
 
-      khashiaForm.reset();
-      showToast("تم نشر التلاوة الخاشعة بنجاح.");
       await renderAdminLists(showToast, onContentUpdated);
       await onContentUpdated();
     } catch (err) {
-      showToast(err.message || "تعذر نشر التلاوة.");
+      showToast(err.message || "تعذر نشر التلاوات.");
     } finally {
       khashiaSubmitBtn.disabled = false;
       kProgWrap.classList.add("hidden");
@@ -126,45 +287,153 @@ const reciterName = document.getElementById("khashiaReciter").value;
     }
   });
 
-  // --- 2) نموذج إضافة ريلز ---
+  // --- 2) الرفع الجماعي للريلز ---
+  const rVideoInput = document.getElementById("reelVideoFile");
+  const rQueueWrap = document.getElementById("reelQueueWrap");
+  const rQueueList = document.getElementById("reelQueueList");
+  const rQueueCount = document.getElementById("reelQueueCount");
+
+  function renderReelQueue() {
+    if (!reelQueue.length) {
+      rQueueWrap?.classList.add("hidden");
+      return;
+    }
+    rQueueWrap?.classList.remove("hidden");
+    rQueueCount.textContent = `الفيديوهات الجاهزة للرفع (${reelQueue.length})`;
+    rQueueList.innerHTML = reelQueue
+      .map(
+        (item, idx) => `
+      <div class="admin-queue-row">
+        <span class="badge-soft">${idx + 1}</span>
+        <input type="text" class="admin-inline-input" data-rq-title="${idx}" value="${escapeHtml(item.title)}" placeholder="عنوان الريلز" />
+        <span class="muted" style="white-space:nowrap;">${item.duration || ""}</span>
+        <button type="button" class="btn-danger" data-rq-del="${idx}">✕</button>
+      </div>`
+      )
+      .join("");
+
+    rQueueList.querySelectorAll("[data-rq-title]").forEach((inp) => {
+      inp.addEventListener("input", () => { reelQueue[Number(inp.dataset.rqTitle)].title = inp.value; });
+    });
+    rQueueList.querySelectorAll("[data-rq-del]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        reelQueue.splice(Number(btn.dataset.rqDel), 1);
+        renderReelQueue();
+      });
+    });
+  }
+
+  rVideoInput?.addEventListener("change", async () => {
+    const files = Array.from(rVideoInput.files || []);
+    for (const file of files) {
+      const duration = await readMediaDuration(file, true);
+      reelQueue.push({
+        file,
+        title: smartDetectTitleFromFilename(file.name),
+        duration
+      });
+    }
+    renderReelQueue();
+  });
+
+  document.getElementById("clearReelQueueBtn")?.addEventListener("click", () => {
+    reelQueue = [];
+    if (rVideoInput) rVideoInput.value = "";
+    renderReelQueue();
+  });
+
   const reelForm = document.getElementById("reelForm");
   const reelSubmitBtn = document.getElementById("reelSubmitBtn");
   const rProgWrap = document.getElementById("reelProgressWrap");
   const rProgBar = document.getElementById("reelProgressBar");
   const rProgText = document.getElementById("reelProgressText");
 
-reelForm.addEventListener("submit", async (e) => {
+  reelForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const title = document.getElementById("reelTitle").value.trim();
-    const reciter = document.getElementById("reelReciter") ? document.getElementById("reelReciter").value : "الشيخ ياسر الدوسري";
-    const videoFile = document.getElementById("reelVideoFile").files[0];
-
-    if (!videoFile) return showToast("اختر ملف الفيديو أولاً.");
+    const reciter = document.getElementById("reelReciter")?.value || "عام";
+    if (!reelQueue.length) return showToast("اختر فيديو واحداً أو أكثر أولاً.");
 
     try {
       reelSubmitBtn.disabled = true;
       rProgWrap.classList.remove("hidden");
+      const total = reelQueue.length;
 
-      const videoUrl = await uploadToCloudinary(videoFile, "video", (p) => {
-        rProgBar.style.width = `${p}%`;
-        rProgText.textContent = `جاري رفع الفيديو ${p}%`;
-      });
+      for (let i = 0; i < total; i++) {
+        const item = reelQueue[i];
+        const videoUrl = await uploadToCloudinary(item.file, "video", (p) => {
+          const overall = Math.round(((i + p / 100) / total) * 100);
+          rProgBar.style.width = `${overall}%`;
+          rProgText.textContent = `جاري رفع فيديو (${i + 1}/${total}) — ${p}%`;
+        });
+        await addReelItem({
+          title: item.title.trim() || "مقطع قرآني",
+          reciter,
+          videoUrl
+        });
+      }
 
-      await addReelItem({ title, reciter, videoUrl });
-
+      reelQueue = [];
+      renderReelQueue();
       reelForm.reset();
-      showToast("تم رفع ونشر الريلز بنجاح.");
+      showToast(`تم رفع ونشر ${total} فيديو ريلز بنجاح ✓`);
       await renderAdminLists(showToast, onContentUpdated);
       await onContentUpdated();
     } catch (err) {
-      showToast(err.message || "تعذر رفع الفيديو.");
+      showToast(err.message || "تعذر رفع الريلز.");
     } finally {
       reelSubmitBtn.disabled = false;
       rProgWrap.classList.add("hidden");
       rProgBar.style.width = "0%";
     }
   });
-// --- 3) نموذج إضافة قارئ جديد من لوحة المشرف ---
+
+  // --- 3) البحث داخل المحتوى المنشور ---
+  document.getElementById("adminContentSearch")?.addEventListener("input", () => {
+    drawManageContentLists(showToast, onContentUpdated);
+  });
+
+  // --- 4) إدارة تعليقات الريلز ---
+  async function loadSelectedReelComments() {
+    const sel = document.getElementById("adminCommentsReelSelect");
+    const listEl = document.getElementById("adminCommentsList");
+    if (!sel || !listEl || !sel.value) return;
+    listEl.innerHTML = `<p class="muted">جاري تحميل التعليقات...</p>`;
+    try {
+      const comments = await fetchReelCommentsOnce(sel.value);
+      if (!comments.length) {
+        listEl.innerHTML = `<p class="muted">لا توجد تعليقات على هذا الريلز.</p>`;
+        return;
+      }
+      listEl.innerHTML = comments
+        .map(
+          (c) => `
+        <div class="admin-row">
+          <div>
+            <strong>${escapeHtml(c.authorName || "زائر")}</strong>
+            <div class="surah-meta">${escapeHtml(c.text)}</div>
+          </div>
+          <button class="btn-danger" data-del-cmt="${c.id}" data-cmt-reel="${c.reelId}">حذف</button>
+        </div>`
+        )
+        .join("");
+
+      listEl.querySelectorAll("[data-del-cmt]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (!(await window.appConfirm("حذف هذا التعليق نهائياً؟", "حذف تعليق", "حذف"))) return;
+          await deleteReelComment(btn.dataset.cmtReel, btn.dataset.delCmt);
+          showToast("تم حذف التعليق.");
+          loadSelectedReelComments();
+        });
+      });
+    } catch {
+      listEl.innerHTML = `<p class="muted">تعذر جلب التعليقات، تأكد من قواعد Firestore.</p>`;
+    }
+  }
+
+  document.getElementById("adminCommentsReelSelect")?.addEventListener("change", loadSelectedReelComments);
+  document.getElementById("refreshAdminCommentsBtn")?.addEventListener("click", loadSelectedReelComments);
+
+  // --- 5) نموذج إضافة قارئ جديد ---
   const reciterForm = document.getElementById("reciterForm");
   const reciterSubmitBtn = document.getElementById("reciterSubmitBtn");
   const recProgWrap = document.getElementById("reciterProgressWrap");
@@ -183,7 +452,7 @@ reelForm.addEventListener("submit", async (e) => {
     const avatarFile = document.getElementById("reciterAvatarFile").files[0];
     const avatarUrlInput = document.getElementById("reciterAvatarUrl").value.trim();
 
-    if (!server) return showToast("أدخل رابط سيرفر السور (مثل رابط MP3Quran).");
+    if (!server) return showToast("أدخل رابط سيرفر السور.");
     if (!server.endsWith("/")) server += "/";
 
     try {
@@ -196,14 +465,13 @@ reelForm.addEventListener("submit", async (e) => {
           if (recProgText) recProgText.textContent = `جاري رفع الصورة ${p}%`;
         });
       }
-
       const initials = short.replace("الشيخ", "").trim().slice(0, 2) || "قر";
       await addCustomReciter({ name, short, style, school, country, bio, server, avatar, initials });
-
       reciterForm.reset();
-      showToast("تمت إضافة القارئ بنجاح وسيظهر للجميع.");
+      showToast("تمت إضافة القارئ بنجاح ✓");
       await renderAdminLists(showToast, onContentUpdated);
       await onContentUpdated();
+      populateAdminReciterSelects();
     } catch (err) {
       showToast(err.message || "تعذر إضافة القارئ.");
     } finally {
@@ -212,62 +480,68 @@ reelForm.addEventListener("submit", async (e) => {
       if (recProgBar) recProgBar.style.width = "0%";
     }
   });
+
+  // --- 6) شريط الإعلان والتنبيه الفوري ---
+  subscribeSiteBanner((banner) => {
+    if (!banner) return;
+    const en = document.getElementById("bannerEnabled");
+    const tx = document.getElementById("bannerText");
+    const ln = document.getElementById("bannerLink");
+    if (en) en.checked = Boolean(banner.enabled);
+    if (tx && !tx.value) tx.value = banner.text || "";
+    if (ln && !ln.value) ln.value = banner.link || "";
+  });
+
+  document.getElementById("bannerForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const enabled = document.getElementById("bannerEnabled").checked;
+    const text = document.getElementById("bannerText").value.trim();
+    const link = document.getElementById("bannerLink").value.trim();
+    try {
+      await saveSiteBanner({ enabled, text, link });
+      showToast(enabled ? "تم تفعيل شريط التنبيه للجميع ✓" : "تم إخفاء شريط التنبيه.");
+    } catch {
+      showToast("تعذر حفظ الإعدادات، تأكد من قواعد Firestore.");
+    }
+  });
+
   renderAdminLists(showToast, onContentUpdated);
 }
 
 async function renderAdminLists(showToast, onContentUpdated) {
-  const khashiaContainer = document.getElementById("adminKhashiaList");
-  const reelsContainer = document.getElementById("adminReelsList");
-
-const [khashiaItems, reelItems, customReciters] = await Promise.all([
-    fetchKhashiaList(),
-    fetchReelsList(),
+  const [khashiaItems, reelItems, customReciters] = await Promise.all([
+    fetchKhashiaList().catch(() => []),
+    fetchReelsList().catch(() => []),
     fetchCustomReciters().catch(() => [])
   ]);
 
-  khashiaContainer.innerHTML = khashiaItems.length
-    ? khashiaItems
-        .map(
-          (item) => `
-        <div class="admin-row">
-          <span>${escapeHtml(item.title)}</span>
-          <button class="btn-danger" data-del-khashia="${item.id}">حذف</button>
-        </div>`
-        )
-        .join("")
-    : `<p class="muted">لا توجد تلاوات مضافة بعد.</p>`;
+  cachedKhashia = khashiaItems;
+  cachedReels = reelItems;
 
-  reelsContainer.innerHTML = reelItems.length
-    ? reelItems
-        .map(
-          (item) => `
-        <div class="admin-row">
-          <span>${escapeHtml(item.title)}</span>
-          <button class="btn-danger" data-del-reel="${item.id}">حذف</button>
-        </div>`
-        )
-        .join("")
-    : `<p class="muted">لا توجد فيديوهات ريلز بعد.</p>`;
+  // ملخص الأرقام
+  const kpi = document.getElementById("adminKpiStrip");
+  if (kpi) {
+    const totalHearts = reelItems.reduce((s, r) => s + (r.hearts || 0), 0);
+    kpi.innerHTML = `
+      <div class="kpi-card"><span class="kpi-label">التلاوات الخاشعة</span><span class="kpi-value">${khashiaItems.length}</span></div>
+      <div class="kpi-card"><span class="kpi-label">فيديوهات الريلز</span><span class="kpi-value">${reelItems.length}</span></div>
+      <div class="kpi-card"><span class="kpi-label">إجمالي القلوب</span><span class="kpi-value">${totalHearts}</span></div>
+      <div class="kpi-card"><span class="kpi-label">القراء المضافون</span><span class="kpi-value">${customReciters.length}</span></div>`;
+  }
 
-  khashiaContainer.querySelectorAll("[data-del-khashia]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-     if (!(await window.appConfirm("هل تريد حذف هذه التلاوة؟", "حذف التلاوة", "حذف"))) return;
-      await deleteKhashiaItem(btn.dataset.delKhashia);
-      showToast("تم حذف التلاوة.");
-      await renderAdminLists(showToast, onContentUpdated);
-      await onContentUpdated();
-    });
-  });
+  // تعبئة قائمة اختيار الريلز لإدارة التعليقات
+  const cmtSel = document.getElementById("adminCommentsReelSelect");
+  if (cmtSel) {
+    const prev = cmtSel.value;
+    cmtSel.innerHTML =
+      `<option value="">— اختر مقطع ريلز لعرض تعليقاته —</option>` +
+      reelItems.map((r) => `<option value="${r.id}">${escapeHtml(r.title)} (${r.commentsCount || 0} تعليق)</option>`).join("");
+    if (prev) cmtSel.value = prev;
+  }
 
-  reelsContainer.querySelectorAll("[data-del-reel]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      if (!(await window.appConfirm("هل تريد حذف هذا الريلز؟", "حذف الريلز", "حذف"))) return;
-      await deleteReelItem(btn.dataset.delReel);
-      showToast("تم حذف الريلز.");
-      await renderAdminLists(showToast, onContentUpdated);
-      await onContentUpdated();
-    });
-  });
+  drawManageContentLists(showToast, onContentUpdated);
+
+  // إدارة القراء المضافين
   const recitersContainer = document.getElementById("adminRecitersList");
   if (recitersContainer) {
     recitersContainer.innerHTML = customReciters.length
@@ -289,17 +563,113 @@ const [khashiaItems, reelItems, customReciters] = await Promise.all([
         showToast("تم حذف القارئ.");
         await renderAdminLists(showToast, onContentUpdated);
         await onContentUpdated();
+        populateAdminReciterSelects();
+      });
+    });
+  }
+}
+
+function drawManageContentLists(showToast, onContentUpdated) {
+  const q = (document.getElementById("adminContentSearch")?.value || "").trim().toLowerCase();
+  const kList = cachedKhashia.filter((x) => !q || (x.title + " " + (x.reciter || "")).toLowerCase().includes(q));
+  const rList = cachedReels.filter((x) => !q || (x.title + " " + (x.reciter || "")).toLowerCase().includes(q));
+
+  const khashiaContainer = document.getElementById("adminKhashiaList");
+  const reelsContainer = document.getElementById("adminReelsList");
+
+  if (khashiaContainer) {
+    khashiaContainer.innerHTML = kList.length
+      ? kList
+          .map(
+            (item) => `
+          <div class="admin-row">
+            <div style="min-width:0; flex:1;">
+              <strong>${escapeHtml(item.title)}</strong>
+              <div class="surah-meta">${escapeHtml(item.reciter || item.subtitle || "")}</div>
+            </div>
+            <div style="display:flex; gap:6px; flex-shrink:0;">
+              <button class="chip-btn" data-edit-khashia="${item.id}">تعديل</button>
+              <button class="btn-danger" data-del-khashia="${item.id}">حذف</button>
+            </div>
+          </div>`
+          )
+          .join("")
+      : `<p class="muted">لا توجد تلاوات مطابقة.</p>`;
+
+    khashiaContainer.querySelectorAll("[data-edit-khashia]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const item = cachedKhashia.find((x) => x.id === btn.dataset.editKhashia);
+        if (!item) return;
+        const newTitle = prompt("تعديل عنوان التلاوة:", item.title);
+        if (newTitle === null || !newTitle.trim()) return;
+        const newSub = prompt("تعديل الوصف:", item.subtitle || "");
+        await updateKhashiaItem(item.id, {
+          title: newTitle.trim(),
+          subtitle: newSub !== null ? newSub.trim() : item.subtitle
+        });
+        showToast("تم تحديث التلاوة ✓");
+        await renderAdminLists(showToast, onContentUpdated);
+        await onContentUpdated();
+      });
+    });
+
+    khashiaContainer.querySelectorAll("[data-del-khashia]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (!(await window.appConfirm("هل تريد حذف هذه التلاوة؟", "حذف التلاوة", "حذف"))) return;
+        await deleteKhashiaItem(btn.dataset.delKhashia);
+        showToast("تم حذف التلاوة.");
+        await renderAdminLists(showToast, onContentUpdated);
+        await onContentUpdated();
+      });
+    });
+  }
+
+  if (reelsContainer) {
+    reelsContainer.innerHTML = rList.length
+      ? rList
+          .map(
+            (item) => `
+          <div class="admin-row">
+            <div style="min-width:0; flex:1;">
+              <strong>${escapeHtml(item.title)}</strong>
+              <div class="surah-meta">${escapeHtml(item.reciter || "")} • ❤ ${item.hearts || 0} • 💬 ${item.commentsCount || 0}</div>
+            </div>
+            <div style="display:flex; gap:6px; flex-shrink:0;">
+              <button class="chip-btn" data-edit-reel="${item.id}">تعديل</button>
+              <button class="btn-danger" data-del-reel="${item.id}">حذف</button>
+            </div>
+          </div>`
+          )
+          .join("")
+      : `<p class="muted">لا توجد فيديوهات ريلز مطابقة.</p>`;
+
+    reelsContainer.querySelectorAll("[data-edit-reel]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const item = cachedReels.find((x) => x.id === btn.dataset.editReel);
+        if (!item) return;
+        const newTitle = prompt("تعديل عنوان الريلز:", item.title);
+        if (newTitle === null || !newTitle.trim()) return;
+        await updateReelItem(item.id, { title: newTitle.trim() });
+        showToast("تم تحديث عنوان الريلز ✓");
+        await renderAdminLists(showToast, onContentUpdated);
+        await onContentUpdated();
+      });
+    });
+
+    reelsContainer.querySelectorAll("[data-del-reel]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (!(await window.appConfirm("هل تريد حذف هذا الريلز؟", "حذف الريلز", "حذف"))) return;
+        await deleteReelItem(btn.dataset.delReel);
+        showToast("تم حذف الريلز.");
+        await renderAdminLists(showToast, onContentUpdated);
+        await onContentUpdated();
       });
     });
   }
 }
 
 function escapeHtml(str = "") {
-  return str.replace(/[&<>"']/g, (m) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
+  return String(str).replace(/[&<>"']/g, (m) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[m]));
 }
