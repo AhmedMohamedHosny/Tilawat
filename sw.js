@@ -1,10 +1,11 @@
 // sw.js
-const CACHE_NAME = "tilawat-v17";
+const CACHE_NAME = "tilawat-v18";
 const OFFLINE_AUDIO_CACHE = "tilawat-offline-audio-v1";
 
 const STATIC_ASSETS = [
   "./",
   "./index.html",
+  "./mushaf.html",
   "./manifest.json",
   "./ahm.jpg"
 ];
