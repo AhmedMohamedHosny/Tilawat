@@ -3802,11 +3802,11 @@ const useQcf = Boolean(fontLoaded && !pageData?._fallback);
       return lines;
     }
 
-    async function renderStudioCard() {
+async function renderStudioCard() {
       if (!studioVerse || !studioCanvas) return;
       const sObj = SURAHS.find((s) => s.n === studioVerse.surah);
       const theme = STUDIO_THEMES[studioBg] || STUDIO_THEMES.emerald;
-      const showTafsir = document.getElementById("studioShowTafsir")?.checked;
+      const showTafsir = Boolean(document.getElementById("studioShowTafsir")?.checked && studioTafsirText);
 
       const W = 1080;
       const H = studioRatio === "story" ? 1920 : 1080;
@@ -3814,152 +3814,170 @@ const useQcf = Boolean(fontLoaded && !pageData?._fallback);
       studioCanvas.height = H;
       const ctx = studioCanvas.getContext("2d");
 
-      try { await document.fonts.load("52px 'Amiri Quran'"); } catch {}
-      try { await document.fonts.load("bold 34px 'Amiri'"); } catch {}
+      // 1) ضمان تحميل جميع الخطوط العربية الرسمية قبل بدء الرسم
+      try { await document.fonts.ready; } catch {}
 
-      // 1) Rich radial + linear background
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+
+      // 2) خلفية ملكية ناعمة ومتدرجة
       const grad = ctx.createLinearGradient(0, 0, 0, H);
       grad.addColorStop(0, theme.bgTop);
       grad.addColorStop(1, theme.bgBot);
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
 
-      const radial = ctx.createRadialGradient(W / 2, H * 0.38, 60, W / 2, H * 0.45, W * 0.72);
+      const radial = ctx.createRadialGradient(W / 2, H * 0.36, 80, W / 2, H * 0.42, W * 0.75);
       radial.addColorStop(0, theme.patternColor);
       radial.addColorStop(1, "transparent");
       ctx.fillStyle = radial;
       ctx.fillRect(0, 0, W, H);
 
-      // 2) Subtle Islamic geometric diamonds grid
+      // 3) الزخارف الهندسية الإسلامية الخفيفة
       ctx.save();
       ctx.strokeStyle = theme.patternColor;
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 1.4;
       const step = 120;
       for (let gx = 60; gx < W; gx += step) {
         for (let gy = 60; gy < H; gy += step) {
           ctx.beginPath();
-          ctx.moveTo(gx, gy - 26);
-          ctx.lineTo(gx + 26, gy);
-          ctx.lineTo(gx, gy + 26);
-          ctx.lineTo(gx - 26, gy);
+          ctx.moveTo(gx, gy - 24);
+          ctx.lineTo(gx + 24, gy);
+          ctx.lineTo(gx, gy + 24);
+          ctx.lineTo(gx - 24, gy);
           ctx.closePath();
           ctx.stroke();
         }
       }
       ctx.restore();
 
-      // 3) Double ornate gold frame + corner medallions
+      // 4) الإطار الذهبي المزدوج والميداليات الركنية
       ctx.strokeStyle = theme.frame;
       ctx.lineWidth = 4;
-      ctx.strokeRect(42, 42, W - 84, H - 84);
+      ctx.strokeRect(40, 40, W - 80, H - 80);
       ctx.strokeStyle = theme.frameInner;
-      ctx.lineWidth = 1.8;
-      ctx.strokeRect(60, 60, W - 120, H - 120);
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(56, 56, W - 112, H - 112);
 
-      [[60, 60], [W - 60, 60], [60, H - 60], [W - 60, H - 60]].forEach(([cx, cy]) => {
+      [[56, 56], [W - 56, 56], [56, H - 56], [W - 56, H - 56]].forEach(([cx, cy]) => {
         ctx.fillStyle = theme.frame;
         ctx.beginPath();
-        ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+        ctx.arc(cx, cy, 7.5, 0, Math.PI * 2);
         ctx.fill();
       });
 
       ctx.textAlign = "center";
       ctx.direction = "rtl";
 
-      // 4) Top header emblem
-      const topY = studioRatio === "story" ? 175 : 132;
+      // 5) ترويسة القرآن الكريم في الأعلى
+      const topHeaderY = studioRatio === "story" ? 155 : 118;
       ctx.fillStyle = theme.accent;
-      ctx.font = "bold 34px 'Amiri', serif";
-      ctx.fillText("﴾ القرآن الكريم ﴿", W / 2, topY);
+      ctx.font = "bold 32px 'Amiri', serif";
+      ctx.fillText("﴾ القرآن الكريم ﴿", W / 2, topHeaderY);
 
       ctx.strokeStyle = theme.frameInner;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(W / 2 - 110, topY + 28);
-      ctx.lineTo(W / 2 + 110, topY + 28);
+      ctx.moveTo(W / 2 - 95, topHeaderY + 24);
+      ctx.lineTo(W / 2 + 95, topHeaderY + 24);
       ctx.stroke();
 
-      // 5) Auto-fit Ayah text + optional Tafsir
-      const fullAyah = `﴿ ${studioVerse.text} ﴾`;
+      // 6) تحديد النطاق الآمن لمنع أي تداخل نهائياً مع التوقيع السفلي
+      const footerY = H - (studioRatio === "story" ? 82 : 62);
+      const contentTop = topHeaderY + 54;
+      const contentBottom = footerY - 42; // الحد الأقصى الذي يستحيل أن يتجاوزه أي نص أو صندوق
+      const maxAvailableH = contentBottom - contentTop;
+
+      // تهيئة نص الآية وتنسيق الأقواس
+      const cleanAyahText = studioVerse.text.replace(/[\uFD3E\uFD3F]/g, "").trim();
+      const fullAyah = `﴿ ${cleanAyahText} ﴾`;
       const maxTextW = W - 190;
-      const availableH = studioRatio === "story"
-        ? (showTafsir ? 920 : 1280)
-        : (showTafsir ? 460 : 660);
 
-      let fontSize = studioRatio === "story" ? 56 : 48;
-      let ayahLines = [];
-      let lineH = fontSize * 1.85;
-      while (fontSize >= 28) {
-        ctx.font = `${fontSize}px 'Amiri Quran', 'Amiri', serif`;
-        ayahLines = wrapArabicLines(ctx, fullAyah, maxTextW);
-        lineH = Math.round(fontSize * 1.85);
-        if (ayahLines.length * lineH <= availableH) break;
-        fontSize -= 3;
-      }
-
-      // Tafsir lines calculation
+      // 7) حساب خط التفسير وأبعاده الموزونة
       let tafsirLines = [];
-      let tafsirFont = 27;
-      let tafsirLineH = 48;
+      let tafsirFont = studioRatio === "story" ? 23 : 19;
+      let tafsirLineH = studioRatio === "story" ? 40 : 32;
       let tafsirBoxH = 0;
-      if (showTafsir && studioTafsirText) {
-        const trimmedTafsir = studioTafsirText.length > 340 ? studioTafsirText.slice(0, 338) + "..." : studioTafsirText;
-        ctx.font = `${tafsirFont}px 'IBM Plex Sans Arabic', 'Amiri', serif`;
-        tafsirLines = wrapArabicLines(ctx, trimmedTafsir, W - 250).slice(0, studioRatio === "story" ? 7 : 4);
-        tafsirBoxH = tafsirLines.length * tafsirLineH + 92;
+
+      if (showTafsir) {
+        ctx.font = `500 ${tafsirFont}px 'IBM Plex Sans Arabic', sans-serif`;
+        const rawTafsirLines = wrapArabicLines(ctx, studioTafsirText.trim(), W - 260);
+        const maxLinesAllowed = studioRatio === "story" ? 7 : 3;
+        tafsirLines = rawTafsirLines.slice(0, maxLinesAllowed);
+        if (rawTafsirLines.length > maxLinesAllowed && tafsirLines.length > 0) {
+          tafsirLines[tafsirLines.length - 1] += " ...";
+        }
+        tafsirBoxH = tafsirLines.length * tafsirLineH + (studioRatio === "story" ? 72 : 58);
       }
 
-      const ayahBlockH = ayahLines.length * lineH;
-      const refGap = 76;
-      const totalBlockH = ayahBlockH + refGap + (tafsirBoxH ? tafsirBoxH + 40 : 0);
-      let cursorY = Math.max(topY + 115, (H - totalBlockH) / 2 + lineH * 0.55);
+      // 8) الموازنة الديناميكية لخط الآية وتباعد التشكيل (Line-Height 2.2)
+      const surahRefH = studioRatio === "story" ? 54 : 44;
+      const betweenGaps = showTafsir ? (studioRatio === "story" ? 58 : 36) : 24;
+      const targetAyahH = maxAvailableH - (showTafsir ? tafsirBoxH : 0) - surahRefH - betweenGaps;
 
-      // Draw Ayah
+      let ayahFontSize = studioRatio === "story" ? (showTafsir ? 46 : 56) : (showTafsir ? 34 : 46);
+      let ayahLineH = Math.round(ayahFontSize * 2.2);
+      let ayahLines = [];
+
+      while (ayahFontSize >= 23) {
+        ctx.font = `${ayahFontSize}px 'Amiri Quran', 'Amiri', serif`;
+        ayahLines = wrapArabicLines(ctx, fullAyah, maxTextW);
+        ayahLineH = Math.round(ayahFontSize * 2.2);
+        if (ayahLines.length * ayahLineH <= targetAyahH) break;
+        ayahFontSize -= 2;
+      }
+
+      const totalBlockH = (ayahLines.length * ayahLineH) + surahRefH + betweenGaps + (showTafsir ? tafsirBoxH : 0);
+      // توسيط المحتوى رأسياً داخل المساحة الآمنة
+      let currentY = contentTop + Math.max(0, (maxAvailableH - totalBlockH) / 2) + (ayahLineH * 0.58);
+
+      // 9) رسم نص الآية الكريمة
       ctx.fillStyle = theme.text;
-      ctx.font = `${fontSize}px 'Amiri Quran', 'Amiri', serif`;
-      ayahLines.forEach((l) => {
-        ctx.fillText(l, W / 2, cursorY);
-        cursorY += lineH;
+      ctx.font = `${ayahFontSize}px 'Amiri Quran', 'Amiri', serif`;
+      ayahLines.forEach((line) => {
+        ctx.fillText(line, W / 2, currentY);
+        currentY += ayahLineH;
       });
 
-      // Draw Surah & Ayah Reference
-      cursorY += 22;
+      // 10) رسم اسم السورة ورقم الآية
+      currentY += (studioRatio === "story" ? 14 : 8);
       ctx.fillStyle = theme.accent;
-      ctx.font = "bold 34px 'Amiri', serif";
-      ctx.fillText(`سورة ${sObj ? sObj.name : ""} — الآية ${studioVerse.ayah}`, W / 2, cursorY);
+      ctx.font = `bold ${studioRatio === "story" ? 31 : 26}px 'Amiri', serif`;
+      ctx.fillText(`سورة ${sObj ? sObj.name : ""} — الآية ${studioVerse.ayah}`, W / 2, currentY);
 
-      // Draw Optional Tafsir Panel
-      if (tafsirBoxH > 0) {
-        const boxTop = cursorY + 42;
-        const boxX = 100;
-        const boxW = W - 200;
+      // 11) رسم بطاقة التفسير الميسر داخل المساحة المحسوبة
+      if (showTafsir && tafsirBoxH > 0) {
+        const boxTop = currentY + (studioRatio === "story" ? 30 : 18);
+        const boxX = 85;
+        const boxW = W - 170;
+
         ctx.fillStyle = theme.tafsirBg;
         ctx.strokeStyle = theme.frameInner;
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(boxX, boxTop, boxW, tafsirBoxH, 22);
+        if (ctx.roundRect) ctx.roundRect(boxX, boxTop, boxW, tafsirBoxH, 18);
         else ctx.rect(boxX, boxTop, boxW, tafsirBoxH);
         ctx.fill();
         ctx.stroke();
 
         ctx.fillStyle = theme.accent;
-        ctx.font = "bold 24px 'IBM Plex Sans Arabic', 'Amiri', serif";
-        ctx.fillText("التفسير الميسر", W / 2, boxTop + 42);
+        ctx.font = `bold ${studioRatio === "story" ? 22 : 18}px 'IBM Plex Sans Arabic', sans-serif`;
+        ctx.fillText("التفسير الميسر", W / 2, boxTop + (studioRatio === "story" ? 34 : 26));
 
         ctx.fillStyle = theme.tafsirText;
-        ctx.font = `${tafsirFont}px 'IBM Plex Sans Arabic', 'Amiri', serif`;
-        let ty = boxTop + 88;
+        ctx.font = `500 ${tafsirFont}px 'IBM Plex Sans Arabic', sans-serif`;
+        let ty = boxTop + (studioRatio === "story" ? 72 : 56);
         tafsirLines.forEach((tl) => {
           ctx.fillText(tl, W / 2, ty);
           ty += tafsirLineH;
         });
       }
 
-      // 6) Footer brand signature
+      // 12) توقيع المنصة في الأسفل
       ctx.fillStyle = theme.accent;
       ctx.globalAlpha = 0.85;
-      ctx.font = "600 25px 'IBM Plex Sans Arabic', 'Amiri', serif";
-      ctx.fillText("منصة تلاوات • القرآن الكريم", W / 2, H - 90);
+      ctx.font = `600 ${studioRatio === "story" ? 24 : 20}px 'IBM Plex Sans Arabic', sans-serif`;
+      ctx.fillText("منصة تلاوات • القرآن الكريم", W / 2, footerY);
       ctx.globalAlpha = 1;
     }
 
