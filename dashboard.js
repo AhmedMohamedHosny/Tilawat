@@ -28,24 +28,38 @@ let cachedReels = [];
 
 function uploadToCloudinary(file, resourceType = "auto", onProgress = () => {}) {
   return new Promise((resolve, reject) => {
-    const url = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/${resourceType}/upload`;
+    // استخدام auto يتيح لكلودينيري التعرف التلقائي على الصوت (mp3) والصورة والفيديو بدون إجبار مسار محدد
+    const endpointType = resourceType === "image" ? "image" : "auto";
+    const url = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/${endpointType}/upload`;
+
     const formData = new FormData();
     formData.append("file", file);
     formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
 
     const xhr = new XMLHttpRequest();
     xhr.open("POST", url);
+
     xhr.upload.addEventListener("progress", (e) => {
-      if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
+      if (e.lengthComputable) {
+        const percent = Math.round((e.loaded / e.total) * 100);
+        onProgress(percent);
+      }
     });
+
     xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        resolve(JSON.parse(xhr.responseText).secure_url);
+      let res = null;
+      try { res = JSON.parse(xhr.responseText); } catch {}
+
+      if (xhr.status >= 200 && xhr.status < 300 && res?.secure_url) {
+        resolve(res.secure_url);
       } else {
-        reject(new Error("فشل الرفع على Cloudinary، تأكد من حجم الملف وإعدادات Preset."));
+        // إظهار سبب الرفض الصريح القادم من سيرفر كلودينيري مباشرة
+        const cldError = res?.error?.message || `خطأ ${xhr.status}: تعذر الرفع على Cloudinary`;
+        reject(new Error(cldError));
       }
     };
-    xhr.onerror = () => reject(new Error("خطأ في الاتصال بـ Cloudinary."));
+
+    xhr.onerror = () => reject(new Error("تعذر الاتصال بسيرفر Cloudinary، تأكد من اتصال الإنترنت."));
     xhr.send(formData);
   });
 }
@@ -244,7 +258,7 @@ export function initDashboard({ showToast, onContentUpdated }) {
         for (let i = 0; i < total; i++) {
           const item = khashiaQueue[i];
           kProgText.textContent = `جاري رفع (${i + 1} / ${total}): ${item.title}`;
-          const audioUrl = await uploadToCloudinary(item.file, "video", (p) => {
+          const audioUrl = await uploadToCloudinary(item.file, "auto", (p) => {
             const overall = Math.round(((i + p / 100) / total) * 100);
             kProgBar.style.width = `${overall}%`;
             kProgText.textContent = `(${i + 1}/${total}) ${item.title} — ${p}%`;

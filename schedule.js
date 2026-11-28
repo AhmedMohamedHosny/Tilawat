@@ -726,8 +726,43 @@
             </div>
           </div>`
         : "";
+// فحص مواقيت وصيام السنن
+    const fastingLog = JSON.parse(localStorage.getItem("tilawat_fasting_log_v1") || "[]");
+    const isFastingToday = fastingLog.includes(selectedDateKey);
 
+    const nowD = activeDayObj.date;
+    const dow = nowD.getDay(); // 1=Mon, 4=Thu
+    let fastingReason = "";
+    if (dow === 1) fastingReason = "سنة يوم الإثنين • تُعرض فيه الأعمال على الله";
+    else if (dow === 4) fastingReason = "سنة يوم الخميس • تُعرض فيه الأعمال على الله";
+    else if (dow === 0) fastingReason = "تذكير: غداً الإثنين سنة الصيام";
+    else if (dow === 3) fastingReason = "تذكير: غداً الخميس سنة الصيام";
+
+    // جلب اليوم الهجري من الذاكرة إن وُجد لمعرفة الأيام البيض
+    try {
+      const hijriStr = document.getElementById("prayerHijriDate")?.textContent || "";
+      const hDay = parseInt(hijriStr.match(/\d+/)?.[0] || "0");
+      if ([13, 14, 15].includes(hDay)) fastingReason = `صيام الأيام البيض (${hDay} هـ) • كصيام الدهر`;
+      else if (hDay === 12) fastingReason = "تذكير: غداً أول الأيام البيض (13 هـ)";
+    } catch {}
+
+    const fastingCardHtml = fastingReason ? `
+      <div class="fasting-tracker-card">
+        <div class="fasting-info-wrap">
+          <div class="fasting-icon-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
+          </div>
+          <div class="fasting-details">
+            <h4>${fastingReason}</h4>
+            <p>سجّل صيامك ليُحفظ في سجلك الإيماني وتقريرك الأسبوعي</p>
+          </div>
+        </div>
+        <button type="button" class="fasting-toggle-btn ${isFastingToday ? "is-fasting" : ""}" id="schFastingBtn">
+          <span>${isFastingToday ? "صائم اليوم بحمد الله ✓" : "سجّل: أنا صائم اليوم"}</span>
+        </button>
+      </div>` : "";
     root.innerHTML = `
+    ${fastingCardHtml}
       <div class="sch-board-hero">
         <div class="sch-ring-wrap">
           <svg class="sch-ring-svg" viewBox="0 0 112 112">
@@ -812,6 +847,20 @@
       };
       row.addEventListener("click", toggle);
       row.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+    });
+    root.querySelector("#schFastingBtn")?.addEventListener("click", () => {
+      let fLog = JSON.parse(localStorage.getItem("tilawat_fasting_log_v1") || "[]");
+      if (fLog.includes(selectedDateKey)) {
+        fLog = fLog.filter((x) => x !== selectedDateKey);
+        if (typeof showToast === "function") showToast("تم إلغاء تسجيل الصيام لهذا اليوم.");
+      } else {
+        fLog.push(selectedDateKey);
+        if (navigator.vibrate) navigator.vibrate(25);
+        if (typeof showToast === "function") showToast("تقبّل الله صيامك وطاعتك 🌿");
+      }
+      localStorage.setItem("tilawat_fasting_log_v1", JSON.stringify(fLog));
+      queueCloudPush();
+      render();
     });
   }
 

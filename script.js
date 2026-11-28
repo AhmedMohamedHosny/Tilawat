@@ -6305,6 +6305,17 @@ document.addEventListener("keydown", (e) => {
     else closeDriveMode();
   }
 });
+// توجيه تلقائي لاختصارات الشاشة الرئيسية (App Shortcuts)
+(() => {
+  const p = new URLSearchParams(window.location.search);
+  const targetTab = p.get("tab");
+  const subTab = p.get("sub");
+  if (targetTab) {
+    setTimeout(() => {
+      if (typeof switchTab === "function") switchTab(targetTab, subTab);
+    }, 150);
+  }
+})(); 
 // PWA Service Worker Registration
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {

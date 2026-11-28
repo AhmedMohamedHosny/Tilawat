@@ -588,12 +588,37 @@
       transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
     }
 
-    .controls-hidden .mushaf-jump-bar,
-    .controls-hidden .autoscroll-bar {
-      transform: translateX(-50%) translateY(140%);
-      opacity: 0;
-      pointer-events: none;
+.controls-hidden .mushaf-jump-bar,
+    .controls-hidden .autoscroll-bar,
+    .controls-hidden .hifz-bar {
+      transform: translateX(-50%) translateY(170%) !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
     }
+
+    /* زر عائم أنيق لإظهار أدوات التسميع أثناء ملء الشاشة */
+    .hifz-floating-trigger {
+      position: fixed;
+      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 75;
+      background: linear-gradient(135deg, #eccd82, #c19442);
+      color: #081913;
+      border: none;
+      padding: 7px 18px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.16s ease;
+    }
+    .hifz-floating-trigger:active { transform: translateX(-50%) scale(0.94); }
 
     .page-bubble {
       position: absolute;
@@ -1256,7 +1281,51 @@
         padding: 7px 4px;
       }
     }
-  
+  /* ================= TAJWEED COLOR CODING ================= */
+    .ctrl-round-btn.tajweed-on {
+      background: linear-gradient(135deg, #10b981, #047857);
+      border-color: #34d399;
+      color: #fff;
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.45);
+    }
+
+    .tajweed-legend-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 5px 10px;
+      background: color-mix(in srgb, var(--mushaf-border) 16%, var(--mushaf-bg));
+      border-bottom: 1px dashed color-mix(in srgb, var(--mushaf-border) 50%, transparent);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .tj-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tj-dot::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .tj-madd { color: #dc2626 !important; }
+    .tj-madd.tj-dot::before { background: #dc2626; }
+
+    .tj-qalqalah { color: #2563eb !important; }
+    .tj-qalqalah.tj-dot::before { background: #2563eb; }
+
+    .tj-ghunnah { color: #16a34a !important; }
+    .tj-ghunnah.tj-dot::before { background: #16a34a; }
+
+    .tj-tafkheem { color: #ea580c !important; }
+    .tj-tafkheem.tj-dot::before { background: #ea580c; }
     /* ================= HIFZ / RECITATION TEST MODE ================= */
     .ctrl-round-btn.hifz-on {
       background: linear-gradient(135deg, #eccd82, #c19442);
@@ -1492,6 +1561,13 @@
           <button class="ctrl-round-btn hidden has-bookmark" id="bookmarkJumpBtn" title="الانتقال لعلامة الوقف" aria-label="علامة الوقف">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
           </button>
+          <button class="ctrl-round-btn" id="tajweedModeBtn" title="المصحف المجوّد الملون" aria-label="تجويد">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="m4.93 4.93 4.24 4.24M14.83 14.83l4.24 4.24M14.83 9.17l4.24-4.24M4.93 19.07l4.24-4.24"/>
+              <circle cx="12" cy="12" r="4"/>
+            </svg>
+          </button>
           <button class="ctrl-round-btn" id="hifzModeBtn" title="وضع التسميع واختبار الحفظ" aria-label="وضع التسميع">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
           </button>
@@ -1573,8 +1649,14 @@
           <button class="hifz-mode-pill active" id="hifzModeAllBtn" data-hmode="all">إخفاء الكل</button>
           <button class="hifz-mode-pill" id="hifzModeFirstBtn" data-hmode="first">إبقاء أول كلمة</button>
         </div>
-        <button class="ctrl-round-btn" id="closeHifzBarBtn" style="width:30px; height:30px; font-size:13px; color:var(--danger);" title="إنهاء وضع التسميع">✕</button>
-      </div>
+<div style="display:flex; align-items:center; gap:6px;">
+          <button type="button" class="jump-tool-btn" id="hifzHideControlsBtn" style="padding:4px 10px; font-size:11px;" title="رؤية المصحف كامل بملء الشاشة مع إبقاء الكلمات مخفية">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span>شاشة كاملة</span>
+          </button>
+          <button class="ctrl-round-btn" id="closeHifzBarBtn" style="width:30px; height:30px; font-size:13px; color:var(--danger);" title="إنهاء وضع التسميع وإظهار الكلمات">✕</button>
+        </div>
+            </div>
       <div class="hifz-bar-actions">
         <button class="jump-tool-btn primary" id="hifzRevealNextBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -1591,7 +1673,11 @@
       </div>
       <div class="hifz-hint">المس أي كلمة مخفية لإظهارها • المسها مجدداً لتمييزها كخطأ في قائمة المراجعة</div>
     </div>
-
+<!-- زر إظهار خيارات التسميع عند وضع ملء الشاشة -->
+    <button type="button" class="hifz-floating-trigger hidden" id="hifzRestoreTriggerBtn">
+      <span>أدوات التسميع</span>
+      <span>▲</span>
+    </button>
     <!-- BOTTOM FLOATING DOCK -->
     <div class="mushaf-jump-bar" id="mushafJumpBar">
       <div class="page-bubble hidden" id="mushafPageBubble">سورة الفاتحة — صفحة 1</div>
@@ -2038,6 +2124,7 @@
 
     let currentReciter = resolveInitialReciter();
     let mushafFontScale = Number(localStorage.getItem("tilawat_mushaf_scale") || 1);
+    let tajweedActive = localStorage.getItem("tilawat_tajweed_mode") === "1";
     let isPlaying = false;
     let isPlayingQueue = false;
     let ayahQueue = [];
@@ -2528,13 +2615,18 @@
           }
         }
 
-        const useQcf = Boolean(fontLoaded && !pageData?._fallback);
+const useQcf = Boolean(fontLoaded && !pageData?._fallback && !tajweedActive);
         const rowClass = isSpecial || words.length <= 3 ? "qcf-line-row center-line" : "qcf-line-row";
         const wordFont = useQcf ? `'QCF_V2_P${safePage}', 'Amiri Quran', serif` : `'Amiri Quran', serif`;
 
         linesHtml += `<div class="${rowClass}">`;
         words.forEach((w) => {
-          const displayGlyph = useQcf && w.code ? w.code : escapeHtml(w.text || "");
+          let displayGlyph = "";
+          if (tajweedActive && w.text && !w.isEnd) {
+            displayGlyph = colorizeTajweedText(w.text);
+          } else {
+            displayGlyph = useQcf && w.code ? w.code : escapeHtml(w.text || "");
+          }
           const wid = `${w.key}:${w.wIdx}`;
           linesHtml += `<span class="qcf-word" data-vkey="${w.key}" data-wid="${wid}" data-widx="${w.wIdx}" data-wtext="${escapeHtml(w.text || "")}" data-wfirst="${w.isFirst ? "1" : "0"}" data-wend="${w.isEnd ? "1" : "0"}" style="font-family:${wordFont}; font-size:calc(${baseSize} * var(--font-scale));">${displayGlyph}</span>`;
         });
@@ -2549,6 +2641,13 @@
           ${ribbonHtml}
           ${buildCornerSvg("tl")}${buildCornerSvg("tr")}${buildCornerSvg("bl")}${buildCornerSvg("br")}
           <div class="page-top-meta">
+            ${tajweedActive ? `
+          <div class="tajweed-legend-bar">
+            <span class="tj-dot tj-madd">مد</span>
+            <span class="tj-dot tj-ghunnah">غنة وإخفاء</span>
+            <span class="tj-dot tj-qalqalah">قلقلة</span>
+            <span class="tj-dot tj-tafkheem">تفخيم</span>
+          </div>` : ""}
             <span>${juzHeader}</span>
             <span>سُورَةُ ${pageSurah.name}</span>
           </div>
@@ -3059,6 +3158,7 @@
         hifzRevealedSet.clear();
         showToast("تم إنهاء وضع التسميع");
       }
+      document.getElementById("hifzRestoreTriggerBtn")?.classList.add("hidden");
       syncHifzHighlights();
     }
 
@@ -3108,7 +3208,17 @@
 
     document.getElementById("hifzModeBtn")?.addEventListener("click", () => setHifzModeActive(!hifzActive));
     document.getElementById("closeHifzBarBtn")?.addEventListener("click", () => setHifzModeActive(false));
+// زر شاشة كاملة: إخفاء الأشرطة ورؤية الصفحة كاملة والكلمات مخفية
+    document.getElementById("hifzHideControlsBtn")?.addEventListener("click", () => {
+      document.getElementById("mushafApp").classList.add("controls-hidden");
+      document.getElementById("hifzRestoreTriggerBtn")?.classList.remove("hidden");
+    });
 
+    // استعادة الأشرطة عند الضغط على الزر العائم
+    document.getElementById("hifzRestoreTriggerBtn")?.addEventListener("click", () => {
+      document.getElementById("mushafApp").classList.remove("controls-hidden");
+      document.getElementById("hifzRestoreTriggerBtn")?.classList.add("hidden");
+    });
     document.querySelectorAll("[data-hmode]").forEach((btn) => {
       btn.addEventListener("click", () => {
         hifzMode = btn.dataset.hmode;
@@ -4176,7 +4286,48 @@
       : paramSurah >= 1 && paramSurah <= 114
         ? SURAH_START_PAGES[paramSurah - 1]
         : currentPage;
+// محرك تلوين أحكام التجويد
+    function colorizeTajweedText(rawText) {
+      if (!rawText) return "";
+      let res = "";
+      const chars = Array.from(rawText);
+      for (let i = 0; i < chars.length; i++) {
+        const ch = chars[i];
+        const next = chars[i + 1] || "";
 
+        // 1) المدود (أحمر)
+        if (ch === "ٓ" || ch === "~" || next === "ٓ" || ch === "ٰ" || (/[اويى]/.test(ch) && /[َُِ]/.test(chars[i - 1] || "") && /[ء]/.test(next))) {
+          res += `<span class="tj-madd">${ch}</span>`;
+        }
+        // 2) القلقلة (أزرق) - قطب جد الساكنة
+        else if (/[قطبجد]/.test(ch) && (next === "ْ" || next === "ۡ" || i === chars.length - 1)) {
+          res += `<span class="tj-qalqalah">${ch}</span>`;
+        }
+        // 3) الغنة والمشدد والإخفاء (أخضر)
+        else if ((ch === "ن" || ch === "م") && (next === "ّ" || chars[i - 1] === "ّ") || /[ًٌٍ]/.test(ch)) {
+          res += `<span class="tj-ghunnah">${ch}</span>`;
+        }
+        // 4) حروف التفخيم (برتقالي) - خص ضغط قظ
+        else if (/[خصضغطقظ]/.test(ch) || (ch === "ر" && /[َُ]/.test(chars[i - 1] || ""))) {
+          res += `<span class="tj-tafkheem">${ch}</span>`;
+        } else {
+          res += escapeHtml(ch);
+        }
+      }
+      return res;
+    }
+
+    const tjBtn = document.getElementById("tajweedModeBtn");
+    if (tjBtn) {
+      tjBtn.classList.toggle("tajweed-on", tajweedActive);
+      tjBtn.addEventListener("click", () => {
+        tajweedActive = !tajweedActive;
+        localStorage.setItem("tilawat_tajweed_mode", tajweedActive ? "1" : "0");
+        tjBtn.classList.toggle("tajweed-on", tajweedActive);
+        showToast(tajweedActive ? "تم تفعيل المصحف المجوّد الملون 🌿" : "تمت العودة للمصحف العادي");
+        openMushafAtPage(currentPage);
+      });
+    }
     openMushafAtPage(startPage, paramAyah);
   </script>
   <script src="protect.js"></script>

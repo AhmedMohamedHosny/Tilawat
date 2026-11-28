@@ -6771,3 +6771,79 @@ input, textarea, select, [contenteditable="true"] {
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
+/* ================= FASTING TRACKER CARD ================= */
+.fasting-tracker-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 16px 20px;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, #10b981 40%, var(--border));
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(7, 21, 16, 0.95) 100%);
+  color: #f7f3e8;
+  margin-bottom: 4px;
+}
+
+.fasting-info-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.fasting-icon-box {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  color: #34d399;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.fasting-icon-box svg {
+  width: 22px;
+  height: 22px;
+}
+
+.fasting-details h4 {
+  margin: 0;
+  font-size: 0.98rem;
+  color: #34d399;
+}
+
+.fasting-details p {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  color: rgba(247, 243, 232, 0.75);
+}
+
+.fasting-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(16, 185, 129, 0.6);
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.fasting-toggle-btn:hover {
+  background: rgba(16, 185, 129, 0.28);
+}
+
+.fasting-toggle-btn.is-fasting {
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
+}
