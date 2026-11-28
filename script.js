@@ -1158,7 +1158,15 @@ function renderKhashia() {
   grid.querySelectorAll("[data-dl-khashia]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const k = filtered[Number(btn.dataset.dlKhashia)];
-      handleProtectedDownload(k.audioUrl, `${k.title}.mp3`);
+      saveTrackOffline({
+     trackKey: `khashia-${k.id}`,
+     reciterId: reciter.id,
+     reciterName: reciter.name,
+     title: k.title,
+     subtitle: k.subtitle || reciter.name,
+     audioUrl: k.audioUrl,
+     filename: `${k.title}.mp3`
+   }, btn);
     });
   });
 
@@ -1784,14 +1792,14 @@ audioEl.addEventListener("ended", () => {
 
 function handleDownloadCurrent() {
   const track = currentPlaylist[currentTrackIndex];
-  if (track) handleProtectedDownload(track.audioUrl, track.filename);
+  if (track) saveTrackOffline(track);
 }
 document.getElementById("playerDownloadBtn")?.addEventListener("click", handleDownloadCurrent);
 document.getElementById("fullDownloadBtn")?.addEventListener("click", handleDownloadCurrent);
 
 let lastSavedSec = -1;
 audioEl.addEventListener("timeupdate", () => {
-const isLive = !isFinite(audioEl.duration);
+const isLive = audioEl.duration === Infinity;
   if (!audioEl.duration && !isLive) return;
   seekBar.value = isLive ? 100 : (audioEl.currentTime / audioEl.duration) * 100;
   currentTimeEl.textContent = formatTime(audioEl.currentTime);
@@ -1820,7 +1828,8 @@ seekBar.addEventListener("input", () => {
 });
 
 function formatTime(sec) {
-if (!isFinite(sec) || isNaN(sec) || sec < 0) return "بث مباشر";
+  if (sec === Infinity) return "مباشر";
+  if (!isFinite(sec) || isNaN(sec) || sec < 0) return "00:00";
 const m = Math.floor(sec / 60);
 const s = Math.floor(sec % 60);
 return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
@@ -2069,7 +2078,15 @@ function openReciterProfile(reciterId, updateUrl = true) {
     khGrid.querySelectorAll("[data-prof-kh-dl]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const k = reciterKhashia[Number(btn.dataset.profKhDl)];
-        handleProtectedDownload(k.audioUrl, `${k.title}.mp3`);
+       saveTrackOffline({
+       trackKey: `khashia-${k.id}`,
+       reciterId: reciter.id,
+       reciterName: reciter.name,
+       title: k.title,
+       subtitle: k.subtitle || reciter.name,
+       audioUrl: k.audioUrl,
+       filename: `${k.title}.mp3`
+     }, btn);
       });
     });
   }
@@ -2231,21 +2248,27 @@ async function openSurahReader(surahId, reciter = getActiveReciter(), highlightA
     const bismillahHtml = surahId !== 1 && surahId !== 9
       ? `<div class="bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>`
       : "";
-
 readerBody.innerHTML =
       bismillahHtml +
       ayahs
         .map(
           (a) => `
         <div class="ayah-row" data-ayah="${a.numberInSurah}">
-          <div class="ayah-row-main">
-            <div class="ayah-text">${a.text} <span class="ayah-num">${a.numberInSurah}</span></div>
-            <div class="ayah-side-tools">
-              <button class="mini-btn" data-bm-ayah="${a.numberInSurah}" title="حفظ علامة مرجعية">🔖</button>
-              <button class="mini-btn" data-tafsir-ayah="${a.numberInSurah}" title="عرض التفسير">تفسير</button>
-            </div>
+          <div class="ayah-text">${a.text} <span class="ayah-num">${a.numberInSurah}</span></div>
+          <div class="ayah-actions-bar">
+            <button class="ayah-pill-btn tafsir-cta" data-tafsir-ayah="${a.numberInSurah}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+              <span>التفسير</span>
+            </button>
+            <button class="ayah-pill-btn" data-bm-ayah="${a.numberInSurah}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+              <span>حفظ علامة</span>
+            </button>
+            <button class="ayah-pill-btn" data-copy-ayah="${a.numberInSurah}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span>نسخ</span>
+            </button>
           </div>
-          <div class="tafsir-box hidden" id="tafsir-box-${a.numberInSurah}"></div>
         </div>`
         )
         .join("");
@@ -2263,8 +2286,18 @@ readerBody.innerHTML =
       });
     });
 
+    readerBody.querySelectorAll("[data-copy-ayah]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const num = Number(btn.dataset.copyAyah);
+        const ayahObj = openReaderAyahs.find((x) => x.numberInSurah === num);
+        if (!ayahObj) return;
+        await navigator.clipboard.writeText(`﴿${ayahObj.text}﴾ [سورة ${surah.name}: ${num}]`);
+        showToast("تم نسخ الآية.");
+      });
+    });
+
     readerBody.querySelectorAll("[data-tafsir-ayah]").forEach((btn) => {
-      btn.addEventListener("click", () => toggleAyahTafsir(surahId, Number(btn.dataset.tafsirAyah)));
+      btn.addEventListener("click", () => openTafsirSheet(surahId, Number(btn.dataset.tafsirAyah)));
     });
 
     if (highlightAyahNum) {
@@ -3372,8 +3405,9 @@ function openSurahDetail(surahId) {
 
   listEl.querySelectorAll("[data-detail-dl]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const rec = RECITERS.find((r) => r.id === btn.dataset.detailPl || r.id === btn.dataset.detailDl);
-      if (rec) handleProtectedDownload(getSurahAudioUrl(surah.id, rec), `سورة_${surah.name}_${rec.short}.mp3`);
+const rec = RECITERS.find((r) => r.id === btn.dataset.detailDl);
+   const t = rec && buildSurahTrack(surah.id, rec);
+   if (t) saveTrackOffline(t, btn);
     });
   });
 }
@@ -3477,7 +3511,7 @@ function attachWaveformSeek(container) {
 }
 
 function updateWaveformsProgress() {
-const isLive = !isFinite(audioEl.duration);
+const isLive = audioEl.duration === Infinity;
   const dur = isLive ? Infinity : (audioEl.duration || 0);
   const ratio = isLive ? 1 : (dur ? audioEl.currentTime / dur : 0);
   const aRatio = dur && abPointA !== null ? abPointA / dur : null;
@@ -4706,20 +4740,121 @@ document.getElementById("tasbihResetBtn")?.addEventListener("click", () => {
   saveTasbihState();
   renderTasbih();
 });
-// ================= 22. OFFLINE STORAGE, TAFSIRS, CUSTOM RECITERS & ISLAMIC SERVICES =================
+// ================= 22. INDEXEDDB OFFLINE ENGINE & PRO TAFSIR SHEET =================
 const OFFLINE_AUDIO_CACHE = "tilawat-offline-audio-v1";
-let offlineTracksMap = JSON.parse(localStorage.getItem("offline_tracks_v1") || "{}");
+const IDB_NAME = "TilawatOfflineDB";
+const IDB_STORE = "audioTracks";
+let offlineTracksMap = {};
+let idbPromise = null;
 
-function saveOfflineMap() {
-  localStorage.setItem("offline_tracks_v1", JSON.stringify(offlineTracksMap));
+function openOfflineDB() {
+  if (idbPromise) return idbPromise;
+  idbPromise = new Promise((resolve, reject) => {
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) {
+        db.createObjectStore(IDB_STORE, { keyPath: "trackKey" });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return idbPromise;
+}
+
+async function idbPutTrack(record) {
+  const db = await openOfflineDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(IDB_STORE, "readwrite");
+    tx.objectStore(IDB_STORE).put(record);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function idbGetTrack(trackKey) {
+  const db = await openOfflineDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(IDB_STORE, "readonly");
+    const req = tx.objectStore(IDB_STORE).get(trackKey);
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbDeleteTrack(trackKey) {
+  const db = await openOfflineDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(IDB_STORE, "readwrite");
+    tx.objectStore(IDB_STORE).delete(trackKey);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function idbClearAll() {
+  const db = await openOfflineDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(IDB_STORE, "readwrite");
+    tx.objectStore(IDB_STORE).clear();
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function loadOfflineIndexFromIDB() {
+  try {
+    const db = await openOfflineDB();
+    const all = await new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, "readonly");
+      const req = tx.objectStore(IDB_STORE).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+    const map = {};
+    all.forEach((item) => {
+      const { blob, ...meta } = item;
+      map[item.trackKey] = meta;
+    });
+    offlineTracksMap = map;
+    renderSurahs();
+    renderOfflineLibrary();
+  } catch (err) {
+    console.warn("IndexedDB load warning:", err);
+  }
+}
+
+function formatBytesMB(bytes = 0) {
+  if (!bytes) return "محفوظ أوفلاين";
+  const mb = bytes / (1024 * 1024);
+  return mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+async function fetchBlobWithProgress(url, onPct) {
+  const res = await fetch(url, { mode: "cors" });
+  if (!res.ok) throw new Error("CORS or HTTP error");
+  const total = Number(res.headers.get("content-length") || 0);
+  if (!res.body || !total) {
+    return await res.blob();
+  }
+  const reader = res.body.getReader();
+  const chunks = [];
+  let loaded = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    loaded += value.byteLength;
+    if (onPct) onPct(Math.min(99, Math.round((loaded / total) * 100)));
+  }
+  return new Blob(chunks, { type: res.headers.get("content-type") || "audio/mpeg" });
 }
 
 async function saveTrackOffline(track, btnEl = null) {
-  if (!("caches" in window)) {
-    return handleProtectedDownload(track.audioUrl, track.filename);
-  }
+  if (!track || !track.trackKey) return;
   if (offlineTracksMap[track.trackKey]) {
-    showToast("السورة محفوظة بالفعل للتشغيل بدون إنترنت ✓");
+    showToast("هذه التلاوة محفوظة بالفعل وتعمل بدون إنترنت ✓");
     return;
   }
 
@@ -4731,64 +4866,116 @@ async function saveTrackOffline(track, btnEl = null) {
       if (qdcUrl) audioUrl = qdcUrl;
     } catch {}
   }
+  if (track.reciterId === "obada" && track.surahId) {
+    if (!obadaSurahsMap[track.surahId]) await resolveObadaArchiveFiles();
+    audioUrl = getObadaSurahUrlSync(track.surahId);
+  }
 
-  if (btnEl) { btnEl.disabled = true; btnEl.textContent = "…"; }
-  showToast(`جاري حفظ ${track.title} للتشغيل أوفلاين...`);
+  const origText = btnEl?.textContent;
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.classList.add("is-downloading");
+    btnEl.textContent = "0%";
+  }
+  showToast(`جاري حفظ ${track.title} داخل التطبيق...`);
 
   try {
-    const res = await fetch(audioUrl, { mode: "cors" });
-    if (!res.ok) throw new Error("fetch failed");
-    const cache = await caches.open(OFFLINE_AUDIO_CACHE);
-    await cache.put(new Request(`https://offline.tilawat/${track.trackKey}`), res.clone());
+    // المسار الأول: الحفظ الحقيقي داخل IndexedDB كـ Blob مع نسبة التقدم
+    const blob = await fetchBlobWithProgress(audioUrl, (pct) => {
+      if (btnEl) btnEl.textContent = `${pct}%`;
+    });
 
-    offlineTracksMap[track.trackKey] = { ...track, audioUrl, savedAt: Date.now() };
-    saveOfflineMap();
+    const record = {
+      ...track,
+      audioUrl,
+      blob,
+      size: blob.size,
+      storageMode: "idb",
+      savedAt: Date.now()
+    };
+    await idbPutTrack(record);
+    const { blob: _b, ...meta } = record;
+    offlineTracksMap[track.trackKey] = meta;
     renderSurahs();
     renderOfflineLibrary();
-    showToast(`تم حفظ ${track.title} بنجاح! تعمل الآن بدون إنترنت ✓`);
+    showToast(`تم حفظ ${track.title} (${formatBytesMB(blob.size)}) داخل التطبيق ✓`);
   } catch {
-    showToast("تعذر الحفظ الداخلي من هذا السيرفر، جاري التحميل المباشر...");
-    handleProtectedDownload(audioUrl, track.filename);
+    // المسار البديل للسيرفرات التي تمنع CORS: حفظ داخلي في كاش الأوفلاين + IndexedDB للمعلومات (بدون تنزيل لملفات الجهاز)
+    try {
+      if (btnEl) btnEl.textContent = "…";
+      const opaqueRes = await fetch(audioUrl, { mode: "no-cors" });
+      const cache = await caches.open(OFFLINE_AUDIO_CACHE);
+      await cache.put(audioUrl, opaqueRes);
+
+      const record = {
+        ...track,
+        audioUrl,
+        blob: null,
+        size: 0,
+        storageMode: "sw-cache",
+        savedAt: Date.now()
+      };
+      await idbPutTrack(record);
+      offlineTracksMap[track.trackKey] = record;
+      renderSurahs();
+      renderOfflineLibrary();
+      showToast(`تم حفظ ${track.title} داخل التطبيق للتشغيل أوفلاين ✓`);
+    } catch {
+      if (btnEl) btnEl.textContent = origText || "↓";
+      showToast("تعذر حفظ السورة حالياً، تأكد من الاتصال بالإنترنت وحاول مجدداً.");
+    }
   } finally {
-    if (btnEl) btnEl.disabled = false;
+    if (btnEl) {
+      btnEl.disabled = false;
+      btnEl.classList.remove("is-downloading");
+    }
   }
 }
 
 async function getOfflineTrackBlobUrl(trackKey) {
-  if (!trackKey || !("caches" in window)) return null;
+  if (!trackKey) return null;
   try {
-    const cache = await caches.open(OFFLINE_AUDIO_CACHE);
-    const match = await cache.match(`https://offline.tilawat/${trackKey}`);
-    if (!match) return null;
-    const blob = await match.blob();
-    return URL.createObjectURL(blob);
+    const rec = await idbGetTrack(trackKey);
+    if (rec && rec.blob instanceof Blob) {
+      return URL.createObjectURL(rec.blob);
+    }
+    return null;
   } catch {
     return null;
   }
 }
 
 async function deleteOfflineTrack(trackKey) {
-  try {
-    const cache = await caches.open(OFFLINE_AUDIO_CACHE);
-    await cache.delete(`https://offline.tilawat/${trackKey}`);
-  } catch {}
+  const meta = offlineTracksMap[trackKey];
+  if (meta?.audioUrl && "caches" in window) {
+    try {
+      const cache = await caches.open(OFFLINE_AUDIO_CACHE);
+      await cache.delete(meta.audioUrl);
+    } catch {}
+  }
+  await idbDeleteTrack(trackKey).catch(() => {});
   delete offlineTracksMap[trackKey];
-  saveOfflineMap();
   renderSurahs();
   renderOfflineLibrary();
-  showToast("تم حذف السورة من التخزين الأوفلاين.");
+  showToast("تم حذف التلاوة من التخزين الداخلي.");
 }
 
 function renderOfflineLibrary() {
   const grid = document.getElementById("offlineSurahsGrid");
-  const meta = document.getElementById("offlineStorageMeta");
+  const metaEl = document.getElementById("offlineStorageMeta");
   if (!grid) return;
 
   const list = Object.values(offlineTracksMap).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
-  if (meta) meta.textContent = `${list.length} سورة محفوظة داخل التطبيق وتعمل بدون إنترنت`;
+  const totalBytes = list.reduce((sum, x) => sum + (x.size || 0), 0);
+
+  if (metaEl) {
+    metaEl.textContent = list.length
+      ? `${list.length} تلاوة محفوظة داخل التطبيق${totalBytes ? ` • الحجم المستخدم: ${formatBytesMB(totalBytes)}` : ""} (تعمل بدون إنترنت)`
+      : "التلاوات التي تحفظها من المصحف تتخزن داخل التطبيق وتعمل هنا بدون إنترنت";
+  }
 
   if (!list.length) {
-    grid.innerHTML = `<p class="empty-state">لم تحفظ أي سورة للتشغيل أوفلاين بعد. اضغط زر (↓) بجانب أي سورة في المصحف لحفظها هنا.</p>`;
+    grid.innerHTML = `<p class="empty-state">لم تحفظ أي سورة للتشغيل أوفلاين بعد. اضغط زر (↓) بجانب أي سورة في المصحف لحفظها داخل التطبيق.</p>`;
     return;
   }
 
@@ -4801,7 +4988,7 @@ function renderOfflineLibrary() {
             <div class="surah-emblem"><span class="surah-emblem-num">✓</span><span class="surah-emblem-type">أوفلاين</span></div>
             <div>
               <div class="surah-name">${escapeSafe(t.title)}</div>
-              <div class="surah-meta">${escapeSafe(t.reciterName || t.subtitle)}</div>
+              <div class="surah-meta">${escapeSafe(t.reciterName || t.subtitle)} • ${formatBytesMB(t.size)}</div>
             </div>
           </div>
           <div class="card-actions">
@@ -4824,16 +5011,19 @@ function renderOfflineLibrary() {
 
 document.getElementById("clearAllOfflineBtn")?.addEventListener("click", async () => {
   if (!Object.keys(offlineTracksMap).length) return;
-  if (!(await appConfirm("هل تريد حذف جميع السور المحفوظة أوفلاين؟", "مسح التحميلات", "مسح"))) return;
-  await caches.delete(OFFLINE_AUDIO_CACHE).catch(() => {});
+  if (!(await appConfirm("هل تريد حذف جميع السور المحفوظة داخل التطبيق؟", "مسح التحميلات", "مسح"))) return;
+  await idbClearAll().catch(() => {});
+  if ("caches" in window) await caches.delete(OFFLINE_AUDIO_CACHE).catch(() => {});
   offlineTracksMap = {};
-  saveOfflineMap();
   renderSurahs();
   renderOfflineLibrary();
   showToast("تم مسح جميع التحميلات الأوفلاين.");
 });
 
-// --- التفسير المتعدد ---
+// تحميل فهرس الأوفلاين من IndexedDB فور تشغيل التطبيق
+loadOfflineIndexFromIDB();
+
+// --- نافذة التفسير السفلية الاحترافية (Pro Tafsir Sheet) ---
 const tafsirCache = new Map();
 const TAFSIR_LABELS = {
   "ar.muyassar": "التفسير الميسر",
@@ -4843,31 +5033,35 @@ const TAFSIR_LABELS = {
   "ar.qurtubi": "تفسير القرطبي"
 };
 let selectedTafsirEdition = localStorage.getItem("selected_tafsir") || "ar.muyassar";
+let activeTafsirSurahId = null;
+let activeTafsirAyahNum = null;
+const tafsirSheetModal = document.getElementById("tafsirSheetModal");
 
-const readerTafsirSelect = document.getElementById("readerTafsirSelect");
-if (readerTafsirSelect) {
-  readerTafsirSelect.value = selectedTafsirEdition;
-  readerTafsirSelect.addEventListener("change", (e) => {
-    selectedTafsirEdition = e.target.value;
-    localStorage.setItem("selected_tafsir", selectedTafsirEdition);
-    // تحديث أي تفسير مفتوح حالياً بالتفسير الجديد
-    document.querySelectorAll(".tafsir-box:not(.hidden)").forEach((box) => {
-      const ayahNum = Number(box.id.replace("tafsir-box-", ""));
-      if (openReaderSurahId && ayahNum) toggleAyahTafsir(openReaderSurahId, ayahNum, true);
-    });
-  });
-}
+async function openTafsirSheet(surahId, ayahNum) {
+  const surah = SURAHS.find((s) => s.id === surahId);
+  if (!surah || !tafsirSheetModal) return;
 
-async function toggleAyahTafsir(surahId, ayahNum, forceReload = false) {
-  const box = document.getElementById(`tafsir-box-${ayahNum}`);
-  if (!box) return;
-  if (!forceReload && !box.classList.contains("hidden")) {
-    box.classList.add("hidden");
-    return;
-  }
+  activeTafsirSurahId = surahId;
+  activeTafsirAyahNum = ayahNum;
+  tafsirSheetModal.classList.remove("hidden");
 
-  box.classList.remove("hidden");
-  box.innerHTML = `<span class="muted">جاري تحميل ${TAFSIR_LABELS[selectedTafsirEdition] || "التفسير"}...</span>`;
+  document.getElementById("tafsirSheetTitle").textContent = `سورة ${surah.name} • آية ${ayahNum}`;
+  document.getElementById("tafsirSheetSub").textContent = TAFSIR_LABELS[selectedTafsirEdition] || "التفسير";
+
+  const ayahObj = openReaderAyahs.find((a) => a.numberInSurah === ayahNum);
+  document.getElementById("tafsirAyahPreview").textContent = ayahObj ? `﴿${ayahObj.text}﴾` : "";
+
+  // تحديث أزرار التفاسير والأزرار السابقة/التالية
+  document.querySelectorAll("[data-tedition]").forEach((b) =>
+    b.classList.toggle("active", b.dataset.tedition === selectedTafsirEdition)
+  );
+  const prevBtn = document.getElementById("tafsirPrevAyahBtn");
+  const nextBtn = document.getElementById("tafsirNextAyahBtn");
+  if (prevBtn) prevBtn.disabled = ayahNum <= 1;
+  if (nextBtn) nextBtn.disabled = ayahNum >= surah.ayahs;
+
+  const contentEl = document.getElementById("tafsirContentText");
+  contentEl.innerHTML = `<span class="muted">جاري تحميل ${TAFSIR_LABELS[selectedTafsirEdition]}...</span>`;
 
   try {
     const cacheKey = `${selectedTafsirEdition}-${surahId}`;
@@ -4878,12 +5072,49 @@ async function toggleAyahTafsir(surahId, ayahNum, forceReload = false) {
       map = new Map(json.data.ayahs.map((a) => [a.numberInSurah, a.text]));
       tafsirCache.set(cacheKey, map);
     }
-    const text = map.get(ayahNum) || "لا يتوفر تفسير لهذه الآية في هذا الإصدار.";
-    box.innerHTML = `<span class="tafsir-box-label">${TAFSIR_LABELS[selectedTafsirEdition] || "التفسير"} • آية ${ayahNum}</span>${escapeSafe(text)}`;
+    contentEl.textContent = map.get(ayahNum) || "لا يتوفر تفسير لهذه الآية في هذا الإصدار.";
   } catch {
-    box.innerHTML = `<span class="muted">تعذر تحميل التفسير حالياً، تأكد من الاتصال بالإنترنت.</span>`;
+    contentEl.innerHTML = `<span class="muted">تعذر تحميل التفسير حالياً، تأكد من الاتصال بالإنترنت.</span>`;
   }
 }
+
+function closeTafsirSheet() {
+  tafsirSheetModal?.classList.add("hidden");
+}
+
+document.getElementById("closeTafsirSheetBtn")?.addEventListener("click", closeTafsirSheet);
+tafsirSheetModal?.addEventListener("click", (e) => { if (e.target === tafsirSheetModal) closeTafsirSheet(); });
+
+document.querySelectorAll("[data-tedition]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    selectedTafsirEdition = btn.dataset.tedition;
+    localStorage.setItem("selected_tafsir", selectedTafsirEdition);
+    if (activeTafsirSurahId && activeTafsirAyahNum) {
+      openTafsirSheet(activeTafsirSurahId, activeTafsirAyahNum);
+    }
+  });
+});
+
+document.getElementById("tafsirPrevAyahBtn")?.addEventListener("click", () => {
+  if (activeTafsirSurahId && activeTafsirAyahNum > 1) {
+    openTafsirSheet(activeTafsirSurahId, activeTafsirAyahNum - 1);
+  }
+});
+
+document.getElementById("tafsirNextAyahBtn")?.addEventListener("click", () => {
+  const s = SURAHS.find((x) => x.id === activeTafsirSurahId);
+  if (s && activeTafsirAyahNum < s.ayahs) {
+    openTafsirSheet(activeTafsirSurahId, activeTafsirAyahNum + 1);
+  }
+});
+
+document.getElementById("tafsirCopyBtn")?.addEventListener("click", async () => {
+  const ayahTxt = document.getElementById("tafsirAyahPreview")?.textContent || "";
+  const tafsirTxt = document.getElementById("tafsirContentText")?.textContent || "";
+  const title = document.getElementById("tafsirSheetTitle")?.textContent || "";
+  await navigator.clipboard.writeText(`${ayahTxt}\n\n${TAFSIR_LABELS[selectedTafsirEdition]} (${title}):\n${tafsirTxt}`);
+  showToast("تم نسخ الآية والتفسير.");
+});
 
 // --- تحديث واجهات القراء بعد دمج القراء المضافين من المشرف ---
 function syncCustomRecitersUI() {

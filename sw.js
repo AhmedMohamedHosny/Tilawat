@@ -1,53 +1,55 @@
 // sw.js
-const CACHE_NAME = "tilawat-v9";
+const CACHE_NAME = "tilawat-v17";
+const OFFLINE_AUDIO_CACHE = "tilawat-offline-audio-v1";
 
 const STATIC_ASSETS = [
   "./",
   "./index.html",
-  "./style.css",
-  "./script.js",
-  "./dashboard.js",
-  "./firebase.js",
   "./manifest.json",
   "./ahm.jpg"
 ];
 
-// تثبيت الـ Service Worker وحفظ الملفات الثابتة
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(STATIC_ASSETS);
-    })
-  );
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)));
   self.skipWaiting();
 });
 
-// تفعيل وتنظيف النسخ القديمة من الكاش
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            return caches.delete(key);
-          }
-        })
-      );
-    })
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys.map((k) => (k !== CACHE_NAME && k !== OFFLINE_AUDIO_CACHE ? caches.delete(k) : null))
+      )
+    )
   );
   self.clients.claim();
 });
 
-// التعامل مع الطلبات (Network First مع الرجوع للكاش للملفات المحلية)
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
+  if (event.request.method !== "GET") return;
 
-  // استثناء ملفات الصوت، الفيديو، وطلبات فايربيز وكلودينيري لتعمل مباشرة عبر الشبكة
+  // 1) للصوتيات: لو السورة محفوظة في كاش الأوفلاين نشغّلها منه فوراً حتى بدون إنترنت
   if (
-    event.request.method !== "GET" ||
     url.pathname.endsWith(".mp3") ||
-    url.pathname.endsWith(".mp4") ||
     url.hostname.includes("mp3quran.net") ||
+    url.hostname.includes("archive.org") ||
+    url.hostname.includes("quranicaudio.com")
+  ) {
+    event.respondWith(
+      caches.open(OFFLINE_AUDIO_CACHE).then((cache) =>
+        cache.match(event.request.url, { ignoreVary: true }).then((cached) => {
+          if (cached) return cached;
+          return fetch(event.request);
+        })
+      )
+    );
+    return;
+  }
+
+  // 2) استثناء الفيديو و Firebase و Cloudinary
+  if (
+    url.pathname.endsWith(".mp4") ||
     url.hostname.includes("cloudinary.com") ||
     url.hostname.includes("firebase") ||
     url.hostname.includes("googleapis.com")
@@ -55,17 +57,18 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // 3) Network First لملفات التطبيق الأساسية
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      if (cachedResponse) {
-        return cachedResponse;
-      }
-      return fetch(event.request).catch(() => {
-        // في حال انقطاع النت وعدم وجود كاش للصفحة
-        if (event.request.mode === "navigate") {
-          return caches.match("./index.html");
+    fetch(event.request)
+      .then((res) => {
+        if (res && res.status === 200 && url.origin === self.location.origin) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }
-      });
-    })
+        return res;
+      })
+      .catch(() =>
+        caches.match(event.request).then((c) => c || (event.request.mode === "navigate" ? caches.match("./index.html") : undefined))
+      )
   );
 });

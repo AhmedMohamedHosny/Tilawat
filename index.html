@@ -1092,13 +1092,7 @@
           <p class="muted" id="readerSurahMeta">الشيخ ياسر الدوسري</p>
         </div>
         <div class="reader-tools">
-          <select id="readerTafsirSelect" class="mini-select" title="اختر التفسير">
-            <option value="ar.muyassar">التفسير الميسر</option>
-            <option value="ar.jalalayn">تفسير الجلالين</option>
-            <option value="ar.waseet">التفسير الوسيط</option>
-            <option value="ar.baghawi">تفسير البغوي</option>
-            <option value="ar.qurtubi">تفسير القرطبي</option>
-          </select>
+
           <button class="chip-btn" id="readerFontDec" title="تصغير الخط">A-</button>
           <button class="chip-btn" id="readerFontInc" title="تكبير الخط">A+</button>
           <button class="chip-btn" id="readerPlayBtn">تشغيل التلاوة ▶</button>
@@ -1112,6 +1106,39 @@
 
       <div class="reader-body" id="readerBody">
         <p class="empty-state">جاري تحميل الآيات...</p>
+      </div>
+    </div>
+  </div>
+  <!-- Professional Tafsir Bottom Sheet -->
+  <div class="modal-backdrop sheet-backdrop hidden" id="tafsirSheetModal">
+    <div class="action-sheet tafsir-sheet">
+      <div class="sheet-drag-handle"></div>
+      <div class="action-sheet-head">
+        <div>
+          <strong id="tafsirSheetTitle">تفسير الآية</strong>
+          <div class="surah-meta" id="tafsirSheetSub">التفسير الميسر</div>
+        </div>
+        <button class="icon-btn round-icon-btn" id="closeTafsirSheetBtn" aria-label="إغلاق">✕</button>
+      </div>
+
+      <!-- شريط التبديل السريع بين الـ 5 تفاسير -->
+      <div class="filter-group tafsir-editions-bar" id="tafsirEditionsBar">
+        <button class="pill active" data-tedition="ar.muyassar">الميسر</button>
+        <button class="pill" data-tedition="ar.jalalayn">الجلالين</button>
+        <button class="pill" data-tedition="ar.waseet">الوسيط</button>
+        <button class="pill" data-tedition="ar.baghawi">البغوي</button>
+        <button class="pill" data-tedition="ar.qurtubi">القرطبي</button>
+      </div>
+
+      <div class="tafsir-sheet-scroll">
+        <div class="tafsir-ayah-preview" id="tafsirAyahPreview"></div>
+        <div class="tafsir-content-text" id="tafsirContentText">جاري تحميل التفسير...</div>
+      </div>
+
+      <div class="tafsir-sheet-footer">
+        <button class="btn-outline" id="tafsirPrevAyahBtn">→ الآية السابقة</button>
+        <button class="chip-btn" id="tafsirCopyBtn">نسخ التفسير</button>
+        <button class="btn-outline" id="tafsirNextAyahBtn">الآية التالية ←</button>
       </div>
     </div>
   </div>
