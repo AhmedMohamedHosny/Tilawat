@@ -48,7 +48,7 @@ export const db = getFirestore(app);
 const googleProvider = new GoogleAuthProvider();
 
 export const isAdminUser = (user) => {
-  return Boolean(user && user.email && ADMIN_EMAILS.includes(user.email.toLowerCase()));
+  return Boolean(user && user.email && ADMIN_EMAILS.includes(user.email.trim().toLowerCase()));
 };
 
 // --- Authentication ---
@@ -122,4 +122,9 @@ export async function getUserProfileData(uid) {
 export async function saveUserProfileData(uid, partialData) {
   const ref = doc(db, "users", uid);
   return setDoc(ref, partialData, { merge: true });
+}
+export async function updateUserDisplayName(newName) {
+  if (!auth.currentUser) return;
+  await updateProfile(auth.currentUser, { displayName: newName });
+  await saveUserProfileData(auth.currentUser.uid, { displayName: newName });
 }

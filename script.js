@@ -11,8 +11,9 @@ registerWithEmailAndName,
   fetchReelsList,
 getUserFavorites,
   saveUserFavorites,
-  getUserProfileData,
-  saveUserProfileData
+getUserProfileData,
+  saveUserProfileData,
+  updateUserDisplayName
 } from "./firebase.js";
 import { initDashboard } from "./dashboard.js";
 
@@ -88,7 +89,32 @@ const RECITERS = [
     initials: "مإ",
     bio: "قارئ الملوك والأزهر الشريف، تميز بتنقله الموسيقي المتقن بين المقامات بما يخدم معاني الآيات بخشوع.",
     server: "https://server8.mp3quran.net/mustafa/"
+  },
+  {
+    id: "minsh_muallim",
+    name: "الشيخ المنشاوي (المصحف المعلم)",
+    short: "المنشاوي المعلم",
+    style: "المصحف المعلم",
+    school: "معلم",
+    country: "مصر • تعليم وحفظ",
+    avatar: "https://tse4.mm.bing.net/th/id/OIP.Iu6LMMs4batNfDLmigF0JQHaFj?r=0&pid=Api&h=220&P=0",
+    initials: "مع",
+    bio: "المصحف المعلم بصوت الشيخ محمد صديق المنشاوي مع ترديد الأطفال، مثالي للحفظ ومراجعة مخارج الحروف للصغار والكبار.",
+    server: "https://server10.mp3quran.net/minsh/Almusshaf-Al-Mo-lim/"
+  },
+  {
+    id: "husr_muallim",
+    name: "الشيخ الحصري (المصحف المعلم)",
+    short: "الحصري المعلم",
+    style: "المصحف المعلم",
+    school: "معلم",
+    country: "مصر • تعليم وتجويد",
+    avatar: "https://tse4.mm.bing.net/th/id/OIP.oud0gZ0LluLq32YlAN8vMwHaE7?r=0&pid=Api&h=220&P=0",
+    initials: "حم",
+    bio: "المصحف المعلم بصوت الشيخ محمود خليل الحصري مع وقفات تعليمية متقنة لضبط أحكام التجويد والترديد خلف الشيخ.",
+    server: "https://server13.mp3quran.net/husr/Almusshaf-Al-Mo-lim/"
   }
+
 ];
 
 let selectedReciterId = localStorage.getItem("selected_reciter") || "yasser";
@@ -245,29 +271,28 @@ const seekBar = document.getElementById("seekBar");
 const currentTimeEl = document.getElementById("currentTime");
 const totalDurationEl = document.getElementById("totalDuration");
 
-// ================= 1. THEME (Auto / Light / Dark) =================
-const THEMES = [
-  { key: "auto", label: "تلقائي", icon: "◐" },
-  { key: "light", label: "نهاري", icon: "☀" },
-  { key: "dark", label: "ليلي", icon: "☾" }
-];
+// ================= 1. MULTI-THEMES & APP PREFERENCES =================
+const appPrefs = JSON.parse(
+  localStorage.getItem("app_prefs") || JSON.stringify({ autoPlayNext: true, haptics: true })
+);
+
+function saveAppPrefs() {
+  localStorage.setItem("app_prefs", JSON.stringify(appPrefs));
+}
+
+function triggerHaptic(ms = 14) {
+  if (appPrefs.haptics && navigator.vibrate) navigator.vibrate(ms);
+}
 
 function applyTheme(mode) {
   document.documentElement.setAttribute("data-theme", mode);
   localStorage.setItem("site_theme", mode);
-  const found = THEMES.find((t) => t.key === mode) || THEMES[0];
-  document.getElementById("themeIcon").textContent = found.icon;
-  document.getElementById("themeLabel").textContent = found.label;
+  document.querySelectorAll("[data-theme-pick]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.themePick === mode);
+  });
 }
 
-const savedTheme = localStorage.getItem("site_theme") || "auto";
-applyTheme(savedTheme);
-
-document.getElementById("themeBtn").addEventListener("click", () => {
-  const current = localStorage.getItem("site_theme") || "auto";
-  const nextIndex = (THEMES.findIndex((t) => t.key === current) + 1) % THEMES.length;
-  applyTheme(THEMES[nextIndex].key);
-});
+applyTheme(localStorage.getItem("site_theme") || "auto");
 
 // ================= 2. NAVIGATION TABS =================
 document.querySelectorAll(".nav-btn").forEach((btn) => {
@@ -329,16 +354,7 @@ function closeAuthModal() {
   authModal.classList.add("hidden");
 }
 
-authBtn.addEventListener("click", async () => {
-  if (currentUser) {
-if (await appConfirm(`هل تريد تسجيل الخروج من حسابك (${currentUser.email})؟`, "تسجيل الخروج", "خروج")) {
-  await logoutUser();
-      showToast("تم تسجيل الخروج.");
-    }
-  } else {
-    openAuthModal("الاستماع متاح للجميع، وتسجيل الدخول مطلوب للتحميل وحفظ المفضلة.");
-  }
-});
+
 
 document.getElementById("closeAuthModal").addEventListener("click", closeAuthModal);
 authModal.addEventListener("click", (e) => {
@@ -407,7 +423,7 @@ subscribeAuth(async (user) => {
     }
 
     const resolvedName = user.displayName || profileData.displayName || user.email.split("@")[0];
-    authBtn.textContent = `${resolvedName} (خروج)`;
+updateSettingsAccountUI(user, resolvedName, admin);
     favorites = profileData.favorites || [];
 
     if (profileData.favoriteReciters) {
@@ -442,7 +458,7 @@ subscribeAuth(async (user) => {
       localStorage.setItem("listening_stats", JSON.stringify(listeningStats));
     }
   } else {
-    authBtn.textContent = "تسجيل الدخول";
+updateSettingsAccountUI(null, "", false);
     adminNavBtn?.classList.add("hidden");
     mobileAdminNavBtn?.classList.add("hidden");
     favorites = [];
@@ -1135,8 +1151,8 @@ audioEl.addEventListener("ended", () => {
   if (isRepeating) {
     audioEl.currentTime = 0;
     audioEl.play();
-  } else if (currentTrackIndex < currentPlaylist.length - 1) {
-    currentTrackIndex++;
+} else if (appPrefs.autoPlayNext && currentTrackIndex < currentPlaylist.length - 1) {
+      currentTrackIndex++;
     loadAndPlayTrack();
   }
 });
@@ -3085,8 +3101,8 @@ document.addEventListener("keydown", (e) => {
   if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || document.activeElement?.isContentEditable) return;
 
   if (e.key === "Escape") {
-    [fullPlayerModal, queueModal, shortcutsModal, readerModal, sleepModal, playlistModal, authModal].forEach((m) =>
-      m && m.classList.add("hidden")
+[settingsModal, playerOptionsModal, fullPlayerModal, queueModal, shortcutsModal, readerModal, sleepModal, playlistModal, authModal].forEach((m) =>
+        m && m.classList.add("hidden")
     );
     return;
   }
@@ -3240,7 +3256,554 @@ function initPlayerSwipeGestures() {
     sheetDeltaY = 0;
   }, { passive: true });
 }
+// ================= 20. SETTINGS MODAL & MUALLIM SERVERS =================
+const settingsModal = document.getElementById("settingsModal");
 
+function openSettingsModal() {
+  document.getElementById("prefAutoPlayNext").checked = appPrefs.autoPlayNext !== false;
+  document.getElementById("prefHaptics").checked = appPrefs.haptics !== false;
+  const fontSlider = document.getElementById("prefReaderFont");
+  if (fontSlider) {
+    fontSlider.value = readerFontSize;
+    document.getElementById("prefFontVal").textContent = `${readerFontSize}x`;
+  }
+  applyTheme(localStorage.getItem("site_theme") || "auto");
+  settingsModal?.classList.remove("hidden");
+}
+
+function closeSettingsModal() {
+  settingsModal?.classList.add("hidden");
+}
+
+function updateSettingsAccountUI(user, resolvedName = "", isAdmin = false) {
+  const guestCard = document.getElementById("settingsGuestCard");
+  const userCard = document.getElementById("settingsUserCard");
+  const dot = document.getElementById("settingsUserDot");
+  const label = document.getElementById("settingsBtnLabel");
+  const adminBadge = document.getElementById("settingsAdminBadge");
+  const openAdminBtn = document.getElementById("settingsOpenAdminBtn");
+
+  if (user) {
+    guestCard?.classList.add("hidden");
+    userCard?.classList.remove("hidden");
+    dot?.classList.remove("hidden");
+    if (label) label.textContent = resolvedName.split(" ")[0] || "الإعدادات";
+
+    document.getElementById("settingsUserName").textContent = resolvedName;
+    document.getElementById("settingsUserEmail").textContent = user.email || "";
+    document.getElementById("settingsUserAvatar").innerHTML = `<span>${(resolvedName || "م").charAt(0)}</span>`;
+    document.getElementById("settingsNameInput").value = resolvedName;
+
+    adminBadge?.classList.toggle("hidden", !isAdmin);
+    openAdminBtn?.classList.toggle("hidden", !isAdmin);
+  } else {
+    guestCard?.classList.remove("hidden");
+    userCard?.classList.add("hidden");
+    dot?.classList.add("hidden");
+    if (label) label.textContent = "الإعدادات";
+    adminBadge?.classList.add("hidden");
+    openAdminBtn?.classList.add("hidden");
+  }
+}
+
+document.getElementById("openSettingsBtn")?.addEventListener("click", openSettingsModal);
+document.getElementById("closeSettingsModal")?.addEventListener("click", closeSettingsModal);
+settingsModal?.addEventListener("click", (e) => { if (e.target === settingsModal) closeSettingsModal(); });
+
+document.getElementById("settingsLoginBtn")?.addEventListener("click", () => {
+  closeSettingsModal();
+  openAuthModal("الاستماع متاح للجميع، وتسجيل الدخول مطلوب للتحميل وحفظ بياناتك ومزامنتها.");
+});
+
+document.getElementById("settingsOpenAdminBtn")?.addEventListener("click", () => {
+  closeSettingsModal();
+  switchTab("dashboard");
+});
+
+document.getElementById("settingsEditNameForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const newName = document.getElementById("settingsNameInput").value.trim();
+  if (!newName || !currentUser) return;
+  try {
+    await updateUserDisplayName(newName);
+    updateSettingsAccountUI(currentUser, newName, isAdminUser(currentUser));
+    showToast("تم تحديث الاسم بنجاح.");
+  } catch {
+    showToast("تعذر تحديث الاسم حالياً.");
+  }
+});
+
+document.getElementById("settingsLogoutBtn")?.addEventListener("click", async () => {
+  if (!currentUser) return;
+  if (await appConfirm(`هل تريد تسجيل الخروج من حسابك (${currentUser.email})؟`, "تسجيل الخروج", "خروج")) {
+    await logoutUser();
+    closeSettingsModal();
+    showToast("تم تسجيل الخروج.");
+  }
+});
+
+// اختيار الثيمات الـ 6
+document.querySelectorAll("[data-theme-pick]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    triggerHaptic(10);
+    applyTheme(btn.dataset.themePick);
+  });
+});
+
+// التفضيلات
+document.getElementById("prefAutoPlayNext")?.addEventListener("change", (e) => {
+  appPrefs.autoPlayNext = e.target.checked;
+  saveAppPrefs();
+});
+
+document.getElementById("prefHaptics")?.addEventListener("change", (e) => {
+  appPrefs.haptics = e.target.checked;
+  saveAppPrefs();
+});
+
+document.getElementById("prefReaderFont")?.addEventListener("input", (e) => {
+  readerFontSize = Number(e.target.value);
+  document.getElementById("prefFontVal").textContent = `${readerFontSize}x`;
+  applyReaderFont();
+});
+
+// البيانات والتطبيق
+document.getElementById("settingsExportDataBtn")?.addEventListener("click", () => {
+  const backup = {
+    exportedAt: new Date().toISOString(),
+    favorites,
+    favoriteReciters,
+    followedReciters,
+    bookmarks,
+    khatmahPlan,
+    userPlaylists,
+    listeningStats
+  };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "tilawat-backup.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+  showToast("تم تنزيل نسخة احتياطية من بياناتك.");
+});
+
+document.getElementById("settingsRestoreSurahsBtn")?.addEventListener("click", () => {
+  hiddenSurahs = [];
+  localStorage.setItem("hidden_surahs", "[]");
+  renderSurahs();
+  showToast("تم إظهار جميع السور.");
+});
+
+document.getElementById("settingsRefreshCacheBtn")?.addEventListener("click", async () => {
+  try {
+    if ("caches" in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    }
+    if ("serviceWorker" in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.unregister()));
+    }
+    localStorage.removeItem("muallim_servers_v1");
+  } finally {
+    window.location.reload();
+  }
+});
+
+// تحديث سيرفرات المصحف المعلم للمنشاوي والحصري تلقائياً من MP3Quran API
+async function resolveMuallimServers() {
+  const cached = JSON.parse(localStorage.getItem("muallim_servers_v1") || "null");
+  if (cached) {
+    RECITERS.forEach((r) => {
+      if (cached[r.id]?.server) r.server = cached[r.id].server;
+    });
+    return;
+  }
+  try {
+    const res = await fetch("https://www.mp3quran.net/api/v3/reciters?language=ar");
+    const json = await res.json();
+    const list = json.reciters || [];
+    const map = {};
+
+    const minsh = list.find((x) => x.name.includes("المنشاوي"));
+    const minshM = minsh?.moshaf?.find((m) => m.name.includes("المعلم"));
+    if (minshM?.server) {
+      map.minsh_muallim = { server: minshM.server.endsWith("/") ? minshM.server : minshM.server + "/" };
+    }
+
+    const husr = list.find((x) => x.name.includes("الحصري"));
+    const husrM = husr?.moshaf?.find((m) => m.name.includes("المعلم"));
+    if (husrM?.server) {
+      map.husr_muallim = { server: husrM.server.endsWith("/") ? husrM.server : husrM.server + "/" };
+    }
+
+    if (Object.keys(map).length) {
+      localStorage.setItem("muallim_servers_v1", JSON.stringify(map));
+      RECITERS.forEach((r) => {
+        if (map[r.id]?.server) r.server = map[r.id].server;
+      });
+    }
+  } catch (e) {
+    console.warn("Fallback Muallim servers active", e);
+  }
+}
+// ================= 21. ADHKAR & MULTI-STYLE TASBIH =================
+const ADHKAR_DATA = {
+  morning: {
+    title: "أذكار الصباح",
+    items: [
+      { text: "أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير.", count: 1, note: "يُقال عند الصباح" },
+      { text: "اللهم بك أصبحنا، وبك أمسينا، وبك نحيا، وبك نموت، وإليك النشور.", count: 1, note: "استفتاح اليوم بالتوكل على الله" },
+      { text: "اللهم أنت ربي لا إله إلا أنت، خلقتني وأنا عبدك، وأنا على عهدك ووعدك ما استطعت، أعوذ بك من شر ما صنعت، أبوء لك بنعمتك عليّ وأبوء بذنبي فاغفر لي فإنه لا يغفر الذنوب إلا أنت.", count: 1, note: "سيد الاستغفار" },
+      { text: "بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم.", count: 3, note: "حفظ من كل ضرر" },
+      { text: "رضيت بالله رباً، وبالإسلام ديناً، وبمحمد صلى الله عليه وسلم نبياً.", count: 3, note: "ثلاث مرات صباحاً" },
+      { text: "يا حي يا قيوم برحمتك أستغيث، أصلح لي شأني كله ولا تكلني إلى نفسي طرفة عين.", count: 1, note: "دعاء صلاح الشأن" },
+      { text: "حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم.", count: 7, note: "سبع مرات صباحاً" },
+      { text: "سبحان الله وبحمده، عدد خلقه، ورضا نفسه، وزنة عرشه، ومداد كلماته.", count: 3, note: "أجر عظيم في الصباح" },
+      { text: "اللهم إني أسألك علماً نافعاً، ورزقاً طيباً، وعملاً متقبلاً.", count: 1, note: "دعاء البركة في اليوم" },
+      { text: "سبحان الله وبحمده.", count: 100, note: "مائة مرة" }
+    ]
+  },
+  evening: {
+    title: "أذكار المساء",
+    items: [
+      { text: "أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير.", count: 1, note: "يُقال عند المساء" },
+      { text: "اللهم بك أمسينا، وبك أصبحنا، وبك نحيا، وبك نموت، وإليك المصير.", count: 1, note: "دعاء المساء" },
+      { text: "أعوذ بكلمات الله التامات من شر ما خلق.", count: 3, note: "ثلاث مرات مساءً" },
+      { text: "بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم.", count: 3, note: "حفظ وتحصين" },
+      { text: "رضيت بالله رباً، وبالإسلام ديناً، وبمحمد صلى الله عليه وسلم نبياً.", count: 3, note: "ثلاث مرات مساءً" },
+      { text: "اللهم عافني في بدني، اللهم عافني في سمعي، اللهم عافني في بصري، لا إله إلا أنت.", count: 3, note: "دعاء العافية" },
+      { text: "حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم.", count: 7, note: "سبع مرات مساءً" },
+      { text: "اللهم صلِّ وسلم على نبينا محمد.", count: 10, note: "عشر مرات" }
+    ]
+  },
+  sleep: {
+    title: "أذكار النوم",
+    items: [
+      { text: "باسمك اللهم أموت وأحيا.", count: 1, note: "عند وضع الجنب للنوم" },
+      { text: "باسمك ربي وضعت جنبي وبك أرفعه، إن أمسكت نفسي فارحمها، وإن أرسلتها فاحفظها بما تحفظ به عبادك الصالحين.", count: 1, note: "حفظ أثناء النوم" },
+      { text: "اللهم قني عذابك يوم تبعث عبادك.", count: 3, note: "ثلاث مرات قبل النوم" },
+      { text: "اللهم أسلمت نفسي إليك، وفوضت أمري إليك، ووجهت وجهي إليك، وألجأت ظهري إليك رغبة ورهبة إليك.", count: 1, note: "ختام اليوم بالإسلام لله" },
+      { text: "سبحان الله.", count: 33, note: "تسبيح قبل النوم" },
+      { text: "الحمد لله.", count: 33, note: "تحميد قبل النوم" },
+      { text: "الله أكبر.", count: 34, note: "تكبير قبل النوم" }
+    ]
+  },
+  wakeup: {
+    title: "أذكار الاستيقاظ",
+    items: [
+      { text: "الحمد لله الذي أحيانا بعد ما أماتنا وإليه النشور.", count: 1, note: "أول ما يُقال عند الاستيقاظ" },
+      { text: "الحمد لله الذي عافاني في جسدي، وردّ عليّ روحي، وأذن لي بذكره.", count: 1, note: "شكر الله على العافية" },
+      { text: "لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير، سبحان الله والحمد لله ولا إله إلا الله والله أكبر ولا حول ولا قوة إلا بالله.", count: 1, note: "عند التعار من الليل أو الاستيقاظ" }
+    ]
+  },
+  prayer: {
+    title: "أذكار بعد الصلاة",
+    items: [
+      { text: "أستغفر الله.", count: 3, note: "مباشرة بعد السلام" },
+      { text: "اللهم أنت السلام ومنك السلام، تباركت يا ذا الجلال والإكرام.", count: 1, note: "بعد الاستغفار" },
+      { text: "لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير، اللهم لا مانع لما أعطيت ولا معطي لما منعت.", count: 1, note: "ذكر بعد الفريضة" },
+      { text: "اللهم أعني على ذكرك، وشكرك، وحسن عبادتك.", count: 1, note: "دعاء دبر كل صلاة" },
+      { text: "سبحان الله.", count: 33, note: "ثلاثاً وثلاثين مرة" },
+      { text: "الحمد لله.", count: 33, note: "ثلاثاً وثلاثين مرة" },
+      { text: "الله أكبر.", count: 33, note: "ثلاثاً وثلاثين مرة" },
+      { text: "لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير.", count: 1, note: "تمام المائة" }
+    ]
+  },
+  misc: {
+    title: "أذكار متفرقة",
+    items: [
+      { text: "لا إله إلا أنت سبحانك إني كنت من الظالمين.", count: 1, note: "دعاء الكرب والهم" },
+      { text: "بسم الله توكلت على الله ولا حول ولا قوة إلا بالله.", count: 1, note: "عند الخروج من المنزل" },
+      { text: "اللهم افتح لي أبواب رحمتك.", count: 1, note: "عند دخول المسجد" },
+      { text: "اللهم إني أسألك من فضلك.", count: 1, note: "عند الخروج من المسجد" },
+      { text: "الحمد لله الذي أطعمني هذا ورزقنيه من غير حول مني ولا قوة.", count: 1, note: "بعد الفراغ من الطعام" },
+      { text: "سبحانك اللهم وبحمدك، أشهد أن لا إله إلا أنت، أستغفرك وأتوب إليك.", count: 1, note: "كفارة المجلس" },
+      { text: "اللهم مصرف القلوب صرف قلوبنا على طاعتك.", count: 1, note: "دعاء الثبات" },
+      { text: "ربنا آتنا في الدنيا حسنة وفي الآخرة حسنة وقنا عذاب النار.", count: 1, note: "من جوامع الدعاء" }
+    ]
+  }
+};
+
+let activeAdhkarCat = "morning";
+let adhkarProgress = JSON.parse(localStorage.getItem("adhkar_progress_v1") || "{}");
+
+function getTodayKey() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+// تصفير تقدم الأذكار تلقائياً في بداية كل يوم جديد
+if (adhkarProgress._date !== getTodayKey()) {
+  adhkarProgress = { _date: getTodayKey() };
+  localStorage.setItem("adhkar_progress_v1", JSON.stringify(adhkarProgress));
+}
+
+function renderAdhkar() {
+  const listEl = document.getElementById("adhkarCardsList");
+  if (!listEl) return;
+
+  const cat = ADHKAR_DATA[activeAdhkarCat] || ADHKAR_DATA.morning;
+  document.getElementById("adhkarCatTitle").textContent = cat.title;
+
+  const catState = adhkarProgress[activeAdhkarCat] || {};
+  let doneCount = 0;
+
+  listEl.innerHTML = cat.items
+    .map((item, idx) => {
+      const current = catState[idx] || 0;
+      const remaining = Math.max(0, item.count - current);
+      const isDone = remaining === 0;
+      if (isDone) doneCount++;
+
+      return `
+      <article class="dhikr-card ${isDone ? "completed" : ""}" data-dhikr-tap="${idx}">
+        <div>
+          <p class="dhikr-text">${escapeSafe(item.text)}</p>
+          <div class="dhikr-virtue">${escapeSafe(item.note)}</div>
+        </div>
+        <div class="dhikr-footer">
+          <span class="dhikr-counter-pill">${isDone ? "تم ✓" : `${remaining} / ${item.count}`}</span>
+          <button class="chip-btn" data-dhikr-copy="${idx}" title="نسخ الذكر">نسخ</button>
+        </div>
+      </article>`;
+    })
+    .join("");
+
+  const total = cat.items.length;
+  const pct = total ? Math.round((doneCount / total) * 100) : 0;
+  document.getElementById("adhkarProgressText").textContent = `${doneCount} / ${total}`;
+  document.getElementById("adhkarProgressFill").style.width = `${pct}%`;
+
+  listEl.querySelectorAll("[data-dhikr-tap]").forEach((card) => {
+    card.addEventListener("click", (e) => {
+      if (e.target.closest("[data-dhikr-copy]")) return;
+      const idx = Number(card.dataset.dhikrTap);
+      const item = cat.items[idx];
+      adhkarProgress[activeAdhkarCat] ||= {};
+      const cur = adhkarProgress[activeAdhkarCat][idx] || 0;
+      if (cur < item.count) {
+        adhkarProgress[activeAdhkarCat][idx] = cur + 1;
+        localStorage.setItem("adhkar_progress_v1", JSON.stringify(adhkarProgress));
+        if (typeof triggerHaptic === "function") triggerHaptic(cur + 1 === item.count ? 28 : 10);
+        renderAdhkar();
+      }
+    });
+  });
+
+  listEl.querySelectorAll("[data-dhikr-copy]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const item = cat.items[Number(btn.dataset.dhikrCopy)];
+      if (!item) return;
+      try {
+        await navigator.clipboard.writeText(item.text);
+        showToast("تم نسخ الذكر.");
+      } catch {
+        showToast("تعذر النسخ.");
+      }
+    });
+  });
+}
+
+// التبديل بين الأذكار والمسبحة
+document.querySelectorAll(".adhkar-mode-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const mode = btn.dataset.amode;
+    document.querySelectorAll(".adhkar-mode-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    document.getElementById("adhkarPane")?.classList.toggle("hidden", mode !== "adhkar");
+    document.getElementById("tasbihPane")?.classList.toggle("hidden", mode !== "tasbih");
+    if (mode === "tasbih") renderTasbih();
+  });
+});
+
+// فئات الأذكار
+document.querySelectorAll("#adhkarCatBar .pill").forEach((pill) => {
+  pill.addEventListener("click", () => {
+    document.querySelectorAll("#adhkarCatBar .pill").forEach((p) => p.classList.remove("active"));
+    pill.classList.add("active");
+    activeAdhkarCat = pill.dataset.acat;
+    renderAdhkar();
+  });
+});
+
+document.getElementById("resetAdhkarCatBtn")?.addEventListener("click", () => {
+  adhkarProgress[activeAdhkarCat] = {};
+  localStorage.setItem("adhkar_progress_v1", JSON.stringify(adhkarProgress));
+  renderAdhkar();
+  showToast("تمت إعادة عدادات هذا القسم.");
+});
+
+// ================= المسبحة الإلكترونية المتعددة الأشكال والألوان =================
+let tasbihState = JSON.parse(
+  localStorage.getItem("tasbih_state_v1") ||
+    JSON.stringify({
+      count: 0,
+      target: 33,
+      todayDate: getTodayKey(),
+      todayTotal: 0,
+      allTotal: 0,
+      shape: "ring",
+      color: "gold",
+      phrase: "سبحان الله"
+    })
+);
+
+if (tasbihState.todayDate !== getTodayKey()) {
+  tasbihState.todayDate = getTodayKey();
+  tasbihState.todayTotal = 0;
+}
+
+function saveTasbihState() {
+  localStorage.setItem("tasbih_state_v1", JSON.stringify(tasbihState));
+}
+
+function incrementTasbih() {
+  tasbihState.count += 1;
+  tasbihState.todayTotal += 1;
+  tasbihState.allTotal += 1;
+
+  const hitTarget = tasbihState.target > 0 && tasbihState.count === tasbihState.target;
+  if (typeof triggerHaptic === "function") triggerHaptic(hitTarget ? 45 : 12);
+
+  if (tasbihState.target > 0 && tasbihState.count > tasbihState.target) {
+    tasbihState.count = 1;
+  }
+
+  saveTasbihState();
+  renderTasbih(true);
+  if (hitTarget) showToast(`أتممت ${tasbihState.target} تسبيحة، تقبّل الله منك.`);
+}
+
+function renderTasbih(justTapped = false) {
+  const stage = document.getElementById("tasbihStage");
+  if (!stage) return;
+
+  stage.setAttribute("data-shape", tasbihState.shape);
+  stage.setAttribute("data-color", tasbihState.color);
+  document.getElementById("tasbihActivePhrase").textContent = tasbihState.phrase;
+  document.getElementById("tasbihTodayTotal").textContent = tasbihState.todayTotal;
+  document.getElementById("tasbihAllTotal").textContent = tasbihState.allTotal;
+
+  const targetText = tasbihState.target > 0 ? `من ${tasbihState.target}` : "عد مفتوح";
+  const pct = tasbihState.target > 0 ? Math.min(1, tasbihState.count / tasbihState.target) : 0;
+
+  if (tasbihState.shape === "ring") {
+    const circumference = 2 * Math.PI * 106;
+    const offset = circumference * (1 - pct);
+    stage.innerHTML = `
+      <button class="tasbih-ring-btn" id="tasbihTapArea" aria-label="تسبيح">
+        <svg class="tasbih-ring-svg" viewBox="0 0 228 228">
+          <circle class="tasbih-ring-bg" cx="114" cy="114" r="106"></circle>
+          <circle class="tasbih-ring-fg" cx="114" cy="114" r="106"
+            stroke-dasharray="${circumference.toFixed(1)}"
+            stroke-dashoffset="${offset.toFixed(1)}"></circle>
+        </svg>
+        <div style="text-align:center;">
+          <div class="tasbih-count-big">${tasbihState.count}</div>
+          <div class="tasbih-count-sub">${targetText}</div>
+        </div>
+      </button>`;
+  } else if (tasbihState.shape === "beads") {
+    stage.innerHTML = `
+      <div class="tasbih-beads-wrap ${justTapped ? "pulse" : ""}" id="tasbihTapArea">
+        <div class="beads-track">
+          <span class="bead-item"></span>
+          <span class="bead-item"></span>
+          <span class="bead-item bead-center"></span>
+          <span class="bead-item"></span>
+          <span class="bead-item"></span>
+        </div>
+        <div style="text-align:center;">
+          <div class="tasbih-count-big">${tasbihState.count}</div>
+          <div class="surah-meta">${targetText}</div>
+        </div>
+        <button class="beads-tap-pill" type="button">اضغط للتسبيح</button>
+      </div>`;
+  } else if (tasbihState.shape === "digital") {
+    const padded = String(tasbihState.count).padStart(4, "0");
+    stage.innerHTML = `
+      <div class="tasbih-digital-shell">
+        <div class="digital-lcd">${padded}</div>
+        <button class="digital-push-btn" id="tasbihTapArea" type="button">تسبيح</button>
+        <span style="font-size:0.76rem; color:rgba(255,255,255,0.8);">${targetText}</span>
+      </div>`;
+  } else {
+    stage.innerHTML = `
+      <div class="tasbih-minimal-box" id="tasbihTapArea">
+        <div class="tasbih-count-big">${tasbihState.count}</div>
+        <div class="muted">${targetText} • اضغط في أي مكان داخل الإطار</div>
+      </div>`;
+  }
+
+  document.getElementById("tasbihTapArea")?.addEventListener("click", incrementTasbih);
+
+  // تحديث أزرار التخصيص النشطة
+  document.querySelectorAll("[data-tshape]").forEach((b) =>
+    b.classList.toggle("active", b.dataset.tshape === tasbihState.shape)
+  );
+  document.querySelectorAll("[data-tcolor]").forEach((b) =>
+    b.classList.toggle("active", b.dataset.tcolor === tasbihState.color)
+  );
+  document.querySelectorAll("[data-ttarget]").forEach((b) =>
+    b.classList.toggle("active", Number(b.dataset.ttarget) === tasbihState.target)
+  );
+}
+
+document.getElementById("tasbihPhraseSelect")?.addEventListener("change", (e) => {
+  const customInput = document.getElementById("tasbihCustomPhrase");
+  if (e.target.value === "custom") {
+    customInput?.classList.remove("hidden");
+    customInput?.focus();
+  } else {
+    customInput?.classList.add("hidden");
+    tasbihState.phrase = e.target.value;
+    tasbihState.count = 0;
+    saveTasbihState();
+    renderTasbih();
+  }
+});
+
+document.getElementById("tasbihCustomPhrase")?.addEventListener("input", (e) => {
+  const val = e.target.value.trim();
+  if (val) {
+    tasbihState.phrase = val;
+    saveTasbihState();
+    document.getElementById("tasbihActivePhrase").textContent = val;
+  }
+});
+
+document.querySelectorAll("[data-tshape]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    tasbihState.shape = btn.dataset.tshape;
+    saveTasbihState();
+    renderTasbih();
+  });
+});
+
+document.querySelectorAll("[data-tcolor]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    tasbihState.color = btn.dataset.tcolor;
+    saveTasbihState();
+    renderTasbih();
+  });
+});
+
+document.querySelectorAll("[data-ttarget]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    tasbihState.target = Number(btn.dataset.ttarget);
+    tasbihState.count = 0;
+    saveTasbihState();
+    renderTasbih();
+  });
+});
+
+document.getElementById("tasbihResetBtn")?.addEventListener("click", () => {
+  tasbihState.count = 0;
+  saveTasbihState();
+  renderTasbih();
+});
+resolveMuallimServers();
 initPlayerSwipeGestures();
 buildWaveformBars(miniWaveformEl, 46);
 buildWaveformBars(fullWaveformEl, 64);
@@ -3260,6 +3823,8 @@ renderStats();
 renderHomePage();
 syncLibraryControlsUI();
 restoreLastPlayerState();
+renderAdhkar();
+renderTasbih();
 // PWA Service Worker Registration
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
