@@ -263,11 +263,13 @@ export function initDashboard({ showToast, onContentUpdated }) {
             kProgBar.style.width = `${overall}%`;
             kProgText.textContent = `(${i + 1}/${total}) ${item.title} — ${p}%`;
           });
-          const sub = (item.subtitle || globalSub).trim();
+const sub = (item.subtitle || globalSub).trim();
+          const targetRec = (window.TILAWAT_RECITERS || []).find((r) => r.name === reciterName || r.short === reciterName);
           await addKhashiaItem({
             title: item.title.trim() || "تلاوة خاشعة",
             subtitle: sub ? `${reciterName} • ${sub}` : reciterName,
             reciter: reciterName,
+            reciterId: targetRec ? targetRec.id : "",
             coverUrl,
             audioUrl,
             duration: item.duration || ""
@@ -279,10 +281,12 @@ export function initDashboard({ showToast, onContentUpdated }) {
         khashiaForm.reset();
         showToast(`تم رفع ونشر ${successCount} تلاوة بنجاح ✓`);
       } else {
+const targetRec = (window.TILAWAT_RECITERS || []).find((r) => r.name === reciterName || r.short === reciterName);
         await addKhashiaItem({
           title: singleTitle || "تلاوة خاشعة",
           subtitle: globalSub ? `${reciterName} • ${globalSub}` : reciterName,
           reciter: reciterName,
+          reciterId: targetRec ? targetRec.id : "",
           coverUrl,
           audioUrl: directUrl
         });
