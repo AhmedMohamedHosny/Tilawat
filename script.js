@@ -1138,13 +1138,8 @@ function renderKhashia() {
   const grid = document.getElementById("khashiaGrid");
   if (!grid) return;
 
-  const reciter = getActiveReciter();
-  const filtered = khashiaList.filter(
-    (k) =>
-      k.reciter === reciter.name ||
-      k.reciterId === reciter.id ||
-      (k.subtitle && k.subtitle.includes(reciter.short))
-  );
+const reciter = getActiveReciter();
+  const filtered = getReciterKhashia(reciter);
 
   const heading = document.getElementById("khashiaReciterHeading");
   const sub = document.getElementById("khashiaReciterSub");
@@ -1726,7 +1721,7 @@ if (track.reciterId) {
       showToast("جاري تجربة السيرفر البديل...");
     }
   }
-  if (track.reciterId === "obada") {
+if (track.reciterId === "obada" && derivedSurahId) {
     if (!obadaSurahsMap[derivedSurahId]) {
       await resolveObadaArchiveFiles();
     }
@@ -1942,11 +1937,19 @@ document.querySelectorAll(".bottom-nav-item").forEach((btn) => {
 });
 
 function getReciterKhashia(reciter) {
-  return khashiaList.filter(
-    (k) =>
-      k.reciter === reciter.name ||
-      (k.subtitle && k.subtitle.includes(reciter.short))
-  );
+  if (!reciter) return [];
+  const rName = (reciter.name || "").trim();
+  const rShort = (reciter.short || "").trim();
+  const rId = reciter.id;
+
+  return khashiaList.filter((k) => {
+    if (k.reciterId && k.reciterId === rId) return true;
+    const kRec = (k.reciter || "").trim();
+    const kSub = (k.subtitle || "").trim();
+    if (kRec && (kRec === rName || kRec === rShort || kRec.includes(rShort) || rName.includes(kRec))) return true;
+    if (kSub && (kSub.includes(rShort) || kSub.includes(rName))) return true;
+    return false;
+  });
 }
 
 function renderRecitersDirectory() {
