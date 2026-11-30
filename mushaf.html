@@ -394,14 +394,15 @@
       flex-shrink: 0;
     }
 
-    .page-lines-box {
+.page-lines-box {
       flex: 1;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       width: 100%;
-      overflow: hidden;
-      padding: 2px 2px 6px;
+      overflow-x: hidden;
+      overflow-y: auto;
+      padding: 2px 4px 6px;
     }
 
     .page-lines-box.special-center {
@@ -409,37 +410,53 @@
       gap: 8px;
     }
 
-.qcf-line-row {
+    .qcf-line-row {
       display: flex;
       flex-direction: row;
       align-items: center;
       justify-content: space-between;
+      gap: 3px;
       width: 100%;
       flex: 1 1 0;
       min-height: 0;
-      padding: 0 4px;
+      padding: 0 8px;
       white-space: nowrap;
+      font-family: "Amiri Quran", "Amiri", serif;
+      font-size: calc(clamp(14.5px, 4.3vw, 22px) * var(--font-scale));
+    }
+
+    .page-lines-box.special-center .qcf-line-row {
+      font-size: calc(clamp(18px, 5vw, 27px) * var(--font-scale));
     }
 
     .qcf-line-row.center-line {
       justify-content: center;
-      gap: 7px;
+      gap: 8px;
     }
 
     .qcf-word {
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      flex-shrink: 0;
       cursor: pointer;
       border-radius: 5px;
       padding: 0 1px;
       color: var(--mushaf-text);
-      line-height: 1.32;
+      font-family: inherit;
+      font-size: inherit;
+      line-height: 1.45;
       user-select: none;
       -webkit-user-select: none;
       text-rendering: optimizeLegibility;
       -webkit-font-smoothing: antialiased;
       transition: background 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .qcf-word.is-ayah-end {
+      font-size: 0.78em;
+      color: var(--mushaf-accent);
+      padding: 0 2px;
     }
 
     .qcf-word.selected {
@@ -641,30 +658,7 @@
       align-items: center;
       gap: 10px;
     }
-.jump-arrow-btn {
-      background: rgba(224, 190, 116, 0.14);
-      border: 1px solid rgba(224, 190, 116, 0.45);
-      color: var(--gold);
-      border-radius: 12px;
-      padding: 6px 12px;
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      white-space: nowrap;
-      transition: all 0.16s ease;
-    }
-    .jump-arrow-btn:hover {
-      background: rgba(224, 190, 116, 0.28);
-      border-color: var(--gold);
-    }
-    .jump-arrow-btn svg {
-      width: 14px;
-      height: 14px;
-    }
+
     .jump-edge-num {
       font-size: 11px;
       color: var(--ui-muted);
@@ -1621,11 +1615,18 @@
       margin-bottom: 5px;
     }
 
-    .studio-bg-grid {
+.studio-bg-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 6px;
     }
+
+    @media (max-width: 520px) {
+      .studio-bg-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 5px;
+      }
+    } 
 
     .studio-bg-btn {
       padding: 8px 4px;
@@ -1809,17 +1810,9 @@
     <div class="mushaf-jump-bar" id="mushafJumpBar">
       <div class="page-bubble hidden" id="mushafPageBubble">سورة الفاتحة — صفحة 1</div>
 <div class="jump-slider-row">
-        <button type="button" class="jump-arrow-btn" id="mushafPrevPageBtn" title="الصفحة السابقة (→)">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-          <span>السابقة</span>
-        </button>
         <span class="jump-edge-num">1</span>
         <input type="range" id="mushafJumpSlider" min="1" max="604" value="1" step="1" aria-label="الانتقال بين الصفحات" />
         <span class="jump-edge-num">604</span>
-        <button type="button" class="jump-arrow-btn" id="mushafNextPageBtn" title="الصفحة التالية (←)">
-          <span>التالية</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
-        </button>
       </div>
       <div class="jump-actions-row">
         <button class="jump-tool-btn" id="openSearchBtn">
@@ -2130,13 +2123,17 @@
           </div>
         </div>
 
-        <div>
-          <div class="studio-label">الخلفية والهوية</div>
+<div>
+          <div class="studio-label">الخلفية والهوية (8 ثيمات إسلامية ملكية)</div>
           <div class="studio-bg-grid" id="studioBgRow">
-            <button type="button" class="studio-bg-btn active" data-sbg="emerald" style="background:linear-gradient(135deg,#0f3a2c,#071a13); color:#e0be74;">زمردي مذهّب</button>
-            <button type="button" class="studio-bg-btn" data-sbg="parchment" style="background:linear-gradient(135deg,#fbf5e6,#e7d4ae); color:#5a3b10;">ورق مصحف</button>
-            <button type="button" class="studio-bg-btn" data-sbg="night" style="background:linear-gradient(135deg,#171a20,#050608); color:#f4f2eb;">ليلي هادئ</button>
-            <button type="button" class="studio-bg-btn" data-sbg="midnight" style="background:linear-gradient(135deg,#102344,#060e1f); color:#f4d35e;">كحلي الحرم</button>
+            <button type="button" class="studio-bg-btn active" data-sbg="emerald" style="background:linear-gradient(135deg,#0e3b2c,#05140e); color:#e0be74;">زمردي مذهّب</button>
+            <button type="button" class="studio-bg-btn" data-sbg="parchment" style="background:linear-gradient(135deg,#fcf6e8,#e9d7b1); color:#5a3b10;">ورق مصحف</button>
+            <button type="button" class="studio-bg-btn" data-sbg="night" style="background:linear-gradient(135deg,#151518,#000000); color:#e0be74;">الأسود الملكي</button>
+            <button type="button" class="studio-bg-btn" data-sbg="midnight" style="background:linear-gradient(135deg,#0d2040,#040a17); color:#f4d35e;">كحلي الحرم</button>
+            <button type="button" class="studio-bg-btn" data-sbg="maroon" style="background:linear-gradient(135deg,#450a16,#1c0308); color:#fbcfe8;">عنابي أندلسي</button>
+            <button type="button" class="studio-bg-btn" data-sbg="turquoise" style="background:linear-gradient(135deg,#064e3b,#022c22); color:#6ee7b7;">فيروزي إسلامي</button>
+            <button type="button" class="studio-bg-btn" data-sbg="marble" style="background:linear-gradient(135deg,#ffffff,#f1f3f5); color:#1a202c; border:1px solid #cbd5e1;">رخام قرطبي</button>
+            <button type="button" class="studio-bg-btn" data-sbg="purple" style="background:linear-gradient(135deg,#3b0764,#18022b); color:#f3e8ff;">أرجواني سلطاني</button>
           </div>
         </div>
 
@@ -2575,6 +2572,7 @@ req.onupgradeneeded = () => {
       const sl = document.getElementById("mushafScaleSlider");
       if (lbl) lbl.textContent = `${Math.round(mushafFontScale * 100)}%`;
       if (sl) sl.value = String(mushafFontScale);
+      requestAnimationFrame(fitAllLoadedPages);
     }
 
     function renderThemesModal() {
@@ -2842,7 +2840,7 @@ function buildPageElement(pageNum, pageData, fontLoaded) {
 
           const wid = `${w.key}:${w.wIdx}`;
           const isNonAudio = w.isEnd || w.isPause;
-          linesHtml += `<span class="qcf-word ${w.isPause ? "is-pause-mark" : ""}" data-vkey="${w.key}" data-wid="${wid}" data-widx="${w.wIdx}" data-wtext="${escapeHtml(w.text || "")}" data-waudio="${w.audioUrl || ""}" data-wfirst="${w.isFirst ? "1" : "0"}" data-wend="${isNonAudio ? "1" : "0"}" style="font-family:${wordFont};">${displayGlyph}</span>`;
+linesHtml += `<span class="qcf-word ${w.isPause ? "is-pause-mark" : ""} ${w.isEnd ? "is-ayah-end" : ""}" data-vkey="${w.key}" data-wid="${wid}" data-widx="${w.wIdx}" data-wtext="${escapeHtml(w.text || "")}" data-waudio="${w.audioUrl || ""}" data-wfirst="${w.isFirst ? "1" : "0"}" data-wend="${isNonAudio ? "1" : "0"}">${displayGlyph}</span>`;
         });
         linesHtml += `</div>`;
       });
@@ -2868,6 +2866,38 @@ function buildPageElement(pageNum, pageData, fontLoaded) {
 
       return pageEl;
     }
+    // ضبط تلقائي دقيق لعرض كل سطر لمنع قص أي كلمة أو رقم آية على أي مقاس شاشة
+    function fitPageLines(pageEl) {
+      if (!pageEl) return;
+      const rows = pageEl.querySelectorAll(".qcf-line-row");
+      rows.forEach((row) => {
+        row.style.fontSize = "";
+        const availW = row.clientWidth;
+        if (availW <= 40) return;
+
+        let curSize = parseFloat(getComputedStyle(row).fontSize) || 16;
+        let guard = 0;
+        while (row.scrollWidth > availW + 1 && curSize > 9.5 && guard < 6) {
+          const ratio = (availW / row.scrollWidth) * 0.96;
+          curSize = Math.max(9.5, +(curSize * ratio).toFixed(2));
+          row.style.fontSize = `${curSize}px`;
+          guard++;
+        }
+      });
+    }
+
+    function fitAllLoadedPages() {
+      document.querySelectorAll(".mushaf-page").forEach(fitPageLines);
+    }
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => requestAnimationFrame(fitAllLoadedPages));
+    }
+
+    window.addEventListener("resize", () => {
+      clearTimeout(window._fitResizeTimer);
+      window._fitResizeTimer = setTimeout(fitAllLoadedPages, 120);
+    });
     // ================= 7. OPEN PAGE WINDOW & SEAMLESS EXTENDING =================
     let openReqCounter = 0;
 
@@ -2888,10 +2918,12 @@ function buildPageElement(pageNum, pageData, fontLoaded) {
         const [mainData, mainFontOk] = await Promise.all([fetchPageData(p), loadQcfPageFont(p)]);
         if (reqId !== openReqCounter) return;
 
-        slider.innerHTML = "";
+slider.innerHTML = "";
         loadedPages = [p];
-        slider.appendChild(buildPageElement(p, mainData, mainFontOk));
-
+        const mainPageEl = buildPageElement(p, mainData, mainFontOk);
+        slider.appendChild(mainPageEl);
+        requestAnimationFrame(() => fitPageLines(mainPageEl));
+requestAnimationFrame(() => fitPageLines(pageEl));
         applyAllHighlights();
         updateHeaderMeta(p);
 
@@ -3826,7 +3858,7 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
     let studioBg = "emerald"; // "emerald" | "parchment" | "night" | "midnight"
     let studioTafsirText = "";
 
-    const STUDIO_THEMES = {
+const STUDIO_THEMES = {
       emerald: {
         bgTop: "#0e3b2c", bgBot: "#05140e",
         frame: "#e0be74", frameInner: "rgba(224,190,116,0.45)",
@@ -3842,18 +3874,46 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
         patternColor: "rgba(184,139,58,0.08)"
       },
       night: {
-        bgTop: "#13171d", bgBot: "#040507",
-        frame: "#d4af64", frameInner: "rgba(212,175,100,0.38)",
-        text: "#f4f4f6", accent: "#e0be74",
-        tafsirBg: "rgba(255,255,255,0.06)", tafsirText: "rgba(240,240,245,0.84)",
-        patternColor: "rgba(255,255,255,0.04)"
+        bgTop: "#121214", bgBot: "#000000",
+        frame: "#e0be74", frameInner: "rgba(224,190,116,0.4)",
+        text: "#f8f8f8", accent: "#e0be74",
+        tafsirBg: "rgba(255,255,255,0.06)", tafsirText: "rgba(245,245,245,0.85)",
+        patternColor: "rgba(224,190,116,0.05)"
       },
       midnight: {
-        bgTop: "#102549", bgBot: "#050c1b",
+        bgTop: "#0e2447", bgBot: "#030a17",
         frame: "#e5c16c", frameInner: "rgba(229,193,108,0.42)",
         text: "#f2f6fc", accent: "#f4d35e",
         tafsirBg: "rgba(255,255,255,0.07)", tafsirText: "rgba(236,242,252,0.88)",
         patternColor: "rgba(244,211,94,0.06)"
+      },
+      maroon: {
+        bgTop: "#4a0b17", bgBot: "#170206",
+        frame: "#f472b6", frameInner: "rgba(244,114,182,0.4)",
+        text: "#fdf2f8", accent: "#fbcfe8",
+        tafsirBg: "rgba(255,255,255,0.07)", tafsirText: "rgba(253,242,248,0.88)",
+        patternColor: "rgba(244,114,182,0.06)"
+      },
+      turquoise: {
+        bgTop: "#064e3b", bgBot: "#02231b",
+        frame: "#34d399", frameInner: "rgba(52,211,153,0.4)",
+        text: "#ecfdf5", accent: "#6ee7b7",
+        tafsirBg: "rgba(255,255,255,0.07)", tafsirText: "rgba(236,253,245,0.88)",
+        patternColor: "rgba(52,211,153,0.06)"
+      },
+      marble: {
+        bgTop: "#ffffff", bgBot: "#edf2f7",
+        frame: "#94a3b8", frameInner: "rgba(148,163,184,0.45)",
+        text: "#0f172a", accent: "#475569",
+        tafsirBg: "rgba(0,0,0,0.04)", tafsirText: "#334155",
+        patternColor: "rgba(0,0,0,0.03)"
+      },
+      purple: {
+        bgTop: "#3b0764", bgBot: "#130122",
+        frame: "#c084fc", frameInner: "rgba(192,132,252,0.4)",
+        text: "#faf5ff", accent: "#e9d5ff",
+        tafsirBg: "rgba(255,255,255,0.07)", tafsirText: "rgba(250,245,255,0.88)",
+        patternColor: "rgba(192,132,252,0.06)"
       }
     };
 
@@ -4848,23 +4908,7 @@ function goToPage(targetPage, highlightKey = null) {
         showToast(wbwAudioMode ? "وضع التلقين مفعّل: المس أي كلمة للاستماع لنطقها بالترتيل 🔊" : "تم إيقاف وضع التلقين");
       });
     }
-    // زر الصفحة السابقة (الأقل رقماً: مثلاً من الناس 604 إلى المسد 603)
-    document.getElementById("mushafPrevPageBtn")?.addEventListener("click", () => {
-      if (currentPage > 1) {
-        goToPage(currentPage - 1);
-      } else {
-        showToast("أنت في بداية المصحف الشريف (صفحة 1).");
-      }
-    });
 
-    // زر الصفحة التالية (الأعلى رقماً)
-    document.getElementById("mushafNextPageBtn")?.addEventListener("click", () => {
-      if (currentPage < 604) {
-        goToPage(currentPage + 1);
-      } else {
-        showToast("أنت في نهاية المصحف الشريف (صفحة 604).");
-      }
-    });
 
     // تقليب الصفحات بأسهم لوحة المفاتيح على الكمبيوتر (السهم الأيمن للسابق والأيسر للتالي)
     document.addEventListener("keydown", (e) => {
