@@ -409,13 +409,14 @@
       gap: 8px;
     }
 
-    .qcf-line-row {
+.qcf-line-row {
       display: flex;
       flex-direction: row;
       align-items: center;
       justify-content: space-between;
       width: 100%;
-      min-height: calc(100% / 15);
+      flex: 1 1 0;
+      min-height: 0;
       padding: 0 4px;
       white-space: nowrap;
     }
@@ -640,7 +641,30 @@
       align-items: center;
       gap: 10px;
     }
-
+.jump-arrow-btn {
+      background: rgba(224, 190, 116, 0.14);
+      border: 1px solid rgba(224, 190, 116, 0.45);
+      color: var(--gold);
+      border-radius: 12px;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+    .jump-arrow-btn:hover {
+      background: rgba(224, 190, 116, 0.28);
+      border-color: var(--gold);
+    }
+    .jump-arrow-btn svg {
+      width: 14px;
+      height: 14px;
+    }
     .jump-edge-num {
       font-size: 11px;
       color: var(--ui-muted);
@@ -1784,10 +1808,18 @@
     <!-- BOTTOM FLOATING DOCK -->
     <div class="mushaf-jump-bar" id="mushafJumpBar">
       <div class="page-bubble hidden" id="mushafPageBubble">سورة الفاتحة — صفحة 1</div>
-      <div class="jump-slider-row">
+<div class="jump-slider-row">
+        <button type="button" class="jump-arrow-btn" id="mushafPrevPageBtn" title="الصفحة السابقة (→)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+          <span>السابقة</span>
+        </button>
         <span class="jump-edge-num">1</span>
         <input type="range" id="mushafJumpSlider" min="1" max="604" value="1" step="1" aria-label="الانتقال بين الصفحات" />
         <span class="jump-edge-num">604</span>
+        <button type="button" class="jump-arrow-btn" id="mushafNextPageBtn" title="الصفحة التالية (←)">
+          <span>التالية</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
       </div>
       <div class="jump-actions-row">
         <button class="jump-tool-btn" id="openSearchBtn">
@@ -2400,10 +2432,11 @@
         // Prevent permanent hang if another tab holds an older DB version open or on restricted file://
         const timer = setTimeout(() => finish(null), 1400);
         try {
-          const req = indexedDB.open("TilawatMushafDB", 2);
-          req.onupgradeneeded = () => {
+const req = indexedDB.open("TilawatMushafDB", 3);
+req.onupgradeneeded = () => {
             const db = req.result;
-            if (!db.objectStoreNames.contains("pages")) db.createObjectStore("pages");
+            if (db.objectStoreNames.contains("pages")) db.deleteObjectStore("pages");
+            db.createObjectStore("pages");
             if (!db.objectStoreNames.contains("audio")) db.createObjectStore("audio");
             if (!db.objectStoreNames.contains("meta")) db.createObjectStore("meta");
           };
@@ -2620,47 +2653,55 @@
       }
     }
 
-    async function fetchPageData(pageNum) {
-      let cached = await dbGet("pages", `page_${pageNum}`);
+async function fetchPageData(pageNum) {
+      const safeP = Math.max(1, Math.min(604, Number(pageNum) || 1));
+      let cached = await dbGet("pages", `page_${safeP}`);
       if (cached && cached.verses && cached.verses.length) return cached;
 
-      // Primary: Quran.com v4 (exact 15-line QCF Mushaf mapping)
+      // جلب الآيات بنص الرسم العثماني النقي مع أرقام الأسطر والصفحات الرسمية
       try {
-        const url = `https://api.quran.com/api/v4/verses/by_page/${pageNum}?per_page=300&words=true&word_fields=code_v2,line_number,page_number,text_uthmani,audio_url&fields=chapter_id,juz_number,rub_el_hizb_number`;
+        const url = `https://api.quran.com/api/v4/verses/by_page/${safeP}?words=true&word_fields=line_number,page_number,text_uthmani,audio_url&per_page=50`;
         const res = await fetchWithTimeout(url, 9000);
         if (res.ok) {
           const json = await res.json();
           if (json && json.verses && json.verses.length) {
-            dbPut("pages", `page_${pageNum}`, json);
+            await dbPut("pages", `page_${safeP}`, json);
             return json;
           }
         }
-      } catch {}
+      } catch (err) {
+        console.warn("Primary page fetch failed, trying verified fallback...", err);
+      }
 
-      // Secondary Fallback: AlQuran.cloud Uthmani page API (never leaves page blank)
-      const fbRes = await fetchWithTimeout(`https://api.alquran.cloud/v1/page/${pageNum}/quran-uthmani`, 9000);
-      if (!fbRes.ok) throw new Error("Network error");
+      // السيرفر الاحتياطي الرسمي برقم الصفحة العثمانية
+      const fbRes = await fetchWithTimeout(`https://api.alquran.cloud/v1/page/${safeP}/quran-uthmani`, 9000);
+      if (!fbRes.ok) throw new Error("تعذر جلب بيانات الصفحة");
       const fbJson = await fbRes.json();
       const ayahs = fbJson?.data?.ayahs || [];
       const verses = ayahs.map((a, idx) => ({
         id: a.number,
         verse_key: `${a.surah.number}:${a.numberInSurah}`,
-        page_number: pageNum,
+        page_number: safeP,
         juz_number: a.juz,
         rub_el_hizb_number: a.hizbQuarter,
         words: a.text.split(/\s+/).filter(Boolean).map((tok) => ({
-          code_v2: "",
           text_uthmani: tok,
-          line_number: idx + 1,
-          page_number: pageNum
+          line_number: Math.min(15, Math.floor((idx / Math.max(1, ayahs.length)) * 15) + 1),
+          page_number: safeP
         })).concat([{
-          code_v2: "",
-          text_uthmani: `﴿${a.numberInSurah}﴾`,
-          line_number: idx + 1,
-          page_number: pageNum
+          char_type_name: "end",
+          text_uthmani: "",
+          line_number: Math.min(15, Math.floor((idx / Math.max(1, ayahs.length)) * 15) + 1),
+          page_number: safeP
         }])
       }));
-      return { verses, _fallback: true };
+      const fallbackObj = { verses, _fallback: true };
+      await dbPut("pages", `page_${safeP}`, fallbackObj);
+      return fallbackObj;
+    }
+
+    function toArabicDigits(num) {
+      return String(num).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
     }
 
     function getJuzHeaderText(verses) {
@@ -2691,33 +2732,46 @@
         </svg>`;
     }
 
-    function buildPageElement(pageNum, pageData, fontLoaded) {
+function buildPageElement(pageNum, pageData, fontLoaded) {
       const safePage = Math.max(1, Math.min(604, Number(pageNum) || 1));
       const verses = pageData?.verses || [];
       const linesDict = {};
 
       verses.forEach((v) => {
         const [vSurah, vAyah] = v.verse_key.split(":").map(Number);
-        const fullText = (v.words || []).map((w) => w.text_uthmani).join(" ").trim();
-        versesByKey.set(v.verse_key, {
-          key: v.verse_key,
-          surah: vSurah,
-          ayah: vAyah,
-          id: v.id,
-          page: safePage,
-          juz: v.juz_number,
-          rub: v.rub_el_hizb_number,
-          text: fullText
-        });
-const vWordsArr = v.words || [];
-        let spokenWordCounter = 0; // عداد الكلمات المنطوقة فقط دون علامات الوقف
+        const vWordsArr = v.words || [];
 
-        vWordsArr.forEach((w, wIdx) => {
-          const ln = w.line_number || 1;
+        // عزل كلمات الآية التي تخص هذه الصفحة فقط ومنع تسرب الكلمات من وإلى الصفحات المجاورة
+        const pageWords = vWordsArr.filter((w) => !w.page_number || Number(w.page_number) === safePage);
+        if (!pageWords.length && vWordsArr.length) return;
+
+        const fullText = (pageWords.length ? pageWords : vWordsArr)
+          .filter((w) => w.char_type_name !== "end")
+          .map((w) => w.text_uthmani)
+          .join(" ")
+          .trim();
+
+        if (fullText) {
+          versesByKey.set(v.verse_key, {
+            key: v.verse_key,
+            surah: vSurah,
+            ayah: vAyah,
+            id: v.id,
+            page: safePage,
+            juz: v.juz_number,
+            rub: v.rub_el_hizb_number,
+            text: fullText
+          });
+        }
+
+        let spokenWordCounter = 0;
+
+        pageWords.forEach((w, wIdx) => {
+          const ln = Math.max(1, Math.min(15, Number(w.line_number) || 1));
           if (!linesDict[ln]) linesDict[ln] = [];
 
           const rawText = (w.text_uthmani || "").trim();
-          const isEnd = w.char_type_name === "end" || (vWordsArr.length > 1 && wIdx === vWordsArr.length - 1 && /^[٠-٩0-9﴿﴾()]+$/.test(rawText));
+          const isEnd = w.char_type_name === "end" || (wIdx === pageWords.length - 1 && /^[٠-٩0-9﴿﴾()]+$/.test(rawText));
           const isPause = w.char_type_name === "pause" || ["ج", "صل", "صلى", "قل", "قلى", "م", "مـ", "لا", "ـلا", "ۖ", "ۗ", "ۘ", "ۙ", "ۚ", "ۛ", "ۜ"].includes(rawText);
 
           let waudioPath = "";
@@ -2726,12 +2780,11 @@ const vWordsArr = v.words || [];
             const s3 = String(vSurah).padStart(3, "0");
             const a3 = String(vAyah).padStart(3, "0");
             const w3 = String(spokenWordCounter).padStart(3, "0");
-            waudioPath = `wbw/${s3}_${a3}_${w3}.mp3`;
+            waudioPath = w.audio_url || `wbw/${s3}_${a3}_${w3}.mp3`;
           }
 
           linesDict[ln].push({
-            code: w.code_v2,
-            text: w.text_uthmani,
+            text: w.text_uthmani || "",
             audioUrl: waudioPath,
             key: v.verse_key,
             vSurah,
@@ -2748,22 +2801,6 @@ const vWordsArr = v.words || [];
       const pageSurah = getSurahByPage(safePage);
       const juzHeader = getJuzHeaderText(verses);
       pageMetaMap.set(safePage, { surah: pageSurah, juzHeader });
-
-      let hasNewSurah = false;
-      let hasBismillah = false;
-      Object.values(linesDict).forEach((arr) => {
-        if (arr[0]?.vAyah === 1) {
-          hasNewSurah = true;
-          if (arr[0].vSurah !== 1 && arr[0].vSurah !== 9) hasBismillah = true;
-        }
-      });
-
-      const extraCount = (hasNewSurah ? 1 : 0) + (hasBismillah ? 1 : 0);
-      const baseSize = isSpecial
-        ? "clamp(21px, 4.9vw, 30px)"
-        : extraCount > 0
-          ? "clamp(15.5px, 4.7vw, 24px)"
-          : "clamp(16.5px, 5.2vw, 26px)";
 
       const pageEl = document.createElement("div");
       pageEl.className = "mushaf-page";
@@ -2790,17 +2827,23 @@ const vWordsArr = v.words || [];
           }
         }
 
-const useQcf = Boolean(fontLoaded && !pageData?._fallback);
         const rowClass = isSpecial || words.length <= 3 ? "qcf-line-row center-line" : "qcf-line-row";
-        const wordFont = useQcf ? `'QCF_V2_P${safePage}', 'Amiri Quran', serif` : `'Amiri Quran', serif`;
+        const wordFont = "'Amiri Quran', 'Amiri', serif";
 
         linesHtml += `<div class="${rowClass}">`;
         words.forEach((w) => {
-          const displayGlyph = useQcf && w.code ? w.code : escapeHtml(w.text || "");
-const wid = `${w.key}:${w.wIdx}`;
+          // عرض رقم الآية أو الكلمة القرآنية العثمانية الصافية ومنع أي رموز تشفير
+          let displayGlyph = "";
+          if (w.isEnd) {
+            displayGlyph = `﴿${toArabicDigits(w.vAyah)}﴾`;
+          } else {
+            displayGlyph = escapeHtml(w.text || "");
+          }
+
+          const wid = `${w.key}:${w.wIdx}`;
           const isNonAudio = w.isEnd || w.isPause;
-          linesHtml += `<span class="qcf-word ${w.isPause ? "is-pause-mark" : ""}" data-vkey="${w.key}" data-wid="${wid}" data-widx="${w.wIdx}" data-wtext="${escapeHtml(w.text || "")}" data-waudio="${w.audioUrl || ""}" data-wfirst="${w.isFirst ? "1" : "0"}" data-wend="${isNonAudio ? "1" : "0"}" style="font-family:${wordFont}; font-size:calc(${baseSize} * var(--font-scale));">${displayGlyph}</span>`;
-             });
+          linesHtml += `<span class="qcf-word ${w.isPause ? "is-pause-mark" : ""}" data-vkey="${w.key}" data-wid="${wid}" data-widx="${w.wIdx}" data-wtext="${escapeHtml(w.text || "")}" data-waudio="${w.audioUrl || ""}" data-wfirst="${w.isFirst ? "1" : "0"}" data-wend="${isNonAudio ? "1" : "0"}" style="font-family:${wordFont};">${displayGlyph}</span>`;
+        });
         linesHtml += `</div>`;
       });
 
@@ -2812,12 +2855,11 @@ const wid = `${w.key}:${w.wIdx}`;
           ${ribbonHtml}
           ${buildCornerSvg("tl")}${buildCornerSvg("tr")}${buildCornerSvg("bl")}${buildCornerSvg("br")}
           <div class="page-top-meta">
-
             <span>${juzHeader}</span>
             <span>سُورَةُ ${pageSurah.name}</span>
           </div>
-          <div class="page-lines-box ${isSpecial ? "special-center" : ""} ${(!fontLoaded || pageData?._fallback) ? "fallback-text-mode" : ""}">
-            ${linesHtml || `<div class="page-loading-box">تعذر تحميل الصفحة — تأكد من الاتصال بالإنترنت</div>`}
+          <div class="page-lines-box ${isSpecial ? "special-center" : ""}">
+            ${linesHtml || `<div class="page-loading-box">جاري تحميل الصفحة بالرسم العثماني...</div>`}
           </div>
           <div class="page-bottom-badge">
             <span class="page-num-cartouche">${SVG_DIAMOND}<span>صفحة ${safePage}</span>${SVG_DIAMOND}</span>
@@ -2826,7 +2868,6 @@ const wid = `${w.key}:${w.wIdx}`;
 
       return pageEl;
     }
-
     // ================= 7. OPEN PAGE WINDOW & SEAMLESS EXTENDING =================
     let openReqCounter = 0;
 
@@ -2939,7 +2980,16 @@ const wid = `${w.key}:${w.wIdx}`;
       if (!isDraggingJump) {
         document.getElementById("mushafJumpSlider").value = String(safePage);
       }
-
+// مزامنة سجل المتصفح مع الصفحة المعروضة حالياً
+      try {
+        const url = new URL(window.location);
+        if (url.searchParams.get("page") !== String(safePage)) {
+          url.searchParams.delete("surah");
+          url.searchParams.delete("ayah");
+          url.searchParams.set("page", String(safePage));
+          window.history.replaceState({ page: safePage }, "", url);
+        }
+      } catch {}
       const bm = getSavedBookmark();
       document.getElementById("bookmarkJumpBtn").classList.toggle("hidden", !bm);
     }
@@ -4634,13 +4684,25 @@ async function renderStudioCard() {
       bindIndexClicks();
     }
 
+function goToPage(targetPage, highlightKey = null) {
+      const p = Math.max(1, Math.min(604, Number(targetPage) || 1));
+      try {
+        const url = new URL(window.location);
+        url.searchParams.delete("surah");
+        url.searchParams.delete("ayah");
+        url.searchParams.set("page", String(p));
+        window.history.pushState({ page: p }, "", url);
+      } catch {}
+      openMushafAtPage(p, highlightKey);
+    }
+
     function bindIndexClicks() {
       indexList.querySelectorAll("[data-jump-pg]").forEach((row) => {
         row.addEventListener("click", () => {
           indexModal.classList.add("hidden");
           const vkey = row.dataset.jumpVerse || null;
           const pg = Math.max(1, Math.min(604, Number(row.dataset.jumpPg) || 1));
-          openMushafAtPage(pg, vkey);
+          goToPage(pg, vkey);
         });
       });
     }
@@ -4786,6 +4848,44 @@ async function renderStudioCard() {
         showToast(wbwAudioMode ? "وضع التلقين مفعّل: المس أي كلمة للاستماع لنطقها بالترتيل 🔊" : "تم إيقاف وضع التلقين");
       });
     }
+    // زر الصفحة السابقة (الأقل رقماً: مثلاً من الناس 604 إلى المسد 603)
+    document.getElementById("mushafPrevPageBtn")?.addEventListener("click", () => {
+      if (currentPage > 1) {
+        goToPage(currentPage - 1);
+      } else {
+        showToast("أنت في بداية المصحف الشريف (صفحة 1).");
+      }
+    });
+
+    // زر الصفحة التالية (الأعلى رقماً)
+    document.getElementById("mushafNextPageBtn")?.addEventListener("click", () => {
+      if (currentPage < 604) {
+        goToPage(currentPage + 1);
+      } else {
+        showToast("أنت في نهاية المصحف الشريف (صفحة 604).");
+      }
+    });
+
+    // تقليب الصفحات بأسهم لوحة المفاتيح على الكمبيوتر (السهم الأيمن للسابق والأيسر للتالي)
+    document.addEventListener("keydown", (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+      if (e.key === "ArrowRight") {
+        if (currentPage > 1) goToPage(currentPage - 1);
+      } else if (e.key === "ArrowLeft") {
+        if (currentPage < 604) goToPage(currentPage + 1);
+      }
+    });
+
+    // التوافق مع زر الرجوع بالهاتف أو المتصفح
+    window.addEventListener("popstate", (e) => {
+      const p = new URLSearchParams(window.location.search);
+      const targetP = Number(p.get("page") || e.state?.page || 0);
+      if (targetP >= 1 && targetP <= 604 && targetP !== currentPage) {
+        openMushafAtPage(targetP);
+      }
+    });
     openMushafAtPage(startPage, paramAyah);
   </script>
   <script src="protect.js"></script>
