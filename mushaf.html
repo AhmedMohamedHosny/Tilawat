@@ -2511,6 +2511,12 @@
             <button type="button" class="studio-bg-btn active" data-sbg="kaaba" style="background:linear-gradient(135deg,#181410,#070605); color:#f3d27a;">🕋 الكعبة المشرفة</button>
             <button type="button" class="studio-bg-btn" data-sbg="nabawi" style="background:linear-gradient(135deg,#0d3b2e,#051812); color:#a7f3d0;">🕌 المسجد النبوي</button>
             <button type="button" class="studio-bg-btn" data-sbg="laylatul_qadr" style="background:linear-gradient(135deg,#0f172a,#020617); color:#fde047;">🌙 ليلة القدر</button>
+            <button type="button" class="studio-bg-btn" data-sbg="al_aqsa" style="background:linear-gradient(135deg,#1c1917,#451a03); color:#fef08a;">🕌 قبة الصخرة</button>
+            <button type="button" class="studio-bg-btn" data-sbg="rain_night" style="background:linear-gradient(135deg,#030712,#0f172a); color:#93c5fd;">🌧️ ليلة مطر</button>
+            <button type="button" class="studio-bg-btn" data-sbg="desert_stars" style="background:linear-gradient(135deg,#0c0a09,#292524); color:#fde047;">✨ سماء وشهب</button>
+            <button type="button" class="studio-bg-btn" data-sbg="rawdah" style="background:linear-gradient(135deg,#064e3b,#022c22); color:#a7f3d0;">🌿 الروضة الشريفة</button>
+            <button type="button" class="studio-bg-btn" data-sbg="ocean_calm" style="background:linear-gradient(135deg,#082f49,#020617); color:#38bdf8;">🌊 سكينة البحر</button>
+            <button type="button" class="studio-bg-btn" data-sbg="royal_gold" style="background:linear-gradient(135deg,#000000,#2a1e05); color:#e0be74;">👑 الذهب الأسود</button>
             <button type="button" class="studio-bg-btn" data-sbg="fajr" style="background:linear-gradient(135deg,#1e1b4b,#7c2d12); color:#fed7aa;">🌅 شفق الفجر</button>
             <button type="button" class="studio-bg-btn" data-sbg="emerald" style="background:linear-gradient(135deg,#0e3b2c,#05140e); color:#e0be74;">زمردي مذهّب</button>
             <button type="button" class="studio-bg-btn" data-sbg="parchment" style="background:linear-gradient(135deg,#fcf6e8,#e9d7b1); color:#5a3b10;">ورق مصحف</button>
@@ -2558,6 +2564,10 @@
             <label class="studio-toggle-row">
               <span>اسم القارئ على الشاشة</span>
               <input type="checkbox" id="optShowReciter" checked />
+            </label>
+            <label class="studio-toggle-row">
+              <span>موجات صوتية حية (Equalizer)</span>
+              <input type="checkbox" id="studioEqualizerToggle" checked />
             </label>
             <label class="studio-toggle-row">
               <span>عداد الآيات (1 من 4)</span>
@@ -4141,12 +4151,23 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
       phase: i * 0.9
     }));
 
+// مصفوفة قطرات المطر التفاعلية
+    const STUDIO_RAINDROPS = Array.from({ length: 70 }, (_, i) => ({
+      x: ((i * 37 + 13) % 100) / 100,
+      y: ((i * 59 + 7) % 100) / 100,
+      len: 14 + (i % 5) * 6,
+      speed: 1.8 + (i % 3) * 0.7,
+      alpha: 0.18 + (i % 4) * 0.12
+    }));
+
     function drawIslamicSceneArt(ctx, W, H, theme, elapsedMs = 0) {
       const scene = theme.scene;
       if (!scene) return;
       const t = elapsedMs / 1000;
 
       ctx.save();
+
+      // 1) ليلة القدر: هلال متوهج ونجوم متلألئة وسحب هادئة
       if (scene === "laylatul_qadr") {
         STUDIO_STARS.forEach((st) => {
           const twinkle = 0.18 + 0.35 * (0.5 + 0.5 * Math.sin(t * 1.8 + st.phase));
@@ -4156,95 +4177,211 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
           ctx.fill();
         });
 
-        const mx = W * 0.22;
-        const my = H * 0.15;
-        const moonGlow = ctx.createRadialGradient(mx, my, 8, mx, my, 95);
-        moonGlow.addColorStop(0, "rgba(253, 224, 71, 0.22)");
+        const mx = W * 0.22, my = H * 0.14;
+        const moonGlow = ctx.createRadialGradient(mx, my, 8, mx, my, 110);
+        moonGlow.addColorStop(0, "rgba(253, 224, 71, 0.28)");
         moonGlow.addColorStop(1, "transparent");
         ctx.fillStyle = moonGlow;
         ctx.beginPath();
-        ctx.arc(mx, my, 95, 0, Math.PI * 2);
+        ctx.arc(mx, my, 110, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = "rgba(253, 230, 138, 0.55)";
+        ctx.fillStyle = "rgba(253, 230, 138, 0.65)";
         ctx.beginPath();
-        ctx.arc(mx, my, 24, 0, Math.PI * 2);
+        ctx.arc(mx, my, 25, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = theme.bgTop;
         ctx.beginPath();
-        ctx.arc(mx + 9, my - 5, 20, 0, Math.PI * 2);
+        ctx.arc(mx + 9, my - 6, 21, 0, Math.PI * 2);
         ctx.fill();
+      }
 
-        for (let c = 0; c < 3; c++) {
-          const cx = ((W * (0.2 + c * 0.35) + t * (12 + c * 4)) % (W + 360)) - 180;
-          const cy = H * (0.24 + c * 0.26);
-          const cloud = ctx.createRadialGradient(cx, cy, 20, cx, cy, 240);
-          cloud.addColorStop(0, "rgba(148, 163, 184, 0.08)");
-          cloud.addColorStop(1, "transparent");
-          ctx.fillStyle = cloud;
-          ctx.fillRect(cx - 240, cy - 120, 480, 240);
-        }
-      } else if (scene === "fajr") {
-        const sway = Math.sin(t * 0.6) * 60;
-        const beam = ctx.createLinearGradient(W / 2 + sway, 0, W / 2 - sway, H * 0.85);
-        beam.addColorStop(0, "rgba(251, 191, 36, 0.22)");
-        beam.addColorStop(0.5, "rgba(251, 146, 60, 0.09)");
+      // 2) شفق الفجر: أشعة شمس متحركة تملأ الأفق
+      else if (scene === "fajr") {
+        const sway = Math.sin(t * 0.6) * 70;
+        const beam = ctx.createLinearGradient(W / 2 + sway, 0, W / 2 - sway, H * 0.9);
+        beam.addColorStop(0, "rgba(251, 191, 36, 0.24)");
+        beam.addColorStop(0.5, "rgba(251, 146, 60, 0.1)");
         beam.addColorStop(1, "transparent");
         ctx.fillStyle = beam;
         ctx.beginPath();
-        ctx.moveTo(W * 0.32 + sway, 0);
-        ctx.lineTo(W * 0.68 + sway, 0);
-        ctx.lineTo(W * 0.95 - sway, H);
-        ctx.lineTo(W * 0.05 - sway, H);
+        ctx.moveTo(W * 0.3 + sway, 0);
+        ctx.lineTo(W * 0.7 + sway, 0);
+        ctx.lineTo(W * 0.96 - sway, H);
+        ctx.lineTo(W * 0.04 - sway, H);
         ctx.closePath();
         ctx.fill();
+      }
 
-        const dawn = ctx.createRadialGradient(W / 2, H, 40, W / 2, H, W * 0.85);
-        dawn.addColorStop(0, "rgba(251, 146, 60, 0.30)");
-        dawn.addColorStop(1, "transparent");
-        ctx.fillStyle = dawn;
-        ctx.fillRect(0, 0, W, H);
-      } else if (scene === "kaaba") {
+      // 3) الكعبة المشرفة: هالة نور ذهبية مع شريط الكسوة المشرق
+      else if (scene === "kaaba") {
         const kw = Math.min(230, W * 0.23);
         const kh = kw * 1.15;
         const kx = (W - kw) / 2;
         const ky = H - kh - 68;
 
-        const aura = ctx.createRadialGradient(W / 2, ky + kh * 0.4, 20, W / 2, ky + kh * 0.4, kw * 1.6);
-        aura.addColorStop(0, "rgba(230, 195, 106, 0.20)");
+        const aura = ctx.createRadialGradient(W / 2, ky + kh * 0.4, 20, W / 2, ky + kh * 0.4, kw * 1.8);
+        aura.addColorStop(0, "rgba(230, 195, 106, 0.24)");
         aura.addColorStop(1, "transparent");
         ctx.fillStyle = aura;
         ctx.fillRect(0, ky - 140, W, kh + 200);
 
-        ctx.fillStyle = "rgba(10, 9, 8, 0.68)";
-        ctx.strokeStyle = "rgba(230, 195, 106, 0.42)";
-        ctx.lineWidth = 2;
+        ctx.fillStyle = "rgba(10, 9, 8, 0.72)";
+        ctx.strokeStyle = "rgba(230, 195, 106, 0.45)";
+        ctx.lineWidth = 2.2;
         ctx.fillRect(kx, ky, kw, kh);
         ctx.strokeRect(kx, ky, kw, kh);
 
-        const shimmer = 0.32 + 0.12 * Math.sin(t * 1.5);
+        const shimmer = 0.35 + 0.15 * Math.sin(t * 1.6);
         ctx.fillStyle = `rgba(230, 195, 106, ${shimmer.toFixed(3)})`;
         ctx.fillRect(kx, ky + kh * 0.26, kw, kh * 0.11);
-      } else if (scene === "nabawi") {
-        const cx = W / 2;
-        const baseY = H - 68;
-        const aura = ctx.createRadialGradient(cx, baseY - 70, 20, cx, baseY - 70, 240);
-        aura.addColorStop(0, "rgba(52, 211, 153, 0.22)");
+      }
+
+      // 4) المسجد النبوي الشريف: القبة الخضراء المشعة بالسكينة
+      else if (scene === "nabawi") {
+        const cx = W / 2, baseY = H - 68;
+        const aura = ctx.createRadialGradient(cx, baseY - 70, 20, cx, baseY - 70, 260);
+        aura.addColorStop(0, "rgba(52, 211, 153, 0.26)");
         aura.addColorStop(1, "transparent");
         ctx.fillStyle = aura;
         ctx.fillRect(0, baseY - 260, W, 280);
 
-        ctx.fillStyle = "rgba(6, 78, 59, 0.45)";
-        ctx.strokeStyle = "rgba(110, 231, 183, 0.38)";
-        ctx.lineWidth = 2;
+        ctx.fillStyle = "rgba(6, 78, 59, 0.52)";
+        ctx.strokeStyle = "rgba(110, 231, 183, 0.45)";
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.arc(cx, baseY - 62, 82, Math.PI, 0);
-        ctx.lineTo(cx + 82, baseY);
-        ctx.lineTo(cx - 82, baseY);
+        ctx.arc(cx, baseY - 62, 85, Math.PI, 0);
+        ctx.lineTo(cx + 85, baseY);
+        ctx.lineTo(cx - 85, baseY);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
       }
+
+      // 5) قبة الصخرة المشرفة: القبة الذهبية المشرقة مع الهلال المشع
+      else if (scene === "al_aqsa") {
+        const cx = W / 2, baseY = H - 65;
+        const domeR = Math.min(105, W * 0.12);
+
+        // هالة نور دافئة خلف القبة
+        const aqsaAura = ctx.createRadialGradient(cx, baseY - domeR, 25, cx, baseY - domeR, domeR * 2.8);
+        aqsaAura.addColorStop(0, "rgba(253, 224, 71, 0.32)");
+        aqsaAura.addColorStop(1, "transparent");
+        ctx.fillStyle = aqsaAura;
+        ctx.fillRect(0, baseY - domeR * 3, W, domeR * 3.5);
+
+        // القبة الذهبية مع نبض بريق
+        const domeShine = 0.55 + 0.15 * Math.sin(t * 2);
+        ctx.fillStyle = `rgba(234, 179, 8, ${domeShine.toFixed(2)})`;
+        ctx.strokeStyle = "rgba(254, 240, 138, 0.65)";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(cx, baseY - domeR * 0.6, domeR, Math.PI, 0);
+        ctx.lineTo(cx + domeR, baseY);
+        ctx.lineTo(cx - domeR, baseY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // هلال القبة العلوية
+        ctx.strokeStyle = "#fef08a";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx, baseY - domeR * 1.72, 10, 0.4, Math.PI * 1.6);
+        ctx.stroke();
+      }
+
+      // 6) ليلة مطر ورحمة: تساقط قطرات المطر مع تموجات هادئة
+      else if (scene === "rain_night") {
+        ctx.strokeStyle = "rgba(186, 230, 253, 0.32)";
+        ctx.lineWidth = 1.6;
+        ctx.lineCap = "round";
+
+        STUDIO_RAINDROPS.forEach((r) => {
+          const rx = W * r.x;
+          const ry = ((H * r.y + t * 480 * r.speed) % (H + 50)) - 30;
+          ctx.beginPath();
+          ctx.moveTo(rx, ry);
+          ctx.lineTo(rx - 3, ry + r.len);
+          ctx.stroke();
+        });
+      }
+
+      // 7) سماء الصحراء والشهب: تلال رملية هادئة + مرور شهاب خاطف
+      else if (scene === "desert_stars") {
+        // نجوم الخلفية
+        STUDIO_STARS.forEach((st) => {
+          const tw = 0.2 + 0.4 * (0.5 + 0.5 * Math.sin(t * 2.2 + st.phase));
+          ctx.fillStyle = `rgba(254, 240, 138, ${tw.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(W * st.rx, H * st.ry * 0.75, st.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // شهاب خاطف يمر كل 4 ثوانٍ
+        const meteorCycle = (t % 4.5);
+        if (meteorCycle < 0.75) {
+          const mp = meteorCycle / 0.75;
+          const sx = W * 0.85 - mp * W * 0.55;
+          const sy = H * 0.08 + mp * H * 0.22;
+          const mGrad = ctx.createLinearGradient(sx + 80, sy - 40, sx, sy);
+          mGrad.addColorStop(0, "transparent");
+          mGrad.addColorStop(1, "rgba(254, 240, 138, 0.85)");
+          ctx.strokeStyle = mGrad;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(sx + 90, sy - 45);
+          ctx.lineTo(sx, sy);
+          ctx.stroke();
+        }
+
+        // كثبان رملية انسيابية بالأسفل
+        ctx.fillStyle = "rgba(28, 19, 7, 0.75)";
+        ctx.beginPath();
+        ctx.moveTo(0, H - 45);
+        ctx.bezierCurveTo(W * 0.35, H - 95, W * 0.65, H - 20, W, H - 65);
+        ctx.lineTo(W, H);
+        ctx.lineTo(0, H);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 8) الروضة الشريفة: زخارف أرابيسك خضراء مذهبة مع نبض نوراني
+      else if (scene === "rawdah") {
+        const auraR = 140 + Math.sin(t * 1.5) * 20;
+        const rawdahAura = ctx.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, W * 0.55);
+        rawdahAura.addColorStop(0, "rgba(110, 231, 183, 0.16)");
+        rawdahAura.addColorStop(1, "transparent");
+        ctx.fillStyle = rawdahAura;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      // 9) سكينة البحر: أمواج هادئة في الأفق مع انعكاس ضوء القمر
+      else if (scene === "ocean_calm") {
+        const baseY = H - 60;
+        ctx.fillStyle = "rgba(8, 47, 73, 0.65)";
+        ctx.beginPath();
+        ctx.moveTo(0, baseY);
+        for (let x = 0; x <= W; x += 30) {
+          const waveY = baseY + Math.sin(x * 0.012 + t * 2) * 9 + Math.cos(x * 0.02 + t * 1.5) * 5;
+          ctx.lineTo(x, waveY);
+        }
+        ctx.lineTo(W, H);
+        ctx.lineTo(0, H);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 10) الذهب الأسود: هالة ذهبية ملكية تتنفس بنعومة
+      else if (scene === "royal_gold") {
+        const goldPulse = 0.18 + Math.sin(t * 1.8) * 0.08;
+        const gGrad = ctx.createRadialGradient(W / 2, H * 0.45, 60, W / 2, H * 0.45, W * 0.65);
+        gGrad.addColorStop(0, `rgba(245, 158, 11, ${goldPulse.toFixed(3)})`);
+        gGrad.addColorStop(1, "transparent");
+        ctx.fillStyle = gGrad;
+        ctx.fillRect(0, 0, W, H);
+      }
+
       ctx.restore();
     }
 
@@ -4455,7 +4592,39 @@ ctx.font = `${tafsirWeight} ${tafsirFont}px 'IBM Plex Sans Arabic', sans-serif`;
       }
 
       ctx.restore();
+// 5) موجات الصوت الحية التفاعلية (Equalizer Spectrum)
+      const showEqualizer = Boolean(opts.showEqualizer ?? document.getElementById("studioEqualizerToggle")?.checked);
+      if (showEqualizer) {
+        ctx.save();
+        const barsCount = 36;
+        const barW = Math.max(4, Math.round(W * 0.007));
+        const barGap = Math.max(3, Math.round(W * 0.005));
+        const totalWaveW = barsCount * barW + (barsCount - 1) * barGap;
+        const startX = (W - totalWaveW) / 2;
+        const eqBaseY = H - (isStory ? 100 : 75);
+        const tSec = elapsedMs / 1000;
 
+        for (let b = 0; b < barsCount; b++) {
+          // حركة ترددية متموجة وواقعية باستخدام دوال الجيب وجيب التمام
+          const w1 = Math.sin(tSec * 6 + b * 0.35);
+          const w2 = Math.cos(tSec * 4.2 + b * 0.7);
+          const w3 = Math.sin(tSec * 9.5 + b * 0.2);
+          const hRatio = Math.abs(w1 * 0.5 + w2 * 0.35 + w3 * 0.15);
+          const barH = Math.max(5, Math.min(65, Math.round(hRatio * 62)));
+
+          const bx = startX + b * (barW + barGap);
+          const bGrad = ctx.createLinearGradient(0, eqBaseY - barH, 0, eqBaseY);
+          bGrad.addColorStop(0, theme.accent || "#e0be74");
+          bGrad.addColorStop(1, theme.frame || "rgba(224, 190, 116, 0.25)");
+
+          ctx.fillStyle = bGrad;
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(bx, eqBaseY - barH, barW, barH, 2.5);
+          else ctx.rect(bx, eqBaseY - barH, barW, barH);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
       if (showBrand) {
         ctx.fillStyle = theme.accent;
         ctx.globalAlpha = 0.85;
@@ -5174,6 +5343,54 @@ document.getElementById("studioRecordVideoBtn")?.addEventListener("click", async
         text: "#f8f4ea", accent: "#e0be74",
         tafsirBg: "rgba(255,255,255,0.07)", tafsirText: "rgba(248,244,234,0.88)",
         patternColor: "rgba(224,190,116,0.07)"
+      },
+      al_aqsa: {
+        scene: "al_aqsa",
+        bgTop: "#1c1917", bgBot: "#0c0a09",
+        frame: "#fde047", frameInner: "rgba(253, 224, 71, 0.42)",
+        text: "#fefce8", accent: "#fef08a",
+        tafsirBg: "rgba(255,255,255,0.06)", tafsirText: "rgba(254,252,232,0.9)",
+        patternColor: "rgba(253, 224, 71, 0.06)"
+      },
+      rain_night: {
+        scene: "rain_night",
+        bgTop: "#030712", bgBot: "#0b1329",
+        frame: "#93c5fd", frameInner: "rgba(147, 197, 253, 0.35)",
+        text: "#f0f9ff", accent: "#bae6fd",
+        tafsirBg: "rgba(15, 23, 42, 0.65)", tafsirText: "rgba(240, 249, 255, 0.88)",
+        patternColor: "rgba(147, 197, 253, 0.05)"
+      },
+      desert_stars: {
+        scene: "desert_stars",
+        bgTop: "#05070e", bgBot: "#1c1307",
+        frame: "#facc15", frameInner: "rgba(250, 204, 21, 0.4)",
+        text: "#fffbeb", accent: "#fde047",
+        tafsirBg: "rgba(0,0,0,0.35)", tafsirText: "rgba(255, 251, 235, 0.9)",
+        patternColor: "rgba(250, 204, 21, 0.06)"
+      },
+      rawdah: {
+        scene: "rawdah",
+        bgTop: "#064e3b", bgBot: "#022c22",
+        frame: "#a7f3d0", frameInner: "rgba(167, 243, 208, 0.4)",
+        text: "#ecfdf5", accent: "#6ee7b7",
+        tafsirBg: "rgba(255,255,255,0.06)", tafsirText: "rgba(236, 253, 245, 0.9)",
+        patternColor: "rgba(167, 243, 208, 0.08)"
+      },
+      ocean_calm: {
+        scene: "ocean_calm",
+        bgTop: "#030712", bgBot: "#082f49",
+        frame: "#38bdf8", frameInner: "rgba(56, 189, 248, 0.35)",
+        text: "#f0f9ff", accent: "#7dd3fc",
+        tafsirBg: "rgba(2, 6, 23, 0.6)", tafsirText: "rgba(240, 249, 255, 0.9)",
+        patternColor: "rgba(56, 189, 248, 0.05)"
+      },
+      royal_gold: {
+        scene: "royal_gold",
+        bgTop: "#0a0a0c", bgBot: "#1f1604",
+        frame: "#f59e0b", frameInner: "rgba(245, 158, 11, 0.45)",
+        text: "#fffbeb", accent: "#fbbf24",
+        tafsirBg: "rgba(245, 158, 11, 0.07)", tafsirText: "#fef3c7",
+        patternColor: "rgba(245, 158, 11, 0.08)"
       },
       parchment: {
         bgTop: "#fcf6e8", bgBot: "#e9d7b1",
@@ -6597,5 +6814,6 @@ document.getElementById("mutashabihatModal")?.addEventListener("click", (e) => {
     openMushafAtPage(startPage, paramAyah);
   </script>
   <script src="protect.js"></script>
+  <script src="mushaf-pro-addons.js"></script>
 </body>
 </html>
