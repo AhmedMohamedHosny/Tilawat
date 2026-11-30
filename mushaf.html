@@ -2522,7 +2522,7 @@
         // Prevent permanent hang if another tab holds an older DB version open or on restricted file://
         const timer = setTimeout(() => finish(null), 1400);
         try {
-const req = indexedDB.open("TilawatMushafDB", 4);
+const req = indexedDB.open("TilawatMushafDB", 5);
           req.onupgradeneeded = () => {
             const db = req.result;
             if (db.objectStoreNames.contains("pages")) db.deleteObjectStore("pages");
@@ -2744,20 +2744,17 @@ async function loadQcfPageFont(pageNum) {
       }
     }
 
-    async function fetchPageData(pageNum) {
-      const safeP = Math.max(1, Math.min(604, Number(pageNum) || 1));
-      let cached = await dbGet("pages", `page_${safeP}`);
-      const hasValidQcf = cached && !cached._fallback && Array.isArray(cached.verses) &&
-        cached.verses.length > 0 &&
-        cached.verses.some((v) => (v.words || []).some((w) => w.code_v2));
-      if (hasValidQcf) return cached;
+const rawApiPageCache = new Map();
 
-      // جلب كل آيات الصفحة من Quran.com v4 بحد per_page=50 مع دعم تعدد الصفحات (pagination) لضمان عدم ضياع أي آية
-      try {
+    async function fetchRawApiPage(pageNum) {
+      const p = Math.max(1, Math.min(604, Number(pageNum) || 1));
+      if (rawApiPageCache.has(p)) return rawApiPageCache.get(p);
+
+      const promise = (async () => {
         let allVerses = [];
         let apiPage = 1;
         while (apiPage <= 5) {
-          const url = `https://api.quran.com/api/v4/verses/by_page/${safeP}?mushaf=1&words=true&word_fields=code_v2,line_number,page_number,v2_page,text_uthmani,audio_url&fields=chapter_id,juz_number,rub_el_hizb_number&per_page=50&page=${apiPage}`;
+          const url = `https://api.quran.com/api/v4/verses/by_page/${p}?mushaf=1&words=true&word_fields=code_v2,line_number,page_number,v2_page,text_uthmani,audio_url&fields=chapter_id,juz_number,rub_el_hizb_number&per_page=50&page=${apiPage}`;
           const res = await fetchWithTimeout(url, 10000);
           if (!res.ok) break;
           const json = await res.json();
@@ -2767,8 +2764,53 @@ async function loadQcfPageFont(pageNum) {
           if (!json.pagination?.next_page) break;
           apiPage = json.pagination.next_page;
         }
-        if (allVerses.length) {
-          const payload = { verses: allVerses };
+        return allVerses;
+      })().catch(() => {
+        rawApiPageCache.delete(p);
+        return [];
+      });
+
+      rawApiPageCache.set(p, promise);
+      return promise;
+    }
+
+    async function fetchPageData(pageNum) {
+      const safeP = Math.max(1, Math.min(604, Number(pageNum) || 1));
+      let cached = await dbGet("pages", `page_${safeP}`);
+      const hasValidQcf = cached && !cached._fallback && cached._v2Complete &&
+        Array.isArray(cached.verses) && cached.verses.length > 0 &&
+        cached.verses.some((v) => (v.words || []).some((w) => w.code_v2));
+      if (hasValidQcf) return cached;
+
+      // تجميع كل الآيات التي تنتمي فعلياً لـ v2_page === safeP حتى لو أرجعها الـ API في الصفحة السابقة أو التالية
+      try {
+        const candidates = [safeP];
+        if (safeP > 1) candidates.push(safeP - 1);
+        if (safeP < 604) candidates.push(safeP + 1);
+
+        const rawLists = await Promise.all(candidates.map((cp) => fetchRawApiPage(cp)));
+        const verseMap = new Map();
+
+        rawLists.forEach((list) => {
+          (list || []).forEach((v) => {
+            if (!v || !v.verse_key || verseMap.has(v.verse_key)) return;
+            const belongsToPage = (v.words || []).some(
+              (w) => Number(w.v2_page || w.page_number || 0) === safeP
+            );
+            if (belongsToPage) {
+              verseMap.set(v.verse_key, v);
+            }
+          });
+        });
+
+        const mergedVerses = Array.from(verseMap.values()).sort((a, b) => {
+          const [s1, a1] = a.verse_key.split(":").map(Number);
+          const [s2, a2] = b.verse_key.split(":").map(Number);
+          return (s1 - s2) || (a1 - a2);
+        });
+
+        if (mergedVerses.length) {
+          const payload = { verses: mergedVerses, _v2Complete: true };
           await dbPut("pages", `page_${safeP}`, payload);
           return payload;
         }
@@ -2776,7 +2818,7 @@ async function loadQcfPageFont(pageNum) {
         console.warn("Primary QCF page fetch failed, trying fallback...", err);
       }
 
-      // السيرفر الاحتياطي (بدون حفظه ككاش دائم حتى يُحمّل QCF عند عودة الاتصال)
+      // السيرفر الاحتياطي عند تعذر الاتصال بـ Quran.com
       const fbRes = await fetchWithTimeout(`https://api.alquran.cloud/v1/page/${safeP}/quran-uthmani`, 9000);
       if (!fbRes.ok) throw new Error("تعذر جلب بيانات الصفحة");
       const fbJson = await fbRes.json();
@@ -3053,13 +3095,19 @@ function buildPageElement(pageNum, pageData, fontLoaded) {
       clearTimeout(window._fitResizeTimer);
       window._fitResizeTimer = setTimeout(fitAllLoadedPages, 100);
     });
-    // ================= 7. OPEN PAGE WINDOW & SEAMLESS EXTENDING =================
+// ================= 7. OPEN PAGE WINDOW & SEAMLESS EXTENDING =================
     let openReqCounter = 0;
+    let isOpeningPage = false;
+    let isAdjustingScroll = false;
 
     async function openMushafAtPage(targetPage, highlightKey = null) {
       const p = Math.max(1, Math.min(604, Number(targetPage) || 1));
       const reqId = ++openReqCounter;
       const slider = document.getElementById("mushafSlider");
+
+      isOpeningPage = true;
+      isExtending = false;
+      loadedPages = [];
 
       stopAudio();
       currentPage = p;
@@ -3067,16 +3115,20 @@ function buildPageElement(pageNum, pageData, fontLoaded) {
       updateHeaderMeta(p);
 
       slider.innerHTML = `<div class="mushaf-page"><div class="mushaf-page-frame"><div class="page-loading-box">جاري فتح صفحة ${p}...</div></div></div>`;
+      slider.scrollLeft = 0;
 
       try {
         // Load & display the requested page FIRST for instant startup
         const [mainData, mainFontOk] = await Promise.all([fetchPageData(p), loadQcfPageFont(p)]);
         if (reqId !== openReqCounter) return;
 
-slider.innerHTML = "";
+        slider.innerHTML = "";
         loadedPages = [p];
         const mainPageEl = buildPageElement(p, mainData, mainFontOk);
-slider.appendChild(mainPageEl);
+        slider.appendChild(mainPageEl);
+        slider.scrollLeft = 0;
+        isOpeningPage = false;
+
         requestAnimationFrame(() => fitPageLines(mainPageEl));
         applyAllHighlights();
         updateHeaderMeta(p);
@@ -3088,18 +3140,19 @@ slider.appendChild(mainPageEl);
         // Preload next & previous pages silently in background
         (async () => {
           if (reqId !== openReqCounter) return;
-          await extendPages(1);
+          await extendPages(1, reqId);
           if (reqId !== openReqCounter) return;
-          await extendPages(-1);
+          await extendPages(-1, reqId);
         })();
       } catch (err) {
+        isOpeningPage = false;
         console.error(err);
         slider.innerHTML = `<div class="mushaf-page"><div class="mushaf-page-frame"><div class="page-loading-box">تعذر تحميل صفحة ${p}، تأكد من الاتصال بالإنترنت ثم أعد المحاولة</div></div></div>`;
       }
     }
 
-    async function extendPages(direction) {
-      if (isExtending || !loadedPages.length) return;
+    async function extendPages(direction, reqId = openReqCounter) {
+      if (isExtending || isOpeningPage || !loadedPages.length) return;
       const slider = document.getElementById("mushafSlider");
       const targetP = direction === 1 ? loadedPages[loadedPages.length - 1] + 1 : loadedPages[0] - 1;
       if (targetP < 1 || targetP > 604 || loadedPages.includes(targetP)) return;
@@ -3107,7 +3160,7 @@ slider.appendChild(mainPageEl);
       isExtending = true;
       try {
         const [data, fontOk] = await Promise.all([fetchPageData(targetP), loadQcfPageFont(targetP)]);
-        if (loadedPages.includes(targetP)) return;
+        if (reqId !== openReqCounter || isOpeningPage || loadedPages.includes(targetP)) return;
         const pageEl = buildPageElement(targetP, data, fontOk);
 
         if (direction === 1) {
@@ -3115,11 +3168,10 @@ slider.appendChild(mainPageEl);
           loadedPages.push(targetP);
         } else {
           const isVertical = slider.classList.contains("vscroll-mode");
-          const prevScrollLeft = slider.scrollLeft;
           const prevScrollTop = slider.scrollTop;
           const prevHeight = slider.scrollHeight;
-          const pageW = slider.clientWidth || window.innerWidth;
 
+          isAdjustingScroll = true;
           slider.style.scrollSnapType = "none";
           slider.insertBefore(pageEl, slider.firstChild);
           loadedPages.unshift(targetP);
@@ -3127,18 +3179,21 @@ slider.appendChild(mainPageEl);
           if (isVertical) {
             slider.scrollTop = prevScrollTop + (slider.scrollHeight - prevHeight);
           } else {
-            const anchorEl = document.getElementById(`mpage_${currentPage}`);
-            if (anchorEl) {
-              anchorEl.scrollIntoView({ behavior: "instant", inline: "start", block: "start" });
+            const curIdx = Math.max(0, loadedPages.indexOf(currentPage));
+            const pageW = slider.clientWidth || window.innerWidth;
+            slider.scrollLeft = -curIdx * pageW;
+            if (curIdx > 0 && Math.abs(slider.scrollLeft) < 10) {
+              document.getElementById(`mpage_${currentPage}`)?.scrollIntoView({ behavior: "instant", inline: "start", block: "nearest" });
             }
           }
-          setTimeout(() => {
+
+          requestAnimationFrame(() => {
             if (!slider.classList.contains("vscroll-mode")) slider.style.scrollSnapType = "x mandatory";
-          }, 40);
+            isAdjustingScroll = false;
+          });
         }
         requestAnimationFrame(() => fitPageLines(pageEl));
         applyAllHighlights();
-
       } catch {} finally {
         isExtending = false;
       }
@@ -3168,7 +3223,7 @@ slider.appendChild(mainPageEl);
       if (!isDraggingJump) {
         document.getElementById("mushafJumpSlider").value = String(safePage);
       }
-// مزامنة سجل المتصفح مع الصفحة المعروضة حالياً
+      // مزامنة سجل المتصفح مع الصفحة المعروضة حالياً
       try {
         const url = new URL(window.location);
         if (url.searchParams.get("page") !== String(safePage)) {
@@ -3186,7 +3241,7 @@ slider.appendChild(mainPageEl);
     let scrollSettleTimer = null;
 
     mushafSlider.addEventListener("scroll", () => {
-      if (!loadedPages.length) return;
+      if (!loadedPages.length || isOpeningPage || isAdjustingScroll) return;
       let visiblePage = currentPage;
 
       if (mushafSlider.classList.contains("vscroll-mode")) {
@@ -3204,7 +3259,7 @@ slider.appendChild(mainPageEl);
         visiblePage = loadedPages[idx];
       }
 
-if (visiblePage && visiblePage !== currentPage) {
+      if (visiblePage && visiblePage !== currentPage) {
         updateHeaderMeta(visiblePage);
         requestAnimationFrame(() => fitPageLines(document.getElementById(`mpage_${visiblePage}`)));
       }
@@ -3669,16 +3724,77 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
       }
     });
 
-// ================= 10E. MULTI-AYAH ANIMATED VIDEO GENERATOR =================
+// ================= 10E. DYNAMIC MULTI-AYAH & TAFSIR VIDEO GENERATOR =================
     let isRecordingVideo = false;
 
-    // دالة رسم كادر الكانفاس لآية معينة مع التحكم بدرجة الشفافية والمؤثرات
-    function drawCanvasFrameForVideo(ctx, W, H, verseObj, theme, opacity = 1) {
-      ctx.save();
-      ctx.globalAlpha = opacity;
-
+    // محرك متكامل لرسم كادر الفيديو الحي (الخلفية + الآية المتغيرة + التفسير المتغير + المؤثرات)
+    function renderDynamicVideoFrame(ctx, W, H, verseObj, tafsirText, theme, showTafsir, opacity = 1) {
       const sObj = SURAHS.find((s) => s.n === verseObj.surah);
+
+      // 1) الخلفية الملكية والإطار
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, theme.bgTop);
+      grad.addColorStop(1, theme.bgBot);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      const radial = ctx.createRadialGradient(W / 2, H * 0.36, 80, W / 2, H * 0.42, W * 0.75);
+      radial.addColorStop(0, theme.patternColor);
+      radial.addColorStop(1, "transparent");
+      ctx.fillStyle = radial;
+      ctx.fillRect(0, 0, W, H);
+
+      // زخارف إسلامية خفيفة
+      ctx.save();
+      ctx.strokeStyle = theme.patternColor;
+      ctx.lineWidth = 1.4;
+      for (let gx = 60; gx < W; gx += 120) {
+        for (let gy = 60; gy < H; gy += 120) {
+          ctx.beginPath();
+          ctx.moveTo(gx, gy - 24);
+          ctx.lineTo(gx + 24, gy);
+          ctx.lineTo(gx, gy + 24);
+          ctx.lineTo(gx - 24, gy);
+          ctx.closePath();
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      // الإطار الذهبي والميداليات
+      ctx.strokeStyle = theme.frame;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(40, 40, W - 80, H - 80);
+      ctx.strokeStyle = theme.frameInner;
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(56, 56, W - 112, H - 112);
+
+      [[56, 56], [W - 56, 56], [56, H - 56], [W - 56, H - 56]].forEach(([cx, cy]) => {
+        ctx.fillStyle = theme.frame;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 2) ترويسة القرآن الكريم الثابتة في الأعلى
       const topHeaderY = studioRatio === "story" ? 155 : 118;
+      ctx.textAlign = "center";
+      ctx.direction = "rtl";
+      ctx.fillStyle = theme.accent;
+      ctx.font = "bold 32px 'Amiri', serif";
+      ctx.fillText("﴾ القرآن الكريم ﴿", W / 2, topHeaderY);
+
+      ctx.strokeStyle = theme.frameInner;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(W / 2 - 95, topHeaderY + 24);
+      ctx.lineTo(W / 2 + 95, topHeaderY + 24);
+      ctx.stroke();
+
+      // 3) رسم المحتوى المتغير (الآية والتفسير ورقم الآية) بتأثير الشفافية والانتقال
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, opacity));
+
       const footerY = H - (studioRatio === "story" ? 82 : 62);
       const contentTop = topHeaderY + 54;
       const contentBottom = footerY - 42;
@@ -3691,8 +3807,29 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
       const fullAyah = `﴿ ${cleanText} ﴾`;
       const maxTextW = W - 190;
 
+      // حساب أبعاد التفسير الخاص بهذه الآية تحديداً
+      let tafsirLines = [];
+      let tafsirFont = studioRatio === "story" ? 23 : 19;
+      let tafsirLineH = studioRatio === "story" ? 40 : 32;
+      let tafsirBoxH = 0;
+
+      if (showTafsir && tafsirText) {
+        ctx.font = `500 ${tafsirFont}px 'IBM Plex Sans Arabic', sans-serif`;
+        const rawLines = wrapArabicLines(ctx, tafsirText.trim(), W - 260);
+        const maxLines = studioRatio === "story" ? 6 : 3;
+        tafsirLines = rawLines.slice(0, maxLines);
+        if (rawLines.length > maxLines && tafsirLines.length) {
+          tafsirLines[tafsirLines.length - 1] += " ...";
+        }
+        tafsirBoxH = tafsirLines.length * tafsirLineH + (studioRatio === "story" ? 72 : 58);
+      }
+
+      // حساب مقاس خط الآية الحالية
       const surahRefH = studioRatio === "story" ? 54 : 44;
-      let ayahFontSize = studioRatio === "story" ? 48 : 38;
+      const betweenGaps = showTafsir && tafsirBoxH > 0 ? (studioRatio === "story" ? 56 : 36) : 24;
+      const targetAyahH = maxAvailableH - (showTafsir ? tafsirBoxH : 0) - surahRefH - betweenGaps;
+
+      let ayahFontSize = studioRatio === "story" ? (showTafsir ? 46 : 56) : (showTafsir ? 34 : 46);
       let ayahLineH = Math.round(ayahFontSize * 2.2);
       let ayahLines = [];
 
@@ -3700,30 +3837,63 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
         ctx.font = `${ayahFontSize}px 'Amiri Quran', 'Amiri', serif`;
         ayahLines = wrapArabicLines(ctx, fullAyah, maxTextW);
         ayahLineH = Math.round(ayahFontSize * 2.2);
-        if (ayahLines.length * ayahLineH <= maxAvailableH - surahRefH - 40) break;
+        if (ayahLines.length * ayahLineH <= targetAyahH) break;
         ayahFontSize -= 2;
       }
 
-      const totalBlockH = (ayahLines.length * ayahLineH) + surahRefH + 24;
+      const totalBlockH = (ayahLines.length * ayahLineH) + surahRefH + betweenGaps + (showTafsir ? tafsirBoxH : 0);
       let currentY = contentTop + Math.max(0, (maxAvailableH - totalBlockH) / 2) + (ayahLineH * 0.58);
 
-      // رسم نص الآية
+      // رسم نص الآية المتغيرة
       ctx.fillStyle = theme.text;
-      ctx.textAlign = "center";
-      ctx.direction = "rtl";
       ctx.font = `${ayahFontSize}px 'Amiri Quran', 'Amiri', serif`;
       ayahLines.forEach((line) => {
         ctx.fillText(line, W / 2, currentY);
         currentY += ayahLineH;
       });
 
-      // رسم السورة والآية الحالية
-      currentY += (studioRatio === "story" ? 16 : 10);
+      // رسم اسم السورة ورقم الآية المتغيرة
+      currentY += (studioRatio === "story" ? 14 : 8);
       ctx.fillStyle = theme.accent;
-      ctx.font = `bold ${studioRatio === "story" ? 31 : 25}px 'Amiri', serif`;
+      ctx.font = `bold ${studioRatio === "story" ? 31 : 26}px 'Amiri', serif`;
       ctx.fillText(`سورة ${sObj ? sObj.name : ""} — الآية ${verseObj.ayah}`, W / 2, currentY);
 
+      // رسم صندوق التفسير الخاص بالآية الحالية
+      if (showTafsir && tafsirBoxH > 0) {
+        const boxTop = currentY + (studioRatio === "story" ? 28 : 18);
+        const boxX = 85;
+        const boxW = W - 170;
+
+        ctx.fillStyle = theme.tafsirBg;
+        ctx.strokeStyle = theme.frameInner;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(boxX, boxTop, boxW, tafsirBoxH, 18);
+        else ctx.rect(boxX, boxTop, boxW, tafsirBoxH);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = theme.accent;
+        ctx.font = `bold ${studioRatio === "story" ? 22 : 18}px 'IBM Plex Sans Arabic', sans-serif`;
+        ctx.fillText("التفسير الميسر", W / 2, boxTop + (studioRatio === "story" ? 34 : 26));
+
+        ctx.fillStyle = theme.tafsirText;
+        ctx.font = `500 ${tafsirFont}px 'IBM Plex Sans Arabic', sans-serif`;
+        let ty = boxTop + (studioRatio === "story" ? 72 : 56);
+        tafsirLines.forEach((tl) => {
+          ctx.fillText(tl, W / 2, ty);
+          ty += tafsirLineH;
+        });
+      }
+
       ctx.restore();
+
+      // 4) توقيع المنصة في الأسفل
+      ctx.fillStyle = theme.accent;
+      ctx.globalAlpha = 0.85;
+      ctx.font = `600 ${studioRatio === "story" ? 24 : 20}px 'IBM Plex Sans Arabic', sans-serif`;
+      ctx.fillText("منصة تلاوات • القرآن الكريم", W / 2, footerY);
+      ctx.globalAlpha = 1;
     }
 
     document.getElementById("studioRecordVideoBtn")?.addEventListener("click", async () => {
@@ -3734,11 +3904,12 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
       const endAyah = Number(document.getElementById("studioEndAyah")?.value || studioVerse.ayah);
       const reciterKey = document.getElementById("studioReciterSelect")?.value || "minsh";
 
+      const showTafsir = Boolean(document.getElementById("studioShowTafsir")?.checked);
       const enableAnim = Boolean(document.getElementById("studioAnimToggle")?.checked);
       const enableParticles = Boolean(document.getElementById("studioParticlesToggle")?.checked);
 
       if (endAyah < startAyah) return showToast("آية النهاية يجب أن تكون بعد آية البداية.");
-      if (endAyah - startAyah + 1 > 7) return showToast("الحد الأقصى هو 7 آيات في المقطع لضمان كفاءة الهاتف.");
+      if (endAyah - startAyah + 1 > 7) return showToast("الحد الأقصى 7 آيات في المقطع لضمان كفاءة التصدير.");
 
       const btn = document.getElementById("studioRecordVideoBtn");
       const progTrack = document.getElementById("studioVideoProgTrack");
@@ -3746,9 +3917,9 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
 
       isRecordingVideo = true;
       btn.disabled = true;
-      btn.textContent = "جاري تحميل تلاوات الآيات المختارة...";
+      btn.textContent = "جاري تجهيز الآيات والتفاسير...";
       progTrack?.classList.remove("hidden");
-      if (progFill) progFill.style.width = "10%";
+      if (progFill) progFill.style.width = "5%";
 
       try {
         const actx = new (window.AudioContext || window.webkitAudioContext)();
@@ -3756,25 +3927,44 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
         let scheduledCursorSec = 0;
         const totalAyatCount = endAyah - startAyah + 1;
 
-        // 1) تحميل وفك تشفير صوت كل آية بالتتابع
+        // 1) تحميل النص والتفسير والصوت لكل آية محددة في النطاق
         for (let a = startAyah; a <= endAyah; a++) {
-          const vObj = versesByKey.get(`${surahNum}:${a}`);
-          const fallbackText = vObj ? vObj.text : `الآية ${a}`;
-          const currentVerse = { surah: surahNum, ayah: a, text: fallbackText };
+          const stepNum = a - startAyah + 1;
+          btn.textContent = `جلب بيانات وتلاوة الآية (${stepNum} من ${totalAyatCount})...`;
+          if (progFill) progFill.style.width = `${Math.round((stepNum / totalAyatCount) * 25)}%`;
 
+          // جلب نص الآية
+          let vObj = versesByKey.get(`${surahNum}:${a}`);
+          let vText = vObj?.text || "";
+          if (!vText) {
+            try {
+              const res = await fetch(`https://api.alquran.cloud/v1/ayah/${surahNum}:${a}/quran-uthmani`);
+              const j = await res.json();
+              vText = j.data?.text || `الآية ${a}`;
+            } catch {
+              vText = `الآية ${a}`;
+            }
+          }
+
+          // جلب التفسير الميسر للآية إذا تم اختيار عرضه
+          let tText = "";
+          if (showTafsir) {
+            tText = await fetchShortMuyassarTafsir(surahNum, a);
+          }
+
+          // جلب وفك تشفير ملف الصوت
           const audioUrl = getAyahAudioUrl(reciterKey, surahNum, a);
           if (!audioUrl) throw new Error(`صوت الآية ${a} غير متوفر.`);
 
-          btn.textContent = `تحميل صوت الآية (${a - startAyah + 1} من ${totalAyatCount})...`;
           const audioRes = await fetch(audioUrl, { mode: "cors" });
           if (!audioRes.ok) throw new Error("تعذر جلب ملف الصوت");
-
           const arrayBuf = await audioRes.arrayBuffer();
           const decodedBuf = await actx.decodeAudioData(arrayBuf);
           const dur = decodedBuf.duration;
 
           versesTimeline.push({
-            verse: currentVerse,
+            verse: { surah: surahNum, ayah: a, text: vText },
+            tafsir: tText,
             buffer: decodedBuf,
             startSec: scheduledCursorSec,
             endSec: scheduledCursorSec + dur,
@@ -3786,17 +3976,17 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
 
         const totalVideoDurationSec = scheduledCursorSec;
 
-        // 2) جدولة المسارات الصوتية في Web Audio Destination
+        // 2) جدولة أصوات الآيات بالتتابع الزمني الدقيق
         const dest = actx.createMediaStreamDestination();
         versesTimeline.forEach((item) => {
           const srcNode = actx.createBufferSource();
           srcNode.buffer = item.buffer;
           srcNode.connect(dest);
-          srcNode.connect(actx.destination); // لسماع الصوت أثناء التوليد
+          srcNode.connect(actx.destination);
           srcNode.start(actx.currentTime + item.startSec);
         });
 
-        // 3) تجهيز تسجيل الكانفاس والصوت المتزامن
+        // 3) إعداد الكانفاس ومسجل الفيديو
         const canvasStream = studioCanvas.captureStream(30);
         const combinedStream = new MediaStream([
           ...canvasStream.getVideoTracks(),
@@ -3815,13 +4005,13 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
 
         recorder.start();
 
-        // 4) إعداد ذرات الإضاءة الصاعدة (Floating Aura Particles)
+        // إعداد الذرات النورانية إذا كانت مفعلة
         const particles = Array.from({ length: 28 }, () => ({
           x: Math.random() * 1080,
           y: Math.random() * 1920,
           radius: 1.5 + Math.random() * 2.5,
-          speed: 0.6 + Math.random() * 1.4,
-          alpha: 0.2 + Math.random() * 0.4
+          speed: 0.7 + Math.random() * 1.3,
+          alpha: 0.25 + Math.random() * 0.4
         }));
 
         const startTime = performance.now();
@@ -3831,37 +4021,42 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
         const W = studioCanvas.width;
         const H = studioCanvas.height;
 
-        // 5) حلقة الرسم الحية (Render Loop)
+        // 4) حلقة الرسوم المتحركة المتغيرة لكل إطار (Dynamic Render Loop)
         const animLoop = () => {
           if (!isRecordingVideo) return;
           const elapsedMs = performance.now() - startTime;
           const currentSec = elapsedMs / 1000;
           const progress = Math.min(1, elapsedMs / totalMs);
 
-          if (progFill) progFill.style.width = `${Math.round(progress * 100)}%`;
+          if (progFill) progFill.style.width = `${Math.round(25 + progress * 75)}%`;
           btn.textContent = `🎬 جاري التسجيل (${Math.round(progress * 100)}%)...`;
 
-          // أ) رسم الخلفية الملكية والإطار
-          renderStudioCard();
-
-          // ب) معرفة الآية الحالية والآية التالية ونسبة الانتقال
+          // معرفة الآية الجاري تلاوتها في هذه الثانية بدقة
           const currentIdx = versesTimeline.findIndex((v) => currentSec >= v.startSec && currentSec < v.endSec);
           const activeItem = versesTimeline[currentIdx] || versesTimeline[versesTimeline.length - 1];
 
+          // حساب نسبة الانتقال الناعم أو المباشر
           let opacity = 1;
           if (enableAnim && activeItem) {
-            const timeInVerse = currentSec - activeItem.startSec;
-            const timeUntilEnd = activeItem.endSec - currentSec;
-            if (timeInVerse < 0.35) opacity = Math.min(1, timeInVerse / 0.35); // ظهور تدريجي
-            else if (timeUntilEnd < 0.35 && currentIdx < versesTimeline.length - 1) opacity = Math.max(0.1, timeUntilEnd / 0.35); // تلاشي تدريجي
+            const timeIn = currentSec - activeItem.startSec;
+            const timeOut = activeItem.endSec - currentSec;
+            if (timeIn < 0.35) opacity = Math.min(1, timeIn / 0.35); // ظهور تدريجي
+            else if (timeOut < 0.35 && currentIdx < versesTimeline.length - 1) opacity = Math.max(0.1, timeOut / 0.35); // تلاشٍ تدريجي
           }
 
-          // ج) رسم الآية الحالية
+          // رسم الكادر الكامل متضمناً الآية والتفسير المطابقين للحظة الحالية
           if (activeItem) {
-            drawCanvasFrameForVideo(ctx, W, H, activeItem.verse, theme, opacity);
+            renderDynamicVideoFrame(
+              ctx, W, H,
+              activeItem.verse,
+              activeItem.tafsir,
+              theme,
+              showTafsir,
+              opacity
+            );
           }
 
-          // د) رسم المؤثرات الإضافية (ذرات نورانية + نبض الإطار) لو مفعّلة
+          // رسم الذرات النورانية المتحركة
           if (enableParticles) {
             ctx.fillStyle = "rgba(224, 190, 116, 0.75)";
             particles.forEach((p) => {
@@ -3875,6 +4070,7 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
             ctx.globalAlpha = 1;
           }
 
+          // نبض إطار خفيف متزامن مع حركة الفيديو
           if (enableAnim) {
             const pulseAlpha = 0.2 + Math.sin(elapsedMs / 280) * 0.12;
             ctx.strokeStyle = `rgba(224, 190, 116, ${pulseAlpha})`;
@@ -3882,7 +4078,7 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
             ctx.strokeRect(48, 48, W - 96, H - 96);
           }
 
-          // هـ) شريط تقدم إجمالي الفيديو أسفل الكادر
+          // شريط تقدم التلاوة الإجمالي أسفل الكادر
           ctx.fillStyle = "rgba(224, 190, 116, 0.75)";
           ctx.fillRect(120, H - 120, (W - 240) * progress, 4);
 
@@ -3896,7 +4092,7 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
 
         requestAnimationFrame(animLoop);
 
-        // 6) اكتمال الفيديو وبدء التنزيل والمشاركة
+        // 5) عند اكتمال تسجيل كامل الآيات
         recorder.onstop = async () => {
           isRecordingVideo = false;
           btn.disabled = false;
@@ -3920,7 +4116,7 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
           a.href = URL.createObjectURL(videoBlob);
           a.click();
           setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-          showToast(`تم إنتاج فيديو التلاوة المباركة بنجاح (${totalAyatCount} آيات) ✓`);
+          showToast(`تم إنتاج مقطع الفيديو بنجاح (${totalAyatCount} آيات) ✓`);
         };
 
       } catch (err) {
