@@ -38,6 +38,7 @@
         <a class="nav-btn" href="mushaf.html" style="text-decoration:none;">المصحف الورقي</a>
         <button class="nav-btn" data-tab="reciters">القراء</button>
         <button class="nav-btn" data-tab="reels">ريلز</button>
+        <button class="nav-btn" data-tab="downloader">التحميل والقص</button>
         <button class="nav-btn" data-tab="adhkar">الأذكار والمسبحة</button>
         <button class="nav-btn" data-tab="schedule">جدولي</button>
         <button class="nav-btn" data-tab="radio">الإذاعات</button>
@@ -775,8 +776,96 @@
         </div>
       </div>
     </section>
-    <!-- TAB 5: ADMIN DASHBOARD -->
-<!-- TAB 5: SUPER ADMIN DASHBOARD -->
+
+<!-- TAB: UNIVERSAL MEDIA DOWNLOADER & TRIMMER -->
+    <section class="tab-section" id="tab-downloader">
+      <div class="section-head">
+        <h2>تحميل وقص الفيديوهات والصوتيات</h2>
+        <p class="muted">حمّل المقاطع والتلاوات من يوتيوب، تيك توك، فيسبوك، وإنستجرام، أو اسحب الصوت وقصّه مباشرة</p>
+      </div>
+
+      <!-- كارت إدخال الرابط وفحص المنصة -->
+      <div class="card dl-input-card">
+        <div class="dl-platforms-icons">
+          <span title="YouTube">🔴 يوتيوب</span>
+          <span title="TikTok">⬛ تيك توك</span>
+          <span title="Instagram">🟣 إنستجرام</span>
+          <span title="Facebook">🔵 فيسبوك</span>
+          <span title="X">⚪ تويتر / X</span>
+        </div>
+
+        <div class="dl-input-row">
+          <input type="url" id="dlUrlInput" class="input-search" placeholder="الصق رابط الفيديو أو التلاوة هنا..." />
+          <button type="button" class="btn-primary" id="dlFetchBtn">فحص واستخراج ⬇</button>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; flex-wrap:wrap; gap:8px;">
+          <label class="dl-upload-local-btn">
+            <span>📁 أو اختر ملفاً من جهازك لقصّه فوراً</span>
+            <input type="file" id="dlLocalFileInput" accept="audio/*,video/*" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <!-- مؤشر التحميل -->
+      <div class="card hidden" id="dlLoadingState" style="text-align:center; padding:28px;">
+        <div class="amw-avatar-ring" style="width:48px; height:48px; margin:0 auto 10px; animation:spinSlow 2s linear infinite;"></div>
+        <strong>جاري فحص الرابط واستخراج خيارات التحميل والجودات...</strong>
+      </div>
+
+      <!-- رسالة الخطأ والبديل التلقائي -->
+      <div class="card hidden" id="dlErrorBox" style="border-color:#ef4444; background:rgba(239,68,68,0.08);">
+        <strong id="dlErrorMsg" style="color:#ef4444;"></strong>
+        <div class="hidden" id="dlAlternativeWrap" style="margin-top:10px; display:flex; gap:8px;">
+          <a class="btn-outline" id="dlAltCobaltBtn" target="_blank" rel="noopener">فتح عبر محرك Cobalt ↗</a>
+          <a class="btn-outline" id="dlAltSaveFromBtn" target="_blank" rel="noopener">فتح عبر SaveFrom ↗</a>
+        </div>
+      </div>
+
+      <!-- نتيجة التحميل وخيارات الجودات وسحب الصوت -->
+      <div class="card hidden" id="dlResultCard">
+        <div class="home-block-head">
+          <span class="badge-soft" id="dlPlatformBadge">منصة تلاوات</span>
+          <strong style="color:var(--gold);">الخيارات المتاحة للتحميل</strong>
+        </div>
+        <div class="dl-options-grid" id="dlOptionsGrid"></div>
+      </div>
+
+      <!-- استوديو مقص الوسائط (Trimmer Stage) -->
+      <div class="card hidden" id="trimmerStage">
+        <div class="home-block-head">
+          <h3 style="margin:0; color:var(--gold);">✂️ مقص الوسائط المباشر</h3>
+          <span class="badge-soft">معاينة وتصدير فوري بدون خوادم</span>
+        </div>
+
+        <div id="trimmerPreviewBox" style="margin:12px 0;"></div>
+
+        <div class="trimmer-controls-box">
+          <div class="trimmer-time-display">
+            <span>البداية: <strong id="trimStartLabel" class="time-mono">00:00</strong></span>
+            <span>المدة المقصوصة: <strong id="trimDurationLabel" class="time-mono" style="color:var(--gold);">00:00</strong></span>
+            <span>النهاية: <strong id="trimEndLabel" class="time-mono">00:00</strong></span>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:8px; margin:10px 0;">
+            <label style="font-size:12px; color:var(--muted);">نقطة البداية:</label>
+            <input type="range" id="trimStartSlider" min="0" value="0" step="0.1" style="accent-color:var(--gold); width:100%;" />
+            <label style="font-size:12px; color:var(--muted);">نقطة النهاية:</label>
+            <input type="range" id="trimEndSlider" min="0" value="10" step="0.1" style="accent-color:var(--gold); width:100%;" />
+          </div>
+
+          <div class="video-progress-track hidden" id="trimmerProgBar" style="margin-bottom:8px;">
+            <div class="video-progress-fill" id="trimmerProgFill"></div>
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn-outline" id="trimPreviewBtn">تشغيل المعاينة المحددة ▶</button>
+            <button type="button" class="btn-primary" id="exportTrimmedBtn" style="flex:1;">قص وتنزيل المقطع المحدد ✂</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- TAB 5: SUPER ADMIN DASHBOARD -->
     <section class="tab-section" id="tab-dashboard">
       <div class="section-head">
         <h2>لوحة تحكم المشرف الشاملة</h2>
@@ -1045,12 +1134,31 @@
   </div>
   <audio id="audioElement" preload="metadata"></audio>
 
-  <!-- زر إظهار المشغل العائم عند تصغيره -->
-  <button class="player-restore-fab hidden" id="showPlayerFab" title="إظهار المشغل">
-    <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
-    <span id="showPlayerFabTitle">المشغل الصوتي</span>
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="18 15 12 9 6 15"/></svg>
-  </button>
+<!-- الودجت الذكي المصغر العائم (Ambient Micro Widget) -->
+  <div class="ambient-micro-widget hidden" id="ambientMicroWidget">
+    <div class="amw-avatar-ring" id="amwAvatar">
+      <span>م</span>
+    </div>
+    <div class="amw-info" id="amwInfoClick" title="اضغط لفتح المشغل الكامل">
+      <strong id="amwTitle">—</strong>
+      <span id="amwSub">منصة تلاوات</span>
+    </div>
+    <div class="amw-actions">
+      <button type="button" class="amw-btn" id="amwPlayPauseBtn" title="تشغيل / إيقاف">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+      </button>
+      <button type="button" class="amw-btn" id="amwPipBtn" title="نافذة عائمة فوق البرامج (Picture-in-Picture)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><rect x="11" y="9" width="9" height="6" rx="1" fill="currentColor"/></svg>
+      </button>
+      <button type="button" class="amw-btn" id="amwExpandBtn" title="تكبير المشغل">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- عنصر فيديو وكانفاس خفيان لتشغيل Picture-in-Picture الحقيقي لأي متصفح ونظام تشغيل -->
+  <canvas id="pipCanvas" width="512" height="512" class="hidden"></canvas>
+  <video id="pipVideo" autoplay muted playsinline class="hidden"></video>
 
   <!-- Atmospheric Full Screen Audio Player -->
   <div class="full-player-backdrop hidden" id="fullPlayerModal">
@@ -1640,10 +1748,17 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
       <span>القراء</span>
     </button>
+    
     <button class="bottom-nav-item" data-tab="reels">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 8 7 4-7 4V8z"/></svg>
       <span>ريلز</span>
     </button>
+    <button class="bottom-nav-item" data-tab="downloader">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+  </svg>
+  <span>تحميل وقص</span>
+</button>
     <button class="bottom-nav-item" data-tab="adhkar">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
@@ -1763,5 +1878,6 @@
       </div>
     </div>
   </div>
+  <script src="downloader.js"></script>
 </body>
 </html>

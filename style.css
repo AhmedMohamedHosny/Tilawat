@@ -6847,3 +6847,164 @@ input, textarea, select, [contenteditable="true"] {
   border-color: transparent;
   box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
 }
+/* ================= AMBIENT MICRO DOCK WIDGET ================= */
+.ambient-micro-widget {
+  position: fixed;
+  bottom: 24px;
+  left: 24px;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px 6px 8px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(11, 36, 28, 0.94) 0%, rgba(7, 21, 16, 0.97) 100%);
+  border: 1px solid rgba(224, 190, 116, 0.38);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  color: #f7f3e8;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+}
+
+.ambient-micro-widget:hover {
+  border-color: var(--gold);
+  transform: translateY(-2px);
+}
+
+.amw-avatar-ring {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1.5px solid var(--gold);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.amw-avatar-ring img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.amw-info {
+  display: flex;
+  flex-direction: column;
+  max-width: 130px;
+  cursor: pointer;
+}
+
+.amw-info strong {
+  font-size: 0.82rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.amw-info span {
+  font-size: 0.68rem;
+  color: rgba(247, 243, 232, 0.65);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.amw-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.amw-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.08);
+  color: #f7f3e8;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.amw-btn svg { width: 14px; height: 14px; }
+.amw-btn:hover { background: rgba(224, 190, 116, 0.25); color: var(--gold); }
+
+@media (max-width: 768px) {
+  .ambient-micro-widget {
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important;
+    left: 12px;
+  }
+}
+/* ================= MEDIA DOWNLOADER & TRIMMER STYLES ================= */
+.dl-input-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: linear-gradient(135deg, var(--surface) 60%, var(--gold-soft) 100%);
+  border-color: color-mix(in srgb, var(--gold) 40%, var(--border));
+}
+
+.dl-platforms-icons {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.dl-input-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dl-upload-local-btn {
+  font-size: 0.82rem;
+  color: var(--gold);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.dl-options-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dl-format-tile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.dl-tile-icon {
+  font-size: 1.8rem;
+}
+
+.trimmer-controls-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.trimmer-time-display {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.88rem;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}

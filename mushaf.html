@@ -1281,7 +1281,20 @@
         padding: 7px 4px;
       }
     }
+/* ================= WORD-BY-WORD AUDIO & TALQEEN ================= */
+    .ctrl-round-btn.wbw-on {
+      background: linear-gradient(135deg, #10b981, #047857) !important;
+      border-color: #34d399 !important;
+      color: #fff !important;
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.45);
+    }
 
+    .qcf-word.word-playing {
+      background: rgba(16, 185, 129, 0.35) !important;
+      box-shadow: 0 0 0 2px #10b981, 0 4px 12px rgba(16, 185, 129, 0.3);
+      transform: scale(1.08);
+      z-index: 4;
+    }
     /* ================= HIFZ / RECITATION TEST MODE ================= */
     .ctrl-round-btn.hifz-on {
       background: linear-gradient(135deg, #eccd82, #c19442);
@@ -1653,7 +1666,11 @@
           <button class="ctrl-round-btn hidden has-bookmark" id="bookmarkJumpBtn" title="الانتقال لعلامة الوقف" aria-label="علامة الوقف">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
           </button>
-
+<button class="ctrl-round-btn" id="wbwAudioModeBtn" title="وضع التلقين (نطق الكلمة بمفردها بصوت الحصري المعلم)" aria-label="نطق الكلمات">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 6v12M6 10v4M18 8v8M2 12h1M21 12h1"/>
+            </svg>
+          </button>
           <button class="ctrl-round-btn" id="hifzModeBtn" title="وضع التسميع واختبار الحفظ" aria-label="وضع التسميع">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
           </button>
@@ -2609,7 +2626,7 @@
 
       // Primary: Quran.com v4 (exact 15-line QCF Mushaf mapping)
       try {
-        const url = `https://api.quran.com/api/v4/verses/by_page/${pageNum}?per_page=300&words=true&word_fields=code_v2,line_number,page_number,text_uthmani&fields=chapter_id,juz_number,rub_el_hizb_number`;
+        const url = `https://api.quran.com/api/v4/verses/by_page/${pageNum}?per_page=300&words=true&word_fields=code_v2,line_number,page_number,text_uthmani,audio_url&fields=chapter_id,juz_number,rub_el_hizb_number`;
         const res = await fetchWithTimeout(url, 9000);
         if (res.ok) {
           const json = await res.json();
@@ -2697,9 +2714,10 @@
           const ln = w.line_number || 1;
           if (!linesDict[ln]) linesDict[ln] = [];
           const isEnd = w.char_type_name === "end" || (vWordsArr.length > 1 && wIdx === vWordsArr.length - 1 && /^[٠-٩0-9﴿﴾()]+$/.test((w.text_uthmani || "").trim()));
-          linesDict[ln].push({
+linesDict[ln].push({
             code: w.code_v2,
             text: w.text_uthmani,
+            audioUrl: w.audio_url || "",
             key: v.verse_key,
             vSurah,
             vAyah,
@@ -2764,7 +2782,7 @@ const useQcf = Boolean(fontLoaded && !pageData?._fallback);
         words.forEach((w) => {
           const displayGlyph = useQcf && w.code ? w.code : escapeHtml(w.text || "");
           const wid = `${w.key}:${w.wIdx}`;
-          linesHtml += `<span class="qcf-word" data-vkey="${w.key}" data-wid="${wid}" data-widx="${w.wIdx}" data-wtext="${escapeHtml(w.text || "")}" data-wfirst="${w.isFirst ? "1" : "0"}" data-wend="${w.isEnd ? "1" : "0"}" style="font-family:${wordFont}; font-size:calc(${baseSize} * var(--font-scale));">${displayGlyph}</span>`;
+linesHtml += `<span class="qcf-word" data-vkey="${w.key}" data-wid="${wid}" data-widx="${w.wIdx}" data-wtext="${escapeHtml(w.text || "")}" data-waudio="${w.audioUrl || ""}" data-wfirst="${w.isFirst ? "1" : "0"}" data-wend="${w.isEnd ? "1" : "0"}" style="font-family:${wordFont}; font-size:calc(${baseSize} * var(--font-scale));">${displayGlyph}</span>`;
         });
         linesHtml += `</div>`;
       });
@@ -2988,7 +3006,10 @@ const useQcf = Boolean(fontLoaded && !pageData?._fallback);
         handleHifzWordTap(word);
         return;
       }
-
+if (wbwAudioMode && word && word.dataset.wend !== "1") {
+        playWordAudio(word);
+        return;
+      }
       document.getElementById("mushafApp").classList.toggle("controls-hidden");
     });
 
@@ -4715,7 +4736,39 @@ async function renderStudioCard() {
       : paramSurah >= 1 && paramSurah <= 114
         ? SURAH_START_PAGES[paramSurah - 1]
         : currentPage;
+// محرك نطق الكلمة بمفردها (Sheikh Al-Husary Teacher - QDC Audio)
+    let wbwAudioMode = localStorage.getItem("tilawat_wbw_mode") === "1";
+    const wbwAudioPlayer = new Audio();
+    wbwAudioPlayer.crossOrigin = "anonymous";
 
+    function playWordAudio(wordEl) {
+      const audioPath = wordEl.dataset.waudio;
+      if (!audioPath) {
+        showToast("الصوت غير متوفر لهذه الكلمة بمفردها.");
+        return;
+      }
+      document.querySelectorAll(".qcf-word.word-playing").forEach((el) => el.classList.remove("word-playing"));
+      wordEl.classList.add("word-playing");
+
+      wbwAudioPlayer.pause();
+      wbwAudioPlayer.src = `https://audio.qurancdn.com/${audioPath}`;
+      wbwAudioPlayer.play().catch(() => showToast("تعذر تحميل نطق الكلمة."));
+
+      wbwAudioPlayer.onended = () => wordEl.classList.remove("word-playing");
+      wbwAudioPlayer.onerror = () => wordEl.classList.remove("word-playing");
+    }
+
+    const wbwBtn = document.getElementById("wbwAudioModeBtn");
+    if (wbwBtn) {
+      wbwBtn.classList.toggle("wbw-on", wbwAudioMode);
+      wbwBtn.addEventListener("click", () => {
+        wbwAudioMode = !wbwAudioMode;
+        localStorage.setItem("tilawat_wbw_mode", wbwAudioMode ? "1" : "0");
+        wbwBtn.classList.toggle("wbw-on", wbwAudioMode);
+        if (wbwAudioMode && hifzActive) setHifzModeActive(false);
+        showToast(wbwAudioMode ? "وضع التلقين مفعّل: المس أي كلمة للاستماع لنطقها بالترتيل 🔊" : "تم إيقاف وضع التلقين");
+      });
+    }
     openMushafAtPage(startPage, paramAyah);
   </script>
   <script src="protect.js"></script>

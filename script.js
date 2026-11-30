@@ -3754,17 +3754,100 @@ muteBtn.addEventListener("click", () => {
 });
 
 // --- Hide / Show Mini Player ---
+// --- Ambient Micro Widget & OS Picture-in-Picture Engine ---
+const ambientWidget = document.getElementById("ambientMicroWidget");
+const pipCanvas = document.getElementById("pipCanvas");
+const pipVideo = document.getElementById("pipVideo");
+let pipStreamStarted = false;
+
+function syncAmbientWidgetUI() {
+  const track = currentPlaylist[currentTrackIndex];
+  if (!track || !ambientWidget) return;
+  const rec = RECITERS.find((r) => r.id === track.reciterId) || getActiveReciter();
+  document.getElementById("amwTitle").textContent = track.title;
+  document.getElementById("amwSub").textContent = rec.short || "منصة تلاوات";
+  document.getElementById("amwAvatar").innerHTML = rec.avatar
+    ? `<img src="${rec.avatar}" alt="" />`
+    : `<span>${rec.initials || "م"}</span>`;
+
+  const isPlayingNow = !audioEl.paused && !audioEl.ended;
+  document.getElementById("amwPlayPauseBtn").innerHTML = isPlayingNow ? SVG_PAUSE : SVG_PLAY;
+  drawPipCanvasFrame(track, rec);
+}
+
 function setPlayerCollapsed(collapsed) {
   isPlayerCollapsed = collapsed;
   playerBar.classList.toggle("collapsed", collapsed);
   if (collapsed && currentPlaylist.length) {
-    showPlayerFab.classList.remove("hidden");
+    ambientWidget?.classList.remove("hidden");
+    syncAmbientWidgetUI();
   } else {
-    showPlayerFab.classList.add("hidden");
+    ambientWidget?.classList.add("hidden");
   }
 }
-document.getElementById("hidePlayerBtn").addEventListener("click", () => setPlayerCollapsed(true));
-showPlayerFab.addEventListener("click", () => setPlayerCollapsed(false));
+
+document.getElementById("hidePlayerBtn")?.addEventListener("click", () => setPlayerCollapsed(true));
+document.getElementById("amwExpandBtn")?.addEventListener("click", () => setPlayerCollapsed(false));
+document.getElementById("amwInfoClick")?.addEventListener("click", openFullPlayer);
+document.getElementById("amwPlayPauseBtn")?.addEventListener("click", () => playPauseBtn.click());
+
+// محرك رسم النافذة العائمة لنظام التشغيل (Picture-in-Picture)
+function drawPipCanvasFrame(track, rec) {
+  if (!pipCanvas) return;
+  const ctx = pipCanvas.getContext("2d");
+  ctx.fillStyle = "#071510";
+  ctx.fillRect(0, 0, 512, 512);
+
+  ctx.strokeStyle = "#e0be74";
+  ctx.lineWidth = 6;
+  ctx.strokeRect(16, 16, 480, 480);
+
+  ctx.textAlign = "center";
+  ctx.direction = "rtl";
+  ctx.fillStyle = "#e0be74";
+  ctx.font = "bold 32px 'IBM Plex Sans Arabic', sans-serif";
+  ctx.fillText("منصة تلاوات", 256, 90);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 44px 'Amiri', serif";
+  ctx.fillText(track?.title || "القرآن الكريم", 256, 260);
+
+  ctx.fillStyle = "rgba(247, 243, 232, 0.75)";
+  ctx.font = "26px 'IBM Plex Sans Arabic', sans-serif";
+  ctx.fillText(rec?.name || "", 256, 320);
+
+  ctx.fillStyle = "#10b981";
+  ctx.font = "bold 24px 'IBM Plex Sans Arabic', sans-serif";
+  ctx.fillText(!audioEl.paused ? "قيد التلاوة 🔊" : "متوقف مؤقتاً ⏸", 256, 420);
+}
+
+document.getElementById("amwPipBtn")?.addEventListener("click", async () => {
+  if (!("pictureInPictureEnabled" in document)) {
+    return showToast("متصفحك لا يدعم النافذة العائمة Picture-in-Picture.");
+  }
+  try {
+    if (document.pictureInPictureElement) {
+      await document.exitPictureInPicture();
+    } else {
+      const track = currentPlaylist[currentTrackIndex];
+      const rec = RECITERS.find((r) => r.id === track?.reciterId) || getActiveReciter();
+      drawPipCanvasFrame(track, rec);
+
+      if (!pipStreamStarted) {
+        const stream = pipCanvas.captureStream(15);
+        pipVideo.srcObject = stream;
+        await pipVideo.play();
+        pipStreamStarted = true;
+      }
+      await pipVideo.requestPictureInPicture();
+      showToast("تم فتح النافذة العائمة فوق البرامج بنجاح ✓");
+    }
+  } catch (err) {
+    showToast("تعذر فتح النافذة العائمة.");
+  }
+});
+
+["play", "pause", "timeupdate"].forEach((ev) => audioEl.addEventListener(ev, syncAmbientWidgetUI));
 
 
 
