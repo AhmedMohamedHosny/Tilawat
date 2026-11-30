@@ -2709,21 +2709,37 @@
           rub: v.rub_el_hizb_number,
           text: fullText
         });
-        const vWordsArr = v.words || [];
+const vWordsArr = v.words || [];
+        let spokenWordCounter = 0; // عداد الكلمات المنطوقة فقط دون علامات الوقف
+
         vWordsArr.forEach((w, wIdx) => {
           const ln = w.line_number || 1;
           if (!linesDict[ln]) linesDict[ln] = [];
-          const isEnd = w.char_type_name === "end" || (vWordsArr.length > 1 && wIdx === vWordsArr.length - 1 && /^[٠-٩0-9﴿﴾()]+$/.test((w.text_uthmani || "").trim()));
-linesDict[ln].push({
+
+          const rawText = (w.text_uthmani || "").trim();
+          const isEnd = w.char_type_name === "end" || (vWordsArr.length > 1 && wIdx === vWordsArr.length - 1 && /^[٠-٩0-9﴿﴾()]+$/.test(rawText));
+          const isPause = w.char_type_name === "pause" || ["ج", "صل", "صلى", "قل", "قلى", "م", "مـ", "لا", "ـلا", "ۖ", "ۗ", "ۘ", "ۙ", "ۚ", "ۛ", "ۜ"].includes(rawText);
+
+          let waudioPath = "";
+          if (!isEnd && !isPause) {
+            spokenWordCounter++;
+            const s3 = String(vSurah).padStart(3, "0");
+            const a3 = String(vAyah).padStart(3, "0");
+            const w3 = String(spokenWordCounter).padStart(3, "0");
+            waudioPath = `wbw/${s3}_${a3}_${w3}.mp3`;
+          }
+
+          linesDict[ln].push({
             code: w.code_v2,
             text: w.text_uthmani,
-            audioUrl: w.audio_url || "",
+            audioUrl: waudioPath,
             key: v.verse_key,
             vSurah,
             vAyah,
             wIdx,
-            isFirst: wIdx === 0,
-            isEnd
+            isFirst: spokenWordCounter === 1 && !isPause,
+            isEnd,
+            isPause
           });
         });
       });
@@ -2781,9 +2797,10 @@ const useQcf = Boolean(fontLoaded && !pageData?._fallback);
         linesHtml += `<div class="${rowClass}">`;
         words.forEach((w) => {
           const displayGlyph = useQcf && w.code ? w.code : escapeHtml(w.text || "");
-          const wid = `${w.key}:${w.wIdx}`;
-linesHtml += `<span class="qcf-word" data-vkey="${w.key}" data-wid="${wid}" data-widx="${w.wIdx}" data-wtext="${escapeHtml(w.text || "")}" data-waudio="${w.audioUrl || ""}" data-wfirst="${w.isFirst ? "1" : "0"}" data-wend="${w.isEnd ? "1" : "0"}" style="font-family:${wordFont}; font-size:calc(${baseSize} * var(--font-scale));">${displayGlyph}</span>`;
-        });
+const wid = `${w.key}:${w.wIdx}`;
+          const isNonAudio = w.isEnd || w.isPause;
+          linesHtml += `<span class="qcf-word ${w.isPause ? "is-pause-mark" : ""}" data-vkey="${w.key}" data-wid="${wid}" data-widx="${w.wIdx}" data-wtext="${escapeHtml(w.text || "")}" data-waudio="${w.audioUrl || ""}" data-wfirst="${w.isFirst ? "1" : "0"}" data-wend="${isNonAudio ? "1" : "0"}" style="font-family:${wordFont}; font-size:calc(${baseSize} * var(--font-scale));">${displayGlyph}</span>`;
+             });
         linesHtml += `</div>`;
       });
 

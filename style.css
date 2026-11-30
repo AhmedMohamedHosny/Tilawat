@@ -6847,24 +6847,25 @@ input, textarea, select, [contenteditable="true"] {
   border-color: transparent;
   box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
 }
-/* ================= AMBIENT MICRO DOCK WIDGET ================= */
+/* ================= LUXURY DYNAMIC ISLAND WIDGET ================= */
 .ambient-micro-widget {
   position: fixed;
   bottom: 24px;
   left: 24px;
-  z-index: 70;
+  z-index: 75;
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 12px;
   padding: 6px 14px 6px 8px;
   border-radius: 999px;
-  background: linear-gradient(135deg, rgba(11, 36, 28, 0.94) 0%, rgba(7, 21, 16, 0.97) 100%);
-  border: 1px solid rgba(224, 190, 116, 0.38);
-  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: linear-gradient(135deg, rgba(8, 24, 18, 0.94) 0%, rgba(4, 14, 10, 0.98) 100%);
+  border: 1px solid rgba(224, 190, 116, 0.4);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
   color: #f7f3e8;
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
 }
 
 .ambient-micro-widget:hover {
@@ -6872,7 +6873,16 @@ input, textarea, select, [contenteditable="true"] {
   transform: translateY(-2px);
 }
 
-.amw-avatar-ring {
+.amw-content {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.amw-disc {
+  position: relative;
   width: 36px;
   height: 36px;
   border-radius: 50%;
@@ -6882,62 +6892,65 @@ input, textarea, select, [contenteditable="true"] {
   place-items: center;
   flex-shrink: 0;
   background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 0 10px rgba(224, 190, 116, 0.25);
 }
 
-.amw-avatar-ring img {
+.amw-disc img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.amw-info {
+.amw-text {
   display: flex;
   flex-direction: column;
-  max-width: 130px;
-  cursor: pointer;
+  max-width: 140px;
 }
 
-.amw-info strong {
-  font-size: 0.82rem;
+.amw-text strong {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #fff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.amw-info span {
-  font-size: 0.68rem;
-  color: rgba(247, 243, 232, 0.65);
+.amw-text span {
+  font-size: 0.7rem;
+  color: var(--gold);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.amw-actions {
+.amw-ctrls {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
+  padding-left: 2px;
 }
 
-.amw-btn {
-  width: 30px;
-  height: 30px;
+.amw-icon-btn {
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  border: none;
-  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.06);
   color: #f7f3e8;
   display: grid;
   place-items: center;
   cursor: pointer;
   padding: 0;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: all 0.16s ease;
 }
 
-.amw-btn svg { width: 14px; height: 14px; }
-.amw-btn:hover { background: rgba(224, 190, 116, 0.25); color: var(--gold); }
+.amw-icon-btn svg { width: 14px; height: 14px; }
+.amw-icon-btn:hover { background: rgba(224, 190, 116, 0.25); border-color: var(--gold); color: var(--gold); }
 
 @media (max-width: 768px) {
   .ambient-micro-widget {
-    bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important;
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px)) !important;
     left: 12px;
   }
 }

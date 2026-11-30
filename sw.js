@@ -1,5 +1,5 @@
 // sw.js - منصة تلاوات v21
-const CACHE_NAME = "tilawat-v27";
+const CACHE_NAME = "tilawat-v28";
 const OFFLINE_AUDIO_CACHE = "tilawat-offline-audio-v1";
 const MUSHAF_FONTS_CACHE = "tilawat-mushaf-fonts-v1";
 

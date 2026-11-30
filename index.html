@@ -1134,23 +1134,25 @@
   </div>
   <audio id="audioElement" preload="metadata"></audio>
 
-<!-- الودجت الذكي المصغر العائم (Ambient Micro Widget) -->
+<!-- الودجت الذكي المصغر الفاخر (Dynamic Glass Island) -->
   <div class="ambient-micro-widget hidden" id="ambientMicroWidget">
-    <div class="amw-avatar-ring" id="amwAvatar">
-      <span>م</span>
+    <div class="amw-content" id="amwInfoClick" title="اضغط لفتح المشغل الكامل">
+      <div class="amw-disc" id="amwAvatar">
+        <span>م</span>
+      </div>
+      <div class="amw-text">
+        <strong id="amwTitle">—</strong>
+        <span id="amwSub">منصة تلاوات</span>
+      </div>
     </div>
-    <div class="amw-info" id="amwInfoClick" title="اضغط لفتح المشغل الكامل">
-      <strong id="amwTitle">—</strong>
-      <span id="amwSub">منصة تلاوات</span>
-    </div>
-    <div class="amw-actions">
-      <button type="button" class="amw-btn" id="amwPlayPauseBtn" title="تشغيل / إيقاف">
+    <div class="amw-ctrls">
+      <button type="button" class="amw-icon-btn" id="amwPlayPauseBtn" title="تشغيل / إيقاف">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
       </button>
-      <button type="button" class="amw-btn" id="amwPipBtn" title="نافذة عائمة فوق البرامج (Picture-in-Picture)">
+      <button type="button" class="amw-icon-btn" id="amwPipBtn" title="نافذة عائمة فوق البرامج (PiP)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><rect x="11" y="9" width="9" height="6" rx="1" fill="currentColor"/></svg>
       </button>
-      <button type="button" class="amw-btn" id="amwExpandBtn" title="تكبير المشغل">
+      <button type="button" class="amw-icon-btn" id="amwExpandBtn" title="استعادة المشغل">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/></svg>
       </button>
     </div>
