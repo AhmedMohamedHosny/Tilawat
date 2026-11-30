@@ -1737,7 +1737,63 @@
       grid-template-columns: 1fr 1fr;
       gap: 8px;
     }
-
+/* ================= MUTASHABIHAT ENGINE STYLES ================= */
+    .mutashabah-card {
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(224, 190, 116, 0.28);
+      border-right: 3px solid var(--gold);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: background 0.16s ease;
+    }
+    .mutashabah-card:hover {
+      background: rgba(224, 190, 116, 0.08);
+    }
+    .mutashabah-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .mutashabah-surah-tag {
+      font-weight: 700;
+      color: var(--gold);
+      font-size: 13px;
+    }
+    .mutashabah-similarity-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .mutashabah-text {
+      font-family: "Amiri Quran", "Amiri", serif;
+      font-size: 18.5px;
+      line-height: 2;
+      color: var(--ui-text);
+      margin: 0;
+    }
+    .mutashabah-text mark {
+      background: rgba(224, 190, 116, 0.3);
+      color: #ffe39b;
+      padding: 0 4px;
+      border-radius: 4px;
+    }
+    .mutashabah-note {
+      font-size: 12px;
+      line-height: 1.6;
+      color: #fde68a;
+      background: rgba(224, 190, 116, 0.12);
+      border-radius: 8px;
+      padding: 7px 10px;
+      border: 1px dashed rgba(224, 190, 116, 0.35);
+    }
   </style>
 </head>
 <body>
@@ -1935,6 +1991,12 @@
         <button class="sheet-action-btn" id="actSelectRangeBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
           <span>تحديد نطاق آيات وتكرارها (للحفظ والمراجعة)</span>
+        </button>
+        <button class="sheet-action-btn" id="actMutashabihatBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><path d="M11 8v6M8 11h6"/>
+          </svg>
+          <span>كشف المتشابهات في القرآن كاملاً 🔍</span>
         </button>
         <button class="sheet-action-btn" id="actTafsirBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
@@ -2263,7 +2325,30 @@
       </div>
     </div>
   </div>
+<!-- نافذة كشف المتشابهات القرآنية الشاملة -->
+  <div class="modal-backdrop hidden" id="mutashabihatModal">
+    <div class="sheet-card" style="height:86vh;">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div class="sheet-head-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <div>
+            <h3>المتشابهات اللفظية في القرآن الكريم</h3>
+            <div id="mutashabihatAyahRef" style="font-size:11.5px; color:var(--ui-muted);">—</div>
+          </div>
+        </div>
+        <button class="ctrl-round-btn" id="closeMutashabihatBtn">✕</button>
+      </div>
 
+      <div class="ayah-preview-box" id="mutashabihatCurrentAyah"></div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:4px 2px;">
+        <span style="font-size:12px; color:var(--gold); font-weight:700;" id="mutashabihatCountTitle">جاري فحص المصحف كاملاً...</span>
+      </div>
+
+      <div class="sheet-scroll" id="mutashabihatContainer" style="flex:1;"></div>
+    </div>
+  </div>
   <div class="toast hidden" id="toast"></div>
 
   <script>
@@ -5445,6 +5530,311 @@ function goToPage(targetPage, highlightKey = null) {
       const targetP = Number(p.get("page") || e.state?.page || 0);
       if (targetP >= 1 && targetP <= 604 && targetP !== currentPage) {
         openMushafAtPage(targetP);
+      }
+    });
+    // ================= 10F. FULL 604-PAGE QURANIC MUTASHABIHAT ENGINE =================
+    let mutashabihatCache = null; // فهرس معكوس في الذاكرة لكل 6,236 آية لسرعة لحظية
+
+    // إزالة البسملة المدمجة تلقائياً في الآية 1 من السور (عدا الفاتحة والتوبة)
+    function stripLeadingBismillah(text, surahNum, ayahNum) {
+      if (surahNum !== 1 && surahNum !== 9 && ayahNum === 1) {
+        return text.replace(/^بِ?سْ?مِ?\s+ا?للَّ?هِ?\s+ا?لرَّ?حْ?مَ?ٰ?نِ?\s+ا?لرَّ?حِ?ي?مِ?\s*/u, "").trim();
+      }
+      return text.trim();
+    }
+
+    // إزالة حرف العطف (و / ف) من بداية الكلمة عند مقارنة بدايات الجمل فقط
+    function stripConjunction(word) {
+      if (word.length >= 4 && (word.startsWith("و") || word.startsWith("ف"))) {
+        return word.slice(1);
+      }
+      return word;
+    }
+
+    // بناء الفهرس المعكوس لكامل المصحف (604 صفحات / 6,236 آية) مرة واحدة
+    async function getMutashabihatIndex() {
+      if (mutashabihatCache) return mutashabihatCache;
+
+      const fullIndex = await ensureFullSearchIndex();
+      if (!fullIndex || !fullIndex.length) return null;
+
+      const byKey = new Map();
+      const ngram3Map = new Map();
+      const ngram2Map = new Map();
+      const singleWordMap = new Map();
+
+      const addToMap = (map, key, entry) => {
+        let bucket = map.get(key);
+        if (!bucket) {
+          bucket = [];
+          map.set(key, bucket);
+        }
+        if (bucket[bucket.length - 1] !== entry) bucket.push(entry);
+      };
+
+      for (const rawItem of fullIndex) {
+        const cleanDisplay = stripLeadingBismillah(rawItem.t, rawItem.s, rawItem.a);
+        const normText = normalizeArabic(cleanDisplay);
+        const words = normText.split(/\s+/).filter(Boolean);
+        const origWords = cleanDisplay.split(/\s+/).filter(Boolean);
+
+        const entry = {
+          key: `${rawItem.s}:${rawItem.a}`,
+          s: rawItem.s,
+          a: rawItem.a,
+          p: rawItem.p,
+          t: cleanDisplay,
+          n: normText,
+          words,
+          origWords
+        };
+        byKey.set(entry.key, entry);
+
+        // 1) الآيات من كلمة واحدة (مثل الم، حم، طسم، مدهامتان)
+        if (words.length === 1) {
+          addToMap(singleWordMap, words[0], entry);
+        }
+
+        // 2) سلاسل من كلمتين (للآيات القصيرة والخواتيم الدقيقة)
+        for (let i = 0; i <= words.length - 2; i++) {
+          const g2 = `${words[i]} ${words[i + 1]}`;
+          addToMap(ngram2Map, g2, entry);
+          const g2NoConj = `${stripConjunction(words[i])} ${words[i + 1]}`;
+          if (g2NoConj !== g2) addToMap(ngram2Map, g2NoConj, entry);
+        }
+
+        // 3) سلاسل من 3 كلمات (العمود الفقري لكشف المتشابهات بدقة عالية)
+        for (let i = 0; i <= words.length - 3; i++) {
+          const g3 = `${words[i]} ${words[i + 1]} ${words[i + 2]}`;
+          addToMap(ngram3Map, g3, entry);
+          const g3NoConj = `${stripConjunction(words[i])} ${words[i + 1]} ${words[i + 2]}`;
+          if (g3NoConj !== g3) addToMap(ngram3Map, g3NoConj, entry);
+        }
+      }
+
+      mutashabihatCache = { byKey, ngram3Map, ngram2Map, singleWordMap };
+      return mutashabihatCache;
+    }
+
+    // استخراج أطول عبارة مشتركة بين آيتين بدقة (لتظليلها وتحديد موضع التشابه)
+    function findLongestCommonPhrase(targetEntry, otherEntry) {
+      const a = targetEntry.words;
+      const b = otherEntry.words;
+      let bestLen = 0;
+      let bestEndA = 0;
+      let bestEndB = 0;
+
+      const dp = Array.from({ length: a.length + 1 }, () => new Uint16Array(b.length + 1));
+
+      for (let i = 1; i <= a.length; i++) {
+        for (let j = 1; j <= b.length; j++) {
+          const same =
+            a[i - 1] === b[j - 1] ||
+            stripConjunction(a[i - 1]) === stripConjunction(b[j - 1]);
+          if (same) {
+            dp[i][j] = dp[i - 1][j - 1] + 1;
+            if (dp[i][j] > bestLen) {
+              bestLen = dp[i][j];
+              bestEndA = i;
+              bestEndB = j;
+            }
+          }
+        }
+      }
+
+      const startB = bestEndB - bestLen;
+      const phrase = otherEntry.origWords.slice(startB, bestEndB).join(" ");
+
+      let matchType = "وسط الآية";
+      if (bestLen === a.length && bestLen === b.length) {
+        matchType = "تطابق تام";
+      } else if (bestEndA - bestLen === 0 && startB === 0) {
+        matchType = "تشابه البداية";
+      } else if (bestEndA === a.length && bestEndB === b.length) {
+        matchType = "تشابه الخاتمة";
+      }
+
+      return { len: bestLen, phrase, matchType };
+    }
+
+    // توليد مقارنة الفارق تلقائياً لأي آيتين في الـ 604 صفحات
+    function buildAutoDiffNote(targetEntry, otherEntry) {
+      const setA = new Set(targetEntry.words.map(stripConjunction));
+      const setB = new Set(otherEntry.words.map(stripConjunction));
+
+      const onlyInTarget = targetEntry.origWords
+        .filter((_, idx) => !setB.has(stripConjunction(targetEntry.words[idx])))
+        .slice(0, 6);
+
+      const onlyInOther = otherEntry.origWords
+        .filter((_, idx) => !setA.has(stripConjunction(otherEntry.words[idx])))
+        .slice(0, 6);
+
+      if (!onlyInTarget.length && !onlyInOther.length) {
+        if (targetEntry.n === otherEntry.n) return "تطابق لفظي تام بين الآيتين.";
+        return "تشترك الآيتان في نفس الكلمات مع اختلاف في الترتيب أو حروف العطف.";
+      }
+
+      const partHere = onlyInTarget.length ? `هنا: «${onlyInTarget.join(" ")}»` : "";
+      const partThere = onlyInOther.length ? `وهناك: «${onlyInOther.join(" ")}»` : "";
+      return [partHere, partThere].filter(Boolean).join(" ⇄ ");
+    }
+
+    // المحرك الشامل لفحص متشابهات أي آية في كامل القرآن (604 صفحات)
+    async function scanQuranMutashabihat(surahNum, ayahNum) {
+      const idx = await getMutashabihatIndex();
+      if (!idx) return [];
+
+      const targetKey = `${surahNum}:${ayahNum}`;
+      const target = idx.byKey.get(targetKey);
+      if (!target || !target.words.length) return [];
+
+      const candidates = new Set();
+
+      if (target.words.length === 1) {
+        // الآيات من كلمة واحدة
+        (idx.singleWordMap.get(target.words[0]) || []).forEach((e) => candidates.add(e));
+      } else if (target.words.length === 2) {
+        // الآيات من كلمتين
+        const g2 = `${target.words[0]} ${target.words[1]}`;
+        (idx.ngram2Map.get(g2) || []).forEach((e) => candidates.add(e));
+        const g2nc = `${stripConjunction(target.words[0])} ${target.words[1]}`;
+        (idx.ngram2Map.get(g2nc) || []).forEach((e) => candidates.add(e));
+      } else {
+        // الآيات من 3 كلمات فأكثر: نبحث بسلاسل الـ 3 كلمات أولاً
+        for (let i = 0; i <= target.words.length - 3; i++) {
+          const g3 = `${target.words[i]} ${target.words[i + 1]} ${target.words[i + 2]}`;
+          (idx.ngram3Map.get(g3) || []).forEach((e) => candidates.add(e));
+          const g3nc = `${stripConjunction(target.words[i])} ${target.words[i + 1]} ${target.words[i + 2]}`;
+          (idx.ngram3Map.get(g3nc) || []).forEach((e) => candidates.add(e));
+        }
+
+        // إذا لم نجد تطابقاً من 3 كلمات، نبحث بتطابق بدايات أو خواتيم من كلمتين (مع استبعاد حروف الجر القصيرة جداً)
+        if (candidates.size <= 1) {
+          const edges = [
+            [target.words[0], target.words[1]],
+            [target.words[target.words.length - 2], target.words[target.words.length - 1]]
+          ];
+          edges.forEach(([w1, w2]) => {
+            if ((w1.length + w2.length) >= 6) {
+              (idx.ngram2Map.get(`${w1} ${w2}`) || []).forEach((e) => candidates.add(e));
+              (idx.ngram2Map.get(`${stripConjunction(w1)} ${w2}`) || []).forEach((e) => candidates.add(e));
+            }
+          });
+        }
+      }
+
+      candidates.delete(target);
+
+      const results = [];
+      const targetStemSet = new Set(target.words.map(stripConjunction));
+
+      for (const other of candidates) {
+        const lcp = findLongestCommonPhrase(target, other);
+        const minRequired = target.words.length <= 2 ? target.words.length : 2;
+        if (lcp.len < minRequired) continue;
+
+        const otherStemSet = new Set(other.words.map(stripConjunction));
+        let sharedCount = 0;
+        targetStemSet.forEach((w) => { if (otherStemSet.has(w)) sharedCount++; });
+
+        const unionCount = new Set([...targetStemSet, ...otherStemSet]).size || 1;
+        const jaccardPct = Math.round((sharedCount / unionCount) * 100);
+        const phraseBonus = Math.min(25, lcp.len * 4);
+        const similarity = lcp.matchType === "تطابق تام" ? 100 : Math.min(98, Math.max(35, jaccardPct + phraseBonus));
+
+        results.push({
+          surah: other.s,
+          ayah: other.a,
+          page: other.p,
+          text: other.t,
+          highlightPhrase: lcp.phrase,
+          matchType: lcp.matchType,
+          sharedLen: lcp.len,
+          similarity,
+          note: buildAutoDiffNote(target, other)
+        });
+      }
+
+      // الترتيب: الأقوى تطابقاً ثم الأطول عبارةً ثم ترتيب المصحف (الفاتحة -> الناس)
+      results.sort((a, b) => b.similarity - a.similarity || b.sharedLen - a.sharedLen || a.surah - b.surah || a.ayah - b.ayah);
+      return results.slice(0, 60);
+    }
+
+    // فتح نافذة المتشابهات
+    async function openMutashabihatModal(vkey) {
+      const vObj = versesByKey.get(vkey);
+      if (!vObj) return;
+
+      const modal = document.getElementById("mutashabihatModal");
+      const titleEl = document.getElementById("mutashabihatAyahRef");
+      const currentBox = document.getElementById("mutashabihatCurrentAyah");
+      const countEl = document.getElementById("mutashabihatCountTitle");
+      const listContainer = document.getElementById("mutashabihatContainer");
+
+      const sObj = SURAHS.find((s) => s.n === vObj.surah);
+      titleEl.textContent = `سورة ${sObj ? sObj.name : ""} — الآية ${vObj.ayah}`;
+      currentBox.textContent = `﴿ ${vObj.text} ﴾`;
+      countEl.textContent = "جاري فحص كامل المصحف (604 صفحات / 6,236 آية)...";
+      listContainer.innerHTML = `<p style="text-align:center; padding:30px; color:var(--ui-muted); font-size:13px;">جاري المسح الشامل في القرآن الكريم...</p>`;
+
+      modal.classList.remove("hidden");
+
+      try {
+        const matches = await scanQuranMutashabihat(vObj.surah, vObj.ayah);
+
+        if (!matches.length) {
+          countEl.textContent = "آية منفردة اللفظ في القرآن الكريم";
+          listContainer.innerHTML = `<p style="text-align:center; padding:36px; color:var(--ui-muted); font-size:13.5px;">تم فحص الـ 604 صفحات كاملة — هذه الآية فريدة الألفاظ ولا يوجد لها نظير مطابق في غيرها.</p>`;
+          return;
+        }
+
+        countEl.textContent = `تم فحص الـ 604 صفحات: ${matches.length} ${matches.length > 2 && matches.length < 11 ? "مواضع متشابهة" : "موضع متشابه"}`;
+
+        listContainer.innerHTML = matches.map((m) => {
+          const mSurah = SURAHS[m.surah - 1];
+          const highlightedText = highlightMatchInArabic(m.text, m.highlightPhrase);
+
+          return `
+          <div class="mutashabah-card">
+            <div class="mutashabah-head">
+              <span class="mutashabah-surah-tag">سورة ${mSurah ? mSurah.name : ""} • آية ${m.ayah} (ص ${m.page})</span>
+              <div style="display:flex; align-items:center; gap:5px;">
+                <span class="mutashabah-similarity-badge">${m.matchType} • ${m.similarity}%</span>
+                <button type="button" class="jump-tool-btn primary" data-jump-mutashabah-pg="${m.page}" data-jump-key="${m.surah}:${m.ayah}" style="padding:4px 10px; font-size:11px;">انتقال ↗</button>
+              </div>
+            </div>
+            <p class="mutashabah-text">﴿ ${highlightedText} ﴾</p>
+            ${m.note ? `<div class="mutashabah-note">💡 <strong>ضبط الفارق:</strong> ${escapeHtml(m.note)}</div>` : ""}
+          </div>`;
+        }).join("");
+
+        listContainer.querySelectorAll("[data-jump-mutashabah-pg]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            modal.classList.add("hidden");
+            goToPage(Number(btn.dataset.jumpMutashabahPg), btn.dataset.jumpKey);
+          });
+        });
+
+      } catch (err) {
+        console.error(err);
+        countEl.textContent = "تعذر إكمال الفحص";
+        listContainer.innerHTML = `<p style="text-align:center; padding:30px; color:var(--ui-muted);">تأكد من اتصال الإنترنت لتحميل فهرس المصحف الكامل أول مرة فقط (يُحفظ أوفلاين بعدها).</p>`;
+      }
+    }
+
+    document.getElementById("actMutashabihatBtn")?.addEventListener("click", () => {
+      closeAyahActionSheet();
+      if (activeActionKey) openMutashabihatModal(activeActionKey);
+    });
+
+    document.getElementById("closeMutashabihatBtn")?.addEventListener("click", () => {
+      document.getElementById("mutashabihatModal")?.classList.add("hidden");
+    });
+
+    document.getElementById("mutashabihatModal")?.addEventListener("click", (e) => {
+      if (e.target.id === "mutashabihatModal") {
+        document.getElementById("mutashabihatModal").classList.add("hidden");
       }
     });
     openMushafAtPage(startPage, paramAyah);
