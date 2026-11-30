@@ -1630,11 +1630,20 @@
   </div>
   <!-- Fullscreen TikTok-Style Reels Viewer -->
   <div class="reels-viewer-backdrop hidden" id="reelsViewerModal">
-    <div class="reels-viewer-topbar">
+<div class="reels-viewer-topbar">
       <button class="rv-icon-btn" id="closeReelsViewerBtn" aria-label="رجوع">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
       </button>
-      <span class="rv-top-title">ريلز تلاوات</span>
+
+      <!-- شريط الفلترة الذكي العائم أعلى الريلز -->
+      <div class="rv-top-filter-bar">
+        <button type="button" class="rv-filter-pill active" data-rv-filter="random">🔀 عشوائي</button>
+        <button type="button" class="rv-filter-pill" data-rv-filter="general">عام ومواضيع</button>
+        <select id="rvReciterSelect" class="rv-filter-select">
+          <option value="">قارئ معين...</option>
+        </select>
+      </div>
+
       <div class="rv-nav-arrows">
         <button class="rv-icon-btn" id="rvPrevBtn" title="السابق">▲</button>
         <button class="rv-icon-btn" id="rvNextBtn" title="التالي">▼</button>

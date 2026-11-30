@@ -1223,41 +1223,90 @@ let reelCommentsUnsub = null;
 const pendingHeartsMap = new Map();
 const heartFlushTimers = new Map();
 
-function queueHeartIncrement(reelId, heartBtn, slideEl, tapX, tapY) {
-  const target = reelsList.find((r) => r.id === reelId);
-  if (target) target.hearts = (target.hearts || 0) + 1;
+// تخزين إعجابات المستخدم العادي محلياً
+let userLikedReels = JSON.parse(localStorage.getItem("user_liked_reels_v1") || "[]");
 
-  // تحديث العداد فوراً في الشاشة الكاملة والشبكة
-  document.querySelectorAll(`[data-heart-count="${reelId}"]`).forEach((el) => {
-    el.textContent = target ? target.hearts : Number(el.textContent || 0) + 1;
-  });
+function isReelLiked(reelId) {
+  return userLikedReels.includes(reelId);
+}
 
-  if (heartBtn) {
-    heartBtn.classList.add("heart-pop");
-    clearTimeout(heartBtn._popT);
-    heartBtn._popT = setTimeout(() => heartBtn.classList.remove("heart-pop"), 220);
-  }
-
-  // توليد قلوب طائرة متفاعلة
-  if (slideEl) spawnFloatingHeart(slideEl, tapX, tapY);
-  if (typeof triggerHaptic === "function") triggerHaptic(10);
-
-  // تجميع الضغطات السريعة وإرسالها لـ Firestore كل 500ms
-  pendingHeartsMap.set(reelId, (pendingHeartsMap.get(reelId) || 0) + 1);
+function sendHeartDelta(reelId, delta) {
+  pendingHeartsMap.set(reelId, (pendingHeartsMap.get(reelId) || 0) + delta);
   clearTimeout(heartFlushTimers.get(reelId));
   heartFlushTimers.set(
     reelId,
     setTimeout(async () => {
-      const delta = pendingHeartsMap.get(reelId) || 0;
-      if (delta <= 0) return;
+      const d = pendingHeartsMap.get(reelId) || 0;
+      if (d === 0) return;
       pendingHeartsMap.set(reelId, 0);
       try {
-        await incrementReelHearts(reelId, delta);
+        await incrementReelHearts(reelId, d);
       } catch (e) {
         console.warn("Heart sync error:", e);
       }
-    }, 500)
+    }, 450)
   );
+}
+
+function queueHeartIncrement(reelId, heartBtn, slideEl, tapX, tapY) {
+  const isAdmin = isAdminUser(currentUser);
+  const target = reelsList.find((r) => r.id === reelId);
+
+  // 1. حساب المشرف فقط (Admin): ضغط متواصل لا نهائي وقلوب طائرة متفجرة
+  if (isAdmin) {
+    if (target) target.hearts = (target.hearts || 0) + 1;
+    document.querySelectorAll(`[data-heart-count="${reelId}"]`).forEach((el) => {
+      el.textContent = target ? target.hearts : Number(el.textContent || 0) + 1;
+    });
+
+    if (heartBtn) {
+      heartBtn.classList.add("is-liked", "heart-pop");
+      clearTimeout(heartBtn._popT);
+      heartBtn._popT = setTimeout(() => heartBtn.classList.remove("heart-pop"), 200);
+    }
+    if (slideEl) spawnFloatingHeart(slideEl, tapX, tapY);
+    if (typeof triggerHaptic === "function") triggerHaptic(12);
+    sendHeartDelta(reelId, 1);
+    return;
+  }
+
+  // 2. المستخدم العادي: ضغطة واحدة فقط (أبيض <-> أحمر)
+  const alreadyLiked = isReelLiked(reelId);
+
+  if (alreadyLiked) {
+    // إلغاء الإعجاب
+    userLikedReels = userLikedReels.filter((id) => id !== reelId);
+    localStorage.setItem("user_liked_reels_v1", JSON.stringify(userLikedReels));
+
+    if (target) target.hearts = Math.max(0, (target.hearts || 1) - 1);
+    document.querySelectorAll(`[data-heart-count="${reelId}"]`).forEach((el) => {
+      el.textContent = target ? target.hearts : Math.max(0, Number(el.textContent || 1) - 1);
+    });
+
+    document.querySelectorAll(`[data-rv-heart="${reelId}"]`).forEach((btn) => {
+      btn.classList.remove("is-liked");
+    });
+    if (typeof triggerHaptic === "function") triggerHaptic(8);
+    sendHeartDelta(reelId, -1);
+  } else {
+    // تسجيل إعجاب جديد
+    userLikedReels.push(reelId);
+    localStorage.setItem("user_liked_reels_v1", JSON.stringify(userLikedReels));
+
+    if (target) target.hearts = (target.hearts || 0) + 1;
+    document.querySelectorAll(`[data-heart-count="${reelId}"]`).forEach((el) => {
+      el.textContent = target ? target.hearts : Number(el.textContent || 0) + 1;
+    });
+
+    document.querySelectorAll(`[data-rv-heart="${reelId}"]`).forEach((btn) => {
+      btn.classList.add("is-liked", "heart-pop");
+      setTimeout(() => btn.classList.remove("heart-pop"), 220);
+    });
+
+    if (slideEl) spawnFloatingHeart(slideEl, tapX, tapY);
+    if (typeof triggerHaptic === "function") triggerHaptic(18);
+    sendHeartDelta(reelId, 1);
+  }
 }
 
 function spawnFloatingHeart(container, x, y) {
@@ -1427,7 +1476,7 @@ function openReelsViewer(startIndex = 0) {
         </div>
 
         <div class="rv-actions">
-          <button class="rv-action-btn" data-rv-heart="${item.id}" title="أضف قلوباً كما تشاء">
+<button class="rv-action-btn ${isReelLiked(item.id) ? "is-liked" : ""}" data-rv-heart="${item.id}" title="إعجاب">
             <span class="rv-action-circle">
               <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
             </span>
@@ -1692,7 +1741,71 @@ document.querySelectorAll("#reelsFilterBar .pill").forEach((pill) => {
     renderReels();
   });
 });
+// خوارزمية الخلط العشوائي النقي
+function shuffleReels(array) {
+  const arr = [...array];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
 
+// دالة الدخول المباشر على الريلز مع الخلط العشوائي والفلترة
+function launchReelsDirectly(filterType = "random", reciterName = "") {
+  if (!reelsList.length) {
+    showToast("جاري تجهيز مقاطع الريلز...");
+    return;
+  }
+
+  let filtered = [...reelsList];
+  if (filterType === "general") {
+    filtered = filtered.filter(
+      (r) => !r.reciter || r.reciter.includes("عام") || (r.category && r.category === "عام")
+    );
+    if (!filtered.length) filtered = [...reelsList];
+  } else if (filterType === "reciter" && reciterName) {
+    filtered = filtered.filter(
+      (r) => r.reciter === reciterName || (r.title && r.title.includes(reciterName))
+    );
+  }
+
+  // خلط عشوائي في كل مرة لدخول متجدد دائماً
+  displayedReels = shuffleReels(filtered);
+  openReelsViewer(0);
+  populateReelsFilterReciters();
+}
+
+// تعبئة قائمة القراء تلقائياً في شريط الفلترة العلوي
+function populateReelsFilterReciters() {
+  const sel = document.getElementById("rvReciterSelect");
+  if (!sel || sel.children.length > 1) return;
+  const uniqueReciters = Array.from(new Set(reelsList.map((r) => r.reciter).filter(Boolean)));
+  uniqueReciters.forEach((name) => {
+    const opt = document.createElement("option");
+    opt.value = name;
+    opt.textContent = name;
+    sel.appendChild(opt);
+  });
+}
+
+// ربط أزرار الفلترة العلوية في شاشة الريلز
+document.querySelectorAll(".rv-filter-pill").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".rv-filter-pill").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    const sel = document.getElementById("rvReciterSelect");
+    if (sel) sel.value = "";
+    launchReelsDirectly(btn.dataset.rvFilter);
+  });
+});
+
+document.getElementById("rvReciterSelect")?.addEventListener("change", (e) => {
+  const val = e.target.value;
+  if (!val) return;
+  document.querySelectorAll(".rv-filter-pill").forEach((b) => b.classList.remove("active"));
+  launchReelsDirectly("reciter", val);
+});
 function playQueue(queue, index, startTime = 0) {
   currentPlaylist = queue;
   currentTrackIndex = index;
@@ -1902,7 +2015,11 @@ if (tabName === "radio" || tabName === "prayer" || tabName === "qibla" || tabNam
   document.querySelectorAll(".tab-section").forEach((s) => {
     s.classList.toggle("active", s.id === `tab-${targetTab}`);
   });
-
+// فتح الريلز فوراً بملء الشاشة مع ترتيب عشوائي عند الضغط عليه
+  if (targetTab === "reels") {
+    launchReelsDirectly("random");
+    return;
+  }
   // إذا تم فتح "مكتبتي"، تفعيل التبويب الداخلي المناسب
   if (targetTab === "library" && targetSubTab) {
     switchLibrarySubTab(targetSubTab);
