@@ -401,12 +401,13 @@
       justify-content: space-between;
       width: 100%;
       overflow: hidden;
-      padding: 2px 0 4px;
+      padding: 2px 2px 4px;
+      font-family: "Amiri Quran", "Amiri", serif;
     }
 
     .page-lines-box.special-center {
       justify-content: center;
-      gap: 12px;
+      gap: 10px;
     }
 
     .qcf-line-row {
@@ -414,44 +415,60 @@
       flex-direction: row;
       align-items: center;
       justify-content: space-between;
+      gap: 2px;
       width: 100%;
       flex: 1 1 0;
       min-height: 0;
-      padding: 0 2px;
+      padding: 0 3px;
       white-space: nowrap;
-      font-family: "Amiri Quran", "Amiri", serif;
-      font-size: calc(var(--page-font-size, clamp(16px, 4.5vw, 22.5px)) * var(--font-scale));
-      line-height: 1;
+      font-family: inherit;
+      font-size: calc(var(--page-font-size, clamp(16.5px, 4.9vw, 25px)) * var(--font-scale));
+      line-height: 1.15;
     }
 
     .page-lines-box.special-center .qcf-line-row {
-      font-size: calc(clamp(20px, 5.2vw, 28px) * var(--font-scale));
+      flex: 0 0 auto;
+      font-size: calc(var(--page-font-size, clamp(20px, 5.2vw, 29px)) * var(--font-scale));
       justify-content: center !important;
-      gap: 10px !important;
+      gap: 8px !important;
     }
 
     .qcf-line-row.center-line {
       justify-content: center !important;
-      gap: 10px !important;
+      gap: 7px !important;
     }
 
     .qcf-word {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      flex-shrink: 1;
+      flex-shrink: 0;
       cursor: pointer;
       border-radius: 5px;
       padding: 0 0.5px;
       color: var(--mushaf-text);
       font-family: inherit;
       font-size: inherit;
-      line-height: 1.35;
+      line-height: 1.3;
       user-select: none;
       -webkit-user-select: none;
       text-rendering: optimizeLegibility;
       -webkit-font-smoothing: antialiased;
       transition: background 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    /* ضغط متوازن للبانر والبسملة في الصفحات التي تحتوي على سورتين أو ثلاث مثل آخر جزء عم */
+    .page-lines-box.multi-surah .surah-banner-wrap {
+      height: 32px;
+      margin: 1px 0;
+    }
+    .page-lines-box.multi-surah .surah-banner-title {
+      font-size: clamp(13px, 2vh, 16px);
+    }
+    .page-lines-box.multi-surah .bismillah-line {
+      font-size: clamp(14px, 2.2vh, 19px);
+      margin: 0 0 2px;
+      line-height: 1.15;
     }
 
     .qcf-word.is-ayah-end {
@@ -1591,7 +1608,21 @@
       flex-direction: column;
       gap: 8px;
     }
+.video-range-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
 
+    .video-toggles-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
     .video-progress-track {
       width: 100%;
       height: 6px;
@@ -2183,11 +2214,11 @@
           <button type="button" class="jump-tool-btn primary" id="studioDownloadBtn" style="padding:11px; font-size:13.5px;">تنزيل PNG ⬇</button>
         </div>
 
-        <!-- قسم توليد فيديو ستوري متحرك مع تلاوة الآية -->
+<!-- قسم توليد فيديو ستوري متحرك لعدة آيات مع التحكم بالمؤثرات -->
         <div class="video-engine-box">
           <div style="display:flex; justify-content:space-between; align-items:center;">
-            <div class="studio-label" style="margin:0;">توليد فيديو ستوري متحرك (مع الصوت)</div>
-            <select id="studioReciterSelect" class="reciter-select" style="max-width:180px; padding:4px 8px; font-size:11.5px;">
+            <div class="studio-label" style="margin:0;">صانع فيديو التلاوة (آية واحدة أو عدة آيات)</div>
+            <select id="studioReciterSelect" class="reciter-select" style="max-width:170px; padding:4px 8px; font-size:11.5px;">
               <option value="minsh">الشيخ محمد صديق المنشاوي</option>
               <option value="husary">الشيخ محمود خليل الحصري</option>
               <option value="basit">الشيخ عبد الباسط عبد الصمد</option>
@@ -2196,11 +2227,37 @@
               <option value="dosr">الشيخ ياسر الدوسري</option>
             </select>
           </div>
+
+          <!-- اختيار نطاق الآيات في الفيديو -->
+          <div class="video-range-row">
+            <span style="font-size:12px; color:var(--gold); font-weight:700;">نطاق الآيات:</span>
+            <div style="display:flex; align-items:center; gap:6px; flex:1;">
+              <span class="muted" style="font-size:11px;">من</span>
+              <select id="studioStartAyah" class="reciter-select" style="padding:3px 6px; font-size:12px;"></select>
+              <span class="muted" style="font-size:11px;">إلى</span>
+              <select id="studioEndAyah" class="reciter-select" style="padding:3px 6px; font-size:12px;"></select>
+            </div>
+            <span class="badge-soft" id="videoAyahCountBadge" style="font-size:10.5px;">1 آية</span>
+          </div>
+
+          <!-- خيارات الحركات والمؤثرات (المستخدم يختار) -->
+          <div class="video-toggles-grid">
+            <label class="studio-toggle-row" style="padding:7px 10px; font-size:11.5px; margin:0;">
+              <span>حركات وانتقال ناعم بين الآيات (Fade Transition)</span>
+              <input type="checkbox" id="studioAnimToggle" checked />
+            </label>
+            <label class="studio-toggle-row" style="padding:7px 10px; font-size:11.5px; margin:0;">
+              <span>ذرات نورانية ذهبية متحركة (Floating Aura)</span>
+              <input type="checkbox" id="studioParticlesToggle" checked />
+            </label>
+          </div>
+
           <div class="video-progress-track hidden" id="studioVideoProgTrack">
             <div class="video-progress-fill" id="studioVideoProgFill"></div>
           </div>
-          <button type="button" class="primary-cta" id="studioRecordVideoBtn" style="background:linear-gradient(135deg, #10b981, #047857); color:#fff;">
-            🎬 توليد وتنزيل فيديو ستوري للآية (MP4/WebM)
+
+          <button type="button" class="primary-cta" id="studioRecordVideoBtn" style="background:linear-gradient(135deg, #10b981, #047857); color:#fff; font-size:13.5px;">
+            🎬 بدء توليد وتنزيل مقطع الفيديو (MP4/WebM)
           </button>
         </div>
       </div>
@@ -2465,8 +2522,8 @@
         // Prevent permanent hang if another tab holds an older DB version open or on restricted file://
         const timer = setTimeout(() => finish(null), 1400);
         try {
-const req = indexedDB.open("TilawatMushafDB", 3);
-req.onupgradeneeded = () => {
+const req = indexedDB.open("TilawatMushafDB", 4);
+          req.onupgradeneeded = () => {
             const db = req.result;
             if (db.objectStoreNames.contains("pages")) db.deleteObjectStore("pages");
             db.createObjectStore("pages");
@@ -2651,7 +2708,7 @@ req.onupgradeneeded = () => {
       }
     }
 
-    async function loadQcfPageFont(pageNum) {
+async function loadQcfPageFont(pageNum) {
       if (loadedQcfFonts.has(pageNum)) return true;
       const fontName = `QCF_V2_P${pageNum}`;
       const fontUrl = `https://verses.quran.foundation/fonts/quran/hafs/v2/woff2/p${pageNum}.woff2`;
@@ -2662,7 +2719,7 @@ req.onupgradeneeded = () => {
             const cache = await caches.open("tilawat-mushaf-fonts-v1");
             fontRes = await cache.match(fontUrl);
             if (!fontRes) {
-              const fetched = await fetchWithTimeout(fontUrl, 4500);
+              const fetched = await fetchWithTimeout(fontUrl, 8000);
               if (fetched.ok) {
                 cache.put(fontUrl, fetched.clone());
                 fontRes = fetched;
@@ -2677,7 +2734,7 @@ req.onupgradeneeded = () => {
           : new FontFace(fontName, `url(${fontUrl})`);
         await Promise.race([
           font.load(),
-          new Promise((_, rej) => setTimeout(() => rej(new Error("font timeout")), 4500))
+          new Promise((_, rej) => setTimeout(() => rej(new Error("font timeout")), 8000))
         ]);
         document.fonts.add(font);
         loadedQcfFonts.add(pageNum);
@@ -2687,27 +2744,39 @@ req.onupgradeneeded = () => {
       }
     }
 
-async function fetchPageData(pageNum) {
+    async function fetchPageData(pageNum) {
       const safeP = Math.max(1, Math.min(604, Number(pageNum) || 1));
       let cached = await dbGet("pages", `page_${safeP}`);
-      if (cached && cached.verses && cached.verses.length) return cached;
+      const hasValidQcf = cached && !cached._fallback && Array.isArray(cached.verses) &&
+        cached.verses.length > 0 &&
+        cached.verses.some((v) => (v.words || []).some((w) => w.code_v2));
+      if (hasValidQcf) return cached;
 
-      // جلب الآيات بنص الرسم العثماني النقي مع أرقام الأسطر والصفحات الرسمية
+      // جلب كل آيات الصفحة من Quran.com v4 بحد per_page=50 مع دعم تعدد الصفحات (pagination) لضمان عدم ضياع أي آية
       try {
-        const url = `https://api.quran.com/api/v4/verses/by_page/${safeP}?words=true&word_fields=line_number,page_number,text_uthmani,audio_url&per_page=50`;
-        const res = await fetchWithTimeout(url, 9000);
-        if (res.ok) {
+        let allVerses = [];
+        let apiPage = 1;
+        while (apiPage <= 5) {
+          const url = `https://api.quran.com/api/v4/verses/by_page/${safeP}?mushaf=1&words=true&word_fields=code_v2,line_number,page_number,v2_page,text_uthmani,audio_url&fields=chapter_id,juz_number,rub_el_hizb_number&per_page=50&page=${apiPage}`;
+          const res = await fetchWithTimeout(url, 10000);
+          if (!res.ok) break;
           const json = await res.json();
-          if (json && json.verses && json.verses.length) {
-            await dbPut("pages", `page_${safeP}`, json);
-            return json;
+          if (Array.isArray(json.verses) && json.verses.length) {
+            allVerses = allVerses.concat(json.verses);
           }
+          if (!json.pagination?.next_page) break;
+          apiPage = json.pagination.next_page;
+        }
+        if (allVerses.length) {
+          const payload = { verses: allVerses };
+          await dbPut("pages", `page_${safeP}`, payload);
+          return payload;
         }
       } catch (err) {
-        console.warn("Primary page fetch failed, trying verified fallback...", err);
+        console.warn("Primary QCF page fetch failed, trying fallback...", err);
       }
 
-      // السيرفر الاحتياطي الرسمي برقم الصفحة العثمانية
+      // السيرفر الاحتياطي (بدون حفظه ككاش دائم حتى يُحمّل QCF عند عودة الاتصال)
       const fbRes = await fetchWithTimeout(`https://api.alquran.cloud/v1/page/${safeP}/quran-uthmani`, 9000);
       if (!fbRes.ok) throw new Error("تعذر جلب بيانات الصفحة");
       const fbJson = await fbRes.json();
@@ -2719,21 +2788,20 @@ async function fetchPageData(pageNum) {
         juz_number: a.juz,
         rub_el_hizb_number: a.hizbQuarter,
         words: a.text.split(/\s+/).filter(Boolean).map((tok) => ({
+          code_v2: "",
           text_uthmani: tok,
           line_number: Math.min(15, Math.floor((idx / Math.max(1, ayahs.length)) * 15) + 1),
           page_number: safeP
         })).concat([{
           char_type_name: "end",
+          code_v2: "",
           text_uthmani: "",
           line_number: Math.min(15, Math.floor((idx / Math.max(1, ayahs.length)) * 15) + 1),
           page_number: safeP
         }])
       }));
-      const fallbackObj = { verses, _fallback: true };
-      await dbPut("pages", `page_${safeP}`, fallbackObj);
-      return fallbackObj;
+      return { verses, _fallback: true };
     }
-
     function toArabicDigits(num) {
       return String(num).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
     }
@@ -2770,16 +2838,18 @@ function buildPageElement(pageNum, pageData, fontLoaded) {
       const safePage = Math.max(1, Math.min(604, Number(pageNum) || 1));
       const verses = pageData?.verses || [];
       const linesDict = {};
+      const useQcf = Boolean(
+        fontLoaded &&
+        !pageData?._fallback &&
+        verses.some((v) => (v.words || []).some((w) => w.code_v2))
+      );
 
       verses.forEach((v) => {
         const [vSurah, vAyah] = v.verse_key.split(":").map(Number);
         const vWordsArr = v.words || [];
 
-        // عزل كلمات الآية التي تخص هذه الصفحة فقط ومنع تسرب الكلمات من وإلى الصفحات المجاورة
-        const pageWords = vWordsArr.filter((w) => !w.page_number || Number(w.page_number) === safePage);
-        if (!pageWords.length && vWordsArr.length) return;
-
-        const fullText = (pageWords.length ? pageWords : vWordsArr)
+        // حفظ نص الآية كاملاً للتفسير والنسخ واستوديو البطاقات حتى لو الآية ممتدة على صفحتين
+        const fullText = vWordsArr
           .filter((w) => w.char_type_name !== "end")
           .map((w) => w.text_uthmani)
           .join(" ")
@@ -2800,12 +2870,9 @@ function buildPageElement(pageNum, pageData, fontLoaded) {
 
         let spokenWordCounter = 0;
 
-        pageWords.forEach((w, wIdx) => {
-          const ln = Math.max(1, Math.min(15, Number(w.line_number) || 1));
-          if (!linesDict[ln]) linesDict[ln] = [];
-
+        vWordsArr.forEach((w, wIdx) => {
           const rawText = (w.text_uthmani || "").trim();
-          const isEnd = w.char_type_name === "end" || (wIdx === pageWords.length - 1 && /^[٠-٩0-9﴿﴾()]+$/.test(rawText));
+          const isEnd = w.char_type_name === "end" || (vWordsArr.length > 1 && wIdx === vWordsArr.length - 1 && /^[٠-٩0-9﴿﴾()]+$/.test(rawText));
           const isPause = w.char_type_name === "pause" || ["ج", "صل", "صلى", "قل", "قلى", "م", "مـ", "لا", "ـلا", "ۖ", "ۗ", "ۘ", "ۙ", "ۚ", "ۛ", "ۜ"].includes(rawText);
 
           let waudioPath = "";
@@ -2817,7 +2884,15 @@ function buildPageElement(pageNum, pageData, fontLoaded) {
             waudioPath = w.audio_url || `wbw/${s3}_${a3}_${w3}.mp3`;
           }
 
+          // فلترة دقيقة: عرض الكلمات التابعة لهذه الصفحة فقط لمنع تداخل الصفحات وخروج السطور
+          const wordPage = Number(w.v2_page || w.page_number || safePage);
+          if (wordPage !== safePage) return;
+
+          const ln = Math.max(1, Math.min(15, Number(w.line_number) || 1));
+          if (!linesDict[ln]) linesDict[ln] = [];
+
           linesDict[ln].push({
+            code: w.code_v2 || "",
             text: w.text_uthmani || "",
             audioUrl: waudioPath,
             key: v.verse_key,
@@ -2848,7 +2923,7 @@ function buildPageElement(pageNum, pageData, fontLoaded) {
       lineNums.forEach((ln) => {
         const words = linesDict[ln];
         const first = words[0];
-        if (first && first.vAyah === 1 && !renderedHeaders.has(first.vSurah)) {
+        if (first && first.vAyah === 1 && first.wIdx === 0 && !renderedHeaders.has(first.vSurah)) {
           renderedHeaders.add(first.vSurah);
           const sObj = SURAHS.find((s) => s.n === first.vSurah);
           linesHtml += `
@@ -2862,13 +2937,13 @@ function buildPageElement(pageNum, pageData, fontLoaded) {
         }
 
         const rowClass = isSpecial || words.length <= 3 ? "qcf-line-row center-line" : "qcf-line-row";
-        const wordFont = "'Amiri Quran', 'Amiri', serif";
 
         linesHtml += `<div class="${rowClass}">`;
         words.forEach((w) => {
-          // عرض رقم الآية أو الكلمة القرآنية العثمانية الصافية ومنع أي رموز تشفير
-let displayGlyph = "";
-          if (w.isEnd) {
+          let displayGlyph = "";
+          if (useQcf && w.code) {
+            displayGlyph = w.code;
+          } else if (w.isEnd) {
             displayGlyph = `
               <span class="ayah-circle-badge">
                 <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
@@ -2883,13 +2958,20 @@ let displayGlyph = "";
 
           const wid = `${w.key}:${w.wIdx}`;
           const isNonAudio = w.isEnd || w.isPause;
-linesHtml += `<span class="qcf-word ${w.isPause ? "is-pause-mark" : ""} ${w.isEnd ? "is-ayah-end" : ""}" data-vkey="${w.key}" data-wid="${wid}" data-widx="${w.wIdx}" data-wtext="${escapeHtml(w.text || "")}" data-waudio="${w.audioUrl || ""}" data-wfirst="${w.isFirst ? "1" : "0"}" data-wend="${isNonAudio ? "1" : "0"}">${displayGlyph}</span>`;
+          linesHtml += `<span class="qcf-word ${w.isPause ? "is-pause-mark" : ""} ${(!useQcf && w.isEnd) ? "is-ayah-end" : ""}" data-vkey="${w.key}" data-wid="${wid}" data-widx="${w.wIdx}" data-wtext="${escapeHtml(w.text || "")}" data-waudio="${w.audioUrl || ""}" data-wfirst="${w.isFirst ? "1" : "0"}" data-wend="${isNonAudio ? "1" : "0"}">${displayGlyph}</span>`;
         });
         linesHtml += `</div>`;
       });
 
       const bm = getSavedBookmark();
       const ribbonHtml = bm && Number(bm.page) === safePage ? `<div class="page-ribbon" title="علامة الوقف المحفوظة"></div>` : "";
+      const pageFontFamily = useQcf ? `'QCF_V2_P${safePage}', 'Amiri Quran', serif` : `'Amiri Quran', serif`;
+      const boxClasses = [
+        "page-lines-box",
+        isSpecial ? "special-center" : "",
+        renderedHeaders.size >= 2 ? "multi-surah" : "",
+        !useQcf ? "fallback-text-mode" : ""
+      ].filter(Boolean).join(" ");
 
       pageEl.innerHTML = `
         <div class="mushaf-page-frame">
@@ -2899,8 +2981,8 @@ linesHtml += `<span class="qcf-word ${w.isPause ? "is-pause-mark" : ""} ${w.isEn
             <span>${juzHeader}</span>
             <span>سُورَةُ ${pageSurah.name}</span>
           </div>
-          <div class="page-lines-box ${isSpecial ? "special-center" : ""}">
-            ${linesHtml || `<div class="page-loading-box">جاري تحميل الصفحة بالرسم العثماني...</div>`}
+          <div class="${boxClasses}" style="font-family:${pageFontFamily};">
+            ${linesHtml || `<div class="page-loading-box">تعذر تحميل الصفحة — تأكد من الاتصال بالإنترنت</div>`}
           </div>
           <div class="page-bottom-badge">
             <span class="page-num-cartouche">${SVG_DIAMOND}<span>صفحة ${safePage}</span>${SVG_DIAMOND}</span>
@@ -2909,35 +2991,54 @@ linesHtml += `<span class="qcf-word ${w.isPause ? "is-pause-mark" : ""} ${w.isEn
 
       return pageEl;
     }
-    // ضبط تلقائي دقيق لعرض كل سطر لمنع قص أي كلمة أو رقم آية على أي مقاس شاشة
-// موازنة موحدة وشاملة لكامل الصفحة: كل الأسطر تأخذ نفس الخط الفخم دون أي تصغير شاذ لسطر دون آخر
+
+    // موازنة أفقية ورأسية شاملة لخط المصحف (تمنع خروج أي سطر عرضياً أو قص آخر سطر طولياً)
     function fitPageLines(pageEl) {
       if (!pageEl) return;
       const box = pageEl.querySelector(".page-lines-box");
-      if (!box) return;
+      if (!box || box.classList.contains("fallback-text-mode")) return;
 
       box.style.removeProperty("--page-font-size");
       const rows = Array.from(box.querySelectorAll(".qcf-line-row"));
       if (!rows.length) return;
+      rows.forEach((r) => r.style.removeProperty("font-size"));
 
-      const availW = box.clientWidth - 4;
-      if (availW <= 40) return;
+      const availW = box.clientWidth - 6;
+      const availH = box.clientHeight;
+      if (availW <= 40 || availH <= 40) return;
 
-      // قياس أطول سطر في الصفحة
-      let maxRatio = 1;
+      const scale = mushafFontScale || 1;
+      let currentRenderedPx = parseFloat(getComputedStyle(rows[0]).fontSize) || 20;
+
+      // 1) الموازنة الأفقية الموحدة لكامل الصفحة
+      let maxRatioW = 1;
       rows.forEach((row) => {
         if (row.scrollWidth > availW) {
           const r = row.scrollWidth / availW;
-          if (r > maxRatio) maxRatio = r;
+          if (r > maxRatioW) maxRatioW = r;
         }
       });
 
-      // إذا تجاوز أطول سطر حدود الإطار، نضبط حجم الصفحة بالكامل بنسبة موزونة موحدة لجميع الأسطر
-      if (maxRatio > 1.01) {
-        const base = parseFloat(getComputedStyle(rows[0]).fontSize) || 18;
-        const target = Math.max(13, Math.floor((base / maxRatio) * 0.98));
-        box.style.setProperty("--page-font-size", `${target}px`);
+      if (maxRatioW > 1.005) {
+        currentRenderedPx = Math.max(11, (currentRenderedPx / maxRatioW) * 0.97);
+        box.style.setProperty("--page-font-size", `${(currentRenderedPx / scale).toFixed(2)}px`);
       }
+
+      // 2) الموازنة الرأسية (تمنع قص السطور السفلية في الصفحات ذات السور المتعددة أو الشاشات القصيرة)
+      if (!mushafSlider.classList.contains("vscroll-mode") && box.scrollHeight > availH + 2) {
+        let ratioH = box.scrollHeight / availH;
+        currentRenderedPx = Math.max(10.5, (currentRenderedPx / ratioH) * 0.96);
+        box.style.setProperty("--page-font-size", `${(currentRenderedPx / scale).toFixed(2)}px`);
+      }
+
+      // 3) تأكيد نهائي لكل سطر على حدة لو سطر واحد كثيف زاد بكسلات بسيطة
+      rows.forEach((row) => {
+        if (row.scrollWidth > availW) {
+          const rowPx = parseFloat(getComputedStyle(row).fontSize) || currentRenderedPx;
+          const fitted = Math.max(10, (rowPx * (availW / row.scrollWidth)) * 0.97);
+          row.style.fontSize = `${fitted.toFixed(2)}px`;
+        }
+      });
     }
 
     function fitAllLoadedPages() {
@@ -3035,7 +3136,9 @@ slider.appendChild(mainPageEl);
             if (!slider.classList.contains("vscroll-mode")) slider.style.scrollSnapType = "x mandatory";
           }, 40);
         }
+        requestAnimationFrame(() => fitPageLines(pageEl));
         applyAllHighlights();
+
       } catch {} finally {
         isExtending = false;
       }
@@ -3101,8 +3204,9 @@ slider.appendChild(mainPageEl);
         visiblePage = loadedPages[idx];
       }
 
-      if (visiblePage && visiblePage !== currentPage) {
+if (visiblePage && visiblePage !== currentPage) {
         updateHeaderMeta(visiblePage);
+        requestAnimationFrame(() => fitPageLines(document.getElementById(`mpage_${visiblePage}`)));
       }
 
       clearTimeout(scrollSettleTimer);
@@ -3565,14 +3669,76 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
       }
     });
 
-    // ================= 10E. ANIMATED AYAH VIDEO GENERATOR =================
+// ================= 10E. MULTI-AYAH ANIMATED VIDEO GENERATOR =================
     let isRecordingVideo = false;
+
+    // دالة رسم كادر الكانفاس لآية معينة مع التحكم بدرجة الشفافية والمؤثرات
+    function drawCanvasFrameForVideo(ctx, W, H, verseObj, theme, opacity = 1) {
+      ctx.save();
+      ctx.globalAlpha = opacity;
+
+      const sObj = SURAHS.find((s) => s.n === verseObj.surah);
+      const topHeaderY = studioRatio === "story" ? 155 : 118;
+      const footerY = H - (studioRatio === "story" ? 82 : 62);
+      const contentTop = topHeaderY + 54;
+      const contentBottom = footerY - 42;
+      const maxAvailableH = contentBottom - contentTop;
+
+      const cleanText = verseObj.text
+        .replace(/[\uFD3E\uFD3F]/g, "")
+        .replace(/[0-9٠-٩]/g, "")
+        .trim();
+      const fullAyah = `﴿ ${cleanText} ﴾`;
+      const maxTextW = W - 190;
+
+      const surahRefH = studioRatio === "story" ? 54 : 44;
+      let ayahFontSize = studioRatio === "story" ? 48 : 38;
+      let ayahLineH = Math.round(ayahFontSize * 2.2);
+      let ayahLines = [];
+
+      while (ayahFontSize >= 22) {
+        ctx.font = `${ayahFontSize}px 'Amiri Quran', 'Amiri', serif`;
+        ayahLines = wrapArabicLines(ctx, fullAyah, maxTextW);
+        ayahLineH = Math.round(ayahFontSize * 2.2);
+        if (ayahLines.length * ayahLineH <= maxAvailableH - surahRefH - 40) break;
+        ayahFontSize -= 2;
+      }
+
+      const totalBlockH = (ayahLines.length * ayahLineH) + surahRefH + 24;
+      let currentY = contentTop + Math.max(0, (maxAvailableH - totalBlockH) / 2) + (ayahLineH * 0.58);
+
+      // رسم نص الآية
+      ctx.fillStyle = theme.text;
+      ctx.textAlign = "center";
+      ctx.direction = "rtl";
+      ctx.font = `${ayahFontSize}px 'Amiri Quran', 'Amiri', serif`;
+      ayahLines.forEach((line) => {
+        ctx.fillText(line, W / 2, currentY);
+        currentY += ayahLineH;
+      });
+
+      // رسم السورة والآية الحالية
+      currentY += (studioRatio === "story" ? 16 : 10);
+      ctx.fillStyle = theme.accent;
+      ctx.font = `bold ${studioRatio === "story" ? 31 : 25}px 'Amiri', serif`;
+      ctx.fillText(`سورة ${sObj ? sObj.name : ""} — الآية ${verseObj.ayah}`, W / 2, currentY);
+
+      ctx.restore();
+    }
 
     document.getElementById("studioRecordVideoBtn")?.addEventListener("click", async () => {
       if (!studioVerse || isRecordingVideo) return;
+
+      const surahNum = studioVerse.surah;
+      const startAyah = Number(document.getElementById("studioStartAyah")?.value || studioVerse.ayah);
+      const endAyah = Number(document.getElementById("studioEndAyah")?.value || studioVerse.ayah);
       const reciterKey = document.getElementById("studioReciterSelect")?.value || "minsh";
-      const audioUrl = getAyahAudioUrl(reciterKey, studioVerse.surah, studioVerse.ayah);
-      if (!audioUrl) return showToast("الصوت غير متاح لهذا القارئ.");
+
+      const enableAnim = Boolean(document.getElementById("studioAnimToggle")?.checked);
+      const enableParticles = Boolean(document.getElementById("studioParticlesToggle")?.checked);
+
+      if (endAyah < startAyah) return showToast("آية النهاية يجب أن تكون بعد آية البداية.");
+      if (endAyah - startAyah + 1 > 7) return showToast("الحد الأقصى هو 7 آيات في المقطع لضمان كفاءة الهاتف.");
 
       const btn = document.getElementById("studioRecordVideoBtn");
       const progTrack = document.getElementById("studioVideoProgTrack");
@@ -3580,29 +3746,57 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
 
       isRecordingVideo = true;
       btn.disabled = true;
-      btn.textContent = "جاري تحميل الصوت وتجهيز الرندر...";
+      btn.textContent = "جاري تحميل تلاوات الآيات المختارة...";
       progTrack?.classList.remove("hidden");
       if (progFill) progFill.style.width = "10%";
 
       try {
-        // 1) جلب ملف الصوت وفك تشفيره لحساب المدة بدقة
-        const audioRes = await fetch(audioUrl, { mode: "cors" });
-        if (!audioRes.ok) throw new Error("تعذر جلب ملف الصوت");
-        const audioBlob = await audioRes.blob();
-        const arrayBuf = await audioBlob.arrayBuffer();
-
         const actx = new (window.AudioContext || window.webkitAudioContext)();
-        const audioBuffer = await actx.decodeAudioData(arrayBuf);
-        const durationSec = Math.min(30, audioBuffer.duration);
+        const versesTimeline = [];
+        let scheduledCursorSec = 0;
+        const totalAyatCount = endAyah - startAyah + 1;
 
-        // 2) إنشاء مسار الصوت المتزامن للتسجيل
+        // 1) تحميل وفك تشفير صوت كل آية بالتتابع
+        for (let a = startAyah; a <= endAyah; a++) {
+          const vObj = versesByKey.get(`${surahNum}:${a}`);
+          const fallbackText = vObj ? vObj.text : `الآية ${a}`;
+          const currentVerse = { surah: surahNum, ayah: a, text: fallbackText };
+
+          const audioUrl = getAyahAudioUrl(reciterKey, surahNum, a);
+          if (!audioUrl) throw new Error(`صوت الآية ${a} غير متوفر.`);
+
+          btn.textContent = `تحميل صوت الآية (${a - startAyah + 1} من ${totalAyatCount})...`;
+          const audioRes = await fetch(audioUrl, { mode: "cors" });
+          if (!audioRes.ok) throw new Error("تعذر جلب ملف الصوت");
+
+          const arrayBuf = await audioRes.arrayBuffer();
+          const decodedBuf = await actx.decodeAudioData(arrayBuf);
+          const dur = decodedBuf.duration;
+
+          versesTimeline.push({
+            verse: currentVerse,
+            buffer: decodedBuf,
+            startSec: scheduledCursorSec,
+            endSec: scheduledCursorSec + dur,
+            duration: dur
+          });
+
+          scheduledCursorSec += dur;
+        }
+
+        const totalVideoDurationSec = scheduledCursorSec;
+
+        // 2) جدولة المسارات الصوتية في Web Audio Destination
         const dest = actx.createMediaStreamDestination();
-        const sourceNode = actx.createBufferSource();
-        sourceNode.buffer = audioBuffer;
-        sourceNode.connect(dest);
-        sourceNode.connect(actx.destination); // لسماع الصوت أثناء التوليد
+        versesTimeline.forEach((item) => {
+          const srcNode = actx.createBufferSource();
+          srcNode.buffer = item.buffer;
+          srcNode.connect(dest);
+          srcNode.connect(actx.destination); // لسماع الصوت أثناء التوليد
+          srcNode.start(actx.currentTime + item.startSec);
+        });
 
-        // 3) دمج فيديو الكانفاس والصوت في ستريم واحد
+        // 3) تجهيز تسجيل الكانفاس والصوت المتزامن
         const canvasStream = studioCanvas.captureStream(30);
         const combinedStream = new MediaStream([
           ...canvasStream.getVideoTracks(),
@@ -3620,35 +3814,75 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
         recorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
 
         recorder.start();
-        sourceNode.start();
+
+        // 4) إعداد ذرات الإضاءة الصاعدة (Floating Aura Particles)
+        const particles = Array.from({ length: 28 }, () => ({
+          x: Math.random() * 1080,
+          y: Math.random() * 1920,
+          radius: 1.5 + Math.random() * 2.5,
+          speed: 0.6 + Math.random() * 1.4,
+          alpha: 0.2 + Math.random() * 0.4
+        }));
 
         const startTime = performance.now();
-        const totalMs = durationSec * 1000;
+        const totalMs = totalVideoDurationSec * 1000;
+        const theme = STUDIO_THEMES[studioBg] || STUDIO_THEMES.emerald;
+        const ctx = studioCanvas.getContext("2d");
+        const W = studioCanvas.width;
+        const H = studioCanvas.height;
 
-        // 4) حلقة رندر متحركة (أنيميشن ذبذبات ونبض ذهبي حول الآية أثناء التلاوة)
+        // 5) حلقة الرسم الحية (Render Loop)
         const animLoop = () => {
           if (!isRecordingVideo) return;
-          const elapsed = performance.now() - startTime;
-          const progress = Math.min(1, elapsed / totalMs);
+          const elapsedMs = performance.now() - startTime;
+          const currentSec = elapsedMs / 1000;
+          const progress = Math.min(1, elapsedMs / totalMs);
 
           if (progFill) progFill.style.width = `${Math.round(progress * 100)}%`;
-          btn.textContent = `🎬 جاري التسجيل الحي للستوري (${Math.round(progress * 100)}%)...`;
+          btn.textContent = `🎬 جاري التسجيل (${Math.round(progress * 100)}%)...`;
 
-          // إعادة رسم البطاقة مع حركة جزيئات ونبض حي
+          // أ) رسم الخلفية الملكية والإطار
           renderStudioCard();
 
-          // رسم تأثيرات حية متحركة فوق الكانفاس
-          const ctx = studioCanvas.getContext("2d");
-          const W = studioCanvas.width;
-          const H = studioCanvas.height;
+          // ب) معرفة الآية الحالية والآية التالية ونسبة الانتقال
+          const currentIdx = versesTimeline.findIndex((v) => currentSec >= v.startSec && currentSec < v.endSec);
+          const activeItem = versesTimeline[currentIdx] || versesTimeline[versesTimeline.length - 1];
 
-          // هالة نبض مذهبة حول الإطار
-          const pulseAlpha = 0.25 + Math.sin(elapsed / 260) * 0.15;
-          ctx.strokeStyle = `rgba(224, 190, 116, ${pulseAlpha})`;
-          ctx.lineWidth = 3;
-          ctx.strokeRect(48, 48, W - 96, H - 96);
+          let opacity = 1;
+          if (enableAnim && activeItem) {
+            const timeInVerse = currentSec - activeItem.startSec;
+            const timeUntilEnd = activeItem.endSec - currentSec;
+            if (timeInVerse < 0.35) opacity = Math.min(1, timeInVerse / 0.35); // ظهور تدريجي
+            else if (timeUntilEnd < 0.35 && currentIdx < versesTimeline.length - 1) opacity = Math.max(0.1, timeUntilEnd / 0.35); // تلاشي تدريجي
+          }
 
-          // شريط تقدم التلاوة أسفل الآية
+          // ج) رسم الآية الحالية
+          if (activeItem) {
+            drawCanvasFrameForVideo(ctx, W, H, activeItem.verse, theme, opacity);
+          }
+
+          // د) رسم المؤثرات الإضافية (ذرات نورانية + نبض الإطار) لو مفعّلة
+          if (enableParticles) {
+            ctx.fillStyle = "rgba(224, 190, 116, 0.75)";
+            particles.forEach((p) => {
+              p.y -= p.speed;
+              if (p.y < 40) p.y = H - 50;
+              ctx.globalAlpha = p.alpha;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+              ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+          }
+
+          if (enableAnim) {
+            const pulseAlpha = 0.2 + Math.sin(elapsedMs / 280) * 0.12;
+            ctx.strokeStyle = `rgba(224, 190, 116, ${pulseAlpha})`;
+            ctx.lineWidth = 3;
+            ctx.strokeRect(48, 48, W - 96, H - 96);
+          }
+
+          // هـ) شريط تقدم إجمالي الفيديو أسفل الكادر
           ctx.fillStyle = "rgba(224, 190, 116, 0.75)";
           ctx.fillRect(120, H - 120, (W - 240) * progress, 4);
 
@@ -3662,40 +3896,40 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
 
         requestAnimationFrame(animLoop);
 
-        // 5) عند اكتمال التسجيل
+        // 6) اكتمال الفيديو وبدء التنزيل والمشاركة
         recorder.onstop = async () => {
           isRecordingVideo = false;
           btn.disabled = false;
-          btn.textContent = "🎬 توليد وتنزيل فيديو ستوري للآية (MP4/WebM)";
+          btn.textContent = "🎬 بدء توليد وتنزيل مقطع الفيديو (MP4/WebM)";
           progTrack?.classList.add("hidden");
 
           const ext = mimeType.includes("mp4") ? "mp4" : "webm";
           const videoBlob = new Blob(recordedChunks, { type: mimeType });
-          const file = new File([videoBlob], `tilawat_story_${studioVerse.surah}_${studioVerse.ayah}.${ext}`, { type: mimeType });
+          const filename = `tilawat_story_${surahNum}_${startAyah}-${endAyah}.${ext}`;
+          const file = new File([videoBlob], filename, { type: mimeType });
 
-          // مشاركة مباشرة أو تنزيل فوري
           if (navigator.canShare && navigator.canShare({ files: [file] })) {
             try {
-              await navigator.share({ files: [file], title: `تلاوة آية من سورة ${studioVerse.surah}` });
+              await navigator.share({ files: [file], title: `تلاوة من سورة ${surahNum}` });
               return;
             } catch {}
           }
 
           const a = document.createElement("a");
-          a.download = file.name;
+          a.download = filename;
           a.href = URL.createObjectURL(videoBlob);
           a.click();
           setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-          showToast("تم توليد وتنزيل فيديو الستوري بنجاح ✓");
+          showToast(`تم إنتاج فيديو التلاوة المباركة بنجاح (${totalAyatCount} آيات) ✓`);
         };
 
       } catch (err) {
         console.error(err);
         isRecordingVideo = false;
         btn.disabled = false;
-        btn.textContent = "🎬 توليد وتنزيل فيديو ستوري للآية (MP4/WebM)";
+        btn.textContent = "🎬 بدء توليد وتنزيل مقطع الفيديو (MP4/WebM)";
         progTrack?.classList.add("hidden");
-        showToast("تعذر توليد الفيديو، تأكد من اتصال الإنترنت.");
+        showToast("تعذر إنشاء الفيديو، تأكد من الاتصال بالإنترنت.");
       }
     });
     // ================= 10B. HIFZ / RECITATION TEST ENGINE =================
@@ -4182,17 +4416,51 @@ async function renderStudioCard() {
       ctx.globalAlpha = 1;
     }
 
-    async function openAyahStudioModal(v) {
+async function openAyahStudioModal(v) {
       studioVerse = v;
       studioTafsirText = "";
       const sObj = SURAHS.find((s) => s.n === v.surah);
       document.getElementById("studioAyahRef").textContent = `سورة ${sObj ? sObj.name : ""} — الآية ${v.ayah}`;
+
+      // تعبئة قائمتي (من آية إلى آية) بحد أقصى مريح لحالات السوشيال ميديا
+      const startSel = document.getElementById("studioStartAyah");
+      const endSel = document.getElementById("studioEndAyah");
+      if (startSel && endSel && sObj) {
+        let opts = "";
+        for (let a = 1; a <= sObj.ayat; a++) {
+          opts += `<option value="${a}">الآية ${a}</option>`;
+        }
+        startSel.innerHTML = opts;
+        endSel.innerHTML = opts;
+
+        startSel.value = String(v.ayah);
+        endSel.value = String(Math.min(sObj.ayat, v.ayah + 1)); // افتراضياً آيتين
+        updateVideoAyahCountBadge();
+
+        startSel.onchange = () => {
+          if (Number(endSel.value) < Number(startSel.value)) endSel.value = startSel.value;
+          updateVideoAyahCountBadge();
+        };
+        endSel.onchange = () => {
+          if (Number(endSel.value) < Number(startSel.value)) startSel.value = endSel.value;
+          updateVideoAyahCountBadge();
+        };
+      }
+
       ayahStudioModal.classList.remove("hidden");
 
       if (document.getElementById("studioShowTafsir")?.checked) {
         studioTafsirText = await fetchShortMuyassarTafsir(v.surah, v.ayah);
       }
       renderStudioCard();
+    }
+
+    function updateVideoAyahCountBadge() {
+      const start = Number(document.getElementById("studioStartAyah")?.value || 1);
+      const end = Number(document.getElementById("studioEndAyah")?.value || 1);
+      const count = Math.max(1, end - start + 1);
+      const badge = document.getElementById("videoAyahCountBadge");
+      if (badge) badge.textContent = `${count} ${count > 2 && count < 11 ? "آيات" : "آية"}`;
     }
 
     document.getElementById("closeStudioModalBtn")?.addEventListener("click", () => ayahStudioModal.classList.add("hidden"));
