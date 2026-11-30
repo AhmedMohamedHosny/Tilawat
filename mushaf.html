@@ -3074,10 +3074,12 @@ function buildPageElement(pageNum, pageData, fontLoaded) {
 
         let spokenWordCounter = 0;
 
-        vWordsArr.forEach((w, wIdx) => {
+vWordsArr.forEach((w, wIdx) => {
           const rawText = (w.text_uthmani || "").trim();
           const isEnd = w.char_type_name === "end" || (vWordsArr.length > 1 && wIdx === vWordsArr.length - 1 && /^[٠-٩0-9﴿﴾()]+$/.test(rawText));
-          const isPause = w.char_type_name === "pause" || ["ج", "صل", "صلى", "قل", "قلى", "م", "مـ", "لا", "ـلا", "ۖ", "ۗ", "ۘ", "ۙ", "ۚ", "ۛ", "ۜ"].includes(rawText);
+          const isPause = w.char_type_name === "pause" ||
+            ["ج", "صل", "صلى", "قل", "قلى", "م", "مـ", "لا", "ـلا", "ۖ", "ۗ", "ۘ", "ۙ", "ۚ", "ۛ", "ۜ", "۩"].includes(rawText) ||
+            /^[\u06D6-\u06DC\u06E2]+$/.test(rawText);
 
           let waudioPath = "";
           if (!isEnd && !isPause) {
@@ -3085,7 +3087,8 @@ function buildPageElement(pageNum, pageData, fontLoaded) {
             const s3 = String(vSurah).padStart(3, "0");
             const a3 = String(vAyah).padStart(3, "0");
             const w3 = String(spokenWordCounter).padStart(3, "0");
-            waudioPath = w.audio_url || `wbw/${s3}_${a3}_${w3}.mp3`;
+            // الاعتماد الصارم على عداد الكلمات المنطوقة الحقيقية لتطابق ملفات التلاوة 100% بدون أي ترحيل
+            waudioPath = `wbw/${s3}_${a3}_${w3}.mp3`;
           }
 
           // فلترة دقيقة: عرض الكلمات التابعة لهذه الصفحة فقط لمنع تداخل الصفحات وخروج السطور
