@@ -105,15 +105,22 @@
       pointer-events: none;
     }
 
-    .surah-header {
+.surah-header {
       max-width: 820px;
       margin: 0 auto;
       display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 6px 12px 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .surah-header-main {
+      width: 100%;
+      display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 9px 14px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      gap: 8px;
     }
 
     .header-title-wrap {
@@ -121,7 +128,7 @@
       text-align: center;
       min-width: 0;
       cursor: pointer;
-      padding: 2px 8px;
+      padding: 2px 6px;
       border-radius: 10px;
       transition: background 0.16s ease;
     }
@@ -132,20 +139,83 @@
 
     .header-title-wrap h1 {
       font-family: "Amiri", serif;
-      font-size: 19px;
+      font-size: 18.5px;
       font-weight: 700;
       color: var(--gold);
-      line-height: 1.2;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin: 0;
+    }
+
+    .header-title-sub {
+      font-size: 11.5px;
+      color: var(--ui-muted);
+      margin-top: 1px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .header-title-sub {
-      font-size: 11px;
-      color: var(--ui-muted);
-      margin-top: 1px;
+    /* شريط الكبسولات في الصف الثاني */
+    .header-tools-strip {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
     }
+
+    .header-chip-btn {
+      flex: 1;
+      max-width: 95px;
+      height: 30px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--ui-text);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 0 6px;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+
+    .header-chip-btn svg {
+      width: 13px;
+      height: 13px;
+      color: var(--gold);
+      flex-shrink: 0;
+    }
+
+    .header-chip-btn:hover {
+      background: rgba(224, 190, 116, 0.16);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .header-chip-btn.wbw-on {
+      background: linear-gradient(135deg, #10b981, #047857) !important;
+      border-color: #34d399 !important;
+      color: #fff !important;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
+    }
+    .header-chip-btn.wbw-on svg { color: #fff; }
+
+    .header-chip-btn.hifz-on {
+      background: linear-gradient(135deg, #eccd82, #c19442) !important;
+      border-color: transparent !important;
+      color: #081913 !important;
+      box-shadow: 0 0 10px rgba(224, 190, 116, 0.4);
+    }
+    .header-chip-btn.hifz-on svg { color: #081913; }
 
     .ctrl-round-btn {
       width: 38px;
@@ -1800,33 +1870,40 @@
   <div class="mushaf-app" id="mushafApp">
     <!-- TOP GLASS CONTROLS -->
     <div class="mushaf-top-controls" id="mushafTopControls">
-      <div class="surah-header">
-        <a class="ctrl-round-btn" href="index.html" title="العودة لمنصة تلاوات" aria-label="رجوع">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-        </a>
+<div class="surah-header">
+        <!-- الصف الأول: العنوان والتنقل بمساحة كاملة مريحة -->
+        <div class="surah-header-main">
+          <a class="ctrl-round-btn" href="index.html" title="العودة لمنصة تلاوات" aria-label="رجوع">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </a>
 
-        <div class="header-title-wrap" id="openIndexHeaderBtn" title="اضغط لفتح الفهرس">
-          <h1 id="surahScreenTitle">سورة الفاتحة</h1>
-          <div class="header-title-sub" id="surahHeaderSub">صفحة 1 • الجزء الأول</div>
-        </div>
+          <div class="header-title-wrap" id="openIndexHeaderBtn" title="اضغط لفتح الفهرس">
+            <h1 id="surahScreenTitle">سورة الفاتحة</h1>
+            <div class="header-title-sub" id="surahHeaderSub">صفحة 1 • الجزء الأول</div>
+          </div>
 
-        <div style="display:flex; align-items:center; gap:6px;">
           <button class="ctrl-round-btn hidden has-bookmark" id="bookmarkJumpBtn" title="الانتقال لعلامة الوقف" aria-label="علامة الوقف">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
           </button>
-<button class="ctrl-round-btn" id="wbwAudioModeBtn" title="وضع التلقين (نطق الكلمة بمفردها بصوت الحصري المعلم)" aria-label="نطق الكلمات">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 6v12M6 10v4M18 8v8M2 12h1M21 12h1"/>
-            </svg>
+        </div>
+
+        <!-- الصف الثاني: شريط أدوات القراءة المدمج المنسق -->
+        <div class="header-tools-strip">
+          <button type="button" class="header-chip-btn" id="wbwAudioModeBtn" title="وضع التلقين (نطق الكلمة بمفردها)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v12M6 10v4M18 8v8M2 12h1M21 12h1"/></svg>
+            <span>تلقين</span>
           </button>
-          <button class="ctrl-round-btn" id="hifzModeBtn" title="وضع التسميع واختبار الحفظ" aria-label="وضع التسميع">
+          <button type="button" class="header-chip-btn" id="hifzModeBtn" title="وضع التسميع واختبار الحفظ">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            <span>تسميع</span>
           </button>
-          <button class="ctrl-round-btn" id="quickNightBtn" title="الوضع الليلي السريع" aria-label="الوضع الليلي">
+          <button type="button" class="header-chip-btn" id="quickNightBtn" title="الوضع الليلي السريع">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <span>ليلي</span>
           </button>
-          <button class="ctrl-round-btn" id="offlineManagerBtn" title="حفظ المصحف أوفلاين" aria-label="حفظ أوفلاين">
+          <button type="button" class="header-chip-btn" id="offlineManagerBtn" title="حفظ المصحف أوفلاين">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>أوفلاين</span>
           </button>
         </div>
       </div>
@@ -3295,8 +3372,8 @@ function buildPageElement(pageNum, pageData, fontLoaded) {
       }
       const meta = pageMetaMap.get(safePage);
       document.getElementById("surahScreenTitle").textContent = `سورة ${currentSurah.name}`;
-      document.getElementById("surahHeaderSub").textContent = `صفحة ${safePage} • ${meta ? meta.juzHeader : ""}`;
-
+const juzClean = meta?.juzHeader ? meta.juzHeader.replace("الجزء ", "جزء ").replace("الحزب ", "حزب ") : "";
+      document.getElementById("surahHeaderSub").textContent = `صفحة ${safePage} • ${juzClean}`;
       localStorage.setItem("tilawat_mushaf_last_read", JSON.stringify({
         page: safePage,
         surah: currentSurah.n,
