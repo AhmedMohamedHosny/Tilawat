@@ -1339,6 +1339,7 @@
   });
 
   // ================= 4. GHARIB AL-QURAN INTERACTION ENGINE =================
+// ================= 4. GHARIB AL-QURAN INTERACTION ENGINE =================
   const gharibPopover = document.getElementById("gharibPopover");
   let activeGharibWordEl = null;
   let activeGharibSurah = 1;
@@ -1349,10 +1350,16 @@
     activeGharibWordEl = null;
   }
 
-  async function openGharibForWord(wordEl) {
+  function openGharibForWord(wordEl) {
     if (!wordEl || !gharibPopover) return;
-    activeGharibWordEl = wordEl;
     const rawWord = (wordEl.dataset.wtext || wordEl.textContent || "").trim();
+    const localMeaning = lookupLocalGharib(rawWord);
+    if (!localMeaning) return;
+
+    // إغلاق قائمة خيارات الآية إن وُجدت لمنع تداخلها خلف الكارت
+    document.getElementById("ayahActionModal")?.classList.add("hidden");
+
+    activeGharibWordEl = wordEl;
     const vkey = wordEl.dataset.vkey || "1:1";
     const [sNum, aNum] = vkey.split(":").map(Number);
     activeGharibSurah = sNum;
@@ -1361,33 +1368,19 @@
 
     document.getElementById("gharibWordTitle").textContent = rawWord || "كلمة قرآنية";
     document.getElementById("gharibAyahMeta").textContent = `سورة ${sObj ? sObj.name : sNum} • الآية ${aNum}`;
-    const bodyEl = document.getElementById("gharibMeaningBody");
-    const tagEl = document.getElementById("gharibSourceTag");
+    document.getElementById("gharibSourceTag").textContent = "غريب القرآن";
+    document.getElementById("gharibMeaningBody").textContent = localMeaning;
 
     const rect = wordEl.getBoundingClientRect();
     gharibPopover.classList.remove("hidden");
     const popW = Math.min(350, window.innerWidth - 24);
-    const popH = 220;
+    const popH = 210;
     let left = rect.left + rect.width / 2 - popW / 2;
     left = Math.max(12, Math.min(window.innerWidth - popW - 12, left));
     let top = rect.top > popH + 24 ? rect.top - popH - 10 : rect.bottom + 12;
     top = Math.max(12, Math.min(window.innerHeight - popH - 12, top));
     gharibPopover.style.left = `${left}px`;
     gharibPopover.style.top = `${top}px`;
-
-    const localMeaning = lookupLocalGharib(rawWord);
-    if (localMeaning) {
-      tagEl.textContent = "غريب القرآن";
-      bodyEl.textContent = localMeaning;
-      return;
-    }
-
-    tagEl.textContent = "جاري الجلب...";
-    bodyEl.textContent = "جاري جلب بيان معنى الكلمة...";
-    const online = await fetchWordMeaningOnline(sNum, aNum, rawWord);
-    if (activeGharibWordEl !== wordEl) return;
-    tagEl.textContent = online.source;
-    bodyEl.textContent = online.text;
   }
 
   document.getElementById("closeGharibPopBtn")?.addEventListener("click", closeGharibPopover);
@@ -1408,22 +1401,26 @@
   const sliderEl = document.getElementById("mushafSlider");
   if (sliderEl) {
     let gDownPos = { x: 0, y: 0 };
-    let gDownTs = 0;
 
+    // منع بدء تايمر الضغطة المطولة على الكلمات المميزة بخط في وضع غريب القرآن
     sliderEl.addEventListener("pointerdown", (e) => {
       gDownPos = { x: e.clientX, y: e.clientY };
-      gDownTs = Date.now();
+      if (!gharibMode) return;
+      if (typeof isPickingEndAyah !== "undefined" && isPickingEndAyah) return;
+
+      const word = e.target.closest(".qcf-word");
+      if (word && word.dataset.gharib === "1") {
+        e.stopImmediatePropagation();
+      }
     }, true);
 
     sliderEl.addEventListener("pointerup", (e) => {
       if (!gharibMode) return;
       if (typeof isPickingEndAyah !== "undefined" && isPickingEndAyah) return;
       const moved = Math.hypot(e.clientX - gDownPos.x, e.clientY - gDownPos.y) > 12;
-      const held = Date.now() - gDownTs >= 430;
-      if (moved || held) return;
 
       const word = e.target.closest(".qcf-word");
-      if (word && word.dataset.wend !== "1") {
+      if (!moved && word && word.dataset.gharib === "1") {
         e.stopImmediatePropagation();
         openGharibForWord(word);
       } else {
@@ -1439,7 +1436,7 @@
 
   document.addEventListener("pointerdown", (e) => {
     if (gharibPopover && !gharibPopover.classList.contains("hidden")) {
-      if (!e.target.closest("#gharibPopover") && !e.target.closest(".qcf-word")) {
+      if (!e.target.closest("#gharibPopover") && !e.target.closest(".qcf-word[data-gharib='1']")) {
         closeGharibPopover();
       }
     }
