@@ -632,7 +632,7 @@
       padding: 0 18px;
     }
 
-    .bismillah-line {
+.bismillah-line {
       text-align: center;
       font-family: "Amiri Quran", "Amiri", serif;
       font-size: clamp(18px, 3vh, 24px);
@@ -640,6 +640,26 @@
       line-height: 1.3;
       margin: 2px 0 4px;
       flex-shrink: 0;
+    }
+
+    .bismillah-line.qcf-bismillah {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: "QCF_V2_P1", "Amiri Quran", serif;
+      font-size: calc(var(--page-font-size, clamp(17.5px, 5vw, 26px)) * var(--font-scale));
+      color: var(--mushaf-text);
+      line-height: 1.25;
+      margin: 1px 0 3px;
+      white-space: nowrap;
+    }
+
+    .qcf-bis-word {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 0.5px;
     }
 
     .page-bottom-badge {
@@ -2898,7 +2918,30 @@ const req = indexedDB.open("TilawatMushafDB", 5);
         clearTimeout(t);
       }
     }
+let qcfBismillahGlyphs = null;
+    try {
+      const savedBis = JSON.parse(localStorage.getItem("tilawat_qcf_bismillah_v2") || "null");
+      if (Array.isArray(savedBis) && savedBis.length === 4) qcfBismillahGlyphs = savedBis;
+    } catch {}
 
+    async function ensureQcfBismillah() {
+      const fontOk = await loadQcfPageFont(1);
+      if (!fontOk) return false;
+      if (Array.isArray(qcfBismillahGlyphs) && qcfBismillahGlyphs.length === 4) return true;
+      try {
+        const p1Verses = await fetchRawApiPage(1);
+        const v1 = (p1Verses || []).find((v) => v.verse_key === "1:1");
+        const glyphs = (v1?.words || [])
+          .filter((w) => w.char_type_name !== "end" && w.code_v2)
+          .map((w) => w.code_v2);
+        if (glyphs.length === 4) {
+          qcfBismillahGlyphs = glyphs;
+          localStorage.setItem("tilawat_qcf_bismillah_v2", JSON.stringify(glyphs));
+          return true;
+        }
+      } catch {}
+      return false;
+    }
 async function loadQcfPageFont(pageNum) {
       if (loadedQcfFonts.has(pageNum)) return true;
       const fontName = `QCF_V2_P${pageNum}`;
@@ -3167,8 +3210,12 @@ vWordsArr.forEach((w, wIdx) => {
               ${buildOrnamentalBannerSvg()}
               <span class="surah-banner-title">سُورَةُ ${sObj ? sObj.name : ""}</span>
             </div>`;
-          if (first.vSurah !== 1 && first.vSurah !== 9) {
-            linesHtml += `<div class="bismillah-line">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>`;
+if (first.vSurah !== 1 && first.vSurah !== 9) {
+            const hasQcfBis = loadedQcfFonts.has(1) && Array.isArray(qcfBismillahGlyphs) && qcfBismillahGlyphs.length === 4;
+            const bisInner = hasQcfBis
+              ? qcfBismillahGlyphs.map((g) => `<span class="qcf-bis-word">${g}</span>`).join("")
+              : `بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ`;
+            linesHtml += `<div class="bismillah-line ${hasQcfBis ? "qcf-bismillah" : ""}">${bisInner}</div>`;
           }
         }
 
@@ -3313,7 +3360,7 @@ vWordsArr.forEach((w, wIdx) => {
 
       try {
         // Load & display the requested page FIRST for instant startup
-        const [mainData, mainFontOk] = await Promise.all([fetchPageData(p), loadQcfPageFont(p)]);
+const [mainData, mainFontOk] = await Promise.all([fetchPageData(p), loadQcfPageFont(p), ensureQcfBismillah()]);
         if (reqId !== openReqCounter) return;
 
         slider.innerHTML = "";
@@ -3353,7 +3400,7 @@ vWordsArr.forEach((w, wIdx) => {
 
       isExtending = true;
       try {
-        const [data, fontOk] = await Promise.all([fetchPageData(targetP), loadQcfPageFont(targetP)]);
+const [data, fontOk] = await Promise.all([fetchPageData(targetP), loadQcfPageFont(targetP), ensureQcfBismillah()]);
         if (reqId !== openReqCounter || isOpeningPage || loadedPages.includes(targetP)) return;
         const pageEl = buildPageElement(targetP, data, fontOk);
 
