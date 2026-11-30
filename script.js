@@ -3791,36 +3791,175 @@ document.getElementById("amwExpandBtn")?.addEventListener("click", () => setPlay
 document.getElementById("amwInfoClick")?.addEventListener("click", openFullPlayer);
 document.getElementById("amwPlayPauseBtn")?.addEventListener("click", () => playPauseBtn.click());
 
-// محرك رسم النافذة العائمة لنظام التشغيل (Picture-in-Picture)
-function drawPipCanvasFrame(track, rec) {
-  if (!pipCanvas) return;
-  const ctx = pipCanvas.getContext("2d");
-  ctx.fillStyle = "#071510";
-  ctx.fillRect(0, 0, 512, 512);
+// ================= FLOATING PIP: CIRCULAR AVATAR & LIVE AUDIO EQUALIZER =================
+let pipAnimationId = null;
+let cachedPipImg = null;
+let cachedPipImgUrl = "";
+let pipImgLoaded = false;
 
-  ctx.strokeStyle = "#e0be74";
-  ctx.lineWidth = 6;
-  ctx.strokeRect(16, 16, 480, 480);
-
-  ctx.textAlign = "center";
-  ctx.direction = "rtl";
-  ctx.fillStyle = "#e0be74";
-  ctx.font = "bold 32px 'IBM Plex Sans Arabic', sans-serif";
-  ctx.fillText("منصة تلاوات", 256, 90);
-
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "bold 44px 'Amiri', serif";
-  ctx.fillText(track?.title || "القرآن الكريم", 256, 260);
-
-  ctx.fillStyle = "rgba(247, 243, 232, 0.75)";
-  ctx.font = "26px 'IBM Plex Sans Arabic', sans-serif";
-  ctx.fillText(rec?.name || "", 256, 320);
-
-  ctx.fillStyle = "#10b981";
-  ctx.font = "bold 24px 'IBM Plex Sans Arabic', sans-serif";
-  ctx.fillText(!audioEl.paused ? "قيد التلاوة 🔊" : "متوقف مؤقتاً ⏸", 256, 420);
+// تحميل صورة الشيخ مسبقاً بشكل آمن دون حجب الكانفاس
+function loadPipAvatarImage(url) {
+  if (!url) {
+    cachedPipImg = null;
+    cachedPipImgUrl = "";
+    pipImgLoaded = false;
+    return;
+  }
+  if (cachedPipImgUrl === url && pipImgLoaded) return;
+  cachedPipImgUrl = url;
+  pipImgLoaded = false;
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.onload = () => {
+    cachedPipImg = img;
+    pipImgLoaded = true;
+  };
+  img.onerror = () => {
+    cachedPipImg = null;
+    pipImgLoaded = false;
+  };
+  img.src = url;
 }
 
+// محرك رسم الكانفاس الدائري مع إشارات الصوت الصاعدة والهابطة
+function drawPipCanvasFrame() {
+  if (!pipCanvas) return;
+  const ctx = pipCanvas.getContext("2d");
+  const track = currentPlaylist[currentTrackIndex];
+  const rec = RECITERS.find((r) => r.id === track?.reciterId) || getActiveReciter();
+  const isPlaying = !audioEl.paused && !audioEl.ended;
+  const timeSec = performance.now() / 1000;
+
+  if (rec?.avatar && cachedPipImgUrl !== rec.avatar) {
+    loadPipAvatarImage(rec.avatar);
+  }
+
+  // 1. مسح الكانفاس وخلفية داكنة فخمة بدون أي إطار مربع
+  ctx.fillStyle = "#040d09";
+  ctx.fillRect(0, 0, 512, 512);
+
+  // هالة زمردية ناعمة متوهجة في المنتصف
+  const radialGlow = ctx.createRadialGradient(256, 195, 20, 256, 195, 220);
+  radialGlow.addColorStop(0, "rgba(16, 185, 129, 0.22)");
+  radialGlow.addColorStop(1, "rgba(4, 13, 9, 0)");
+  ctx.fillStyle = radialGlow;
+  ctx.fillRect(0, 0, 512, 512);
+
+  const cx = 256, cy = 195, r = 115;
+
+  // 2. حلقة نبض مضيئة تدور وتكبر حول دائرة الشيخ أثناء التلاوة
+  if (isPlaying) {
+    const pulseR = r + 7 + Math.sin(timeSec * 4.5) * 4;
+    ctx.strokeStyle = "rgba(224, 190, 116, 0.35)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, pulseR, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // 3. رسم صورة الشيخ داخل دائرة نقية تماماً
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.clip();
+
+  if (pipImgLoaded && cachedPipImg) {
+    ctx.drawImage(cachedPipImg, cx - r, cy - r, r * 2, r * 2);
+  } else {
+    // ختم زمردي مذهب بديل يحمل حروف الشيخ إذا كانت الصورة قيد التحميل
+    const sealGrad = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+    sealGrad.addColorStop(0, "#0e3b2c");
+    sealGrad.addColorStop(1, "#051810");
+    ctx.fillStyle = sealGrad;
+    ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+    ctx.fillStyle = "#e0be74";
+    ctx.font = "bold 62px 'Amiri', serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(rec?.initials || "تلاوة", cx, cy);
+  }
+  ctx.restore();
+
+  // إطار ذهبي بارز حول دائرة الشيخ
+  ctx.strokeStyle = "#e0be74";
+  ctx.lineWidth = 4.5;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // 4. نصوص مختصرة ومرتبة تحت الدائرة
+  ctx.textAlign = "center";
+  ctx.direction = "rtl";
+  ctx.textBaseline = "alphabetic";
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 23px 'IBM Plex Sans Arabic', sans-serif";
+  const safeTitle = (track?.title || "القرآن الكريم").slice(0, 26);
+  ctx.fillText(safeTitle, 256, 350);
+
+  ctx.fillStyle = "#e0be74";
+  ctx.font = "500 17px 'IBM Plex Sans Arabic', sans-serif";
+  ctx.fillText(rec?.short || rec?.name || "منصة تلاوات", 256, 380);
+
+  // 5. إشارات الصوت الحية (Equalizer Spectrum) التي تصعد وتهبط مع التلاوة
+  const barsCount = 23;
+  const barWidth = 7;
+  const barGap = 6;
+  const totalW = barsCount * barWidth + (barsCount - 1) * barGap;
+  const startX = 256 - totalW / 2;
+  const baseY = 465;
+
+  for (let i = 0; i < barsCount; i++) {
+    const bx = startX + i * (barWidth + barGap);
+    let barH = 5;
+
+    if (isPlaying) {
+      // محاكاة إشارات صوتية طبيعية ومتموجة في الوقت الفعلي
+      const waveA = Math.sin(timeSec * 7 + i * 0.45);
+      const waveB = Math.cos(timeSec * 4.2 + i * 0.8);
+      const waveC = Math.sin(timeSec * 11 + i * 0.25);
+      const combined = Math.abs(waveA * 0.5 + waveB * 0.35 + waveC * 0.15);
+      barH = Math.max(5, Math.min(56, Math.round(combined * 54)));
+    }
+
+    const barGrad = ctx.createLinearGradient(0, baseY - barH, 0, baseY);
+    barGrad.addColorStop(0, "#e0be74");
+    barGrad.addColorStop(1, "#10b981");
+
+    ctx.fillStyle = barGrad;
+    ctx.beginPath();
+    if (ctx.roundRect) {
+      ctx.roundRect(bx, baseY - barH, barWidth, barH, 3.5);
+    } else {
+      ctx.rect(bx, baseY - barH, barWidth, barH);
+    }
+    ctx.fill();
+  }
+}
+
+// تشغيل حلقة الرسوم المتحركة لضمان حركة الإشارات بسلاسة 30 إطاراً في الثانية
+function startPipRenderLoop() {
+  if (pipAnimationId) return;
+  const loop = () => {
+    if (document.pictureInPictureElement === pipVideo) {
+      drawPipCanvasFrame();
+      pipAnimationId = requestAnimationFrame(loop);
+    } else {
+      stopPipRenderLoop();
+    }
+  };
+  pipAnimationId = requestAnimationFrame(loop);
+}
+
+function stopPipRenderLoop() {
+  if (pipAnimationId) {
+    cancelAnimationFrame(pipAnimationId);
+    pipAnimationId = null;
+  }
+}
+
+// زر فتح وإغلاق النافذة العائمة
 document.getElementById("amwPipBtn")?.addEventListener("click", async () => {
   if (!("pictureInPictureEnabled" in document)) {
     return showToast("متصفحك لا يدعم النافذة العائمة Picture-in-Picture.");
@@ -3831,21 +3970,28 @@ document.getElementById("amwPipBtn")?.addEventListener("click", async () => {
     } else {
       const track = currentPlaylist[currentTrackIndex];
       const rec = RECITERS.find((r) => r.id === track?.reciterId) || getActiveReciter();
-      drawPipCanvasFrame(track, rec);
+      if (rec?.avatar) loadPipAvatarImage(rec.avatar);
+
+      drawPipCanvasFrame();
 
       if (!pipStreamStarted) {
-        const stream = pipCanvas.captureStream(15);
+        const stream = pipCanvas.captureStream(30);
         pipVideo.srcObject = stream;
         await pipVideo.play();
         pipStreamStarted = true;
       }
+
       await pipVideo.requestPictureInPicture();
-      showToast("تم فتح النافذة العائمة فوق البرامج بنجاح ✓");
+      startPipRenderLoop();
+      showToast("تم تفعيل النافذة العائمة الذكية ✓");
     }
   } catch (err) {
-    showToast("تعذر فتح النافذة العائمة.");
+    showToast("تعذر تفعيل النافذة العائمة، تأكد من إعطاء الصلاحية للمتصفح.");
   }
 });
+
+pipVideo?.addEventListener("leavepictureinpicture", stopPipRenderLoop);
+pipVideo?.addEventListener("enterpictureinpicture", startPipRenderLoop);
 
 ["play", "pause", "timeupdate"].forEach((ev) => audioEl.addEventListener(ev, syncAmbientWidgetUI));
 
