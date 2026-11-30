@@ -1,10 +1,11 @@
 /* ============================================================================
  *  mushaf-pro-addons.js — الإضافات المتقدمة للمصحف الشريف | منصة تلاوات
- *  1) غريب القرآن (معاني الكلمات الصعبة بلمسة واحدة + نطق الكلمة)
- *  2) التظليل المتزامن مع التلاوة الكاملة (آية بآية وكلمة بكلمة + تقليب تلقائي)
- *  3) وضع المحاكاة: سجّل صوتك وقارنه بالشيخ (Shadowing Studio + Waveform)
- *  4) المصحف المعلم التفاعلي (وقفة تلقائية للترديد بعد الشيخ)
- *  5) التكرار التراكمي للربط (طريقة الحصون الخمسة للحفظ)
+ *  1) قائمة الثلاث شرط (☰) المنظمة لجميع الأدوات الإضافية والأوفلاين
+ *  2) غريب القرآن (معاني الكلمات الصعبة بلمسة واحدة + نطق الكلمة)
+ *  3) التظليل المتزامن مع التلاوة الكاملة (آية بآية وكلمة بكلمة + تقليب تلقائي)
+ *  4) وضع المحاكاة: سجّل صوتك وقارنه بالشيخ (Shadowing Studio + Waveform)
+ *  5) المصحف المعلم التفاعلي (وقفة تلقائية للترديد بعد الشيخ)
+ *  6) التكرار التراكمي للربط (طريقة الحصون الخمسة للحفظ)
  * ============================================================================ */
 
 (function () {
@@ -28,6 +29,134 @@
     }
     .header-chip-btn.gharib-on svg { color: #fff !important; }
 
+    /* زر الثلاث شرط النظيف في الشريط العلوي */
+    .pro-menu-chip {
+      position: relative;
+      max-width: 44px !important;
+      min-width: 38px;
+      padding: 0 !important;
+      flex: 0 0 auto !important;
+    }
+    .pro-menu-chip.has-active-tool {
+      border-color: var(--gold, #e0be74) !important;
+      background: rgba(224, 190, 116, 0.16) !important;
+    }
+    .pro-menu-dot {
+      position: absolute;
+      top: 4px;
+      right: 5px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 6px #10b981;
+    }
+
+    /* عناصر قائمة الثلاث شرط */
+    .pro-drawer-item {
+      width: 100%;
+      padding: 12px 13px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(255, 255, 255, 0.045);
+      color: var(--ui-text, #f7f3e8);
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 11px;
+      text-align: right;
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+    .pro-drawer-item:hover {
+      background: rgba(224, 190, 116, 0.11);
+      border-color: rgba(224, 190, 116, 0.42);
+    }
+    .pro-drawer-item.is-on {
+      border-color: rgba(224, 190, 116, 0.55);
+      background: rgba(224, 190, 116, 0.09);
+    }
+    .pro-drawer-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: rgba(224, 190, 116, 0.13);
+      border: 1px solid rgba(224, 190, 116, 0.28);
+      color: var(--gold, #e0be74);
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .pro-drawer-text {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .pro-drawer-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ui-text, #f7f3e8);
+    }
+    .pro-drawer-sub {
+      font-size: 11px;
+      color: var(--ui-muted, rgba(247, 243, 232, 0.64));
+      line-height: 1.45;
+    }
+    .pro-drawer-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--ui-muted, rgba(247, 243, 232, 0.64));
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .pro-drawer-item.is-on .pro-drawer-pill {
+      background: linear-gradient(135deg, #eccd82, #c19442);
+      color: #081913;
+    }
+    .pro-drawer-item.is-on-green .pro-drawer-pill {
+      background: linear-gradient(135deg, #10b981, #047857);
+      color: #fff;
+    }
+    .pro-speed-box {
+      padding: 11px 13px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(255, 255, 255, 0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .pro-speed-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .pro-speed-opt {
+      padding: 7px 4px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(0, 0, 0, 0.25);
+      color: var(--ui-text, #f7f3e8);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+    .pro-speed-opt.active {
+      background: linear-gradient(135deg, #eccd82, #c19442);
+      color: #081913;
+      border-color: transparent;
+    }
+
     /* التظليل المتزامن (الآية + الكلمة الحالية + دور الترديد) */
     .qcf-word.sync-ayah-active {
       background: rgba(212, 175, 55, 0.24) !important;
@@ -42,48 +171,6 @@
     .qcf-word.teacher-wait-active {
       background: rgba(16, 185, 129, 0.28) !important;
       box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.55);
-    }
-
-    /* شريط الأدوات السريع داخل شريط الصوت */
-    .pro-audio-chips {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-top: 2px;
-    }
-    .pro-mini-chip {
-      height: 26px;
-      padding: 0 10px;
-      border-radius: 999px;
-      border: 1px solid rgba(224, 190, 116, 0.28);
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--ui-text, #f7f3e8);
-      font-family: inherit;
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      transition: all 0.16s ease;
-    }
-    .pro-mini-chip:hover {
-      background: rgba(224, 190, 116, 0.16);
-      border-color: var(--gold, #e0be74);
-      color: var(--gold, #e0be74);
-    }
-    .pro-mini-chip.active {
-      background: linear-gradient(135deg, #eccd82, #c19442);
-      border-color: transparent;
-      color: #081913;
-      font-weight: 700;
-    }
-    .pro-mini-chip.active-green {
-      background: linear-gradient(135deg, #10b981, #047857);
-      border-color: #34d399;
-      color: #fff;
-      font-weight: 700;
     }
 
     /* كارت غريب القرآن العائم */
@@ -269,7 +356,6 @@
   document.head.appendChild(styleEl);
 
   // ================= 1. CURATED GHARIB AL-QURAN DICTIONARY =================
-  // معجم مختصر دقيق لأشهر كلمات غريب القرآن (مستند إلى السراج في بيان غريب القرآن)
   const GHARIB_DICT = {
     "الفلق": "الصبح (أو كل ما ينفلق عنه الليل والعدم).",
     "غاسق": "الليل إذا أقبل بظلامه الشديد.",
@@ -413,7 +499,6 @@
     "اباريق": "أوانٍ لها خراطيم للشراب.",
     "قواريرا": "أوانٍ في صفاء الزجاج وبياض الفضة.",
     "سلسبيلا": "عيناً سلسة سهلة المساق في الحلق.",
-    "الساهره": "الأرض البيضاء المستوية يوم القيامة.",
     "قسوره": "الأسد الشديد القوي (أو الرامي).",
     "المدثر": "المتغطي بثيابه.",
     "الرجز": "الأوثان والأصنام والمعاصي.",
@@ -501,7 +586,6 @@
     "الصدفين": "جانبي الجبلين المتقابلين.",
     "قطرا": "نحاساً مذاباً.",
     "الرقيم": "اللوح المكتوب فيه أسماء أصحاب الكهف وقصتهم.",
-    "شططا": "كلاماً بعيداً عن الحق والعدل.",
     "تقرضهم": "تميل عنهم وتجاوزهم لئلا تؤذيهم الشمس.",
     "فجوه": "متسع من الكهف.",
     "بالوصيد": "بفناء الكهف وبابه.",
@@ -515,7 +599,6 @@
     "نديا": "مجلساً يلتقي فيه القوم.",
     "صليا": "دخولاً واحتراقاً بالنار.",
     "جثيا": "باركين على ركبهم من الهول.",
-    "اثاثا": "متاع البيت وأموال الدنيا.",
     "ازواجا": "أصنافاً وألواناً.",
     "ذلولا": "سهلة منقادة لا صعوبة فيها.",
     "لا شيه": "لا لون فيها يخالف الصفرة الخالصة.",
@@ -576,9 +659,7 @@
     "سم الخياط": "ثقب الإبرة الضيق.",
     "القمل": "حشرة صغيرة مؤذية أرسلها الله آية على آل فرعون.",
     "الجراد": "الحشرات المعروفة التي تأكل الزرع.",
-    "غواش": "أغطية من نار جهنم.",
     "الشوكه": "السلاح والقتال والقوة (غير ذات الشوكة: العير لا الجيش).",
-    "الرجز": "وسوسة الشيطان أو العذاب.",
     "يشاقق": "يعادي ويخالف في شقّ آخر.",
     "مكاه": "صفيراً عند الكعبة في الجاهلية.",
     "وتصديه": "تصفيقاً بالأيدي.",
@@ -640,7 +721,6 @@
     const k = normWordKey(rawWord);
     if (!k) return null;
     if (GHARIB_DICT[k]) return GHARIB_DICT[k];
-    // محاولة حذف واو/فاء العطف أو الباء/اللام المبدوء بها أو "ال" التعريف
     const variants = [];
     if (k.startsWith("و") || k.startsWith("ف") || k.startsWith("ب") || k.startsWith("ل") || k.startsWith("ك")) {
       variants.push(k.slice(1));
@@ -656,7 +736,6 @@
     return null;
   }
 
-  // تمييز كلمات غريب القرآن الموجودة في الصفحات المحمّلة تلقائياً
   function markGharibWordsInDom() {
     document.querySelectorAll(".qcf-word").forEach((el) => {
       if (el.dataset.wend === "1") return;
@@ -667,7 +746,6 @@
     });
   }
 
-  // استخراج شرح الكلمة من تفسير الجلالين أو الميسر عند عدم وجودها في المعجم المحلي
   const jalalaynSurahCache = new Map();
   async function fetchWordMeaningOnline(surahNum, ayahNum, rawWord) {
     const key = `${surahNum}`;
@@ -688,7 +766,6 @@
     const stem = normW.replace(/^(و|ف|ب|ل|ك)?(ال)?/, "");
 
     if (jalText && stem.length >= 2) {
-      // تقسيم نص الجلالين لجمل/عبارات والبحث عن الموضع الذي يشرح هذه الكلمة تحديداً
       const chunks = jalText.split(/[،؛.]/).map((c) => c.trim()).filter(Boolean);
       for (let i = 0; i < chunks.length; i++) {
         if (normWordKey(chunks[i]).includes(stem)) {
@@ -699,7 +776,6 @@
       return { text: jalText, source: "تفسير الجلالين للآية" };
     }
 
-    // احتياطي: التفسير الميسر
     try {
       const res2 = await fetch(`https://api.alquran.cloud/v1/ayah/${surahNum}:${ayahNum}/ar.muyassar`);
       if (res2.ok) {
@@ -713,14 +789,13 @@
 
   // ================= 2. UNIFIED PRO STATE & STOP COORDINATOR =================
   let gharibMode = false;
-  let syncModeEnabled = localStorage.getItem("tilawat_sync_mode") !== "0"; // مفعّل افتراضياً
+  let syncModeEnabled = localStorage.getItem("tilawat_sync_mode") !== "0";
   let isSyncPlaying = false;
   let syncTimestamps = [];
-  let syncSurahNum = 0;
-  let syncReciterKey = "";
   let syncLastKey = "";
   let syncLastWordIdx = -1;
   let syncRafId = null;
+  let currentPlaybackSpeed = 1;
 
   // Interactive Teacher Mode state
   let teacherActive = false;
@@ -730,13 +805,13 @@
   let teacherRepeatEach = 1;
   let teacherCurRep = 1;
   let teacherTimerId = null;
-  let teacherPhase = "idle"; // "recite" | "wait"
+  let teacherPhase = "idle";
   let teacherWaitEndTs = 0;
   let teacherWaitTotalMs = 0;
 
   // Cumulative Linking (الحصون الخمسة) state
   let cumActive = false;
-  let cumSteps = []; // Array of { label, ayahs: [vkey...], stepIdx, totalSteps }
+  let cumSteps = [];
   let cumStepCursor = 0;
   let cumAyahCursor = 0;
   let cumWaitPause = false;
@@ -751,19 +826,42 @@
     });
   }
 
+  function syncDrawerUIState() {
+    const syncItem = document.getElementById("drawerSyncItem");
+    const syncPill = document.getElementById("drawerSyncPill");
+    if (syncItem && syncPill) {
+      syncItem.classList.toggle("is-on", syncModeEnabled);
+      syncPill.textContent = syncModeEnabled ? "مفعّل ✓" : "متوقف";
+    }
+
+    const teacherItem = document.getElementById("drawerTeacherItem");
+    const teacherPill = document.getElementById("drawerTeacherPill");
+    if (teacherItem && teacherPill) {
+      teacherItem.classList.toggle("is-on-green", teacherActive);
+      teacherPill.textContent = teacherActive ? "نشط (إيقاف)" : "بدء ◀";
+    }
+
+    document.querySelectorAll("#drawerSpeedGrid [data-pspeed]").forEach((btn) => {
+      btn.classList.toggle("active", Number(btn.dataset.pspeed) === currentPlaybackSpeed);
+    });
+
+    const menuBtn = document.getElementById("proMoreMenuBtn");
+    const menuDot = document.getElementById("proMenuDot");
+    const hasActive = Boolean(teacherActive || cumActive || currentPlaybackSpeed !== 1);
+    menuBtn?.classList.toggle("has-active-tool", hasActive);
+    menuDot?.classList.toggle("hidden", !hasActive);
+  }
+
   function stopAllProAudioModes(silent = false) {
-    // إيقاف المتزامن
     if (syncRafId) { cancelAnimationFrame(syncRafId); syncRafId = null; }
     isSyncPlaying = false;
     syncLastKey = "";
     syncLastWordIdx = -1;
 
-    // إيقاف المعلم التفاعلي
     teacherActive = false;
     teacherPhase = "idle";
     if (teacherTimerId) { clearInterval(teacherTimerId); teacherTimerId = null; }
 
-    // إيقاف التراكمي
     cumActive = false;
     if (cumPauseTimer) { clearTimeout(cumPauseTimer); cumPauseTimer = null; }
 
@@ -775,15 +873,13 @@
 
     clearSyncHighlights();
     document.getElementById("proLiveBar")?.classList.add("hidden");
-    const teacherBtn = document.getElementById("proTeacherToggleChip");
-    if (teacherBtn) teacherBtn.classList.remove("active-green");
+    syncDrawerUIState();
 
     if (!silent && typeof playBtn !== "undefined" && typeof SVG_PLAY !== "undefined") {
       playBtn.innerHTML = SVG_PLAY;
     }
   }
 
-  // تغليف stopAudio الأصلي حتى نمنع إيقاف الصوت عند التقليب التلقائي للصفحات أثناء التلاوة المتزامنة
   const _origStopAudio = window.stopAudio;
   if (typeof _origStopAudio === "function") {
     window.stopAudio = function () {
@@ -793,9 +889,10 @@
     };
   }
 
-  // ================= 3. BUILD UI ELEMENTS (HEADER, AUDIO BAR, POPOVER, MODALS) =================
-  // أ) زر «غريب القرآن» في الشريط العلوي
+  // ================= 3. CLEAN HEADER & 3-LINES MENU (☰) SETUP =================
   const toolsStrip = document.querySelector(".header-tools-strip");
+
+  // أ) إضافة زر «غريب» في الشريط العلوي
   if (toolsStrip && !document.getElementById("gharibModeBtn")) {
     const gBtn = document.createElement("button");
     gBtn.type = "button";
@@ -824,7 +921,6 @@
       }
     });
 
-    // إطفاء غريب القرآن عند تشغيل التلقين أو التسميع
     document.getElementById("wbwAudioModeBtn")?.addEventListener("click", () => {
       if (gharibMode) gBtn.click();
     });
@@ -833,28 +929,30 @@
     });
   }
 
-  // ب) شريط أزرار المزايا الصوتية داخل .audio-bar
-  const audioBarEl = document.querySelector(".audio-bar");
-  if (audioBarEl && !document.getElementById("proAudioChips")) {
-    const chipsWrap = document.createElement("div");
-    chipsWrap.className = "pro-audio-chips";
-    chipsWrap.id = "proAudioChips";
-    chipsWrap.innerHTML = `
-      <button type="button" class="pro-mini-chip ${syncModeEnabled ? "active" : ""}" id="proSyncToggleChip" title="تظليل الآية والكلمة لحظياً أثناء تلاوة السورة كاملة مع تقليب الصفحات تلقائياً">
-        <span>✨ تظليل متزامن</span>
-      </button>
-      <button type="button" class="pro-mini-chip" id="proTeacherToggleChip" title="المصحف المعلم التفاعلي: وقفة تلقائية بعد كل آية للترديد خلف الشيخ">
-        <span>🔁 المعلم التفاعلي</span>
-      </button>
-      <button type="button" class="pro-mini-chip" id="proShadowQuickChip" title="سجّل صوتك وقارنه بالشيخ">
-        <span>🎙️ قارن صوتك</span>
-      </button>
-      <button type="button" class="pro-mini-chip" id="proSpeedChip" title="تغيير سرعة التلاوة">
-        <span>⚡ 1x</span>
-      </button>
+  // ب) إخفاء زر «أوفلاين» من الشريط العلوي ووضع زر الثلاث شرط (☰) مكانه
+  const offlineBtnEl = document.getElementById("offlineManagerBtn");
+  if (toolsStrip && !document.getElementById("proMoreMenuBtn")) {
+    if (offlineBtnEl) offlineBtnEl.classList.add("hidden");
+
+    const menuBtn = document.createElement("button");
+    menuBtn.type = "button";
+    menuBtn.className = "header-chip-btn pro-menu-chip";
+    menuBtn.id = "proMoreMenuBtn";
+    menuBtn.title = "المزيد من الأدوات والمزايا";
+    menuBtn.setAttribute("aria-label", "القائمة");
+    menuBtn.innerHTML = `
+      <span class="pro-menu-dot hidden" id="proMenuDot"></span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+        <line x1="4" y1="7" x2="20" y2="7"/>
+        <line x1="4" y1="12" x2="20" y2="12"/>
+        <line x1="4" y1="17" x2="20" y2="17"/>
+      </svg>
     `;
-    audioBarEl.appendChild(chipsWrap);
+    toolsStrip.appendChild(menuBtn);
   }
+
+  // إزالة أي شريط إضافي أسفل مشغل الصوت إن وُجد للحفاظ على نظافة الشاشة
+  document.getElementById("proAudioChips")?.remove();
 
   // ج) زر المحاكاة داخل قائمة خيارات الآية (#ayahActionModal)
   const actionScroll = document.querySelector("#ayahActionModal .sheet-scroll");
@@ -924,8 +1022,85 @@
     document.getElementById("repeatCountGrid")?.addEventListener("click", () => setTimeout(updateCumPreview, 20));
   }
 
-  // هـ) حقن النوافذ والكارت العائم في DOM
+  // هـ) حقن قائمة الثلاث شرط + النوافذ التفاعلية في DOM
   const injectedHtml = `
+    <!-- قائمة الثلاث شرط المنظمة للأدوات والمزايا -->
+    <div class="modal-backdrop hidden" id="proToolsDrawerModal">
+      <div class="sheet-card">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+          <div class="sheet-head-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="4" y1="7" x2="20" y2="7"/>
+              <line x1="4" y1="12" x2="20" y2="12"/>
+              <line x1="4" y1="17" x2="20" y2="17"/>
+            </svg>
+            <div>
+              <h3>أدوات التلاوة والحفظ</h3>
+              <div style="font-size:11px; color:var(--ui-muted);">مزايا تفاعلية مساعدة للقراءة والمراجعة</div>
+            </div>
+          </div>
+          <button class="ctrl-round-btn" id="closeProDrawerBtn">✕</button>
+        </div>
+
+        <div class="sheet-scroll" style="gap:9px;">
+          <!-- 1. التظليل المتزامن -->
+          <button type="button" class="pro-drawer-item is-on" id="drawerSyncItem">
+            <div class="pro-drawer-icon">✨</div>
+            <div class="pro-drawer-text">
+              <span class="pro-drawer-title">التظليل المتزامن مع التلاوة</span>
+              <span class="pro-drawer-sub">تظليل الآية والكلمة لحظياً أثناء تلاوة السورة كاملة وتقليب الصفحات تلقائياً</span>
+            </div>
+            <span class="pro-drawer-pill" id="drawerSyncPill">مفعّل ✓</span>
+          </button>
+
+          <!-- 2. المصحف المعلم التفاعلي -->
+          <button type="button" class="pro-drawer-item" id="drawerTeacherItem">
+            <div class="pro-drawer-icon">🔁</div>
+            <div class="pro-drawer-text">
+              <span class="pro-drawer-title">المصحف المعلم التفاعلي</span>
+              <span class="pro-drawer-sub">يقرأ الشيخ الآية ثم يتوقف تلقائياً لتردّد خلفه مع عدّاد زمني</span>
+            </div>
+            <span class="pro-drawer-pill" id="drawerTeacherPill">بدء ◀</span>
+          </button>
+
+          <!-- 3. وضع المحاكاة Shadowing -->
+          <button type="button" class="pro-drawer-item" id="drawerShadowItem">
+            <div class="pro-drawer-icon">🎙️</div>
+            <div class="pro-drawer-text">
+              <span class="pro-drawer-title">وضع المحاكاة (سجّل وقارن بالشيخ)</span>
+              <span class="pro-drawer-sub">سجّل تلاوتك بالمايكروفون واستمع لها مباشرة بعد صوت الشيخ</span>
+            </div>
+            <span class="pro-drawer-pill">فتح ◀</span>
+          </button>
+
+          <!-- 4. التحكم في سرعة التلاوة -->
+          <div class="pro-speed-box">
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+              <span style="font-size:13px; font-weight:700; color:var(--gold);">⚡ سرعة التلاوة الصوتية</span>
+              <span style="font-size:11px; color:var(--ui-muted);">يحافظ على نقاء صوت القارئ</span>
+            </div>
+            <div class="pro-speed-grid" id="drawerSpeedGrid">
+              <button type="button" class="pro-speed-opt" data-pspeed="0.75">0.75x بطيء</button>
+              <button type="button" class="pro-speed-opt active" data-pspeed="1">1x طبيعي</button>
+              <button type="button" class="pro-speed-opt" data-pspeed="1.25">1.25x</button>
+              <button type="button" class="pro-speed-opt" data-pspeed="1.5">1.5x سريع</button>
+            </div>
+          </div>
+
+          <!-- 5. التحميل الأوفلاين -->
+          <button type="button" class="pro-drawer-item" id="drawerOfflineItem">
+            <div class="pro-drawer-icon">📥</div>
+            <div class="pro-drawer-text">
+              <span class="pro-drawer-title">حفظ المصحف أوفلاين (604 صفحة)</span>
+              <span class="pro-drawer-sub">تنزيل صفحات وخطوط المصحف كاملة للقراءة بدون إنترنت</span>
+            </div>
+            <span class="pro-drawer-pill">إدارة ◀</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- كارت غريب القرآن العائم -->
     <div class="gharib-popover hidden" id="gharibPopover" role="dialog" aria-label="معنى الكلمة">
       <div class="gharib-pop-head">
@@ -1093,6 +1268,75 @@
   `;
 
   document.body.insertAdjacentHTML("beforeend", injectedHtml);
+  syncDrawerUIState();
+
+  // ================= 3B. 3-LINES DRAWER EVENTS =================
+  const proDrawerModal = document.getElementById("proToolsDrawerModal");
+
+  document.getElementById("proMoreMenuBtn")?.addEventListener("click", () => {
+    syncDrawerUIState();
+    proDrawerModal?.classList.remove("hidden");
+  });
+
+  document.getElementById("closeProDrawerBtn")?.addEventListener("click", () => {
+    proDrawerModal?.classList.add("hidden");
+  });
+
+  proDrawerModal?.addEventListener("click", (e) => {
+    if (e.target === proDrawerModal) proDrawerModal.classList.add("hidden");
+  });
+
+  document.getElementById("drawerSyncItem")?.addEventListener("click", () => {
+    syncModeEnabled = !syncModeEnabled;
+    localStorage.setItem("tilawat_sync_mode", syncModeEnabled ? "1" : "0");
+    if (!syncModeEnabled && isSyncPlaying) {
+      if (syncRafId) { cancelAnimationFrame(syncRafId); syncRafId = null; }
+      isSyncPlaying = false;
+      clearSyncHighlights();
+    }
+    syncDrawerUIState();
+    showToast(syncModeEnabled ? "التظليل المتزامن مفعّل ✨" : "تم إيقاف التظليل المتزامن");
+  });
+
+  document.getElementById("drawerTeacherItem")?.addEventListener("click", () => {
+    proDrawerModal?.classList.add("hidden");
+    if (teacherActive) {
+      stopAllProAudioModes();
+      showToast("تم إيقاف وضع المعلم التفاعلي");
+    } else {
+      openTeacherSetupModal();
+    }
+  });
+
+  document.getElementById("drawerShadowItem")?.addEventListener("click", () => {
+    proDrawerModal?.classList.add("hidden");
+    const firstWord = document.querySelector(`#mpage_${currentPage} .qcf-word[data-vkey]`);
+    if (firstWord) {
+      const [s, a] = firstWord.dataset.vkey.split(":").map(Number);
+      openShadowingModal(s, a);
+    } else {
+      openShadowingModal(currentSurah.n, 1);
+    }
+  });
+
+  document.querySelectorAll("#drawerSpeedGrid [data-pspeed]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      currentPlaybackSpeed = Number(btn.dataset.pspeed) || 1;
+      if (mainAudioEl) {
+        mainAudioEl.playbackRate = currentPlaybackSpeed;
+        mainAudioEl.preservesPitch = true;
+      }
+      proAudio.playbackRate = currentPlaybackSpeed;
+      proAudio.preservesPitch = true;
+      syncDrawerUIState();
+      showToast(`سرعة التلاوة: ${currentPlaybackSpeed}x`);
+    });
+  });
+
+  document.getElementById("drawerOfflineItem")?.addEventListener("click", () => {
+    proDrawerModal?.classList.add("hidden");
+    document.getElementById("offlineManagerBtn")?.click();
+  });
 
   // ================= 4. GHARIB AL-QURAN INTERACTION ENGINE =================
   const gharibPopover = document.getElementById("gharibPopover");
@@ -1120,7 +1364,6 @@
     const bodyEl = document.getElementById("gharibMeaningBody");
     const tagEl = document.getElementById("gharibSourceTag");
 
-    // تموضع ذكي للكارت فوق أو تحت الكلمة دون خروج من الشاشة
     const rect = wordEl.getBoundingClientRect();
     gharibPopover.classList.remove("hidden");
     const popW = Math.min(350, window.innerWidth - 24);
@@ -1162,7 +1405,6 @@
     if (typeof openTafsirModal === "function") openTafsirModal(s, a);
   });
 
-  // اعتراض اللمسة القصيرة على الكلمات عندما يكون وضع غريب القرآن مفعّلاً
   const sliderEl = document.getElementById("mushafSlider");
   if (sliderEl) {
     let gDownPos = { x: 0, y: 0 };
@@ -1189,7 +1431,6 @@
       }
     }, true);
 
-    // مراقبة إضافة صفحات جديدة لتمييز كلمات غريب القرآن فيها تلقائياً
     const pageObserver = new MutationObserver(() => {
       if (gharibMode) markGharibWordsInDom();
     });
@@ -1204,8 +1445,7 @@
     }
   });
 
-  // ================= 5. SYNCED FULL-SURAH RECITATION (QURAN.COM TIMESTAMPS) =================
-  // معرفات القراء المؤكدة على سيرفر Quran.com v4 مع توقيتات الآيات والكلمات
+  // ================= 5. SYNCED FULL-SURAH RECITATION =================
   const QDC_SYNC_RECITER_IDS = {
     minsh: 9,
     husary: 6,
@@ -1237,7 +1477,6 @@
     }
   }
 
-  // مساعد للانتقال التلقائي لصفحة الآية دون قطع الصوت المتزامن
   async function ensureVerseVisibleOnScreen(vkey) {
     const existingEl = document.querySelector(`.qcf-word[data-vkey="${vkey}"]`);
     if (existingEl) {
@@ -1249,7 +1488,6 @@
       return;
     }
 
-    // الآية في صفحة لم تُحمّل بعد في السلايدر
     const vObj = (typeof versesByKey !== "undefined") ? versesByKey.get(vkey) : null;
     let targetPage = vObj?.page || 0;
     if (!targetPage && typeof fullSearchIndex !== "undefined" && Array.isArray(fullSearchIndex)) {
@@ -1258,7 +1496,6 @@
       if (found) targetPage = found.p;
     }
     if (!targetPage && typeof currentPage !== "undefined") {
-      // غالباً الآية في الصفحة التالية مباشرة
       targetPage = Math.min(604, currentPage + 1);
     }
 
@@ -1345,30 +1582,14 @@
     syncRafId = requestAnimationFrame(runSyncHighlightLoop);
   }
 
-  // زر تفعيل/إيقاف التظليل المتزامن
-  const syncToggleChip = document.getElementById("proSyncToggleChip");
-  syncToggleChip?.addEventListener("click", () => {
-    syncModeEnabled = !syncModeEnabled;
-    localStorage.setItem("tilawat_sync_mode", syncModeEnabled ? "1" : "0");
-    syncToggleChip.classList.toggle("active", syncModeEnabled);
-    if (!syncModeEnabled && isSyncPlaying) {
-      if (syncRafId) { cancelAnimationFrame(syncRafId); syncRafId = null; }
-      isSyncPlaying = false;
-      clearSyncHighlights();
-    }
-    showToast(syncModeEnabled ? "التظليل المتزامن مفعّل — ستُظلّل الآيات والكلمات مع التلاوة الكاملة ✨" : "تم إيقاف التظليل المتزامن");
-  });
-
-  // اعتراض زر التشغيل الرئيسي لتشغيل السورة كاملة بتوقيتات Quran.com عند تفعيل التظليل المتزامن
   const mainPlayBtn = document.getElementById("playBtn");
   const mainAudioEl = document.getElementById("audioPlayer");
 
   if (mainPlayBtn && mainAudioEl) {
     mainPlayBtn.addEventListener("click", async (e) => {
       if (!syncModeEnabled) return;
-      if (typeof ayahQueue !== "undefined" && ayahQueue.length > 0) return; // قائمة محددة تتولاها الآلية العادية أو التراكمية
+      if (typeof ayahQueue !== "undefined" && ayahQueue.length > 0) return;
 
-      // إذا كان هناك تشغيل متزامن حالياً: إيقاف مؤقت أو استكمال
       if (isSyncPlaying && mainAudioEl.dataset.proSync === "1") {
         e.stopImmediatePropagation();
         if (!mainAudioEl.paused) {
@@ -1387,13 +1608,9 @@
         return;
       }
 
-      // تشغيل جديد لسورة كاملة: نتحقق إذا كان القارئ يدعم توقيتات Quran.com
       const recKey = typeof currentReciter !== "undefined" ? currentReciter : "minsh";
       const sNum = typeof currentSurah !== "undefined" ? currentSurah.n : 1;
-      if (!QDC_SYNC_RECITER_IDS[recKey]) {
-        // قارئ غير متاح في QDC segments -> نشغّله آية بآية تلقائياً بدون تقطيع أو نترك التشغيل العادي
-        return;
-      }
+      if (!QDC_SYNC_RECITER_IDS[recKey]) return;
 
       e.stopImmediatePropagation();
       stopAllProAudioModes(true);
@@ -1401,15 +1618,12 @@
 
       const pack = await fetchSurahSyncAudio(recKey, sNum);
       if (!pack) {
-        // احتياطي: التشغيل العادي
         document.getElementById("audioStatus").textContent = "تشغيل السورة بالوضع العادي...";
         if (typeof toggleAudio === "function") toggleAudio();
         return;
       }
 
       syncTimestamps = pack.timestamps;
-      syncSurahNum = sNum;
-      syncReciterKey = recKey;
       syncLastKey = "";
       syncLastWordIdx = -1;
 
@@ -1452,25 +1666,6 @@
     });
   }
 
-  // التحكم في سرعة التلاوة (0.75x / 1x / 1.25x / 1.5x)
-  const SPEEDS = [1, 1.25, 1.5, 0.75];
-  let speedIdx = 0;
-  let currentPlaybackSpeed = 1;
-  const speedChip = document.getElementById("proSpeedChip");
-  speedChip?.addEventListener("click", () => {
-    speedIdx = (speedIdx + 1) % SPEEDS.length;
-    currentPlaybackSpeed = SPEEDS[speedIdx];
-    speedChip.textContent = `⚡ ${currentPlaybackSpeed}x`;
-    speedChip.classList.toggle("active", currentPlaybackSpeed !== 1);
-    if (mainAudioEl) {
-      mainAudioEl.playbackRate = currentPlaybackSpeed;
-      mainAudioEl.preservesPitch = true;
-    }
-    proAudio.playbackRate = currentPlaybackSpeed;
-    proAudio.preservesPitch = true;
-    showToast(`سرعة التلاوة: ${currentPlaybackSpeed}x`);
-  });
-
   // ================= 6. INTERACTIVE TEACHER MODE (المصحف المعلم التفاعلي) =================
   const teacherModal = document.getElementById("teacherSetupModal");
   const liveBar = document.getElementById("proLiveBar");
@@ -1495,7 +1690,6 @@
     startSel.innerHTML = opts;
     endSel.innerHTML = opts;
 
-    // تحديد أول آية ظاهرة في الصفحة الحالية تلقائياً
     const firstSpan = document.querySelector(`#mpage_${currentPage} .qcf-word[data-vkey]`);
     let defaultStart = 1;
     if (firstSpan) {
@@ -1515,15 +1709,6 @@
     teacherModal.classList.remove("hidden");
   }
 
-  document.getElementById("proTeacherToggleChip")?.addEventListener("click", () => {
-    if (teacherActive) {
-      stopAllProAudioModes();
-      showToast("تم إيقاف وضع المعلم التفاعلي");
-    } else {
-      openTeacherSetupModal();
-    }
-  });
-
   document.getElementById("closeTeacherModalBtn")?.addEventListener("click", () => teacherModal.classList.add("hidden"));
   teacherModal?.addEventListener("click", (e) => { if (e.target === teacherModal) teacherModal.classList.add("hidden"); });
 
@@ -1541,11 +1726,10 @@
     });
   });
 
-  // عند اختيار المنشاوي المعلم أو الحصري المعلم من القائمة الرئيسية، نقترح المعلم التفاعلي
   document.getElementById("reciterSelect")?.addEventListener("change", (e) => {
     const val = e.target.value;
     if (val === "minsh_muallim" || val === "husary_muallim") {
-      showToast("💡 نصيحة: اضغط «🔁 المعلم التفاعلي» لإضافة وقفة تلقائية للترديد بعد الشيخ!");
+      showToast("💡 نصيحة: افتح قائمة (☰) واختر «المصحف المعلم التفاعلي» لإضافة وقفة ترديد!");
     }
   });
 
@@ -1658,11 +1842,10 @@
     teacherActive = true;
 
     teacherModal.classList.add("hidden");
-    document.getElementById("proTeacherToggleChip")?.classList.add("active-green");
+    syncDrawerUIState();
     playTeacherStep();
   });
 
-  // أزرار التحكم في الشريط الحي (مشتركة بين المعلم التفاعلي والتكرار التراكمي)
   document.getElementById("proLiveCloseBtn")?.addEventListener("click", () => {
     stopAllProAudioModes();
     showToast("تم الإيقاف.");
@@ -1696,14 +1879,12 @@
 
     for (let i = 0; i < keys.length; i++) {
       const aNum = keys[i].split(":")[1];
-      // 1) تكرار الآية الجديدة بمفردها r مرات
       for (let rep = 1; rep <= r; rep++) {
         plan.push({
           label: `حفظ الآية ${aNum} بمفردها (تكرار ${rep}/${r})`,
           ayahs: [keys[i]]
         });
       }
-      // 2) ربطها بكل ما قبلها من بداية المقطع (1..i) r مرات
       if (i > 0) {
         const firstA = keys[0].split(":")[1];
         const linkSlice = keys.slice(0, i + 1);
@@ -1782,7 +1963,6 @@
     playCumulativeCurrentAyah();
   }
 
-  // اعتراض زر بدء التكرار داخل #repeatModal عند اختيار النمط التراكمي
   document.getElementById("startRangePlayBtn")?.addEventListener("click", (e) => {
     const activeMode = document.querySelector("#repeatModeRow .pill-btn.active")?.dataset.rmode;
     if (activeMode !== "cumulative") return;
@@ -1799,6 +1979,7 @@
     cumStepCursor = 0;
     cumAyahCursor = 0;
     cumActive = true;
+    syncDrawerUIState();
     document.getElementById("clearSelWrap")?.classList.remove("hidden");
     playCumulativeCurrentAyah();
   }, true);
@@ -1939,16 +2120,6 @@
     if (typeof closeAyahActionSheet === "function") closeAyahActionSheet();
     const v = versesByKey.get(activeActionKey);
     if (v) openShadowingModal(v.surah, v.ayah);
-  });
-
-  document.getElementById("proShadowQuickChip")?.addEventListener("click", () => {
-    const firstWord = document.querySelector(`#mpage_${currentPage} .qcf-word[data-vkey]`);
-    if (firstWord) {
-      const [s, a] = firstWord.dataset.vkey.split(":").map(Number);
-      openShadowingModal(s, a);
-    } else {
-      openShadowingModal(currentSurah.n, 1);
-    }
   });
 
   function closeShadowModal() {
