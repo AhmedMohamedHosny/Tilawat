@@ -1,0 +1,1805 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b241c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>اختبار الحفظ القرآني | منصة تلاوات</title>
+  <link rel="icon" type="image/jpeg" href="ahm.jpg" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #071510;
+      --bg2: #0d231b;
+      --bg3: #122f24;
+      --glass: linear-gradient(145deg, rgba(14, 42, 32, 0.94), rgba(7, 21, 16, 0.98));
+      --card: rgba(255, 255, 255, 0.045);
+      --card-hover: rgba(224, 190, 116, 0.09);
+      --border: rgba(224, 190, 116, 0.24);
+      --gold: #e0be74;
+      --gold-deep: #b88b3a;
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.16);
+      --amber: #f59e0b;
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.16);
+      --text: #f7f3e8;
+      --muted: rgba(247, 243, 232, 0.65);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(224, 190, 116, 0.35) transparent;
+    }
+
+    body {
+      min-height: 100dvh;
+      font-family: "IBM Plex Sans Arabic", "Amiri", serif;
+      background:
+        radial-gradient(circle at 18% 10%, rgba(224, 190, 116, 0.11), transparent 36%),
+        radial-gradient(circle at 85% 90%, rgba(16, 185, 129, 0.11), transparent 40%),
+        linear-gradient(160deg, #091c15 0%, #06120e 100%);
+      color: var(--text);
+      padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .hidden { display: none !important; }
+
+    /* ================= TOP HEADER ================= */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px;
+    }
+
+    .top-bar-inner {
+      max-width: 860px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .top-title {
+      flex: 1;
+      text-align: center;
+      min-width: 0;
+    }
+
+    .top-title h1 {
+      font-family: "Amiri", serif;
+      font-size: 20px;
+      color: var(--gold);
+      line-height: 1.25;
+    }
+
+    .top-title p {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .icon-btn {
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      text-decoration: none;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .icon-btn svg { width: 16px; height: 16px; color: var(--gold); }
+    .icon-btn:hover { background: rgba(224, 190, 116, 0.16); border-color: var(--gold); color: var(--gold); }
+    .icon-btn:active { transform: scale(0.95); }
+
+    /* ================= MAIN CONTAINER ================= */
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 16px 14px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34);
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .section-head h2 {
+      font-family: "Amiri", serif;
+      font-size: 18px;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .pill-badge {
+      padding: 3px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: rgba(224, 190, 116, 0.16);
+      border: 1px solid rgba(224, 190, 116, 0.4);
+      color: var(--gold);
+    }
+
+    /* ================= QUICK PRESET BAR ================= */
+    .quick-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    .chip-btn {
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .chip-btn:hover { border-color: var(--gold); background: rgba(224, 190, 116, 0.14); }
+    .chip-btn.gold {
+      background: linear-gradient(135deg, #eccd82, #c19442);
+      color: #081913;
+      border-color: transparent;
+      font-weight: 700;
+    }
+    .chip-btn.danger {
+      color: #fca5a5;
+      border-color: rgba(248, 113, 113, 0.4);
+    }
+
+    /* ================= 30 JUZ GRID ================= */
+    .juz-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 680px) {
+      .juz-grid { grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    }
+    @media (max-width: 390px) {
+      .juz-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .juz-card {
+      position: relative;
+      padding: 10px 8px;
+      border-radius: 14px;
+      border: 1.5px solid rgba(255, 255, 255, 0.09);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      cursor: pointer;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      transition: all 0.16s ease;
+      user-select: none;
+    }
+
+    .juz-card:hover {
+      border-color: rgba(224, 190, 116, 0.5);
+      background: var(--card-hover);
+    }
+
+    .juz-card.selected {
+      background: linear-gradient(145deg, rgba(224, 190, 116, 0.22), rgba(16, 185, 129, 0.14));
+      border-color: var(--gold);
+      box-shadow: 0 0 0 1px rgba(224, 190, 116, 0.45), 0 6px 16px rgba(0, 0, 0, 0.25);
+    }
+
+    .juz-card .juz-check {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      color: transparent;
+      transition: all 0.15s ease;
+    }
+
+    .juz-card.selected .juz-check {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: #081913;
+      font-weight: 700;
+    }
+
+    .juz-num {
+      font-size: 11px;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .juz-name {
+      font-family: "Amiri", serif;
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .juz-surah {
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    /* ================= SETTINGS GRID ================= */
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 600px) {
+      .settings-grid { grid-template-columns: 1fr; }
+    }
+
+    .field-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .seg-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .seg-btn {
+      flex: 1;
+      min-width: 72px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(0, 0, 0, 0.25);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn.active {
+      background: linear-gradient(135deg, #eccd82, #c19442);
+      color: #081913;
+      border-color: transparent;
+      font-weight: 700;
+    }
+
+    .styled-select {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.3);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .styled-select option { background: #0d231b; color: #f7f3e8; }
+
+    .primary-cta {
+      width: 100%;
+      padding: 14px 18px;
+      border: none;
+      border-radius: 15px;
+      background: linear-gradient(135deg, #eccd82, #c19442);
+      color: #081913;
+      font-family: inherit;
+      font-size: 15.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 10px 26px rgba(224, 190, 116, 0.28);
+      transition: transform 0.14s ease, opacity 0.14s ease;
+    }
+
+    .primary-cta:active { transform: scale(0.98); }
+    .primary-cta:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .secondary-cta {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .secondary-cta:hover { background: rgba(224, 190, 116, 0.12); border-color: var(--gold); }
+
+    /* ================= QUIZ SCREEN ================= */
+    .quiz-top-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #10b981, #e0be74);
+      transition: width 0.25s ease;
+    }
+
+    .q-type-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.38);
+      color: #6ee7b7;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .ayah-stage {
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(224, 190, 116, 0.3);
+      border-right: 4px solid var(--gold);
+      border-radius: 16px;
+      padding: 18px 16px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .ayah-stage-text {
+      font-family: "Amiri Quran", "Amiri", serif;
+      font-size: clamp(21px, 4.8vw, 28px);
+      line-height: 2.15;
+      color: #fffdf7;
+    }
+
+    .blank-slot {
+      display: inline-block;
+      min-width: 82px;
+      padding: 0 10px;
+      margin: 0 4px;
+      border-bottom: 2.5px dashed var(--gold);
+      color: var(--gold);
+      background: rgba(224, 190, 116, 0.12);
+      border-radius: 8px;
+    }
+
+    .ayah-stage-tools {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .option-btn {
+      width: 100%;
+      padding: 13px 15px;
+      border-radius: 14px;
+      border: 1.5px solid rgba(255, 255, 255, 0.11);
+      background: rgba(255, 255, 255, 0.045);
+      color: var(--text);
+      font-family: "Amiri Quran", "Amiri", serif;
+      font-size: 19px;
+      line-height: 1.9;
+      text-align: right;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: all 0.16s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      background: rgba(224, 190, 116, 0.11);
+      border-color: rgba(224, 190, 116, 0.55);
+    }
+
+    .option-btn.correct {
+      background: rgba(16, 185, 129, 0.22) !important;
+      border-color: #10b981 !important;
+      color: #ecfdf5 !important;
+    }
+
+    .option-btn.wrong {
+      background: rgba(248, 113, 113, 0.2) !important;
+      border-color: #ef4444 !important;
+      color: #fef2f2 !important;
+    }
+
+    .opt-letter {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(224, 190, 116, 0.14);
+      border: 1px solid rgba(224, 190, 116, 0.38);
+      color: var(--gold);
+      font-family: "IBM Plex Sans Arabic", sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    /* ================= SHEIKH RECITATION MODE ================= */
+    .sheikh-hidden-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .sheikh-ayah-card {
+      padding: 13px 14px;
+      border-radius: 14px;
+      border: 1.5px dashed rgba(224, 190, 116, 0.45);
+      background: rgba(224, 190, 116, 0.06);
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .sheikh-ayah-card.revealed {
+      border-style: solid;
+      border-color: rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.1);
+      cursor: default;
+    }
+
+    .sheikh-ayah-card .masked-label {
+      font-size: 13px;
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    .sheikh-ayah-card .revealed-text {
+      font-family: "Amiri Quran", "Amiri", serif;
+      font-size: 20px;
+      line-height: 2;
+      color: var(--text);
+    }
+
+    .self-grade-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .grade-btn {
+      padding: 11px 8px;
+      border-radius: 13px;
+      border: 1.5px solid transparent;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .grade-btn.good { background: rgba(16, 185, 129, 0.2); border-color: #10b981; color: #6ee7b7; }
+    .grade-btn.mid { background: rgba(245, 158, 11, 0.2); border-color: #f59e0b; color: #fde68a; }
+    .grade-btn.bad { background: rgba(248, 113, 113, 0.2); border-color: #ef4444; color: #fca5a5; }
+
+    /* ================= FEEDBACK BOX ================= */
+    .feedback-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.28);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .feedback-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .feedback-box.ok { border-color: rgba(16, 185, 129, 0.55); }
+    .feedback-box.err { border-color: rgba(248, 113, 113, 0.55); }
+
+    /* ================= RESULTS SCREEN ================= */
+    .result-hero {
+      text-align: center;
+      padding: 16px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .score-ring {
+      width: 130px;
+      height: 130px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: conic-gradient(var(--gold) calc(var(--pct, 0) * 1%), rgba(255, 255, 255, 0.08) 0);
+      padding: 9px;
+    }
+
+    .score-ring-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #0a1f18;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .score-ring-inner strong {
+      font-size: 28px;
+      color: var(--gold);
+      line-height: 1.1;
+    }
+
+    .score-ring-inner span {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .stats-row {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .stat-tile {
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .stat-tile strong { display: block; font-size: 19px; }
+    .stat-tile span { font-size: 11px; color: var(--muted); }
+
+    .mistake-card {
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      border-right: 3px solid #ef4444;
+      background: rgba(248, 113, 113, 0.07);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .history-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 12.5px;
+    }
+
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(5, 16, 12, 0.88);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .spinner {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 3.5px solid rgba(224, 190, 116, 0.2);
+      border-top-color: var(--gold);
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .toast {
+      position: fixed;
+      top: calc(16px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 999;
+      background: rgba(11, 36, 28, 0.97);
+      color: var(--gold);
+      border: 1px solid var(--gold);
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+      max-width: 92vw;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a class="icon-btn" href="mushaf.html" title="العودة للمصحف الشريف">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+        <span>المصحف</span>
+      </a>
+      <div class="top-title">
+        <h1>اختبار الحفظ القرآني</h1>
+        <p id="topSubText">اختر جزءاً أو عدة أجزاء أو المصحف كاملاً (30 جزءاً)</p>
+      </div>
+      <a class="icon-btn" href="index.html" title="الرئيسية">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+        <span>الرئيسية</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ================= 1. SETUP SCREEN ================= -->
+    <section id="setupScreen" style="display:flex; flex-direction:column; gap:14px;">
+      <!-- اختيار الأجزاء الـ 30 -->
+      <div class="card">
+        <div class="section-head">
+          <h2>📖 حدّد الأجزاء المحفوظة (1 — 30)</h2>
+          <span class="pill-badge" id="selectedCountBadge">تم تحديد جزء عمّ (1 جزء)</span>
+        </div>
+
+        <div class="quick-actions">
+          <button type="button" class="chip-btn gold" id="btnSelectAll">✓ تحديد الكل (30 جزءاً)</button>
+          <button type="button" class="chip-btn" id="btnPresetLast3">آخر 3 أجزاء (28–30)</button>
+          <button type="button" class="chip-btn" id="btnPresetQuarter">ربع يس (22–30)</button>
+          <button type="button" class="chip-btn" id="btnPresetHalf2">النصف الثاني (16–30)</button>
+          <button type="button" class="chip-btn danger" id="btnClearAll">✕ إلغاء التحديد</button>
+        </div>
+
+        <div class="juz-grid" id="juzGrid"></div>
+      </div>
+
+      <!-- إعدادات الاختبار -->
+      <div class="card">
+        <div class="section-head">
+          <h2>⚙️ إعدادات الاختبار</h2>
+          <span class="pill-badge" id="dbStatusBadge">جاري فحص المصحف...</span>
+        </div>
+
+        <div class="settings-grid">
+          <div class="field-box">
+            <span class="field-label">نمط الأسئلة</span>
+            <select id="quizModeSelect" class="styled-select">
+              <option value="mixed">شامل متنوع (تكميل آية + كلمة ناقصة + سورة)</option>
+              <option value="next_ayah">أكمل الآية التالية (اختيار من متعدد)</option>
+              <option value="missing_word">أكمل الكلمة الناقصة في الآية</option>
+              <option value="sheikh">اختبار الشيوخ (اقرأ من موضع وكشف الآيات)</option>
+              <option value="which_surah">في أي سورة وردت هذه الآية؟</option>
+            </select>
+          </div>
+
+          <div class="field-box">
+            <span class="field-label">صوت القارئ (للاستماع للآية أثناء الاختبار)</span>
+            <select id="testReciterSelect" class="styled-select">
+              <option value="Minshawy_Murattal_128kbps">الشيخ محمد صديق المنشاوي</option>
+              <option value="Husary_128kbps">الشيخ محمود خليل الحصري</option>
+              <option value="Alafasy_128kbps">الشيخ مشاري راشد العفاسي</option>
+              <option value="Abdul_Basit_Murattal_192kbps">الشيخ عبد الباسط عبد الصمد</option>
+              <option value="MaherAlMuaiqly128kbps">الشيخ ماهر المعيقلي</option>
+              <option value="Yasser_Ad-Dussary_128kbps">الشيخ ياسر الدوسري</option>
+            </select>
+          </div>
+
+          <div class="field-box">
+            <span class="field-label">عدد الأسئلة</span>
+            <div class="seg-row" id="qCountRow">
+              <button type="button" class="seg-btn" data-qcount="5">5</button>
+              <button type="button" class="seg-btn active" data-qcount="10">10</button>
+              <button type="button" class="seg-btn" data-qcount="15">15</button>
+              <button type="button" class="seg-btn" data-qcount="20">20</button>
+              <button type="button" class="seg-btn" data-qcount="30">30</button>
+            </div>
+          </div>
+
+          <div class="field-box">
+            <span class="field-label">مستوى الصعوبة</span>
+            <div class="seg-row" id="difficultyRow">
+              <button type="button" class="seg-btn active" data-diff="normal">عادي</button>
+              <button type="button" class="seg-btn" data-diff="hard">متقدم (متشابهات وقريبة)</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;">
+          <button type="button" class="primary-cta" id="startQuizBtn">
+            <span>🚀 ابدأ الاختبار الآن</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- سجل الاختبارات السابقة -->
+      <div class="card hidden" id="historyCard">
+        <div class="section-head">
+          <h2>🏆 آخر نتائجك في اختبارات الحفظ</h2>
+          <button type="button" class="chip-btn danger" id="clearHistoryBtn" style="padding:4px 10px; font-size:11px;">مسح السجل</button>
+        </div>
+        <div id="historyList" style="display:flex; flex-direction:column; gap:7px;"></div>
+      </div>
+    </section>
+
+    <!-- ================= 2. ACTIVE QUIZ SCREEN ================= -->
+    <section id="quizScreen" class="hidden">
+      <div class="card">
+        <div class="quiz-top-meta">
+          <span class="pill-badge" id="qCounterPill">السؤال 1 من 10</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span class="pill-badge" id="qScorePill" style="background:rgba(16,185,129,0.16); border-color:rgba(16,185,129,0.4); color:#6ee7b7;">النقاط: 0</span>
+            <button type="button" class="chip-btn danger" id="quitQuizBtn" style="padding:4px 11px; font-size:11.5px;">إنهاء</button>
+          </div>
+        </div>
+
+        <div class="progress-track">
+          <div class="progress-fill" id="quizProgressFill"></div>
+        </div>
+
+        <div class="q-type-tag" id="qTypeTag">أكمل الآية التالية</div>
+
+        <div class="ayah-stage">
+          <div id="qInstruction" style="font-size:12.5px; color:var(--gold); margin-bottom:8px; font-weight:600;"></div>
+          <div class="ayah-stage-text" id="qPromptText"></div>
+          <div class="ayah-stage-tools">
+            <button type="button" class="chip-btn" id="playPromptAudioBtn">🔊 استماع للآية</button>
+            <button type="button" class="chip-btn" id="showHintBtn">💡 تلميح (الجزء / السورة)</button>
+          </div>
+          <div id="hintText" class="hidden" style="margin-top:8px; font-size:12px; color:#fde68a;"></div>
+        </div>
+
+        <!-- خيارات الاختيار من متعدد -->
+        <div class="options-list" id="optionsContainer"></div>
+
+        <!-- واجهة اختبار الشيوخ (التسميع الذاتي) -->
+        <div id="sheikhContainer" class="hidden">
+          <div class="sheikh-hidden-list" id="sheikhAyahsList"></div>
+          <div style="display:flex; gap:8px; margin-bottom:10px;">
+            <button type="button" class="secondary-cta" id="revealNextSheikhBtn">👁️ كشف الآية التالية</button>
+            <button type="button" class="secondary-cta" id="revealAllSheikhBtn">كشف الكل</button>
+          </div>
+          <div id="sheikhGradeWrap" class="hidden">
+            <p style="text-align:center; font-size:12.5px; color:var(--gold); margin-bottom:8px; font-weight:600;">قيّم حفظك لهذا الموضع بصدق:</p>
+            <div class="self-grade-row">
+              <button type="button" class="grade-btn good" data-sgrade="good">✓ متقن تماماً</button>
+              <button type="button" class="grade-btn mid" data-sgrade="mid">~ ترددت قليلاً</button>
+              <button type="button" class="grade-btn bad" data-sgrade="bad">✕ أخطأت / نسيت</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- صندوق النتيجة الفورية والانتقال للسؤال التالي -->
+        <div class="feedback-box hidden" id="feedbackBox">
+          <div class="feedback-head">
+            <span id="feedbackStatusText">إجابة صحيحة ✓</span>
+            <a id="openInMushafLink" href="mushaf.html" class="chip-btn" style="text-decoration:none; padding:4px 11px; font-size:11.5px;">افتحها في المصحف ↗</a>
+          </div>
+          <div id="feedbackDetailText" style="font-size:12.5px; color:var(--muted); line-height:1.7;"></div>
+          <button type="button" class="primary-cta" id="nextQuestionBtn">السؤال التالي ←</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 3. RESULTS SCREEN ================= -->
+    <section id="resultScreen" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="card">
+        <div class="result-hero">
+          <div class="score-ring" id="resultRing" style="--pct:0;">
+            <div class="score-ring-inner">
+              <strong id="resultPctText">0%</strong>
+              <span id="resultFractionText">0 / 10</span>
+            </div>
+          </div>
+          <h2 id="resultHeadline" style="font-family:'Amiri',serif; font-size:24px; color:var(--gold);">بارك الله في حفظك!</h2>
+          <p id="resultSubline" style="font-size:13px; color:var(--muted);"></p>
+
+          <div class="stats-row">
+            <div class="stat-tile">
+              <strong id="statCorrect" style="color:#6ee7b7;">0</strong>
+              <span>إجابة صحيحة</span>
+            </div>
+            <div class="stat-tile">
+              <strong id="statWrong" style="color:#fca5a5;">0</strong>
+              <span>موضع للمراجعة</span>
+            </div>
+            <div class="stat-tile">
+              <strong id="statJuzCount" style="color:var(--gold);">1</strong>
+              <span>أجزاء مختبرة</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;">
+          <button type="button" class="primary-cta" id="retrySameBtn">إعادة الاختبار ↻</button>
+          <button type="button" class="secondary-cta" id="backToSetupBtn">تغيير الأجزاء</button>
+        </div>
+        <button type="button" class="secondary-cta hidden" id="retryMistakesBtn" style="margin-top:8px; border-color:rgba(248,113,113,0.5); color:#fca5a5;">
+          🔁 اختبرني في أخطائي فقط
+        </button>
+      </div>
+
+      <div class="card hidden" id="mistakesCard">
+        <div class="section-head">
+          <h2>📝 مواضع تحتاج مراجعة</h2>
+          <span class="pill-badge" id="mistakesCountBadge">0</span>
+        </div>
+        <div id="mistakesList" style="display:flex; flex-direction:column; gap:9px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="loading-overlay hidden" id="loadingOverlay">
+    <div class="spinner"></div>
+    <h3 style="font-family:'Amiri',serif; font-size:20px; color:var(--gold);" id="loadingTitle">جاري تجهيز المصحف الكامل (30 جزءاً)...</h3>
+    <p style="font-size:12.5px; color:var(--muted); max-width:340px;" id="loadingSub">يتم التحميل مرة واحدة فقط ويُحفظ أوفلاين على جهازك للاختبار بدون إنترنت لاحقاً.</p>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+  <audio id="quizAudio" preload="none"></audio>
+
+  <script>
+    // ================= 1. ALL 30 JUZ METADATA =================
+    const JUZ_META = [
+      { n: 1,  name: "آلم",             start: "الفاتحة — البقرة" },
+      { n: 2,  name: "سيقول",           start: "البقرة 142" },
+      { n: 3,  name: "تلك الرسل",       start: "البقرة 253 — آل عمران" },
+      { n: 4,  name: "لن تنالوا",       start: "آل عمران 93 — النساء" },
+      { n: 5,  name: "والمحصنات",       start: "النساء 24" },
+      { n: 6,  name: "لا يحب الله",     start: "النساء 148 — المائدة" },
+      { n: 7,  name: "وإذا سمعوا",      start: "المائدة 82 — الأنعام" },
+      { n: 8,  name: "ولو أننا",        start: "الأنعام 111 — الأعراف" },
+      { n: 9,  name: "قال الملأ",       start: "الأعراف 88 — الأنفال" },
+      { n: 10, name: "واعلموا",         start: "الأنفال 41 — التوبة" },
+      { n: 11, name: "يعتذرون",         start: "التوبة 93 — يونس — هود" },
+      { n: 12, name: "وما من دابة",     start: "هود 6 — يوسف" },
+      { n: 13, name: "وما أبرئ",        start: "يوسف 53 — الرعد — إبراهيم" },
+      { n: 14, name: "ربما",            start: "الحجر — النحل" },
+      { n: 15, name: "سبحان الذي",      start: "الإسراء — الكهف" },
+      { n: 16, name: "قال ألم",         start: "الكهف 75 — مريم — طه" },
+      { n: 17, name: "اقترب للناس",     start: "الأنبياء — الحج" },
+      { n: 18, name: "قد أفلح",         start: "المؤمنون — النور — الفرقان" },
+      { n: 19, name: "وقال الذين",      start: "الفرقان 21 — الشعراء — النمل" },
+      { n: 20, name: "أمن خلق",         start: "النمل 56 — القصص — العنكبوت" },
+      { n: 21, name: "اتل ما أوحي",     start: "العنكبوت 46 — الأحزاب" },
+      { n: 22, name: "ومن يقنت",        start: "الأحزاب 31 — سبأ — فاطر — يس" },
+      { n: 23, name: "وما لي",          start: "يس 28 — الصافات — ص — الزمر" },
+      { n: 24, name: "فمن أظلم",        start: "الزمر 32 — غافر — فصلت" },
+      { n: 25, name: "إليه يرد",        start: "فصلت 47 — الشورى — الجاثية" },
+      { n: 26, name: "حم",              start: "الأحقاف — الذاريات" },
+      { n: 27, name: "قال فما خطبكم",   start: "الذاريات 31 — الحديد" },
+      { n: 28, name: "قد سمع الله",     start: "المجادلة — التحريم" },
+      { n: 29, name: "تبارك الذي",      start: "الملك — المرسلات" },
+      { n: 30, name: "عمّ",             start: "النبأ — الناس" }
+    ];
+
+    const SURAH_NAMES = [
+      "", "الفاتحة","البقرة","آل عمران","النساء","المائدة","الأنعام","الأعراف","الأنفال","التوبة","يونس",
+      "هود","يوسف","الرعد","إبراهيم","الحجر","النحل","الإسراء","الكهف","مريم","طه",
+      "الأنبياء","الحج","المؤمنون","النور","الفرقان","الشعراء","النمل","القصص","العنكبوت","الروم",
+      "لقمان","السجدة","الأحزاب","سبأ","فاطر","يس","الصافات","ص","الزمر","غافر",
+      "فصلت","الشورى","الزخرف","الدخان","الجاثية","الأحقاف","محمد","الفتح","الحجرات","ق",
+      "الذاريات","الطور","النجم","القمر","الرحمن","الواقعة","الحديد","المجادلة","الحشر","الممتحنة",
+      "الصف","الجمعة","المنافقون","التغابن","الطلاق","التحريم","الملك","القلم","الحاقة","المعارج",
+      "نوح","الجن","المزمل","المدثر","القيامة","الإنسان","المرسلات","النبأ","النازعات","عبس",
+      "التكوير","الانفطار","المطففين","الانشقاق","البروج","الطارق","الأعلى","الغاشية","الفجر","البلد",
+      "الشمس","الليل","الضحى","الشرح","التين","العلق","القدر","البينة","الزلزلة","العاديات",
+      "القارعة","التكاثر","العصر","الهمزة","الفيل","قريش","الماعون","الكوثر","الكافرون","النصر",
+      "المسد","الإخلاص","الفلق","الناس"
+    ];
+
+    const LETTERS = ["أ", "ب", "ج", "د"];
+    const HISTORY_KEY = "tilawat_hifz_test_history_v1";
+
+    // ================= 2. APP STATE =================
+    const selectedJuz = new Set([30]); // افتراضياً جزء عمّ
+    let questionCount = 10;
+    let difficulty = "normal";
+    let fullQuranData = null; // Array of { s, a, j, p, t, n, idx }
+    let quizQuestions = [];
+    let currentQIdx = 0;
+    let score = 0;
+    let answeredCurrent = false;
+    let wrongItems = [];
+    let sheikhRevealedCount = 0;
+
+    // ================= 3. HELPERS & INDEXEDDB (OFFLINE READY) =================
+    function normalizeArabic(text = "") {
+      return String(text)
+        .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "")
+        .replace(/[أإآٱ]/g, "ا")
+        .replace(/ى/g, "ي")
+        .replace(/ة/g, "ه")
+        .replace(/ؤ/g, "و")
+        .replace(/ئ/g, "ي")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function cleanAyahText(rawText, surahNum, ayahNum) {
+      let txt = String(rawText || "").replace(/\u06DE/g, "").trim();
+      if (surahNum !== 1 && surahNum !== 9 && ayahNum === 1) {
+        const parts = txt.split(/\s+/);
+        if (parts.length > 4) {
+          const head4 = normalizeArabic(parts.slice(0, 4).join(" "));
+          if (head4 === "بسم الله الرحمن الرحيم") {
+            txt = parts.slice(4).join(" ").trim();
+          }
+        }
+      }
+      return txt;
+    }
+
+    function escapeHtml(str = "") {
+      return String(str).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 3000);
+    }
+
+    function openTestDB() {
+      return new Promise((resolve) => {
+        if (!("indexedDB" in window)) return resolve(null);
+        try {
+          const req = indexedDB.open("TilawatHifzTestDB", 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains("quran")) db.createObjectStore("quran");
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        } catch {
+          resolve(null);
+        }
+      });
+    }
+
+    async function loadCachedQuran() {
+      const db = await openTestDB();
+      if (!db) return null;
+      return new Promise((resolve) => {
+        const req = db.transaction("quran", "readonly").objectStore("quran").get("uthmani_full_v1");
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    async function saveCachedQuran(data) {
+      const db = await openTestDB();
+      if (!db) return;
+      return new Promise((resolve) => {
+        const tx = db.transaction("quran", "readwrite");
+        tx.objectStore("quran").put(data, "uthmani_full_v1");
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    }
+
+    async function ensureQuranData(showLoader = false) {
+      if (Array.isArray(fullQuranData) && fullQuranData.length >= 6200) return fullQuranData;
+
+      const cached = await loadCachedQuran();
+      if (Array.isArray(cached) && cached.length >= 6200) {
+        fullQuranData = cached;
+        document.getElementById("dbStatusBadge").textContent = "المصحف جاهز أوفلاين (30 جزءاً) ✓";
+        return fullQuranData;
+      }
+
+      if (showLoader) document.getElementById("loadingOverlay").classList.remove("hidden");
+      document.getElementById("dbStatusBadge").textContent = "جاري تحميل المصحف (مرة واحدة)...";
+
+      try {
+        const res = await fetch("https://api.alquran.cloud/v1/quran/quran-uthmani");
+        if (!res.ok) throw new Error("Network error");
+        const json = await res.json();
+        const list = [];
+        let globalIdx = 0;
+
+        (json.data?.surahs || []).forEach((s) => {
+          (s.ayahs || []).forEach((a) => {
+            const cleaned = cleanAyahText(a.text, s.number, a.numberInSurah);
+            list.push({
+              idx: globalIdx++,
+              s: s.number,
+              a: a.numberInSurah,
+              j: Number(a.juz) || 1,
+              p: Number(a.page) || 1,
+              t: cleaned,
+              n: normalizeArabic(cleaned)
+            });
+          });
+        });
+
+        if (list.length >= 6200) {
+          fullQuranData = list;
+          await saveCachedQuran(list);
+          document.getElementById("dbStatusBadge").textContent = "المصحف جاهز أوفلاين (30 جزءاً) ✓";
+          return fullQuranData;
+        }
+        throw new Error("Incomplete data");
+      } catch (err) {
+        console.error(err);
+        document.getElementById("dbStatusBadge").textContent = "تعذر التحميل — تأكد من الإنترنت";
+        if (showLoader) showToast("يرجى الاتصال بالإنترنت أول مرة لتحميل الـ 30 جزءاً.");
+        return null;
+      } finally {
+        document.getElementById("loadingOverlay").classList.add("hidden");
+      }
+    }
+
+    // ================= 4. RENDER 30 JUZ SELECTOR =================
+    function renderJuzGrid() {
+      const grid = document.getElementById("juzGrid");
+      grid.innerHTML = JUZ_META.map((j) => {
+        const active = selectedJuz.has(j.n);
+        return `
+          <button type="button" class="juz-card ${active ? "selected" : ""}" data-juz="${j.n}">
+            <span class="juz-check">✓</span>
+            <span class="juz-num">الجزء ${j.n}</span>
+            <span class="juz-name">${j.name}</span>
+            <span class="juz-surah">${j.start}</span>
+          </button>`;
+      }).join("");
+
+      grid.querySelectorAll("[data-juz]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const n = Number(btn.dataset.juz);
+          if (selectedJuz.has(n)) selectedJuz.delete(n);
+          else selectedJuz.add(n);
+          btn.classList.toggle("selected", selectedJuz.has(n));
+          updateSelectedBadge();
+        });
+      });
+
+      updateSelectedBadge();
+    }
+
+    function updateSelectedBadge() {
+      const count = selectedJuz.size;
+      const badge = document.getElementById("selectedCountBadge");
+      const allBtn = document.getElementById("btnSelectAll");
+
+      if (count === 0) {
+        badge.textContent = "لم يتم تحديد أي جزء";
+      } else if (count === 30) {
+        badge.textContent = "المصحف كاملاً (30 جزءاً) ★";
+      } else if (count === 1) {
+        const only = Array.from(selectedJuz)[0];
+        badge.textContent = `الجزء ${only} (${JUZ_META[only - 1].name})`;
+      } else {
+        badge.textContent = `تم تحديد ${count} ${count <= 10 ? "أجزاء" : "جزءاً"}`;
+      }
+
+      if (allBtn) {
+        allBtn.textContent = count === 30 ? "✓ تم تحديد المصحف كاملاً" : "✓ تحديد الكل (30 جزءاً)";
+      }
+    }
+
+    document.getElementById("btnSelectAll").addEventListener("click", () => {
+      for (let i = 1; i <= 30; i++) selectedJuz.add(i);
+      renderJuzGrid();
+      showToast("تم تحديد المصحف كاملاً (30 جزءاً) ✓");
+    });
+
+    document.getElementById("btnClearAll").addEventListener("click", () => {
+      selectedJuz.clear();
+      renderJuzGrid();
+    });
+
+    document.getElementById("btnPresetLast3").addEventListener("click", () => {
+      selectedJuz.clear();
+      [28, 29, 30].forEach((n) => selectedJuz.add(n));
+      renderJuzGrid();
+    });
+
+    document.getElementById("btnPresetQuarter").addEventListener("click", () => {
+      selectedJuz.clear();
+      for (let i = 22; i <= 30; i++) selectedJuz.add(i);
+      renderJuzGrid();
+    });
+
+    document.getElementById("btnPresetHalf2").addEventListener("click", () => {
+      selectedJuz.clear();
+      for (let i = 16; i <= 30; i++) selectedJuz.add(i);
+      renderJuzGrid();
+    });
+
+    document.querySelectorAll("#qCountRow [data-qcount]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        questionCount = Number(btn.dataset.qcount);
+        document.querySelectorAll("#qCountRow [data-qcount]").forEach((b) => b.classList.toggle("active", b === btn));
+      });
+    });
+
+    document.querySelectorAll("#difficultyRow [data-diff]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        difficulty = btn.dataset.diff;
+        document.querySelectorAll("#difficultyRow [data-diff]").forEach((b) => b.classList.toggle("active", b === btn));
+      });
+    });
+
+    // ================= 5. SMART QUESTION GENERATOR =================
+    function pickDistractorAyahs(correctAyah, pool, count = 3) {
+      const sameSurah = pool.filter((x) => x.s === correctAyah.s && x.idx !== correctAyah.idx && x.n !== correctAyah.n);
+      const sameJuz = pool.filter((x) => x.j === correctAyah.j && x.idx !== correctAyah.idx && x.n !== correctAyah.n);
+      const others = pool.filter((x) => x.idx !== correctAyah.idx && x.n !== correctAyah.n);
+
+      // في المستوى المتقدم نفضل آيات من نفس السورة أو ذات طول مشابه لتقوية الاختبار
+      let primary = difficulty === "hard" && sameSurah.length >= count ? sameSurah : sameJuz.length >= count ? sameJuz : others;
+      primary = primary.slice().sort((a, b) => Math.abs(a.t.length - correctAyah.t.length) - Math.abs(b.t.length - correctAyah.t.length));
+
+      const slicePool = difficulty === "hard" ? primary.slice(0, Math.max(count * 3, 12)) : primary;
+      const chosen = [];
+      const seenNorm = new Set([correctAyah.n]);
+
+      for (const item of shuffle(slicePool)) {
+        if (chosen.length >= count) break;
+        if (!seenNorm.has(item.n)) {
+          seenNorm.add(item.n);
+          chosen.push(item);
+        }
+      }
+      for (const item of shuffle(others)) {
+        if (chosen.length >= count) break;
+        if (!seenNorm.has(item.n)) {
+          seenNorm.add(item.n);
+          chosen.push(item);
+        }
+      }
+      return chosen;
+    }
+
+    function buildNextAyahQuestion(pool) {
+      // نختار آية لها آية تالية في نفس السورة
+      const valid = pool.filter((x) => {
+        const nxt = fullQuranData[x.idx + 1];
+        return nxt && nxt.s === x.s && x.t.split(/\s+/).length >= 3;
+      });
+      if (!valid.length) return null;
+
+      const prompt = valid[Math.floor(Math.random() * valid.length)];
+      const answer = fullQuranData[prompt.idx + 1];
+      const distractors = pickDistractorAyahs(answer, pool, 3);
+      if (distractors.length < 3) return null;
+
+      const options = shuffle([
+        { label: `﴿ ${answer.t} ﴾`, isCorrect: true },
+        ...distractors.map((d) => ({ label: `﴿ ${d.t} ﴾`, isCorrect: false }))
+      ]);
+
+      return {
+        type: "next_ayah",
+        tag: "أكمل الآية التالية",
+        instruction: "اختر الآية التي تلي هذه الآية مباشرة:",
+        promptHtml: `﴿ ${escapeHtml(prompt.t)} ﴾`,
+        promptAyah: prompt,
+        targetAyah: answer,
+        options,
+        correctLabel: `﴿ ${answer.t} ﴾`
+      };
+    }
+
+    function buildMissingWordQuestion(pool) {
+      const valid = pool.filter((x) => x.t.split(/\s+/).length >= 5);
+      if (!valid.length) return null;
+
+      const ayah = valid[Math.floor(Math.random() * valid.length)];
+      const tokens = ayah.t.split(/\s+/).filter(Boolean);
+      // نختار كلمة ذات طول مناسب (ليست حرف جر قصير جداً)
+      const candidatesIdx = [];
+      for (let i = 1; i < tokens.length; i++) {
+        if (normalizeArabic(tokens[i]).length >= 3) candidatesIdx.push(i);
+      }
+      const blankIdx = candidatesIdx.length
+        ? candidatesIdx[Math.floor(Math.random() * candidatesIdx.length)]
+        : Math.floor(tokens.length / 2);
+
+      const correctWord = tokens[blankIdx];
+      const correctNorm = normalizeArabic(correctWord);
+
+      const wordPool = [];
+      const seen = new Set([correctNorm]);
+      const samplePool = shuffle(pool).slice(0, 120);
+      for (const item of samplePool) {
+        for (const w of item.t.split(/\s+/)) {
+          const nw = normalizeArabic(w);
+          if (nw.length >= 3 && !seen.has(nw)) {
+            if (difficulty === "hard") {
+              if (Math.abs(nw.length - correctNorm.length) <= 2) {
+                seen.add(nw);
+                wordPool.push(w);
+              }
+            } else {
+              seen.add(nw);
+              wordPool.push(w);
+            }
+          }
+          if (wordPool.length >= 24) break;
+        }
+        if (wordPool.length >= 24) break;
+      }
+
+      const distractors = shuffle(wordPool).slice(0, 3);
+      if (distractors.length < 3) return null;
+
+      const maskedHtml = tokens
+        .map((tok, i) => (i === blankIdx ? `<span class="blank-slot">•••••</span>` : escapeHtml(tok)))
+        .join(" ");
+
+      const options = shuffle([
+        { label: correctWord, isCorrect: true },
+        ...distractors.map((w) => ({ label: w, isCorrect: false }))
+      ]);
+
+      return {
+        type: "missing_word",
+        tag: "أكمل الكلمة الناقصة",
+        instruction: "اختر الكلمة الصحيحة لإكمال الآية الكريمة:",
+        promptHtml: `﴿ ${maskedHtml} ﴾`,
+        promptAyah: ayah,
+        targetAyah: ayah,
+        options,
+        correctLabel: correctWord
+      };
+    }
+
+    function buildWhichSurahQuestion(pool) {
+      const distinctSurahs = Array.from(new Set(pool.map((x) => x.s)));
+      if (distinctSurahs.length < 4) return null;
+
+      const valid = pool.filter((x) => x.t.split(/\s+/).length >= 4);
+      if (!valid.length) return null;
+
+      const ayah = valid[Math.floor(Math.random() * valid.length)];
+      const wrongSurahs = shuffle(distinctSurahs.filter((s) => s !== ayah.s)).slice(0, 3);
+
+      const options = shuffle([
+        { label: `سورة ${SURAH_NAMES[ayah.s]}`, isCorrect: true },
+        ...wrongSurahs.map((s) => ({ label: `سورة ${SURAH_NAMES[s]}`, isCorrect: false }))
+      ]);
+
+      return {
+        type: "which_surah",
+        tag: "معرفة اسم السورة",
+        instruction: "في أي سورة وردت هذه الآية المباركة؟",
+        promptHtml: `﴿ ${escapeHtml(ayah.t)} ﴾`,
+        promptAyah: ayah,
+        targetAyah: ayah,
+        options,
+        correctLabel: `سورة ${SURAH_NAMES[ayah.s]}`
+      };
+    }
+
+    function buildSheikhQuestion(pool) {
+      const valid = pool.filter((x) => {
+        const a1 = fullQuranData[x.idx + 1];
+        const a2 = fullQuranData[x.idx + 2];
+        return a1 && a2 && a1.s === x.s && a2.s === x.s;
+      });
+      if (!valid.length) return null;
+
+      const prompt = valid[Math.floor(Math.random() * valid.length)];
+      const followCount = difficulty === "hard" ? 4 : 3;
+      const hiddenAyahs = [];
+      for (let k = 1; k <= followCount; k++) {
+        const next = fullQuranData[prompt.idx + k];
+        if (next && next.s === prompt.s) hiddenAyahs.push(next);
+      }
+
+      return {
+        type: "sheikh",
+        tag: "اختبار الشيوخ (تسميع متواصل)",
+        instruction: `اقرأ من حفظك ${hiddenAyahs.length} آيات بعد قوله تعالى، ثم اكشفها للتصحيح:`,
+        promptHtml: `﴿ ${escapeHtml(prompt.t)} ﴾`,
+        promptAyah: prompt,
+        targetAyah: hiddenAyahs[0],
+        hiddenAyahs,
+        correctLabel: hiddenAyahs.map((x) => `﴿ ${x.t} ﴾`).join(" ")
+      };
+    }
+
+    function generateQuizSet(pool, mode, count) {
+      const questions = [];
+      const usedKeys = new Set();
+      const distinctSurahs = new Set(pool.map((x) => x.s)).size;
+      let attempts = 0;
+
+      while (questions.length < count && attempts < count * 12) {
+        attempts++;
+        let pickMode = mode;
+        if (mode === "mixed") {
+          const modes = distinctSurahs >= 4
+            ? ["next_ayah", "next_ayah", "missing_word", "missing_word", "which_surah"]
+            : ["next_ayah", "missing_word"];
+          pickMode = modes[Math.floor(Math.random() * modes.length)];
+        }
+
+        let q = null;
+        if (pickMode === "next_ayah") q = buildNextAyahQuestion(pool);
+        else if (pickMode === "missing_word") q = buildMissingWordQuestion(pool);
+        else if (pickMode === "which_surah") q = buildWhichSurahQuestion(pool) || buildNextAyahQuestion(pool);
+        else if (pickMode === "sheikh") q = buildSheikhQuestion(pool);
+
+        if (q) {
+          const key = `${q.type}_${q.promptAyah.s}:${q.promptAyah.a}`;
+          if (!usedKeys.has(key)) {
+            usedKeys.add(key);
+            questions.push(q);
+          }
+        }
+      }
+      return questions;
+    }
+
+    // ================= 6. AUDIO PLAYBACK =================
+    const quizAudio = document.getElementById("quizAudio");
+    function stopQuizAudio() {
+      quizAudio.pause();
+      quizAudio.currentTime = 0;
+    }
+
+    function playAyahVoice(surahNum, ayahNum) {
+      const rec = document.getElementById("testReciterSelect")?.value || "Minshawy_Murattal_128kbps";
+      const s3 = String(surahNum).padStart(3, "0");
+      const a3 = String(ayahNum).padStart(3, "0");
+      quizAudio.src = `https://everyayah.com/data/${rec}/${s3}${a3}.mp3`;
+      quizAudio.play().catch(() => showToast("تعذر تشغيل صوت الآية — تأكد من الاتصال بالإنترنت."));
+    }
+
+    // ================= 7. RUN QUIZ FLOW =================
+    function showScreen(name) {
+      document.getElementById("setupScreen").classList.toggle("hidden", name !== "setup");
+      document.getElementById("quizScreen").classList.toggle("hidden", name !== "quiz");
+      document.getElementById("resultScreen").classList.toggle("hidden", name !== "result");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderCurrentQuestion() {
+      stopQuizAudio();
+      answeredCurrent = false;
+      sheikhRevealedCount = 0;
+
+      const q = quizQuestions[currentQIdx];
+      if (!q) return finishQuiz();
+
+      const total = quizQuestions.length;
+      document.getElementById("qCounterPill").textContent = `السؤال ${currentQIdx + 1} من ${total}`;
+      document.getElementById("qScorePill").textContent = `النقاط: ${score}`;
+      document.getElementById("quizProgressFill").style.width = `${Math.round((currentQIdx / total) * 100)}%`;
+      document.getElementById("qTypeTag").textContent = q.tag;
+      document.getElementById("qInstruction").textContent = q.instruction;
+      document.getElementById("qPromptText").innerHTML = q.promptHtml;
+
+      const hintEl = document.getElementById("hintText");
+      hintEl.classList.add("hidden");
+      hintEl.textContent = q.type === "which_surah"
+        ? `الجزء ${q.promptAyah.j} (${JUZ_META[q.promptAyah.j - 1].name}) • صفحة ${q.promptAyah.p}`
+        : `سورة ${SURAH_NAMES[q.promptAyah.s]} • الآية ${q.promptAyah.a} • الجزء ${q.promptAyah.j}`;
+
+      document.getElementById("feedbackBox").classList.add("hidden");
+
+      const optsBox = document.getElementById("optionsContainer");
+      const sheikhBox = document.getElementById("sheikhContainer");
+
+      if (q.type === "sheikh") {
+        optsBox.classList.add("hidden");
+        sheikhBox.classList.remove("hidden");
+        document.getElementById("sheikhGradeWrap").classList.add("hidden");
+
+        const listEl = document.getElementById("sheikhAyahsList");
+        listEl.innerHTML = q.hiddenAyahs.map((a, idx) => `
+          <div class="sheikh-ayah-card" data-sheikh-idx="${idx}">
+            <div class="masked-label">👁️ اضغط لكشف الآية (${a.a}) من سورة ${SURAH_NAMES[a.s]}</div>
+            <div class="revealed-text hidden">﴿ ${escapeHtml(a.t)} ﴾ <span style="font-size:13px; color:var(--gold);">(${a.a})</span></div>
+          </div>
+        `).join("");
+
+        listEl.querySelectorAll(".sheikh-ayah-card").forEach((card) => {
+          card.addEventListener("click", () => revealSheikhCard(card));
+        });
+      } else {
+        sheikhBox.classList.add("hidden");
+        optsBox.classList.remove("hidden");
+
+        optsBox.innerHTML = q.options.map((opt, idx) => `
+          <button type="button" class="option-btn" data-opt-idx="${idx}">
+            <span class="opt-letter">${LETTERS[idx]}</span>
+            <span style="flex:1;">${escapeHtml(opt.label)}</span>
+          </button>
+        `).join("");
+
+        optsBox.querySelectorAll(".option-btn").forEach((btn) => {
+          btn.addEventListener("click", () => handleMcqAnswer(Number(btn.dataset.optIdx)));
+        });
+      }
+    }
+
+    function revealSheikhCard(card) {
+      if (!card || card.classList.contains("revealed")) return;
+      card.classList.add("revealed");
+      card.querySelector(".masked-label")?.classList.add("hidden");
+      card.querySelector(".revealed-text")?.classList.remove("hidden");
+      sheikhRevealedCount++;
+      const q = quizQuestions[currentQIdx];
+      if (sheikhRevealedCount >= q.hiddenAyahs.length) {
+        document.getElementById("sheikhGradeWrap").classList.remove("hidden");
+      }
+    }
+
+    document.getElementById("revealNextSheikhBtn").addEventListener("click", () => {
+      const nextCard = document.querySelector("#sheikhAyahsList .sheikh-ayah-card:not(.revealed)");
+      if (nextCard) revealSheikhCard(nextCard);
+    });
+
+    document.getElementById("revealAllSheikhBtn").addEventListener("click", () => {
+      document.querySelectorAll("#sheikhAyahsList .sheikh-ayah-card:not(.revealed)").forEach(revealSheikhCard);
+    });
+
+    document.querySelectorAll("[data-sgrade]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (answeredCurrent) return;
+        answeredCurrent = true;
+        const grade = btn.dataset.sgrade;
+        const q = quizQuestions[currentQIdx];
+
+        if (grade === "good") {
+          score += 1;
+          showFeedback(true, "ما شاء الله! حفظ متقن ✓", q);
+        } else if (grade === "mid") {
+          score += 0.5;
+          wrongItems.push({ q, chosen: "تردد بسيط في التسميع" });
+          showFeedback(false, "جيد — يُفضّل تثبيت هذا الموضع بالمراجعة", q);
+        } else {
+          wrongItems.push({ q, chosen: "لم أتذكر الموضع" });
+          showFeedback(false, "تمت إضافة الموضع لقائمة المراجعة بنهاية الاختبار", q);
+        }
+      });
+    });
+
+    function handleMcqAnswer(chosenIdx) {
+      if (answeredCurrent) return;
+      answeredCurrent = true;
+
+      const q = quizQuestions[currentQIdx];
+      const chosenOpt = q.options[chosenIdx];
+      const btns = Array.from(document.querySelectorAll("#optionsContainer .option-btn"));
+
+      btns.forEach((b, idx) => {
+        b.disabled = true;
+        if (q.options[idx].isCorrect) b.classList.add("correct");
+        else if (idx === chosenIdx) b.classList.add("wrong");
+      });
+
+      if (chosenOpt.isCorrect) {
+        score += 1;
+        if (navigator.vibrate) navigator.vibrate(15);
+        showFeedback(true, "أحسنت! إجابة صحيحة ✓", q);
+      } else {
+        if (navigator.vibrate) navigator.vibrate([30, 40, 30]);
+        wrongItems.push({ q, chosen: chosenOpt.label });
+        showFeedback(false, "إجابة غير صحيحة — راجع الموضع الصحيح ✕", q);
+      }
+    }
+
+    function showFeedback(isOk, title, q) {
+      document.getElementById("qScorePill").textContent = `النقاط: ${score}`;
+      const fb = document.getElementById("feedbackBox");
+      fb.classList.remove("hidden", "ok", "err");
+      fb.classList.add(isOk ? "ok" : "err");
+
+      const statusEl = document.getElementById("feedbackStatusText");
+      statusEl.textContent = title;
+      statusEl.style.color = isOk ? "#6ee7b7" : "#fca5a5";
+
+      const target = q.targetAyah;
+      document.getElementById("feedbackDetailText").textContent =
+        `الموضع: سورة ${SURAH_NAMES[target.s]} • الآية ${target.a} • الجزء ${target.j} • صفحة ${target.p}`;
+      document.getElementById("openInMushafLink").href = `mushaf.html?page=${target.p}&ayah=${target.s}:${target.a}`;
+
+      const nextBtn = document.getElementById("nextQuestionBtn");
+      nextBtn.textContent = currentQIdx + 1 >= quizQuestions.length ? "عرض النتيجة النهائية 🏆" : "السؤال التالي ←";
+    }
+
+    document.getElementById("playPromptAudioBtn").addEventListener("click", () => {
+      const q = quizQuestions[currentQIdx];
+      if (q) playAyahVoice(q.promptAyah.s, q.promptAyah.a);
+    });
+
+    document.getElementById("showHintBtn").addEventListener("click", () => {
+      document.getElementById("hintText").classList.toggle("hidden");
+    });
+
+    document.getElementById("nextQuestionBtn").addEventListener("click", () => {
+      currentQIdx++;
+      if (currentQIdx >= quizQuestions.length) finishQuiz();
+      else renderCurrentQuestion();
+    });
+
+    document.getElementById("quitQuizBtn").addEventListener("click", () => {
+      stopQuizAudio();
+      showScreen("setup");
+    });
+
+    // ================= 8. RESULTS & HISTORY =================
+    function finishQuiz() {
+      stopQuizAudio();
+      const total = quizQuestions.length || 1;
+      const pct = Math.round((score / total) * 100);
+
+      document.getElementById("resultRing").style.setProperty("--pct", String(pct));
+      document.getElementById("resultPctText").textContent = `${pct}%`;
+      document.getElementById("resultFractionText").textContent = `${score} / ${total}`;
+      document.getElementById("statCorrect").textContent = String(score);
+      document.getElementById("statWrong").textContent = String(wrongItems.length);
+      document.getElementById("statJuzCount").textContent = String(selectedJuz.size);
+
+      let headline = "بارك الله فيك!";
+      let sub = "استمر في المراجعة اليومية لتثبيت الحفظ.";
+      if (pct >= 90) { headline = "ما شاء الله! حفظ متقن ومميز 🌟"; sub = "مستوى ممتاز جداً، ثبّتك الله على كتابه الكريم."; }
+      else if (pct >= 75) { headline = "أحسنت! مستوى جيد جداً 👍"; sub = "راجع المواضع التي أخطأت بها لتصل للإتقان التام."; }
+      else if (pct >= 50) { headline = "بداية طيبة وتحتاج لتثبيت 📖"; sub = "خصص ورد مراجعة للمواضع الظاهرة بالأسفل."; }
+      else { headline = "يحتاج هذا القدر لمراجعة مركّزة 💪"; sub = "لا بأس، كل خطأ هنا هو تنبيه ثمين لتثبيت حفظك."; }
+
+      document.getElementById("resultHeadline").textContent = headline;
+      document.getElementById("resultSubline").textContent = sub;
+
+      const mistakesCard = document.getElementById("mistakesCard");
+      const retryMistakesBtn = document.getElementById("retryMistakesBtn");
+      if (wrongItems.length) {
+        mistakesCard.classList.remove("hidden");
+        retryMistakesBtn.classList.remove("hidden");
+        document.getElementById("mistakesCountBadge").textContent = String(wrongItems.length);
+        document.getElementById("mistakesList").innerHTML = wrongItems.map(({ q, chosen }) => {
+          const t = q.targetAyah;
+          return `
+            <div class="mistake-card">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <strong style="color:var(--gold); font-size:13px;">سورة ${SURAH_NAMES[t.s]} • آية ${t.a} (الجزء ${t.j} • ص ${t.p})</strong>
+                <a href="mushaf.html?page=${t.p}&ayah=${t.s}:${t.a}" class="chip-btn" style="text-decoration:none; padding:3px 10px; font-size:11px;">فتح بالمصحف ↗</a>
+              </div>
+              <div style="font-family:'Amiri Quran',serif; font-size:18px; line-height:1.9; color:#fff;">${q.promptHtml}</div>
+              <div style="font-size:12px; color:#fca5a5;">إجابتك: ${escapeHtml(chosen)}</div>
+              <div style="font-size:12.5px; color:#6ee7b7;">الصواب: ${escapeHtml(q.correctLabel)}</div>
+            </div>`;
+        }).join("");
+      } else {
+        mistakesCard.classList.add("hidden");
+        retryMistakesBtn.classList.add("hidden");
+      }
+
+      saveQuizHistory(pct, score, total);
+      renderHistory();
+      showScreen("result");
+    }
+
+    function saveQuizHistory(pct, sc, tot) {
+      try {
+        const list = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+        const juzLabel = selectedJuz.size === 30
+          ? "المصحف كاملاً (30 جزءاً)"
+          : selectedJuz.size === 1
+            ? `الجزء ${Array.from(selectedJuz)[0]}`
+            : `${selectedJuz.size} أجزاء`;
+        list.unshift({
+          pct,
+          sc,
+          tot,
+          juzLabel,
+          date: new Date().toLocaleDateString("ar-EG", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
+        });
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 8)));
+      } catch {}
+    }
+
+    function renderHistory() {
+      let list = [];
+      try { list = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); } catch {}
+      const card = document.getElementById("historyCard");
+      const wrap = document.getElementById("historyList");
+      if (!list.length) {
+        card.classList.add("hidden");
+        return;
+      }
+      card.classList.remove("hidden");
+      wrap.innerHTML = list.map((h) => `
+        <div class="history-row">
+          <div>
+            <strong style="color:var(--gold);">${escapeHtml(h.juzLabel)}</strong>
+            <div style="font-size:11px; color:var(--muted);">${escapeHtml(h.date)}</div>
+          </div>
+          <span class="pill-badge" style="color:${h.pct >= 80 ? "#6ee7b7" : h.pct >= 50 ? "#fde68a" : "#fca5a5"};">
+            ${h.pct}% (${h.sc}/${h.tot})
+          </span>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+      localStorage.removeItem(HISTORY_KEY);
+      renderHistory();
+      showToast("تم مسح سجل الاختبارات.");
+    });
+
+    // ================= 9. START & RETRY BUTTONS =================
+    async function startNewQuiz() {
+      if (selectedJuz.size === 0) {
+        showToast("اختر جزءاً واحداً على الأقل أو اضغط «تحديد الكل».");
+        return;
+      }
+
+      const data = await ensureQuranData(true);
+      if (!data) return;
+
+      const pool = data.filter((a) => selectedJuz.has(a.j));
+      if (pool.length < 10) {
+        showToast("تعذر تكوين أسئلة من التحديد الحالي.");
+        return;
+      }
+
+      const mode = document.getElementById("quizModeSelect").value;
+      quizQuestions = generateQuizSet(pool, mode, questionCount);
+      if (!quizQuestions.length) {
+        showToast("تعذر إنشاء الأسئلة، جرب نمط أسئلة آخر.");
+        return;
+      }
+
+      currentQIdx = 0;
+      score = 0;
+      wrongItems = [];
+      showScreen("quiz");
+      renderCurrentQuestion();
+    }
+
+    document.getElementById("startQuizBtn").addEventListener("click", startNewQuiz);
+    document.getElementById("retrySameBtn").addEventListener("click", startNewQuiz);
+    document.getElementById("backToSetupBtn").addEventListener("click", () => showScreen("setup"));
+
+    document.getElementById("retryMistakesBtn").addEventListener("click", () => {
+      if (!wrongItems.length) return;
+      quizQuestions = wrongItems.map((w) => w.q);
+      currentQIdx = 0;
+      score = 0;
+      wrongItems = [];
+      showScreen("quiz");
+      renderCurrentQuestion();
+    });
+
+    // ================= 10. INIT =================
+    renderJuzGrid();
+    renderHistory();
+    ensureQuranData(false);
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+  </script>
+  <script src="protect.js"></script>
+</body>
+</html>
+

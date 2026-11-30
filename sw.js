@@ -5,6 +5,7 @@ const CORE_ASSETS = [
   "./",
   "./index.html",
   "./mushaf.html",
+  "./hifz-test.html",
   "./manifest.json",
   "./style.css",
   "./script.js",
