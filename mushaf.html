@@ -1688,64 +1688,27 @@
       transform: scale(1.05);
     }
 
-    /* زر ومؤشر استوديو الفيديو */
-    .video-engine-box {
-      border: 1px dashed rgba(224, 190, 116, 0.5);
-      border-radius: 14px;
-      padding: 12px;
-      background: rgba(224, 190, 116, 0.06);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-.video-range-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 12px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .video-toggles-grid {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .video-progress-track {
-      width: 100%;
-      height: 6px;
-      border-radius: 99px;
-      background: rgba(255, 255, 255, 0.12);
-      overflow: hidden;
-    }
-
-    .video-progress-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #10b981, #e0be74);
-      transition: width 0.2s ease;
-    }
-    /* ================= AYAH CARD DESIGN STUDIO MODAL ================= */
-.studio-sheet {
+/* ================= PRO REELS & CARD STUDIO UI ================= */
+    .studio-sheet {
       max-width: 560px !important;
-      max-height: 92vh !important;
+      max-height: 93vh !important;
       overflow-y: auto !important;
       -webkit-overflow-scrolling: touch;
       overscroll-behavior: contain;
+      gap: 10px !important;
     }
 
     .studio-preview-stage {
+      position: relative;
       display: flex;
       justify-content: center;
       align-items: center;
-      background: rgba(0, 0, 0, 0.36);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: radial-gradient(circle at center, rgba(224, 190, 116, 0.08), rgba(0, 0, 0, 0.48));
+      border: 1px solid rgba(224, 190, 116, 0.25);
       border-radius: 16px;
       padding: 8px;
-      min-height: 160px;
-      max-height: 32vh;
+      min-height: 175px;
+      max-height: 31vh;
       overflow: hidden;
       flex-shrink: 0;
     }
@@ -1756,70 +1719,152 @@
       width: auto;
       height: auto;
       border-radius: 10px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
     }
 
     .studio-controls-grid {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 11px;
+    }
+
+    .studio-section-box {
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
 
     .studio-label {
       font-size: 11.5px;
       color: var(--gold);
       font-weight: 700;
-      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
     }
 
-.studio-bg-grid {
+    .studio-ratio-grid {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(3, 1fr);
       gap: 6px;
     }
 
-    @media (max-width: 520px) {
-      .studio-bg-grid {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 5px;
-      }
-    } 
+    .studio-bg-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      max-height: 138px;
+      overflow-y: auto;
+      padding-left: 2px;
+    }
 
     .studio-bg-btn {
-      padding: 8px 4px;
+      padding: 8px 6px;
       border-radius: 11px;
       font-family: inherit;
       font-size: 11px;
       font-weight: 700;
       cursor: pointer;
-      border: 2px solid transparent;
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
       text-align: center;
-      transition: transform 0.14s ease, border-color 0.14s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
     }
 
     .studio-bg-btn.active {
       border-color: #e0be74 !important;
-      transform: scale(1.03);
-      box-shadow: 0 4px 12px rgba(224, 190, 116, 0.3);
+      box-shadow: 0 0 0 1.5px #e0be74, 0 4px 12px rgba(224, 190, 116, 0.3);
+      transform: scale(0.98);
+    }
+
+    .studio-upload-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .studio-options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    @media (max-width: 440px) {
+      .studio-options-grid {
+        grid-template-columns: 1fr;
+      }
+      .studio-bg-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
     }
 
     .studio-toggle-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 9px 12px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      font-size: 12.5px;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      background: rgba(0, 0, 0, 0.24);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 11.5px;
+      color: var(--ui-text);
       cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .studio-toggle-row:hover {
+      border-color: rgba(224, 190, 116, 0.35);
+      background: rgba(224, 190, 116, 0.06);
     }
 
     .studio-toggle-row input {
-      width: 18px;
-      height: 18px;
+      width: 16px;
+      height: 16px;
       accent-color: var(--gold);
+      flex-shrink: 0;
+    }
+
+    .video-engine-box {
+      border: 1px solid rgba(16, 185, 129, 0.42);
+      border-radius: 15px;
+      padding: 11px;
+      background: linear-gradient(145deg, rgba(16, 185, 129, 0.08), rgba(224, 190, 116, 0.05));
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .video-range-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .video-progress-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .video-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #10b981, #e0be74);
+      transition: width 0.2s ease;
     }
 
     .studio-actions-row {
@@ -2321,7 +2366,7 @@
       <div class="compare-reciters-list" id="compareRecitersContainer"></div>
     </div>
   </div>
-  <!-- 8. AYAH CARD DESIGN STUDIO MODAL (استوديو بطاقات الآيات) -->
+<!-- 8. AYAH CARD & REELS DESIGN STUDIO MODAL -->
   <div class="modal-backdrop hidden" id="ayahStudioModal">
     <div class="sheet-card studio-sheet">
       <div class="sheet-handle"></div>
@@ -2329,86 +2374,50 @@
         <div class="sheet-head-title">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
           <div>
-            <h3>استوديو تصميم بطاقة الآية</h3>
+            <h3>استوديو البطاقات والريلز</h3>
             <div id="studioAyahRef" style="font-size:11px; color:var(--ui-muted);">سورة الفاتحة — الآية 1</div>
           </div>
         </div>
         <button class="ctrl-round-btn" id="closeStudioModalBtn">✕</button>
       </div>
 
+      <!-- معاينة حية للكادر -->
       <div class="studio-preview-stage">
         <canvas id="studioPreviewCanvas"></canvas>
       </div>
 
+      <!-- تبويبات التبديل السريع: ريلز أم صورة -->
+      <div class="segmented-switch" id="studioModeTabs">
+        <button type="button" class="seg-tab-btn active" data-smode="reels">🎬 صناعة ريلز بالصوت (فيديو)</button>
+        <button type="button" class="seg-tab-btn" data-smode="image">🖼️ بطاقة مصورة (PNG)</button>
+      </div>
+
       <div class="studio-controls-grid">
-        <div>
-          <div class="studio-label">المقاس</div>
-          <div class="segmented-switch" id="studioRatioRow">
-            <button type="button" class="seg-tab-btn active" data-sratio="story">ستوري 9:16 (واتساب وإنستجرام)</button>
-            <button type="button" class="seg-tab-btn" data-sratio="square">مربع 1:1 (بوست)</button>
-          </div>
-        </div>
-
-<div>
-          <div class="studio-label">الخلفية والهوية (8 ثيمات إسلامية ملكية)</div>
-          <div class="studio-bg-grid" id="studioBgRow">
-            <button type="button" class="studio-bg-btn active" data-sbg="emerald" style="background:linear-gradient(135deg,#0e3b2c,#05140e); color:#e0be74;">زمردي مذهّب</button>
-            <button type="button" class="studio-bg-btn" data-sbg="parchment" style="background:linear-gradient(135deg,#fcf6e8,#e9d7b1); color:#5a3b10;">ورق مصحف</button>
-            <button type="button" class="studio-bg-btn" data-sbg="night" style="background:linear-gradient(135deg,#151518,#000000); color:#e0be74;">الأسود الملكي</button>
-            <button type="button" class="studio-bg-btn" data-sbg="midnight" style="background:linear-gradient(135deg,#0d2040,#040a17); color:#f4d35e;">كحلي الحرم</button>
-            <button type="button" class="studio-bg-btn" data-sbg="maroon" style="background:linear-gradient(135deg,#450a16,#1c0308); color:#fbcfe8;">عنابي أندلسي</button>
-            <button type="button" class="studio-bg-btn" data-sbg="turquoise" style="background:linear-gradient(135deg,#064e3b,#022c22); color:#6ee7b7;">فيروزي إسلامي</button>
-            <button type="button" class="studio-bg-btn" data-sbg="marble" style="background:linear-gradient(135deg,#ffffff,#f1f3f5); color:#1a202c; border:1px solid #cbd5e1;">رخام قرطبي</button>
-            <button type="button" class="studio-bg-btn" data-sbg="purple" style="background:linear-gradient(135deg,#3b0764,#18022b); color:#f3e8ff;">أرجواني سلطاني</button>
-          </div>
-        </div>
-
-        <label class="studio-toggle-row">
-          <span>إظهار التفسير الميسر المختصر أسفل الآية</span>
-          <input type="checkbox" id="studioShowTafsir" />
-        </label>
-
-<div class="studio-actions-row">
-          <button type="button" class="primary-cta" id="studioShareBtn">مشاركة البطاقة (صورة) ↗</button>
-          <button type="button" class="jump-tool-btn primary" id="studioDownloadBtn" style="padding:11px; font-size:13.5px;">تنزيل PNG ⬇</button>
-        </div>
-
-<!-- قسم توليد فيديو ستوري متحرك لعدة آيات مع التحكم بالمؤثرات -->
-        <div class="video-engine-box">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <div class="studio-label" style="margin:0;">صانع فيديو التلاوة (آية واحدة أو عدة آيات)</div>
-            <select id="studioReciterSelect" class="reciter-select" style="max-width:170px; padding:4px 8px; font-size:11.5px;">
+        <!-- قسم إعدادات الريلز (نطاق الآيات والقارئ) -->
+        <div class="video-engine-box" id="studioVideoBox">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span class="studio-label" style="margin:0;">🎙️ القارئ</span>
+            <select id="studioReciterSelect" class="reciter-select" style="max-width:210px; padding:5px 8px; font-size:12px;">
               <option value="minsh">الشيخ محمد صديق المنشاوي</option>
               <option value="husary">الشيخ محمود خليل الحصري</option>
               <option value="basit">الشيخ عبد الباسط عبد الصمد</option>
-              <option value="afs">الشيخ مشاري العفاسي</option>
+              <option value="afs">الشيخ مشاري راشد العفاسي</option>
               <option value="maher">الشيخ ماهر المعيقلي</option>
               <option value="dosr">الشيخ ياسر الدوسري</option>
+              <option value="ajm">الشيخ أحمد العجمي</option>
+              <option value="qatami">الشيخ ناصر القطامي</option>
             </select>
           </div>
 
-          <!-- اختيار نطاق الآيات في الفيديو -->
           <div class="video-range-row">
-            <span style="font-size:12px; color:var(--gold); font-weight:700;">نطاق الآيات:</span>
-            <div style="display:flex; align-items:center; gap:6px; flex:1;">
-              <span class="muted" style="font-size:11px;">من</span>
-              <select id="studioStartAyah" class="reciter-select" style="padding:3px 6px; font-size:12px;"></select>
-              <span class="muted" style="font-size:11px;">إلى</span>
-              <select id="studioEndAyah" class="reciter-select" style="padding:3px 6px; font-size:12px;"></select>
+            <span style="font-size:11.5px; color:var(--gold); font-weight:700; white-space:nowrap;">الآيات:</span>
+            <div style="display:flex; align-items:center; gap:5px; flex:1;">
+              <span style="font-size:11px; color:var(--ui-muted);">من</span>
+              <select id="studioStartAyah" class="reciter-select" style="padding:4px 6px; font-size:12px;"></select>
+              <span style="font-size:11px; color:var(--ui-muted);">إلى</span>
+              <select id="studioEndAyah" class="reciter-select" style="padding:4px 6px; font-size:12px;"></select>
             </div>
-            <span class="badge-soft" id="videoAyahCountBadge" style="font-size:10.5px;">1 آية</span>
-          </div>
-
-          <!-- خيارات الحركات والمؤثرات (المستخدم يختار) -->
-          <div class="video-toggles-grid">
-            <label class="studio-toggle-row" style="padding:7px 10px; font-size:11.5px; margin:0;">
-              <span>حركات وانتقال ناعم بين الآيات (Fade Transition)</span>
-              <input type="checkbox" id="studioAnimToggle" checked />
-            </label>
-            <label class="studio-toggle-row" style="padding:7px 10px; font-size:11.5px; margin:0;">
-              <span>ذرات نورانية ذهبية متحركة (Floating Aura)</span>
-              <input type="checkbox" id="studioParticlesToggle" checked />
-            </label>
+            <span class="search-count-pill" id="videoAyahCountBadge">1 آية</span>
           </div>
 
           <div class="video-progress-track hidden" id="studioVideoProgTrack">
@@ -2416,8 +2425,103 @@
           </div>
 
           <button type="button" class="primary-cta" id="studioRecordVideoBtn" style="background:linear-gradient(135deg, #10b981, #047857); color:#fff; font-size:13.5px;">
-            🎬 بدء توليد وتنزيل مقطع الفيديو (MP4/WebM)
+            🎬 توليد وتنزيل فيديو الريلز (لكل آية بكلامها وتفسيرها)
           </button>
+        </div>
+
+        <!-- أزرار تنزيل ومشاركة البطاقة كصورة -->
+        <div class="studio-actions-row hidden" id="studioImageActions">
+          <button type="button" class="primary-cta" id="studioShareBtn">مشاركة البطاقة ↗</button>
+          <button type="button" class="jump-tool-btn primary" id="studioDownloadBtn" style="padding:11px; font-size:13.5px;">تنزيل PNG ⬇</button>
+        </div>
+
+        <!-- المقاس وحجم الخط -->
+        <div class="studio-section-box">
+          <div class="studio-label"><span>📐 المقاس وحجم الخط</span><span id="studioFontScaleVal">100%</span></div>
+          <div class="studio-ratio-grid" id="studioRatioRow">
+            <button type="button" class="seg-tab-btn active" data-sratio="story" style="font-size:11.5px; padding:7px 4px; background:rgba(255,255,255,0.06);">ريلز / ستوري 9:16</button>
+            <button type="button" class="seg-tab-btn" data-sratio="square" style="font-size:11.5px; padding:7px 4px; background:rgba(255,255,255,0.06);">بوست مربع 1:1</button>
+            <button type="button" class="seg-tab-btn" data-sratio="wide" style="font-size:11.5px; padding:7px 4px; background:rgba(255,255,255,0.06);">عرضي 16:9</button>
+          </div>
+          <input type="range" id="studioFontScale" min="0.8" max="1.3" step="0.05" value="1" style="width:100%; accent-color:var(--gold);" />
+        </div>
+
+        <!-- الخلفيات والمشاهد الإسلامية + رفع فيديو أو صورة -->
+        <div class="studio-section-box">
+          <div class="studio-label"><span>🕌 الخلفية والمشهد (12 تصميم + فيديو/صورة من جهازك)</span></div>
+          <div class="studio-bg-grid" id="studioBgRow">
+            <button type="button" class="studio-bg-btn active" data-sbg="kaaba" style="background:linear-gradient(135deg,#181410,#070605); color:#f3d27a;">🕋 الكعبة المشرفة</button>
+            <button type="button" class="studio-bg-btn" data-sbg="nabawi" style="background:linear-gradient(135deg,#0d3b2e,#051812); color:#a7f3d0;">🕌 المسجد النبوي</button>
+            <button type="button" class="studio-bg-btn" data-sbg="laylatul_qadr" style="background:linear-gradient(135deg,#0f172a,#020617); color:#fde047;">🌙 ليلة القدر</button>
+            <button type="button" class="studio-bg-btn" data-sbg="fajr" style="background:linear-gradient(135deg,#1e1b4b,#7c2d12); color:#fed7aa;">🌅 شفق الفجر</button>
+            <button type="button" class="studio-bg-btn" data-sbg="emerald" style="background:linear-gradient(135deg,#0e3b2c,#05140e); color:#e0be74;">زمردي مذهّب</button>
+            <button type="button" class="studio-bg-btn" data-sbg="parchment" style="background:linear-gradient(135deg,#fcf6e8,#e9d7b1); color:#5a3b10;">ورق مصحف</button>
+            <button type="button" class="studio-bg-btn" data-sbg="midnight" style="background:linear-gradient(135deg,#0d2040,#040a17); color:#f4d35e;">كحلي الحرم</button>
+            <button type="button" class="studio-bg-btn" data-sbg="night" style="background:linear-gradient(135deg,#151518,#000000); color:#e0be74;">الأسود الملكي</button>
+            <button type="button" class="studio-bg-btn" data-sbg="maroon" style="background:linear-gradient(135deg,#450a16,#1c0308); color:#fbcfe8;">عنابي أندلسي</button>
+            <button type="button" class="studio-bg-btn" data-sbg="turquoise" style="background:linear-gradient(135deg,#064e3b,#022c22); color:#6ee7b7;">فيروزي إسلامي</button>
+            <button type="button" class="studio-bg-btn" data-sbg="marble" style="background:linear-gradient(135deg,#ffffff,#f1f3f5); color:#1a202c;">رخام قرطبي</button>
+            <button type="button" class="studio-bg-btn" data-sbg="purple" style="background:linear-gradient(135deg,#3b0764,#18022b); color:#f3e8ff;">أرجواني سلطاني</button>
+          </div>
+          <div class="studio-upload-bar">
+            <input type="file" id="studioCustomBgInput" accept="image/*,video/mp4,video/webm,video/quicktime" class="hidden" />
+            <button type="button" class="jump-tool-btn primary" id="studioPickImageBtn" style="flex:1; padding:8px;">🎬 اختر فيديو أو صورة خلفية من جهازك</button>
+            <button type="button" class="jump-tool-btn hidden" id="studioClearCustomBgBtn" style="padding:8px 12px; color:#fca5a5;">إزالة الخلفية</button>
+          </div>
+        </div>
+
+        <!-- التفسير المرافق للآية (5 تفاسير شغالة) -->
+        <div class="studio-section-box">
+          <label class="studio-toggle-row" style="background:transparent; border:none; padding:0;">
+            <span style="color:var(--gold); font-weight:700;">📖 إظهار التفسير أسفل كل آية</span>
+            <input type="checkbox" id="studioShowTafsir" checked />
+          </label>
+          <select id="studioTafsirEdition" class="reciter-select" style="max-width:100%; padding:7px 10px; font-size:12.5px;">
+            <option value="ar.muyassar">التفسير الميسر (مختصر وواضح)</option>
+            <option value="ar.jalalayn">تفسير الجلالين</option>
+            <option value="ar.waseet">التفسير الوسيط</option>
+            <option value="ar.baghawi">تفسير البغوي</option>
+            <option value="ar.qurtubi">تفسير القرطبي</option>
+          </select>
+        </div>
+
+        <!-- عناصر اختيارية إضافية على الشاشة -->
+        <div class="studio-section-box">
+          <div class="studio-label"><span>✨ عناصر اختيارية على الشاشة</span></div>
+          <div class="studio-options-grid">
+            <label class="studio-toggle-row">
+              <span>الإطار والزخارف الذهبية</span>
+              <input type="checkbox" id="optShowFrame" checked />
+            </label>
+            <label class="studio-toggle-row">
+              <span>ترويسة «القرآن الكريم»</span>
+              <input type="checkbox" id="optShowHeader" checked />
+            </label>
+            <label class="studio-toggle-row">
+              <span>اسم القارئ على الشاشة</span>
+              <input type="checkbox" id="optShowReciter" checked />
+            </label>
+            <label class="studio-toggle-row">
+              <span>عداد الآيات (1 من 4)</span>
+              <input type="checkbox" id="optShowCounter" checked />
+            </label>
+            <label class="studio-toggle-row">
+              <span>شريط تقدم التلاوة</span>
+              <input type="checkbox" id="optShowProgress" checked />
+            </label>
+            <label class="studio-toggle-row">
+              <span>توقيع «منصة تلاوات»</span>
+              <input type="checkbox" id="optShowBrand" checked />
+            </label>
+            <label class="studio-toggle-row">
+              <span>انتقال ناعم بين الآيات</span>
+              <input type="checkbox" id="studioAnimToggle" checked />
+            </label>
+            <label class="studio-toggle-row">
+              <span>ذرات نورانية متحركة</span>
+              <input type="checkbox" id="studioParticlesToggle" checked />
+            </label>
+          </div>
         </div>
       </div>
     </div>
@@ -3965,127 +4069,279 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
       }
     });
 
-// ================= 10E. DYNAMIC MULTI-AYAH & TAFSIR VIDEO GENERATOR =================
+// ================= 10E. DYNAMIC MULTI-AYAH & MULTI-TAFSIR REELS ENGINE =================
     let isRecordingVideo = false;
 
-    // محرك متكامل لرسم كادر الفيديو الحي (الخلفية + الآية المتغيرة + التفسير المتغير + المؤثرات)
-    function renderDynamicVideoFrame(ctx, W, H, verseObj, tafsirText, theme, showTafsir, opacity = 1) {
-      const sObj = SURAHS.find((s) => s.n === verseObj.surah);
+    const STUDIO_STARS = Array.from({ length: 48 }, (_, i) => ({
+      rx: ((i * 73 + 19) % 100) / 100,
+      ry: ((i * 41 + 11) % 85) / 100,
+      r: 1.2 + (i % 4) * 0.65,
+      phase: i * 0.9
+    }));
 
-      // 1) الخلفية الملكية والإطار
-      const grad = ctx.createLinearGradient(0, 0, 0, H);
-      grad.addColorStop(0, theme.bgTop);
-      grad.addColorStop(1, theme.bgBot);
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, W, H);
+    function drawIslamicSceneArt(ctx, W, H, theme, elapsedMs = 0) {
+      const scene = theme.scene;
+      if (!scene) return;
+      const t = elapsedMs / 1000;
 
-      const radial = ctx.createRadialGradient(W / 2, H * 0.36, 80, W / 2, H * 0.42, W * 0.75);
-      radial.addColorStop(0, theme.patternColor);
-      radial.addColorStop(1, "transparent");
-      ctx.fillStyle = radial;
-      ctx.fillRect(0, 0, W, H);
-
-      // زخارف إسلامية خفيفة
       ctx.save();
-      ctx.strokeStyle = theme.patternColor;
-      ctx.lineWidth = 1.4;
-      for (let gx = 60; gx < W; gx += 120) {
-        for (let gy = 60; gy < H; gy += 120) {
+      if (scene === "laylatul_qadr") {
+        STUDIO_STARS.forEach((st) => {
+          const twinkle = 0.18 + 0.35 * (0.5 + 0.5 * Math.sin(t * 1.8 + st.phase));
+          ctx.fillStyle = `rgba(253, 230, 138, ${twinkle.toFixed(3)})`;
           ctx.beginPath();
-          ctx.moveTo(gx, gy - 24);
-          ctx.lineTo(gx + 24, gy);
-          ctx.lineTo(gx, gy + 24);
-          ctx.lineTo(gx - 24, gy);
-          ctx.closePath();
-          ctx.stroke();
+          ctx.arc(W * st.rx, H * st.ry, st.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        const mx = W * 0.22;
+        const my = H * 0.15;
+        const moonGlow = ctx.createRadialGradient(mx, my, 8, mx, my, 95);
+        moonGlow.addColorStop(0, "rgba(253, 224, 71, 0.22)");
+        moonGlow.addColorStop(1, "transparent");
+        ctx.fillStyle = moonGlow;
+        ctx.beginPath();
+        ctx.arc(mx, my, 95, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "rgba(253, 230, 138, 0.55)";
+        ctx.beginPath();
+        ctx.arc(mx, my, 24, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = theme.bgTop;
+        ctx.beginPath();
+        ctx.arc(mx + 9, my - 5, 20, 0, Math.PI * 2);
+        ctx.fill();
+
+        for (let c = 0; c < 3; c++) {
+          const cx = ((W * (0.2 + c * 0.35) + t * (12 + c * 4)) % (W + 360)) - 180;
+          const cy = H * (0.24 + c * 0.26);
+          const cloud = ctx.createRadialGradient(cx, cy, 20, cx, cy, 240);
+          cloud.addColorStop(0, "rgba(148, 163, 184, 0.08)");
+          cloud.addColorStop(1, "transparent");
+          ctx.fillStyle = cloud;
+          ctx.fillRect(cx - 240, cy - 120, 480, 240);
         }
+      } else if (scene === "fajr") {
+        const sway = Math.sin(t * 0.6) * 60;
+        const beam = ctx.createLinearGradient(W / 2 + sway, 0, W / 2 - sway, H * 0.85);
+        beam.addColorStop(0, "rgba(251, 191, 36, 0.22)");
+        beam.addColorStop(0.5, "rgba(251, 146, 60, 0.09)");
+        beam.addColorStop(1, "transparent");
+        ctx.fillStyle = beam;
+        ctx.beginPath();
+        ctx.moveTo(W * 0.32 + sway, 0);
+        ctx.lineTo(W * 0.68 + sway, 0);
+        ctx.lineTo(W * 0.95 - sway, H);
+        ctx.lineTo(W * 0.05 - sway, H);
+        ctx.closePath();
+        ctx.fill();
+
+        const dawn = ctx.createRadialGradient(W / 2, H, 40, W / 2, H, W * 0.85);
+        dawn.addColorStop(0, "rgba(251, 146, 60, 0.30)");
+        dawn.addColorStop(1, "transparent");
+        ctx.fillStyle = dawn;
+        ctx.fillRect(0, 0, W, H);
+      } else if (scene === "kaaba") {
+        const kw = Math.min(230, W * 0.23);
+        const kh = kw * 1.15;
+        const kx = (W - kw) / 2;
+        const ky = H - kh - 68;
+
+        const aura = ctx.createRadialGradient(W / 2, ky + kh * 0.4, 20, W / 2, ky + kh * 0.4, kw * 1.6);
+        aura.addColorStop(0, "rgba(230, 195, 106, 0.20)");
+        aura.addColorStop(1, "transparent");
+        ctx.fillStyle = aura;
+        ctx.fillRect(0, ky - 140, W, kh + 200);
+
+        ctx.fillStyle = "rgba(10, 9, 8, 0.68)";
+        ctx.strokeStyle = "rgba(230, 195, 106, 0.42)";
+        ctx.lineWidth = 2;
+        ctx.fillRect(kx, ky, kw, kh);
+        ctx.strokeRect(kx, ky, kw, kh);
+
+        const shimmer = 0.32 + 0.12 * Math.sin(t * 1.5);
+        ctx.fillStyle = `rgba(230, 195, 106, ${shimmer.toFixed(3)})`;
+        ctx.fillRect(kx, ky + kh * 0.26, kw, kh * 0.11);
+      } else if (scene === "nabawi") {
+        const cx = W / 2;
+        const baseY = H - 68;
+        const aura = ctx.createRadialGradient(cx, baseY - 70, 20, cx, baseY - 70, 240);
+        aura.addColorStop(0, "rgba(52, 211, 153, 0.22)");
+        aura.addColorStop(1, "transparent");
+        ctx.fillStyle = aura;
+        ctx.fillRect(0, baseY - 260, W, 280);
+
+        ctx.fillStyle = "rgba(6, 78, 59, 0.45)";
+        ctx.strokeStyle = "rgba(110, 231, 183, 0.38)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, baseY - 62, 82, Math.PI, 0);
+        ctx.lineTo(cx + 82, baseY);
+        ctx.lineTo(cx - 82, baseY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
       }
       ctx.restore();
+    }
 
-      // الإطار الذهبي والميداليات
-      ctx.strokeStyle = theme.frame;
-      ctx.lineWidth = 4;
-      ctx.strokeRect(40, 40, W - 80, H - 80);
-      ctx.strokeStyle = theme.frameInner;
-      ctx.lineWidth = 1.6;
-      ctx.strokeRect(56, 56, W - 112, H - 112);
+    function renderDynamicVideoFrame(ctx, W, H, verseObj, tafsirText, theme, opts = {}, opacity = 1, elapsedMs = 0) {
+      const sObj = SURAHS.find((s) => s.n === verseObj.surah);
+      const {
+        showTafsir = true,
+        tafsirEdition = "ar.muyassar",
+        showFrame = true,
+        showHeader = true,
+        showReciter = true,
+        showCounter = true,
+        showBrand = true,
+        reciterName = "",
+        counterText = "",
+        fontScale = 1
+      } = opts;
 
-      [[56, 56], [W - 56, 56], [56, H - 56], [W - 56, H - 56]].forEach(([cx, cy]) => {
-        ctx.fillStyle = theme.frame;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 7.5, 0, Math.PI * 2);
-        ctx.fill();
-      });
+      // 1) الخلفية: فيديو من جهازك أو صورة من جهازك أو مشهد إسلامي متحرك
+      const hasCustomVideo = studioCustomVideo && studioCustomVideo.readyState >= 2;
+      if (hasCustomVideo || studioCustomImage) {
+        const mediaEl = hasCustomVideo ? studioCustomVideo : studioCustomImage;
+        const mw = hasCustomVideo ? (mediaEl.videoWidth || 1080) : (mediaEl.naturalWidth || mediaEl.width);
+        const mh = hasCustomVideo ? (mediaEl.videoHeight || 1920) : (mediaEl.naturalHeight || mediaEl.height);
+        const scale = Math.max(W / mw, H / mh);
+        const dw = mw * scale;
+        const dh = mh * scale;
+        ctx.drawImage(mediaEl, (W - dw) / 2, (H - dh) / 2, dw, dh);
 
-      // 2) ترويسة القرآن الكريم الثابتة في الأعلى
-      const topHeaderY = studioRatio === "story" ? 155 : 118;
+        const overlay = ctx.createLinearGradient(0, 0, 0, H);
+        overlay.addColorStop(0, "rgba(4, 12, 9, 0.72)");
+        overlay.addColorStop(0.5, "rgba(4, 12, 9, 0.58)");
+        overlay.addColorStop(1, "rgba(4, 12, 9, 0.78)");
+        ctx.fillStyle = overlay;
+        ctx.fillRect(0, 0, W, H);
+      } else {
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, theme.bgTop);
+        grad.addColorStop(1, theme.bgBot);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        const radial = ctx.createRadialGradient(W / 2, H * 0.38, 80, W / 2, H * 0.44, W * 0.78);
+        radial.addColorStop(0, theme.patternColor);
+        radial.addColorStop(1, "transparent");
+        ctx.fillStyle = radial;
+        ctx.fillRect(0, 0, W, H);
+
+        drawIslamicSceneArt(ctx, W, H, theme, elapsedMs);
+      }
+
+      // 2) الإطار الذهبي والزخارف الهندسية (اختياري)
+      if (showFrame) {
+        if (!hasCustomVideo && !studioCustomImage) {
+          ctx.save();
+          ctx.strokeStyle = theme.patternColor;
+          ctx.lineWidth = 1.3;
+          for (let gx = 60; gx < W; gx += 120) {
+            for (let gy = 60; gy < H; gy += 120) {
+              ctx.beginPath();
+              ctx.moveTo(gx, gy - 22);
+              ctx.lineTo(gx + 22, gy);
+              ctx.lineTo(gx, gy + 22);
+              ctx.lineTo(gx - 22, gy);
+              ctx.closePath();
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
+
+        ctx.strokeStyle = theme.frame;
+        ctx.lineWidth = 4;
+        ctx.strokeRect(38, 38, W - 76, H - 76);
+        ctx.strokeStyle = theme.frameInner;
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(54, 54, W - 108, H - 108);
+
+        [[54, 54], [W - 54, 54], [54, H - 54], [W - 54, H - 54]].forEach(([cx, cy]) => {
+          ctx.fillStyle = theme.frame;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 7, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      const isStory = studioRatio === "story";
+      const isWide = studioRatio === "wide";
+      const topHeaderY = isStory ? 145 : isWide ? 105 : 112;
       ctx.textAlign = "center";
       ctx.direction = "rtl";
-      ctx.fillStyle = theme.accent;
-      ctx.font = "bold 32px 'Amiri', serif";
-      ctx.fillText("﴾ القرآن الكريم ﴿", W / 2, topHeaderY);
 
-      ctx.strokeStyle = theme.frameInner;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(W / 2 - 95, topHeaderY + 24);
-      ctx.lineTo(W / 2 + 95, topHeaderY + 24);
-      ctx.stroke();
+      // 3) ترويسة القرآن الكريم (اختياري)
+      if (showHeader) {
+        ctx.fillStyle = theme.accent;
+        ctx.font = `bold ${isWide ? 28 : 32}px 'Amiri', serif`;
+        ctx.fillText("﴾ القرآن الكريم ﴿", W / 2, topHeaderY);
 
-      // 3) رسم المحتوى المتغير (الآية والتفسير ورقم الآية) بتأثير الشفافية والانتقال
+        ctx.strokeStyle = theme.frameInner;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(W / 2 - 95, topHeaderY + 22);
+        ctx.lineTo(W / 2 + 95, topHeaderY + 22);
+        ctx.stroke();
+      }
+
+      // 4) المحتوى المتغير (الآية + السورة + التفسير + العداد + القارئ)
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, opacity));
 
-      const footerY = H - (studioRatio === "story" ? 82 : 62);
-      const contentTop = topHeaderY + 54;
-      const contentBottom = footerY - 42;
-      const maxAvailableH = contentBottom - contentTop;
+      const footerY = H - (isStory ? 76 : 56);
+      const contentTop = (showHeader ? topHeaderY + 48 : 88);
+      const contentBottom = footerY - (showBrand ? 42 : 20);
+      const maxAvailableH = Math.max(220, contentBottom - contentTop);
 
-      const cleanText = verseObj.text
+      const cleanText = String(verseObj.text || "")
         .replace(/[\uFD3E\uFD3F]/g, "")
         .replace(/[0-9٠-٩]/g, "")
         .trim();
       const fullAyah = `﴿ ${cleanText} ﴾`;
-      const maxTextW = W - 190;
+      const maxTextW = W - (isWide ? 260 : 180);
 
-      // حساب أبعاد التفسير الخاص بهذه الآية تحديداً
       let tafsirLines = [];
-      let tafsirFont = studioRatio === "story" ? 23 : 19;
-      let tafsirLineH = studioRatio === "story" ? 40 : 32;
+      let tafsirFont = isStory ? 23 : 19;
+      let tafsirLineH = isStory ? 39 : 31;
       let tafsirBoxH = 0;
 
       if (showTafsir && tafsirText) {
         ctx.font = `500 ${tafsirFont}px 'IBM Plex Sans Arabic', sans-serif`;
-        const rawLines = wrapArabicLines(ctx, tafsirText.trim(), W - 260);
-        const maxLines = studioRatio === "story" ? 6 : 3;
+        const rawLines = wrapArabicLines(ctx, tafsirText.trim(), W - (isWide ? 320 : 240));
+        const maxLines = isStory ? 6 : isWide ? 2 : 3;
         tafsirLines = rawLines.slice(0, maxLines);
         if (rawLines.length > maxLines && tafsirLines.length) {
           tafsirLines[tafsirLines.length - 1] += " ...";
         }
-        tafsirBoxH = tafsirLines.length * tafsirLineH + (studioRatio === "story" ? 72 : 58);
+        tafsirBoxH = tafsirLines.length * tafsirLineH + (isStory ? 72 : 56);
       }
 
-      // حساب مقاس خط الآية الحالية
-      const surahRefH = studioRatio === "story" ? 54 : 44;
-      const betweenGaps = showTafsir && tafsirBoxH > 0 ? (studioRatio === "story" ? 56 : 36) : 24;
-      const targetAyahH = maxAvailableH - (showTafsir ? tafsirBoxH : 0) - surahRefH - betweenGaps;
+      const surahRefH = isStory ? 52 : 42;
+      const reciterBadgeH = (showReciter && reciterName) ? 38 : 0;
+      const betweenGaps = (showTafsir && tafsirBoxH > 0) ? (isStory ? 46 : 28) : 20;
+      const targetAyahH = Math.max(120, maxAvailableH - (showTafsir ? tafsirBoxH : 0) - surahRefH - reciterBadgeH - betweenGaps);
 
-      let ayahFontSize = studioRatio === "story" ? (showTafsir ? 46 : 56) : (showTafsir ? 34 : 46);
-      let ayahLineH = Math.round(ayahFontSize * 2.2);
+      let baseAyahSize = isStory ? (showTafsir ? 46 : 56) : (showTafsir ? 34 : 44);
+      let ayahFontSize = Math.round(baseAyahSize * fontScale);
+      let ayahLineH = Math.round(ayahFontSize * 2.15);
       let ayahLines = [];
 
-      while (ayahFontSize >= 22) {
+      while (ayahFontSize >= 21) {
         ctx.font = `${ayahFontSize}px 'Amiri Quran', 'Amiri', serif`;
         ayahLines = wrapArabicLines(ctx, fullAyah, maxTextW);
-        ayahLineH = Math.round(ayahFontSize * 2.2);
+        ayahLineH = Math.round(ayahFontSize * 2.15);
         if (ayahLines.length * ayahLineH <= targetAyahH) break;
         ayahFontSize -= 2;
       }
 
-      const totalBlockH = (ayahLines.length * ayahLineH) + surahRefH + betweenGaps + (showTafsir ? tafsirBoxH : 0);
-      let currentY = contentTop + Math.max(0, (maxAvailableH - totalBlockH) / 2) + (ayahLineH * 0.58);
+      const totalBlockH = (ayahLines.length * ayahLineH) + surahRefH + reciterBadgeH + betweenGaps + (showTafsir ? tafsirBoxH : 0);
+      let currentY = contentTop + Math.max(0, (maxAvailableH - totalBlockH) / 2) + (ayahLineH * 0.56);
 
-      // رسم نص الآية المتغيرة
       ctx.fillStyle = theme.text;
       ctx.font = `${ayahFontSize}px 'Amiri Quran', 'Amiri', serif`;
       ayahLines.forEach((line) => {
@@ -4093,17 +4349,23 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
         currentY += ayahLineH;
       });
 
-      // رسم اسم السورة ورقم الآية المتغيرة
-      currentY += (studioRatio === "story" ? 14 : 8);
+      currentY += (isStory ? 12 : 6);
       ctx.fillStyle = theme.accent;
-      ctx.font = `bold ${studioRatio === "story" ? 31 : 26}px 'Amiri', serif`;
-      ctx.fillText(`سورة ${sObj ? sObj.name : ""} — الآية ${verseObj.ayah}`, W / 2, currentY);
+      ctx.font = `bold ${isStory ? 30 : 25}px 'Amiri', serif`;
+      const counterSuffix = (showCounter && counterText) ? `  •  ${counterText}` : "";
+      ctx.fillText(`سورة ${sObj ? sObj.name : ""} — الآية ${verseObj.ayah}${counterSuffix}`, W / 2, currentY);
 
-      // رسم صندوق التفسير الخاص بالآية الحالية
+      if (showReciter && reciterName) {
+        currentY += (isStory ? 36 : 30);
+        ctx.fillStyle = theme.tafsirText;
+        ctx.font = `600 ${isStory ? 21 : 18}px 'IBM Plex Sans Arabic', sans-serif`;
+        ctx.fillText(`🎙️ تلاوة: ${reciterName}`, W / 2, currentY);
+      }
+
       if (showTafsir && tafsirBoxH > 0) {
-        const boxTop = currentY + (studioRatio === "story" ? 28 : 18);
-        const boxX = 85;
-        const boxW = W - 170;
+        const boxTop = currentY + (isStory ? 26 : 16);
+        const boxX = isWide ? 130 : 82;
+        const boxW = W - (boxX * 2);
 
         ctx.fillStyle = theme.tafsirBg;
         ctx.strokeStyle = theme.frameInner;
@@ -4115,12 +4377,12 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
         ctx.stroke();
 
         ctx.fillStyle = theme.accent;
-        ctx.font = `bold ${studioRatio === "story" ? 22 : 18}px 'IBM Plex Sans Arabic', sans-serif`;
-        ctx.fillText("التفسير الميسر", W / 2, boxTop + (studioRatio === "story" ? 34 : 26));
+        ctx.font = `bold ${isStory ? 22 : 18}px 'IBM Plex Sans Arabic', sans-serif`;
+        ctx.fillText(TAFSIR_LABELS[tafsirEdition] || "التفسير", W / 2, boxTop + (isStory ? 33 : 25));
 
         ctx.fillStyle = theme.tafsirText;
         ctx.font = `500 ${tafsirFont}px 'IBM Plex Sans Arabic', sans-serif`;
-        let ty = boxTop + (studioRatio === "story" ? 72 : 56);
+        let ty = boxTop + (isStory ? 70 : 54);
         tafsirLines.forEach((tl) => {
           ctx.fillText(tl, W / 2, ty);
           ty += tafsirLineH;
@@ -4129,12 +4391,13 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
 
       ctx.restore();
 
-      // 4) توقيع المنصة في الأسفل
-      ctx.fillStyle = theme.accent;
-      ctx.globalAlpha = 0.85;
-      ctx.font = `600 ${studioRatio === "story" ? 24 : 20}px 'IBM Plex Sans Arabic', sans-serif`;
-      ctx.fillText("منصة تلاوات • القرآن الكريم", W / 2, footerY);
-      ctx.globalAlpha = 1;
+      if (showBrand) {
+        ctx.fillStyle = theme.accent;
+        ctx.globalAlpha = 0.85;
+        ctx.font = `600 ${isStory ? 23 : 19}px 'IBM Plex Sans Arabic', sans-serif`;
+        ctx.fillText("منصة تلاوات • القرآن الكريم", W / 2, footerY);
+        ctx.globalAlpha = 1;
+      }
     }
 
     document.getElementById("studioRecordVideoBtn")?.addEventListener("click", async () => {
@@ -4144,19 +4407,22 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
       const startAyah = Number(document.getElementById("studioStartAyah")?.value || studioVerse.ayah);
       const endAyah = Number(document.getElementById("studioEndAyah")?.value || studioVerse.ayah);
       const reciterKey = document.getElementById("studioReciterSelect")?.value || "minsh";
+      const reciterName = MUSHAF_RECITERS[reciterKey]?.name || "";
 
-      const showTafsir = Boolean(document.getElementById("studioShowTafsir")?.checked);
+      const opts = getStudioRenderOptions();
       const enableAnim = Boolean(document.getElementById("studioAnimToggle")?.checked);
       const enableParticles = Boolean(document.getElementById("studioParticlesToggle")?.checked);
 
       if (endAyah < startAyah) return showToast("آية النهاية يجب أن تكون بعد آية البداية.");
-      if (endAyah - startAyah + 1 > 7) return showToast("الحد الأقصى 7 آيات في المقطع لضمان كفاءة التصدير.");
+      const totalAyatCount = endAyah - startAyah + 1;
+      if (totalAyatCount > 15) return showToast("الحد الأقصى 15 آية في المقطع لضمان كفاءة التصدير.");
 
       const btn = document.getElementById("studioRecordVideoBtn");
       const progTrack = document.getElementById("studioVideoProgTrack");
       const progFill = document.getElementById("studioVideoProgFill");
 
       isRecordingVideo = true;
+      stopStudioPreviewLoop();
       btn.disabled = true;
       btn.textContent = "جاري تجهيز الآيات والتفاسير...";
       progTrack?.classList.remove("hidden");
@@ -4166,20 +4432,17 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
         const actx = new (window.AudioContext || window.webkitAudioContext)();
         const versesTimeline = [];
         let scheduledCursorSec = 0;
-        const totalAyatCount = endAyah - startAyah + 1;
 
-        // 1) تحميل النص والتفسير والصوت لكل آية محددة في النطاق
         for (let a = startAyah; a <= endAyah; a++) {
           const stepNum = a - startAyah + 1;
           btn.textContent = `جلب بيانات وتلاوة الآية (${stepNum} من ${totalAyatCount})...`;
-          if (progFill) progFill.style.width = `${Math.round((stepNum / totalAyatCount) * 25)}%`;
+          if (progFill) progFill.style.width = `${Math.round((stepNum / totalAyatCount) * 28)}%`;
 
-          // جلب نص الآية
           let vObj = versesByKey.get(`${surahNum}:${a}`);
           let vText = vObj?.text || "";
           if (!vText) {
             try {
-              const res = await fetch(`https://api.alquran.cloud/v1/ayah/${surahNum}:${a}/quran-uthmani`);
+              const res = await fetchWithTimeout(`https://api.alquran.cloud/v1/ayah/${surahNum}:${a}/quran-uthmani`, 8000);
               const j = await res.json();
               vText = j.data?.text || `الآية ${a}`;
             } catch {
@@ -4187,17 +4450,15 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
             }
           }
 
-          // جلب التفسير الميسر للآية إذا تم اختيار عرضه
           let tText = "";
-          if (showTafsir) {
-            tText = await fetchShortMuyassarTafsir(surahNum, a);
+          if (opts.showTafsir) {
+            tText = await fetchStudioTafsir(surahNum, a, opts.tafsirEdition);
           }
 
-          // جلب وفك تشفير ملف الصوت
           const audioUrl = getAyahAudioUrl(reciterKey, surahNum, a);
           if (!audioUrl) throw new Error(`صوت الآية ${a} غير متوفر.`);
 
-          const audioRes = await fetch(audioUrl, { mode: "cors" });
+          const audioRes = await fetchWithTimeout(audioUrl, 20000);
           if (!audioRes.ok) throw new Error("تعذر جلب ملف الصوت");
           const arrayBuf = await audioRes.arrayBuffer();
           const decodedBuf = await actx.decodeAudioData(arrayBuf);
@@ -4206,6 +4467,7 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
           versesTimeline.push({
             verse: { surah: surahNum, ayah: a, text: vText },
             tafsir: tText,
+            counterText: totalAyatCount > 1 ? `آية ${stepNum} من ${totalAyatCount}` : "",
             buffer: decodedBuf,
             startSec: scheduledCursorSec,
             endSec: scheduledCursorSec + dur,
@@ -4216,8 +4478,6 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
         }
 
         const totalVideoDurationSec = scheduledCursorSec;
-
-        // 2) جدولة أصوات الآيات بالتتابع الزمني الدقيق
         const dest = actx.createMediaStreamDestination();
         versesTimeline.forEach((item) => {
           const srcNode = actx.createBufferSource();
@@ -4227,7 +4487,6 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
           srcNode.start(actx.currentTime + item.startSec);
         });
 
-        // 3) إعداد الكانفاس ومسجل الفيديو
         const canvasStream = studioCanvas.captureStream(30);
         const combinedStream = new MediaStream([
           ...canvasStream.getVideoTracks(),
@@ -4243,13 +4502,11 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
         const recorder = new MediaRecorder(combinedStream, { mimeType, videoBitsPerSecond: 4500000 });
         const recordedChunks = [];
         recorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
-
         recorder.start();
 
-        // إعداد الذرات النورانية إذا كانت مفعلة
-        const particles = Array.from({ length: 28 }, () => ({
-          x: Math.random() * 1080,
-          y: Math.random() * 1920,
+        const particles = Array.from({ length: 30 }, () => ({
+          x: Math.random() * studioCanvas.width,
+          y: Math.random() * studioCanvas.height,
           radius: 1.5 + Math.random() * 2.5,
           speed: 0.7 + Math.random() * 1.3,
           alpha: 0.25 + Math.random() * 0.4
@@ -4257,47 +4514,43 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
 
         const startTime = performance.now();
         const totalMs = totalVideoDurationSec * 1000;
-        const theme = STUDIO_THEMES[studioBg] || STUDIO_THEMES.emerald;
+        const theme = STUDIO_THEMES[studioBg] || STUDIO_THEMES.kaaba;
         const ctx = studioCanvas.getContext("2d");
         const W = studioCanvas.width;
         const H = studioCanvas.height;
 
-        // 4) حلقة الرسوم المتحركة المتغيرة لكل إطار (Dynamic Render Loop)
         const animLoop = () => {
           if (!isRecordingVideo) return;
           const elapsedMs = performance.now() - startTime;
           const currentSec = elapsedMs / 1000;
           const progress = Math.min(1, elapsedMs / totalMs);
 
-          if (progFill) progFill.style.width = `${Math.round(25 + progress * 75)}%`;
+          if (progFill) progFill.style.width = `${Math.round(28 + progress * 72)}%`;
           btn.textContent = `🎬 جاري التسجيل (${Math.round(progress * 100)}%)...`;
 
-          // معرفة الآية الجاري تلاوتها في هذه الثانية بدقة
           const currentIdx = versesTimeline.findIndex((v) => currentSec >= v.startSec && currentSec < v.endSec);
           const activeItem = versesTimeline[currentIdx] || versesTimeline[versesTimeline.length - 1];
 
-          // حساب نسبة الانتقال الناعم أو المباشر
           let opacity = 1;
           if (enableAnim && activeItem) {
             const timeIn = currentSec - activeItem.startSec;
             const timeOut = activeItem.endSec - currentSec;
-            if (timeIn < 0.35) opacity = Math.min(1, timeIn / 0.35); // ظهور تدريجي
-            else if (timeOut < 0.35 && currentIdx < versesTimeline.length - 1) opacity = Math.max(0.1, timeOut / 0.35); // تلاشٍ تدريجي
+            if (timeIn < 0.35) opacity = Math.min(1, timeIn / 0.35);
+            else if (timeOut < 0.35 && currentIdx < versesTimeline.length - 1) opacity = Math.max(0.1, timeOut / 0.35);
           }
 
-          // رسم الكادر الكامل متضمناً الآية والتفسير المطابقين للحظة الحالية
           if (activeItem) {
             renderDynamicVideoFrame(
               ctx, W, H,
               activeItem.verse,
               activeItem.tafsir,
               theme,
-              showTafsir,
-              opacity
+              { ...opts, reciterName, counterText: activeItem.counterText },
+              opacity,
+              elapsedMs
             );
           }
 
-          // رسم الذرات النورانية المتحركة
           if (enableParticles) {
             ctx.fillStyle = "rgba(224, 190, 116, 0.75)";
             particles.forEach((p) => {
@@ -4311,17 +4564,19 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
             ctx.globalAlpha = 1;
           }
 
-          // نبض إطار خفيف متزامن مع حركة الفيديو
-          if (enableAnim) {
-            const pulseAlpha = 0.2 + Math.sin(elapsedMs / 280) * 0.12;
+          if (enableAnim && opts.showFrame) {
+            const pulseAlpha = 0.22 + Math.sin(elapsedMs / 280) * 0.14;
             ctx.strokeStyle = `rgba(224, 190, 116, ${pulseAlpha})`;
             ctx.lineWidth = 3;
-            ctx.strokeRect(48, 48, W - 96, H - 96);
+            ctx.strokeRect(46, 46, W - 92, H - 92);
           }
 
-          // شريط تقدم التلاوة الإجمالي أسفل الكادر
-          ctx.fillStyle = "rgba(224, 190, 116, 0.75)";
-          ctx.fillRect(120, H - 120, (W - 240) * progress, 4);
+          if (opts.showProgress) {
+            ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
+            ctx.fillRect(110, H - 108, W - 220, 5);
+            ctx.fillStyle = theme.accent || "#e0be74";
+            ctx.fillRect(110, H - 108, (W - 220) * progress, 5);
+          }
 
           if (progress < 1) {
             requestAnimationFrame(animLoop);
@@ -4333,16 +4588,16 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
 
         requestAnimationFrame(animLoop);
 
-        // 5) عند اكتمال تسجيل كامل الآيات
         recorder.onstop = async () => {
           isRecordingVideo = false;
           btn.disabled = false;
-          btn.textContent = "🎬 بدء توليد وتنزيل مقطع الفيديو (MP4/WebM)";
+          btn.textContent = "🎬 توليد وتنزيل فيديو الريلز (لكل آية بكلامها وتفسيرها)";
           progTrack?.classList.add("hidden");
+          syncStudioPreviewLoop();
 
           const ext = mimeType.includes("mp4") ? "mp4" : "webm";
           const videoBlob = new Blob(recordedChunks, { type: mimeType });
-          const filename = `tilawat_story_${surahNum}_${startAyah}-${endAyah}.${ext}`;
+          const filename = `tilawat_reels_${surahNum}_${startAyah}-${endAyah}.${ext}`;
           const file = new File([videoBlob], filename, { type: mimeType });
 
           if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -4357,15 +4612,15 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
           a.href = URL.createObjectURL(videoBlob);
           a.click();
           setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-          showToast(`تم إنتاج مقطع الفيديو بنجاح (${totalAyatCount} آيات) ✓`);
+          showToast(`تم إنتاج الريلز بنجاح (${totalAyatCount} آيات) ✓`);
         };
-
       } catch (err) {
         console.error(err);
         isRecordingVideo = false;
         btn.disabled = false;
-        btn.textContent = "🎬 بدء توليد وتنزيل مقطع الفيديو (MP4/WebM)";
+        btn.textContent = "🎬 توليد وتنزيل فيديو الريلز (لكل آية بكلامها وتفسيرها)";
         progTrack?.classList.add("hidden");
+        syncStudioPreviewLoop();
         showToast("تعذر إنشاء الفيديو، تأكد من الاتصال بالإنترنت.");
       }
     });
@@ -4574,15 +4829,75 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
       showToast("تم مسح قائمة المراجعة.");
     });
 
-    // ================= 10C. AYAH CARD DESIGN STUDIO (9:16 & 1:1 + 4 THEMES + TAFSIR) =================
+// ================= 10C. AYAH CARD & REELS DESIGN STUDIO =================
     const ayahStudioModal = document.getElementById("ayahStudioModal");
     const studioCanvas = document.getElementById("studioPreviewCanvas");
     let studioVerse = null;
-    let studioRatio = "story"; // "story" (1080x1920) | "square" (1080x1080)
-    let studioBg = "emerald"; // "emerald" | "parchment" | "night" | "midnight"
+    let studioRatio = "story"; // "story" (1080x1920) | "square" (1080x1080) | "wide" (1920x1080)
+    let studioBg = "kaaba";
+    let studioCustomImage = null;
+    let studioCustomVideo = null;
+    let studioCustomVideoUrl = null;
+    let studioPreviewRaf = null;
     let studioTafsirText = "";
 
-const STUDIO_THEMES = {
+    function stopStudioPreviewLoop() {
+      if (studioPreviewRaf) {
+        cancelAnimationFrame(studioPreviewRaf);
+        studioPreviewRaf = null;
+      }
+    }
+
+    function syncStudioPreviewLoop() {
+      stopStudioPreviewLoop();
+      if (ayahStudioModal.classList.contains("hidden") || isRecordingVideo) return;
+      const theme = STUDIO_THEMES[studioBg] || STUDIO_THEMES.kaaba;
+      const needsLoop = Boolean(studioCustomVideo || theme.scene);
+      if (!needsLoop) {
+        renderStudioCard(0);
+        return;
+      }
+      const tick = (now) => {
+        if (ayahStudioModal.classList.contains("hidden") || isRecordingVideo) return;
+        renderStudioCard(now);
+        studioPreviewRaf = requestAnimationFrame(tick);
+      };
+      studioPreviewRaf = requestAnimationFrame(tick);
+    }
+
+    const STUDIO_THEMES = {
+      kaaba: {
+        scene: "kaaba",
+        bgTop: "#1a140c", bgBot: "#050403",
+        frame: "#e6c36a", frameInner: "rgba(230,195,106,0.45)",
+        text: "#fcf8ee", accent: "#f3d27a",
+        tafsirBg: "rgba(255,255,255,0.07)", tafsirText: "rgba(252,248,238,0.88)",
+        patternColor: "rgba(230,195,106,0.06)"
+      },
+      nabawi: {
+        scene: "nabawi",
+        bgTop: "#0c382a", bgBot: "#04140e",
+        frame: "#6ee7b7", frameInner: "rgba(110,231,183,0.42)",
+        text: "#f3fbf7", accent: "#6ee7b7",
+        tafsirBg: "rgba(255,255,255,0.07)", tafsirText: "rgba(243,251,247,0.88)",
+        patternColor: "rgba(110,231,183,0.06)"
+      },
+      laylatul_qadr: {
+        scene: "laylatul_qadr",
+        bgTop: "#0f172a", bgBot: "#020617",
+        frame: "#fde047", frameInner: "rgba(253,224,71,0.42)",
+        text: "#f8fafc", accent: "#fde047",
+        tafsirBg: "rgba(255,255,255,0.07)", tafsirText: "rgba(248,250,252,0.88)",
+        patternColor: "rgba(253,224,71,0.05)"
+      },
+      fajr: {
+        scene: "fajr",
+        bgTop: "#1e1b4b", bgBot: "#431407",
+        frame: "#fdba74", frameInner: "rgba(253,186,116,0.42)",
+        text: "#fff7ed", accent: "#fdba74",
+        tafsirBg: "rgba(255,255,255,0.07)", tafsirText: "rgba(255,247,237,0.88)",
+        patternColor: "rgba(253,186,116,0.06)"
+      },
       emerald: {
         bgTop: "#0e3b2c", bgBot: "#05140e",
         frame: "#e0be74", frameInner: "rgba(224,190,116,0.45)",
@@ -4641,14 +4956,15 @@ const STUDIO_THEMES = {
       }
     };
 
-    async function fetchShortMuyassarTafsir(surahNum, ayahNum) {
-      const key = `ar.muyassar_${surahNum}`;
+    async function fetchStudioTafsir(surahNum, ayahNum, edition = "ar.muyassar") {
+      const ed = edition || "ar.muyassar";
+      const key = `${ed}_${surahNum}`;
       let map = tafsirCache.get(key);
       if (!map) {
         try {
-          const res = await fetchWithTimeout(`https://api.alquran.cloud/v1/surah/${surahNum}/ar.muyassar`, 8000);
+          const res = await fetchWithTimeout(`https://api.alquran.cloud/v1/surah/${surahNum}/${ed}`, 9000);
           const json = await res.json();
-          map = new Map((json.data?.ayahs || []).map((a) => [a.numberInSurah, a.text]));
+          map = new Map((json.data?.ayahs || []).map((a) => [a.numberInSurah, String(a.text || "").replace(/<[^>]+>/g, "").trim()]));
           tafsirCache.set(key, map);
         } catch {
           return "";
@@ -4674,222 +4990,115 @@ const STUDIO_THEMES = {
       return lines;
     }
 
-async function renderStudioCard() {
-      if (!studioVerse || !studioCanvas) return;
-      const sObj = SURAHS.find((s) => s.n === studioVerse.surah);
-      const theme = STUDIO_THEMES[studioBg] || STUDIO_THEMES.emerald;
-      const showTafsir = Boolean(document.getElementById("studioShowTafsir")?.checked && studioTafsirText);
+    function getStudioRenderOptions() {
+      return {
+        showTafsir: Boolean(document.getElementById("studioShowTafsir")?.checked),
+        tafsirEdition: document.getElementById("studioTafsirEdition")?.value || "ar.muyassar",
+        showFrame: Boolean(document.getElementById("optShowFrame")?.checked),
+        showHeader: Boolean(document.getElementById("optShowHeader")?.checked),
+        showReciter: Boolean(document.getElementById("optShowReciter")?.checked),
+        showCounter: Boolean(document.getElementById("optShowCounter")?.checked),
+        showProgress: Boolean(document.getElementById("optShowProgress")?.checked),
+        showBrand: Boolean(document.getElementById("optShowBrand")?.checked),
+        fontScale: Number(document.getElementById("studioFontScale")?.value || 1)
+      };
+    }
 
-      const W = 1080;
+    async function renderStudioCard(elapsedMs = performance.now()) {
+      if (!studioVerse || !studioCanvas) return;
+      const theme = STUDIO_THEMES[studioBg] || STUDIO_THEMES.kaaba;
+      const opts = getStudioRenderOptions();
+
+      const W = studioRatio === "wide" ? 1920 : 1080;
       const H = studioRatio === "story" ? 1920 : 1080;
       studioCanvas.width = W;
       studioCanvas.height = H;
       const ctx = studioCanvas.getContext("2d");
 
-      // 1) ضمان تحميل جميع الخطوط العربية الرسمية قبل بدء الرسم
       try { await document.fonts.ready; } catch {}
-
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
 
-      // 2) خلفية ملكية ناعمة ومتدرجة
-      const grad = ctx.createLinearGradient(0, 0, 0, H);
-      grad.addColorStop(0, theme.bgTop);
-      grad.addColorStop(1, theme.bgBot);
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, W, H);
+      const startAyah = Number(document.getElementById("studioStartAyah")?.value || studioVerse.ayah);
+      const endAyah = Number(document.getElementById("studioEndAyah")?.value || studioVerse.ayah);
+      const totalCount = Math.max(1, endAyah - startAyah + 1);
+      const previewVerseObj = versesByKey.get(`${studioVerse.surah}:${startAyah}`) || studioVerse;
 
-      const radial = ctx.createRadialGradient(W / 2, H * 0.36, 80, W / 2, H * 0.42, W * 0.75);
-      radial.addColorStop(0, theme.patternColor);
-      radial.addColorStop(1, "transparent");
-      ctx.fillStyle = radial;
-      ctx.fillRect(0, 0, W, H);
+      const reciterKey = document.getElementById("studioReciterSelect")?.value || currentReciter;
+      const reciterName = MUSHAF_RECITERS[reciterKey]?.name || "";
+      const counterText = totalCount > 1 ? `آية 1 من ${totalCount}` : "";
 
-      // 3) الزخارف الهندسية الإسلامية الخفيفة
-      ctx.save();
-      ctx.strokeStyle = theme.patternColor;
-      ctx.lineWidth = 1.4;
-      const step = 120;
-      for (let gx = 60; gx < W; gx += step) {
-        for (let gy = 60; gy < H; gy += step) {
-          ctx.beginPath();
-          ctx.moveTo(gx, gy - 24);
-          ctx.lineTo(gx + 24, gy);
-          ctx.lineTo(gx, gy + 24);
-          ctx.lineTo(gx - 24, gy);
-          ctx.closePath();
-          ctx.stroke();
-        }
-      }
-      ctx.restore();
-
-      // 4) الإطار الذهبي المزدوج والميداليات الركنية
-      ctx.strokeStyle = theme.frame;
-      ctx.lineWidth = 4;
-      ctx.strokeRect(40, 40, W - 80, H - 80);
-      ctx.strokeStyle = theme.frameInner;
-      ctx.lineWidth = 1.6;
-      ctx.strokeRect(56, 56, W - 112, H - 112);
-
-      [[56, 56], [W - 56, 56], [56, H - 56], [W - 56, H - 56]].forEach(([cx, cy]) => {
-        ctx.fillStyle = theme.frame;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 7.5, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      ctx.textAlign = "center";
-      ctx.direction = "rtl";
-
-      // 5) ترويسة القرآن الكريم في الأعلى
-      const topHeaderY = studioRatio === "story" ? 155 : 118;
-      ctx.fillStyle = theme.accent;
-      ctx.font = "bold 32px 'Amiri', serif";
-      ctx.fillText("﴾ القرآن الكريم ﴿", W / 2, topHeaderY);
-
-      ctx.strokeStyle = theme.frameInner;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(W / 2 - 95, topHeaderY + 24);
-      ctx.lineTo(W / 2 + 95, topHeaderY + 24);
-      ctx.stroke();
-
-      // 6) تحديد النطاق الآمن لمنع أي تداخل نهائياً مع التوقيع السفلي
-      const footerY = H - (studioRatio === "story" ? 82 : 62);
-      const contentTop = topHeaderY + 54;
-      const contentBottom = footerY - 42; // الحد الأقصى الذي يستحيل أن يتجاوزه أي نص أو صندوق
-      const maxAvailableH = contentBottom - contentTop;
-
-      // تهيئة نص الآية وتنسيق الأقواس
-      const cleanAyahText = studioVerse.text.replace(/[\uFD3E\uFD3F]/g, "").trim();
-      const fullAyah = `﴿ ${cleanAyahText} ﴾`;
-      const maxTextW = W - 190;
-
-      // 7) حساب خط التفسير وأبعاده الموزونة
-      let tafsirLines = [];
-      let tafsirFont = studioRatio === "story" ? 23 : 19;
-      let tafsirLineH = studioRatio === "story" ? 40 : 32;
-      let tafsirBoxH = 0;
-
-      if (showTafsir) {
-        ctx.font = `500 ${tafsirFont}px 'IBM Plex Sans Arabic', sans-serif`;
-        const rawTafsirLines = wrapArabicLines(ctx, studioTafsirText.trim(), W - 260);
-        const maxLinesAllowed = studioRatio === "story" ? 7 : 3;
-        tafsirLines = rawTafsirLines.slice(0, maxLinesAllowed);
-        if (rawTafsirLines.length > maxLinesAllowed && tafsirLines.length > 0) {
-          tafsirLines[tafsirLines.length - 1] += " ...";
-        }
-        tafsirBoxH = tafsirLines.length * tafsirLineH + (studioRatio === "story" ? 72 : 58);
-      }
-
-      // 8) الموازنة الديناميكية لخط الآية وتباعد التشكيل (Line-Height 2.2)
-      const surahRefH = studioRatio === "story" ? 54 : 44;
-      const betweenGaps = showTafsir ? (studioRatio === "story" ? 58 : 36) : 24;
-      const targetAyahH = maxAvailableH - (showTafsir ? tafsirBoxH : 0) - surahRefH - betweenGaps;
-
-      let ayahFontSize = studioRatio === "story" ? (showTafsir ? 46 : 56) : (showTafsir ? 34 : 46);
-      let ayahLineH = Math.round(ayahFontSize * 2.2);
-      let ayahLines = [];
-
-      while (ayahFontSize >= 23) {
-        ctx.font = `${ayahFontSize}px 'Amiri Quran', 'Amiri', serif`;
-        ayahLines = wrapArabicLines(ctx, fullAyah, maxTextW);
-        ayahLineH = Math.round(ayahFontSize * 2.2);
-        if (ayahLines.length * ayahLineH <= targetAyahH) break;
-        ayahFontSize -= 2;
-      }
-
-      const totalBlockH = (ayahLines.length * ayahLineH) + surahRefH + betweenGaps + (showTafsir ? tafsirBoxH : 0);
-      // توسيط المحتوى رأسياً داخل المساحة الآمنة
-      let currentY = contentTop + Math.max(0, (maxAvailableH - totalBlockH) / 2) + (ayahLineH * 0.58);
-
-      // 9) رسم نص الآية الكريمة
-      ctx.fillStyle = theme.text;
-      ctx.font = `${ayahFontSize}px 'Amiri Quran', 'Amiri', serif`;
-      ayahLines.forEach((line) => {
-        ctx.fillText(line, W / 2, currentY);
-        currentY += ayahLineH;
-      });
-
-      // 10) رسم اسم السورة ورقم الآية
-      currentY += (studioRatio === "story" ? 14 : 8);
-      ctx.fillStyle = theme.accent;
-      ctx.font = `bold ${studioRatio === "story" ? 31 : 26}px 'Amiri', serif`;
-      ctx.fillText(`سورة ${sObj ? sObj.name : ""} — الآية ${studioVerse.ayah}`, W / 2, currentY);
-
-      // 11) رسم بطاقة التفسير الميسر داخل المساحة المحسوبة
-      if (showTafsir && tafsirBoxH > 0) {
-        const boxTop = currentY + (studioRatio === "story" ? 30 : 18);
-        const boxX = 85;
-        const boxW = W - 170;
-
-        ctx.fillStyle = theme.tafsirBg;
-        ctx.strokeStyle = theme.frameInner;
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(boxX, boxTop, boxW, tafsirBoxH, 18);
-        else ctx.rect(boxX, boxTop, boxW, tafsirBoxH);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = theme.accent;
-        ctx.font = `bold ${studioRatio === "story" ? 22 : 18}px 'IBM Plex Sans Arabic', sans-serif`;
-        ctx.fillText("التفسير الميسر", W / 2, boxTop + (studioRatio === "story" ? 34 : 26));
-
-        ctx.fillStyle = theme.tafsirText;
-        ctx.font = `500 ${tafsirFont}px 'IBM Plex Sans Arabic', sans-serif`;
-        let ty = boxTop + (studioRatio === "story" ? 72 : 56);
-        tafsirLines.forEach((tl) => {
-          ctx.fillText(tl, W / 2, ty);
-          ty += tafsirLineH;
-        });
-      }
-
-      // 12) توقيع المنصة في الأسفل
-      ctx.fillStyle = theme.accent;
-      ctx.globalAlpha = 0.85;
-      ctx.font = `600 ${studioRatio === "story" ? 24 : 20}px 'IBM Plex Sans Arabic', sans-serif`;
-      ctx.fillText("منصة تلاوات • القرآن الكريم", W / 2, footerY);
-      ctx.globalAlpha = 1;
+      renderDynamicVideoFrame(
+        ctx, W, H,
+        previewVerseObj,
+        studioTafsirText,
+        theme,
+        { ...opts, reciterName, counterText },
+        1,
+        elapsedMs
+      );
     }
 
-async function openAyahStudioModal(v) {
+    async function refreshStudioPreviewTafsir() {
+      if (!studioVerse) return;
+      const opts = getStudioRenderOptions();
+      const startAyah = Number(document.getElementById("studioStartAyah")?.value || studioVerse.ayah);
+      if (opts.showTafsir) {
+        studioTafsirText = await fetchStudioTafsir(studioVerse.surah, startAyah, opts.tafsirEdition);
+      }
+      renderStudioCard();
+    }
+
+    async function openAyahStudioModal(v) {
       studioVerse = v;
       studioTafsirText = "";
       const sObj = SURAHS.find((s) => s.n === v.surah);
       document.getElementById("studioAyahRef").textContent = `سورة ${sObj ? sObj.name : ""} — الآية ${v.ayah}`;
 
-      // تعبئة قائمتي (من آية إلى آية) بحد أقصى مريح لحالات السوشيال ميديا
+      const recSel = document.getElementById("studioReciterSelect");
+      if (recSel && MUSHAF_RECITERS[currentReciter] && !MUSHAF_RECITERS[currentReciter].fullSurahOnly) {
+        recSel.value = currentReciter;
+      }
+
       const startSel = document.getElementById("studioStartAyah");
       const endSel = document.getElementById("studioEndAyah");
       if (startSel && endSel && sObj) {
-        let opts = "";
+        let optsHtml = "";
         for (let a = 1; a <= sObj.ayat; a++) {
-          opts += `<option value="${a}">الآية ${a}</option>`;
+          optsHtml += `<option value="${a}">الآية ${a}</option>`;
         }
-        startSel.innerHTML = opts;
-        endSel.innerHTML = opts;
+        startSel.innerHTML = optsHtml;
+        endSel.innerHTML = optsHtml;
 
-        startSel.value = String(v.ayah);
-        endSel.value = String(Math.min(sObj.ayat, v.ayah + 1)); // افتراضياً آيتين
+        const queuedInSurah = ayahQueue
+          .map((k) => k.split(":").map(Number))
+          .filter(([s]) => s === v.surah)
+          .map(([, a]) => a);
+
+        if (queuedInSurah.length > 1) {
+          startSel.value = String(Math.min(...queuedInSurah));
+          endSel.value = String(Math.min(sObj.ayat, Math.max(...queuedInSurah)));
+        } else {
+          startSel.value = String(v.ayah);
+          endSel.value = String(Math.min(sObj.ayat, v.ayah + 1));
+        }
         updateVideoAyahCountBadge();
 
         startSel.onchange = () => {
           if (Number(endSel.value) < Number(startSel.value)) endSel.value = startSel.value;
           updateVideoAyahCountBadge();
+          refreshStudioPreviewTafsir();
         };
         endSel.onchange = () => {
           if (Number(endSel.value) < Number(startSel.value)) startSel.value = endSel.value;
           updateVideoAyahCountBadge();
+          renderStudioCard();
         };
       }
 
       ayahStudioModal.classList.remove("hidden");
-
-      if (document.getElementById("studioShowTafsir")?.checked) {
-        studioTafsirText = await fetchShortMuyassarTafsir(v.surah, v.ayah);
-      }
-      renderStudioCard();
+      await refreshStudioPreviewTafsir();
+      syncStudioPreviewLoop();
     }
 
     function updateVideoAyahCountBadge() {
@@ -4900,8 +5109,25 @@ async function openAyahStudioModal(v) {
       if (badge) badge.textContent = `${count} ${count > 2 && count < 11 ? "آيات" : "آية"}`;
     }
 
-    document.getElementById("closeStudioModalBtn")?.addEventListener("click", () => ayahStudioModal.classList.add("hidden"));
-    ayahStudioModal?.addEventListener("click", (e) => { if (e.target === ayahStudioModal) ayahStudioModal.classList.add("hidden"); });
+    function closeStudioModal() {
+      stopStudioPreviewLoop();
+      if (studioCustomVideo) {
+        try { studioCustomVideo.pause(); } catch {}
+      }
+      ayahStudioModal.classList.add("hidden");
+    }
+
+    document.getElementById("closeStudioModalBtn")?.addEventListener("click", closeStudioModal);
+    ayahStudioModal?.addEventListener("click", (e) => { if (e.target === ayahStudioModal) closeStudioModal(); });
+
+    document.querySelectorAll("#studioModeTabs [data-smode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.smode;
+        document.querySelectorAll("#studioModeTabs [data-smode]").forEach((b) => b.classList.toggle("active", b === btn));
+        document.getElementById("studioVideoBox")?.classList.toggle("hidden", mode !== "reels");
+        document.getElementById("studioImageActions")?.classList.toggle("hidden", mode !== "image");
+      });
+    });
 
     document.querySelectorAll("#studioRatioRow [data-sratio]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -4913,18 +5139,90 @@ async function openAyahStudioModal(v) {
 
     document.querySelectorAll("#studioBgRow [data-sbg]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        studioCustomImage = null;
+        if (studioCustomVideo) {
+          try { studioCustomVideo.pause(); } catch {}
+          studioCustomVideo = null;
+        }
+        document.getElementById("studioClearCustomBgBtn")?.classList.add("hidden");
         studioBg = btn.dataset.sbg;
         document.querySelectorAll("#studioBgRow [data-sbg]").forEach((b) => b.classList.toggle("active", b === btn));
-        renderStudioCard();
+        syncStudioPreviewLoop();
       });
     });
 
-    document.getElementById("studioShowTafsir")?.addEventListener("change", async (e) => {
-      if (e.target.checked && studioVerse && !studioTafsirText) {
-        showToast("جاري جلب التفسير الميسر...");
-        studioTafsirText = await fetchShortMuyassarTafsir(studioVerse.surah, studioVerse.ayah);
+    document.getElementById("studioPickImageBtn")?.addEventListener("click", () => {
+      document.getElementById("studioCustomBgInput")?.click();
+    });
+
+    document.getElementById("studioCustomBgInput")?.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      if (file.type.startsWith("video/")) {
+        if (studioCustomVideoUrl) URL.revokeObjectURL(studioCustomVideoUrl);
+        studioCustomVideoUrl = URL.createObjectURL(file);
+        const vid = document.createElement("video");
+        vid.src = studioCustomVideoUrl;
+        vid.muted = true;
+        vid.loop = true;
+        vid.playsInline = true;
+        vid.onloadeddata = () => {
+          studioCustomImage = null;
+          studioCustomVideo = vid;
+          vid.play().catch(() => {});
+          document.querySelectorAll("#studioBgRow [data-sbg]").forEach((b) => b.classList.remove("active"));
+          document.getElementById("studioClearCustomBgBtn")?.classList.remove("hidden");
+          syncStudioPreviewLoop();
+          showToast("تم تشغيل الفيديو كخلفية حية للريلز ✓");
+        };
+        return;
       }
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          if (studioCustomVideo) {
+            try { studioCustomVideo.pause(); } catch {}
+            studioCustomVideo = null;
+          }
+          studioCustomImage = img;
+          document.querySelectorAll("#studioBgRow [data-sbg]").forEach((b) => b.classList.remove("active"));
+          document.getElementById("studioClearCustomBgBtn")?.classList.remove("hidden");
+          syncStudioPreviewLoop();
+          showToast("تم تطبيق صورتك كخلفية ✓");
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("studioClearCustomBgBtn")?.addEventListener("click", () => {
+      studioCustomImage = null;
+      if (studioCustomVideo) {
+        try { studioCustomVideo.pause(); } catch {}
+        studioCustomVideo = null;
+      }
+      if (studioCustomVideoUrl) {
+        URL.revokeObjectURL(studioCustomVideoUrl);
+        studioCustomVideoUrl = null;
+      }
+      document.getElementById("studioClearCustomBgBtn")?.classList.add("hidden");
+      document.querySelector(`#studioBgRow [data-sbg="${studioBg}"]`)?.classList.add("active");
+      syncStudioPreviewLoop();
+    });
+
+    document.getElementById("studioShowTafsir")?.addEventListener("change", refreshStudioPreviewTafsir);
+    document.getElementById("studioTafsirEdition")?.addEventListener("change", refreshStudioPreviewTafsir);
+    document.getElementById("studioReciterSelect")?.addEventListener("change", renderStudioCard);
+    document.getElementById("studioFontScale")?.addEventListener("input", (e) => {
+      document.getElementById("studioFontScaleVal").textContent = `${Math.round(Number(e.target.value) * 100)}%`;
       renderStudioCard();
+    });
+
+    ["optShowFrame", "optShowHeader", "optShowReciter", "optShowCounter", "optShowProgress", "optShowBrand"].forEach((id) => {
+      document.getElementById(id)?.addEventListener("change", renderStudioCard);
     });
 
     document.getElementById("studioDownloadBtn")?.addEventListener("click", () => {
@@ -4956,7 +5254,6 @@ async function openAyahStudioModal(v) {
         showToast("تم حفظ الصورة لمشاركتها ✓");
       }, "image/png");
     });
-
     // ================= 11. AUDIO ENGINE =================
     const audioEl = document.getElementById("audioPlayer");
     const playBtn = document.getElementById("playBtn");
