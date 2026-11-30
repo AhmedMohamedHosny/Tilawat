@@ -8,6 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>المصحف الشريف | منصة تلاوات</title>
   <link rel="icon" type="image/jpeg" href="ahm.jpg" />
+  <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -1867,10 +1868,45 @@
       transition: width 0.2s ease;
     }
 
-    .studio-actions-row {
+.studio-actions-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
+    }
+
+    .bg-render-pill {
+      position: fixed;
+      top: calc(14px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 950;
+      background: linear-gradient(135deg, rgba(11, 36, 28, 0.96), rgba(7, 21, 16, 0.98));
+      border: 1.5px solid #10b981;
+      color: var(--ui-text);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      cursor: pointer;
+    }
+
+    .bg-render-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+      animation: bgPulseDot 1s infinite alternate;
+    }
+
+    @keyframes bgPulseDot {
+      from { opacity: 0.4; transform: scale(0.85); }
+      to { opacity: 1; transform: scale(1.2); }
     }
 /* ================= MUTASHABIHAT ENGINE STYLES ================= */
     .mutashabah-card {
@@ -2420,13 +2456,23 @@
             <span class="search-count-pill" id="videoAyahCountBadge">1 آية</span>
           </div>
 
+<label class="studio-toggle-row" style="padding:7px 10px; font-size:11.5px;">
+            <span>🔇 كتم صوت التلاوة أثناء التوليد (يسجّل الصوت في الفيديو بصمت)</span>
+            <input type="checkbox" id="studioMuteRenderToggle" />
+          </label>
+
           <div class="video-progress-track hidden" id="studioVideoProgTrack">
             <div class="video-progress-fill" id="studioVideoProgFill"></div>
           </div>
 
-          <button type="button" class="primary-cta" id="studioRecordVideoBtn" style="background:linear-gradient(135deg, #10b981, #047857); color:#fff; font-size:13.5px;">
-            🎬 توليد وتنزيل فيديو الريلز (لكل آية بكلامها وتفسيرها)
-          </button>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="primary-cta" id="studioRecordVideoBtn" style="flex:1; background:linear-gradient(135deg, #10b981, #047857); color:#fff; font-size:13px;">
+              🎬 توليد وتنزيل فيديو الريلز
+            </button>
+            <button type="button" class="jump-tool-btn primary hidden" id="minimizeVideoRenderBtn" style="padding:10px 12px; white-space:nowrap;">
+              🔽 تصغير ومتابعة القراءة
+            </button>
+          </div>
         </div>
 
         <!-- أزرار تنزيل ومشاركة البطاقة كصورة -->
@@ -2550,8 +2596,12 @@
       <div class="sheet-scroll" id="mutashabihatContainer" style="flex:1;"></div>
     </div>
   </div>
-  <div class="toast hidden" id="toast"></div>
+<button type="button" class="bg-render-pill hidden" id="bgRenderFloatingPill" title="اضغط للعودة لنافذة الريلز">
+    <span class="bg-render-dot"></span>
+    <span id="bgRenderPillText">جاري تجهيز الريلز (0%)...</span>
+  </button>
 
+  <div class="toast hidden" id="toast"></div>
   <script>
     // ================= 1. CORE DATA & SVG ASSETS =================
     const SVG_PLAY = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>`;
@@ -4400,7 +4450,53 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
       }
     }
 
-    document.getElementById("studioRecordVideoBtn")?.addEventListener("click", async () => {
+// تايمر يعمل في Web Worker منفصل حتى لا يتوقف عند تبديل التابات
+    function createBackgroundClock(fps = 30, onTick) {
+      const intervalMs = Math.round(1000 / fps);
+      try {
+        const code = `let t=setInterval(()=>postMessage(1),${intervalMs});onmessage=()=>{clearInterval(t);close();};`;
+        const blobUrl = URL.createObjectURL(new Blob([code], { type: "application/javascript" }));
+        const worker = new Worker(blobUrl);
+        worker.onmessage = onTick;
+        return () => {
+          try { worker.postMessage(0); worker.terminate(); } catch {}
+          URL.revokeObjectURL(blobUrl);
+        };
+      } catch {
+        const id = setInterval(onTick, intervalMs);
+        return () => clearInterval(id);
+      }
+    }
+
+    let renderWakeLock = null;
+    async function acquireRenderWakeLock() {
+      try {
+        if ("wakeLock" in navigator) {
+          renderWakeLock = await navigator.wakeLock.request("screen");
+        }
+      } catch {}
+    }
+    function releaseRenderWakeLock() {
+      try { renderWakeLock?.release(); } catch {}
+      renderWakeLock = null;
+    }
+
+    const bgRenderPill = document.getElementById("bgRenderFloatingPill");
+    const bgRenderPillText = document.getElementById("bgRenderPillText");
+    const minimizeRenderBtn = document.getElementById("minimizeVideoRenderBtn");
+
+    minimizeRenderBtn?.addEventListener("click", () => {
+      ayahStudioModal.classList.add("hidden");
+      bgRenderPill?.classList.remove("hidden");
+      showToast("التوليد مستمر في الخلفية — يمكنك متابعة القراءة الآن ✓");
+    });
+
+    bgRenderPill?.addEventListener("click", () => {
+      bgRenderPill.classList.add("hidden");
+      ayahStudioModal.classList.remove("hidden");
+    });
+
+document.getElementById("studioRecordVideoBtn")?.addEventListener("click", async () => {
       if (!studioVerse || isRecordingVideo) return;
 
       const surahNum = studioVerse.surah;
@@ -4412,6 +4508,7 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
       const opts = getStudioRenderOptions();
       const enableAnim = Boolean(document.getElementById("studioAnimToggle")?.checked);
       const enableParticles = Boolean(document.getElementById("studioParticlesToggle")?.checked);
+      const mutePreview = Boolean(document.getElementById("studioMuteRenderToggle")?.checked);
 
       if (endAyah < startAyah) return showToast("آية النهاية يجب أن تكون بعد آية البداية.");
       const totalAyatCount = endAyah - startAyah + 1;
@@ -4423,20 +4520,30 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
 
       isRecordingVideo = true;
       stopStudioPreviewLoop();
+      await acquireRenderWakeLock();
+
       btn.disabled = true;
       btn.textContent = "جاري تجهيز الآيات والتفاسير...";
+      minimizeRenderBtn?.classList.remove("hidden");
       progTrack?.classList.remove("hidden");
       if (progFill) progFill.style.width = "5%";
+      if (bgRenderPillText) bgRenderPillText.textContent = "جاري تجهيز الريلز (5%)...";
+
+      let stopClock = null;
 
       try {
         const actx = new (window.AudioContext || window.webkitAudioContext)();
+        if (actx.state === "suspended") await actx.resume();
+
         const versesTimeline = [];
         let scheduledCursorSec = 0;
 
         for (let a = startAyah; a <= endAyah; a++) {
           const stepNum = a - startAyah + 1;
+          const prepPct = Math.round((stepNum / totalAyatCount) * 28);
           btn.textContent = `جلب بيانات وتلاوة الآية (${stepNum} من ${totalAyatCount})...`;
-          if (progFill) progFill.style.width = `${Math.round((stepNum / totalAyatCount) * 28)}%`;
+          if (progFill) progFill.style.width = `${prepPct}%`;
+          if (bgRenderPillText) bgRenderPillText.textContent = `تجهيز الصوت (${prepPct}%)...`;
 
           let vObj = versesByKey.get(`${surahNum}:${a}`);
           let vText = vObj?.text || "";
@@ -4478,56 +4585,21 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
         }
 
         const totalVideoDurationSec = scheduledCursorSec;
-        const dest = actx.createMediaStreamDestination();
-        versesTimeline.forEach((item) => {
-          const srcNode = actx.createBufferSource();
-          srcNode.buffer = item.buffer;
-          srcNode.connect(dest);
-          srcNode.connect(actx.destination);
-          srcNode.start(actx.currentTime + item.startSec);
-        });
-
-        const canvasStream = studioCanvas.captureStream(30);
-        const combinedStream = new MediaStream([
-          ...canvasStream.getVideoTracks(),
-          ...dest.stream.getAudioTracks()
-        ]);
-
-        const mimeType = MediaRecorder.isTypeSupported("video/mp4;codecs=avc1")
-          ? "video/mp4;codecs=avc1"
-          : MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
-            ? "video/webm;codecs=vp9"
-            : "video/webm";
-
-        const recorder = new MediaRecorder(combinedStream, { mimeType, videoBitsPerSecond: 4500000 });
-        const recordedChunks = [];
-        recorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
-        recorder.start();
+        const { logicalW, logicalH, W, H, scaleRatio } = getStudioCanvasDimensions();
+        studioCanvas.width = W;
+        studioCanvas.height = H;
+        const ctx = studioCanvas.getContext("2d");
+        const theme = STUDIO_THEMES[studioBg] || STUDIO_THEMES.kaaba;
 
         const particles = Array.from({ length: 30 }, () => ({
-          x: Math.random() * studioCanvas.width,
-          y: Math.random() * studioCanvas.height,
+          x: Math.random() * logicalW,
+          y: Math.random() * logicalH,
           radius: 1.5 + Math.random() * 2.5,
-          speed: 0.7 + Math.random() * 1.3,
+          speed: 0.9 + Math.random() * 1.4,
           alpha: 0.25 + Math.random() * 0.4
         }));
 
-        const startTime = performance.now();
-        const totalMs = totalVideoDurationSec * 1000;
-        const theme = STUDIO_THEMES[studioBg] || STUDIO_THEMES.kaaba;
-        const ctx = studioCanvas.getContext("2d");
-        const W = studioCanvas.width;
-        const H = studioCanvas.height;
-
-        const animLoop = () => {
-          if (!isRecordingVideo) return;
-          const elapsedMs = performance.now() - startTime;
-          const currentSec = elapsedMs / 1000;
-          const progress = Math.min(1, elapsedMs / totalMs);
-
-          if (progFill) progFill.style.width = `${Math.round(28 + progress * 72)}%`;
-          btn.textContent = `🎬 جاري التسجيل (${Math.round(progress * 100)}%)...`;
-
+        const drawFrameAt = (currentSec, elapsedMs, progress) => {
           const currentIdx = versesTimeline.findIndex((v) => currentSec >= v.startSec && currentSec < v.endSec);
           const activeItem = versesTimeline[currentIdx] || versesTimeline[versesTimeline.length - 1];
 
@@ -4539,9 +4611,12 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
             else if (timeOut < 0.35 && currentIdx < versesTimeline.length - 1) opacity = Math.max(0.1, timeOut / 0.35);
           }
 
+          ctx.save();
+          ctx.scale(scaleRatio, scaleRatio);
+
           if (activeItem) {
             renderDynamicVideoFrame(
-              ctx, W, H,
+              ctx, logicalW, logicalH,
               activeItem.verse,
               activeItem.tafsir,
               theme,
@@ -4555,7 +4630,7 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
             ctx.fillStyle = "rgba(224, 190, 116, 0.75)";
             particles.forEach((p) => {
               p.y -= p.speed;
-              if (p.y < 40) p.y = H - 50;
+              if (p.y < 40) p.y = logicalH - 50;
               ctx.globalAlpha = p.alpha;
               ctx.beginPath();
               ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
@@ -4568,39 +4643,36 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
             const pulseAlpha = 0.22 + Math.sin(elapsedMs / 280) * 0.14;
             ctx.strokeStyle = `rgba(224, 190, 116, ${pulseAlpha})`;
             ctx.lineWidth = 3;
-            ctx.strokeRect(46, 46, W - 92, H - 92);
+            ctx.strokeRect(46, 46, logicalW - 92, logicalH - 92);
           }
 
           if (opts.showProgress) {
             ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
-            ctx.fillRect(110, H - 108, W - 220, 5);
+            ctx.fillRect(110, logicalH - 108, logicalW - 220, 5);
             ctx.fillStyle = theme.accent || "#e0be74";
-            ctx.fillRect(110, H - 108, (W - 220) * progress, 5);
+            ctx.fillRect(110, logicalH - 108, (logicalW - 220) * progress, 5);
           }
 
-          if (progress < 1) {
-            requestAnimationFrame(animLoop);
-          } else {
-            recorder.stop();
-            try { actx.close(); } catch {}
-          }
+          ctx.restore();
         };
 
-        requestAnimationFrame(animLoop);
-
-        recorder.onstop = async () => {
+        const finishVideoDelivery = async (videoBlob, ext) => {
           isRecordingVideo = false;
+          if (stopClock) { stopClock(); stopClock = null; }
+          releaseRenderWakeLock();
+          try { actx.close(); } catch {}
+
           btn.disabled = false;
-          btn.textContent = "🎬 توليد وتنزيل فيديو الريلز (لكل آية بكلامها وتفسيرها)";
+          btn.textContent = "🎬 توليد وتنزيل فيديو الريلز";
+          minimizeRenderBtn?.classList.add("hidden");
+          bgRenderPill?.classList.add("hidden");
           progTrack?.classList.add("hidden");
           syncStudioPreviewLoop();
 
-          const ext = mimeType.includes("mp4") ? "mp4" : "webm";
-          const videoBlob = new Blob(recordedChunks, { type: mimeType });
           const filename = `tilawat_reels_${surahNum}_${startAyah}-${endAyah}.${ext}`;
-          const file = new File([videoBlob], filename, { type: mimeType });
+          const file = new File([videoBlob], filename, { type: videoBlob.type });
 
-          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          if (!ayahStudioModal.classList.contains("hidden") && navigator.canShare && navigator.canShare({ files: [file] })) {
             try {
               await navigator.share({ files: [file], title: `تلاوة من سورة ${surahNum}` });
               return;
@@ -4612,13 +4684,196 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
           a.href = URL.createObjectURL(videoBlob);
           a.click();
           setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-          showToast(`تم إنتاج الريلز بنجاح (${totalAyatCount} آيات) ✓`);
+          showToast(`تم إنتاج MP4 متوافق مع واتساب بنجاح (${totalAyatCount} آيات) ✓`);
+        };
+
+        // المسار الأول (الأفضل): تصدير MP4 قياسي حقيقي H.264 + AAC عبر WebCodecs + mp4-muxer
+        const hasCustomVid = Boolean(studioCustomVideo && studioCustomVideo.readyState >= 2);
+        let usedWebCodecs = false;
+
+        if (!hasCustomVid && window.Mp4Muxer && typeof VideoEncoder !== "undefined" && typeof AudioEncoder !== "undefined") {
+          try {
+            const fps = 25;
+            const sampleRate = 44100;
+            const vConfig = { codec: "avc1.42001f", width: W, height: H, bitrate: 2_500_000, framerate: fps };
+            const aConfig = { codec: "mp4a.40.2", sampleRate, numberOfChannels: 2, bitrate: 128_000 };
+
+            const [vSup, aSup] = await Promise.all([
+              VideoEncoder.isConfigSupported(vConfig),
+              AudioEncoder.isConfigSupported(aConfig)
+            ]);
+
+            if (vSup?.supported && aSup?.supported) {
+              usedWebCodecs = true;
+              const muxer = new Mp4Muxer.Muxer({
+                target: new Mp4Muxer.ArrayBufferTarget(),
+                video: { codec: "avc", width: W, height: H },
+                audio: { codec: "aac", numberOfChannels: 2, sampleRate },
+                fastStart: "in-memory"
+              });
+
+              const videoEncoder = new VideoEncoder({
+                output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+                error: (e) => console.error("VideoEncoder:", e)
+              });
+              videoEncoder.configure(vConfig);
+
+              const audioEncoder = new AudioEncoder({
+                output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
+                error: (e) => console.error("AudioEncoder:", e)
+              });
+              audioEncoder.configure(aConfig);
+
+              // 1) دمج الصوت في مسار Stereo 44100Hz وتشفيره بصيغة AAC القياسية
+              btn.textContent = "🎙️ جاري دمج الصوت بصيغة AAC...";
+              const totalSamples = Math.max(sampleRate, Math.ceil(totalVideoDurationSec * sampleRate));
+              const offlineCtx = new OfflineAudioContext(2, totalSamples, sampleRate);
+              versesTimeline.forEach((item) => {
+                const src = offlineCtx.createBufferSource();
+                src.buffer = item.buffer;
+                src.connect(offlineCtx.destination);
+                src.start(item.startSec);
+              });
+              const renderedAudio = await offlineCtx.startRendering();
+              const ch0 = renderedAudio.getChannelData(0);
+              const ch1 = renderedAudio.getChannelData(1);
+              const chunkSize = 1024;
+
+              for (let offset = 0; offset < totalSamples; offset += chunkSize) {
+                const len = Math.min(chunkSize, totalSamples - offset);
+                const planar = new Float32Array(len * 2);
+                planar.set(ch0.subarray(offset, offset + len), 0);
+                planar.set(ch1.subarray(offset, offset + len), len);
+                const audioData = new AudioData({
+                  format: "f32-planar",
+                  sampleRate,
+                  numberOfFrames: len,
+                  numberOfChannels: 2,
+                  timestamp: Math.round((offset / sampleRate) * 1_000_000),
+                  data: planar
+                });
+                audioEncoder.encode(audioData);
+                audioData.close();
+              }
+              await audioEncoder.flush();
+              audioEncoder.close();
+
+              // 2) رسم وتشفير إطارات الفيديو H.264 بتوقيت ثابت دقيق
+              const totalFrames = Math.max(1, Math.ceil(totalVideoDurationSec * fps));
+              for (let f = 0; f < totalFrames; f++) {
+                if (!isRecordingVideo) break;
+                const currentSec = f / fps;
+                const elapsedMs = currentSec * 1000;
+                const progress = Math.min(1, f / totalFrames);
+                const totalPct = Math.round(30 + progress * 68);
+
+                if (progFill) progFill.style.width = `${totalPct}%`;
+                btn.textContent = `🎬 جاري تصدير MP4 (${totalPct}%)...`;
+                if (bgRenderPillText) bgRenderPillText.textContent = `تصدير MP4 (${totalPct}%)...`;
+
+                drawFrameAt(currentSec, elapsedMs, progress);
+
+                const vFrame = new VideoFrame(studioCanvas, {
+                  timestamp: Math.round(currentSec * 1_000_000),
+                  duration: Math.round(1_000_000 / fps)
+                });
+                videoEncoder.encode(vFrame, { keyFrame: f % (fps * 2) === 0 });
+                vFrame.close();
+
+                if (f % 4 === 0) await new Promise((r) => setTimeout(r, 0));
+              }
+
+              await videoEncoder.flush();
+              videoEncoder.close();
+              muxer.finalize();
+
+              const mp4Blob = new Blob([muxer.target.buffer], { type: "video/mp4" });
+              await finishVideoDelivery(mp4Blob, "mp4");
+              return;
+            }
+          } catch (wcErr) {
+            console.warn("WebCodecs fallback to MediaRecorder:", wcErr);
+            usedWebCodecs = false;
+          }
+        }
+
+        // المسار الثاني (البديل): MediaRecorder بترميز H.264+AAC أو VP8+Opus وتنشيط مستمر لمسار الصوت
+        const dest = actx.createMediaStreamDestination();
+        const monitorGain = actx.createGain();
+        monitorGain.gain.value = mutePreview ? 0.0001 : 1;
+        monitorGain.connect(actx.destination);
+
+        versesTimeline.forEach((item) => {
+          const srcNode = actx.createBufferSource();
+          srcNode.buffer = item.buffer;
+          srcNode.connect(dest);
+          srcNode.connect(monitorGain);
+          srcNode.start(actx.currentTime + item.startSec);
+        });
+
+        const canvasStream = studioCanvas.captureStream(25);
+        const combinedStream = new MediaStream([
+          ...canvasStream.getVideoTracks(),
+          ...dest.stream.getAudioTracks()
+        ]);
+
+        const candidateTypes = [
+          "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+          "video/mp4;codecs=avc1,mp4a.40.2",
+          "video/webm;codecs=vp8,opus",
+          "video/webm"
+        ];
+        const mimeType = candidateTypes.find((t) => MediaRecorder.isTypeSupported(t)) || "video/webm";
+
+        const recorder = new MediaRecorder(combinedStream, {
+          mimeType,
+          videoBitsPerSecond: 2500000,
+          audioBitsPerSecond: 128000
+        });
+        const recordedChunks = [];
+        recorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
+        recorder.start(250);
+
+        const startTime = performance.now();
+        const totalMs = totalVideoDurationSec * 1000;
+
+        const renderTick = () => {
+          if (!isRecordingVideo) return;
+          const elapsedMs = performance.now() - startTime;
+          const currentSec = elapsedMs / 1000;
+          const progress = Math.min(1, elapsedMs / totalMs);
+          const totalPct = Math.round(28 + progress * 72);
+
+          if (progFill) progFill.style.width = `${totalPct}%`;
+          btn.textContent = `🎬 جاري التسجيل (${totalPct}%)...`;
+          if (bgRenderPillText) bgRenderPillText.textContent = `جاري تجهيز الريلز (${totalPct}%)...`;
+
+          drawFrameAt(currentSec, elapsedMs, progress);
+
+          if (progress >= 1) {
+            if (stopClock) { stopClock(); stopClock = null; }
+            recorder.stop();
+          }
+        };
+
+        renderTick();
+        stopClock = createBackgroundClock(25, renderTick);
+
+        recorder.onstop = async () => {
+          const ext = mimeType.includes("mp4") ? "mp4" : "webm";
+          const videoBlob = new Blob(recordedChunks, { type: mimeType });
+          await finishVideoDelivery(videoBlob, ext);
         };
       } catch (err) {
         console.error(err);
         isRecordingVideo = false;
+        if (stopClock) { stopClock(); stopClock = null; }
+        releaseRenderWakeLock();
+
         btn.disabled = false;
-        btn.textContent = "🎬 توليد وتنزيل فيديو الريلز (لكل آية بكلامها وتفسيرها)";
+        btn.textContent = "🎬 توليد وتنزيل فيديو الريلز";
+        minimizeRenderBtn?.classList.add("hidden");
+        bgRenderPill?.classList.add("hidden");
         progTrack?.classList.add("hidden");
         syncStudioPreviewLoop();
         showToast("تعذر إنشاء الفيديو، تأكد من الاتصال بالإنترنت.");
@@ -5004,13 +5259,20 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
       };
     }
 
+function getStudioCanvasDimensions() {
+      const logicalW = studioRatio === "wide" ? 1920 : 1080;
+      const logicalH = studioRatio === "story" ? 1920 : 1080;
+      const W = studioRatio === "wide" ? 1280 : 720;
+      const H = studioRatio === "story" ? 1280 : 720;
+      return { logicalW, logicalH, W, H, scaleRatio: W / logicalW };
+    }
+
     async function renderStudioCard(elapsedMs = performance.now()) {
       if (!studioVerse || !studioCanvas) return;
       const theme = STUDIO_THEMES[studioBg] || STUDIO_THEMES.kaaba;
       const opts = getStudioRenderOptions();
 
-      const W = studioRatio === "wide" ? 1920 : 1080;
-      const H = studioRatio === "story" ? 1920 : 1080;
+      const { logicalW, logicalH, W, H, scaleRatio } = getStudioCanvasDimensions();
       studioCanvas.width = W;
       studioCanvas.height = H;
       const ctx = studioCanvas.getContext("2d");
@@ -5028,8 +5290,10 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
       const reciterName = MUSHAF_RECITERS[reciterKey]?.name || "";
       const counterText = totalCount > 1 ? `آية 1 من ${totalCount}` : "";
 
+      ctx.save();
+      ctx.scale(scaleRatio, scaleRatio);
       renderDynamicVideoFrame(
-        ctx, W, H,
+        ctx, logicalW, logicalH,
         previewVerseObj,
         studioTafsirText,
         theme,
@@ -5037,6 +5301,7 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
         1,
         elapsedMs
       );
+      ctx.restore();
     }
 
     async function refreshStudioPreviewTafsir() {
@@ -6300,11 +6565,14 @@ function goToPage(targetPage, highlightKey = null) {
       document.getElementById("mutashabihatModal")?.classList.add("hidden");
     });
 
-    document.getElementById("mutashabihatModal")?.addEventListener("click", (e) => {
+document.getElementById("mutashabihatModal")?.addEventListener("click", (e) => {
       if (e.target.id === "mutashabihatModal") {
         document.getElementById("mutashabihatModal").classList.add("hidden");
       }
     });
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
     openMushafAtPage(startPage, paramAyah);
   </script>
   <script src="protect.js"></script>

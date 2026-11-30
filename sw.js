@@ -1,91 +1,134 @@
-// sw.js - منصة تلاوات v36
-const CACHE_NAME = "tilawat-v39";
-const OFFLINE_AUDIO_CACHE = "tilawat-offline-audio-v1";
-const MUSHAF_FONTS_CACHE = "tilawat-mushaf-fonts-v1";
+const APP_CACHE = "tilawat-app-shell-v5";
+const FONTS_CACHE = "tilawat-mushaf-fonts-v1";
 
-const STATIC_ASSETS = [
+const CORE_ASSETS = [
   "./",
   "./index.html",
+  "./mushaf.html",
+  "./manifest.json",
   "./style.css",
   "./script.js",
-  "./mushaf.html",
-  "./protect.js",
+  "./dashboard.js",
+  "./downloader.js",
+  "./firebase.js",
   "./schedule.js",
-  "./manifest.json",
+  "./protect.js",
   "./ahm.jpg"
 ];
 
+// 1. تثبيت وتخزين جميع ملفات التطبيق الأساسية بأمان
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
-  );
   self.skipWaiting();
+  event.waitUntil(
+    caches.open(APP_CACHE).then(async (cache) => {
+      await Promise.allSettled(
+        CORE_ASSETS.map(async (url) => {
+          try {
+            const res = await fetch(new Request(url, { cache: "reload" }));
+            if (res.ok) await cache.put(url, res);
+          } catch {}
+        })
+      );
+    })
+  );
 });
 
+// 2. مسح أي إصدارات كاش قديمة وتفعيل التحكم الفوري
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
-        keys.map((k) =>
-          k !== CACHE_NAME &&
-          k !== OFFLINE_AUDIO_CACHE &&
-          k !== MUSHAF_FONTS_CACHE
-            ? caches.delete(k)
-            : null
-        )
+        keys
+          .filter((k) => k !== APP_CACHE && k !== FONTS_CACHE)
+          .map((k) => caches.delete(k))
       )
-    )
+    ).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
-self.addEventListener("fetch", (event) => {
-  const url = new URL(event.request.url);
-  if (event.request.method !== "GET") return;
+// مهلة سريعة للشبكة (2.5 ثانية) حتى لا يعلق التطبيق عند انقطاع الإنترنت
+function fetchWithFastTimeout(request, ms = 2500) {
+  const ctrl = new AbortController();
+  const id = setTimeout(() => ctrl.abort(), ms);
+  return fetch(request, { signal: ctrl.signal }).finally(() => clearTimeout(id));
+}
 
-  // 1) كاش التلاوات الصوتية للعمل أوفلاين
+// 3. اعتراض الطلبات وتشغيل التطبيق والمصحف أوفلاين
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+
+  const url = new URL(req.url);
+
+  // أ) خط المصحف QCF وخطوط جوجل: الكاش أولاً ثم الشبكة
   if (
-    url.pathname.endsWith(".mp3") ||
-    url.hostname.includes("mp3quran.net") ||
-    url.hostname.includes("archive.org") ||
-    url.hostname.includes("quranicaudio.com") ||
-    url.hostname.includes("everyayah.com")
+    url.hostname.includes("verses.quran.foundation") ||
+    url.hostname.includes("fonts.googleapis.com") ||
+    url.hostname.includes("fonts.gstatic.com")
   ) {
     event.respondWith(
-      caches.open(OFFLINE_AUDIO_CACHE).then((cache) =>
-        cache.match(event.request.url, { ignoreVary: true }).then((cached) => {
-          if (cached) return cached;
-          return fetch(event.request);
-        })
-      )
+      caches.open(FONTS_CACHE).then(async (cache) => {
+        const cached = await cache.match(req);
+        if (cached) return cached;
+        try {
+          const fresh = await fetch(req);
+          if (fresh && (fresh.ok || fresh.type === "opaque")) {
+            cache.put(req, fresh.clone());
+          }
+          return fresh;
+        } catch {
+          return new Response("", { status: 408 });
+        }
+      })
     );
     return;
   }
 
-  // 2) استثناء الفيديو وقواعد البيانات والخدمات السحابية
-  if (
-    url.pathname.endsWith(".mp4") ||
-    url.hostname.includes("cloudinary.com") ||
-    url.hostname.includes("firebase") ||
-    url.hostname.includes("googleapis.com")
-  ) {
+  // تجاهل طلبات الـ API الخارجية (تُدار عبر IndexedDB داخل الصفحات)
+  if (url.origin !== self.location.origin) return;
+
+  // ب) فتح الصفحات (index.html / mushaf.html): شبكة سريعة ثم الكاش فوراً مع تجاهل ?page=
+  if (req.mode === "navigate") {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(APP_CACHE);
+        try {
+          const fresh = await fetchWithFastTimeout(req, 2500);
+          if (fresh && fresh.ok) {
+            cache.put(req, fresh.clone());
+            return fresh;
+          }
+        } catch {}
+
+        const cachedExact = await cache.match(req, { ignoreSearch: true });
+        if (cachedExact) return cachedExact;
+
+        if (url.pathname.includes("mushaf")) {
+          const cachedMushaf = await cache.match("./mushaf.html");
+          if (cachedMushaf) return cachedMushaf;
+        }
+
+        const cachedIndex = await cache.match("./index.html");
+        return cachedIndex || new Response("يرجى فتح التطبيق مرة واحدة مع الإنترنت لتفعيل وضع الأوفلاين.", {
+          headers: { "Content-Type": "text/plain; charset=utf-8" }
+        });
+      })()
+    );
     return;
   }
 
-  // 3) Network-first لملفات الموقع مع الرجوع للكاش
+  // ج) ملفات CSS و JS والصور: الكاش أولاً لسرعة الفتح أوفلاين
   event.respondWith(
-    fetch(event.request)
-      .then((res) => {
-        if (res && res.status === 200 && url.origin === self.location.origin) {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-        }
-        return res;
-      })
-      .catch(() =>
-        caches.match(event.request).then(
-          (c) => c || (event.request.mode === "navigate" ? caches.match("./index.html") : undefined)
-        )
-      )
+    caches.open(APP_CACHE).then(async (cache) => {
+      const cached = await cache.match(req, { ignoreSearch: true });
+      if (cached) return cached;
+      try {
+        const fresh = await fetch(req);
+        if (fresh && fresh.ok) cache.put(req, fresh.clone());
+        return fresh;
+      } catch {
+        return new Response("", { status: 408 });
+      }
+    })
   );
 });
