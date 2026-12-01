@@ -1095,12 +1095,22 @@ async function loadDynamicContent() {
     renderKhashia();
     renderReels();
     renderHomePage();
+if (window._pendingDirectReels && reelsList.length) {
+      window._pendingDirectReels = false;
+      launchReelsDirectly("random");
+    }
     if (!window._reelsRealtimeBound) {
       window._reelsRealtimeBound = true;
       subscribeReelsRealtime((liveReels) => {
         reelsList = liveReels;
-        renderReels();
+        if (reelsViewerModal?.classList.contains("hidden")) {
+          renderReels();
+        }
         syncOpenReelsViewerCounts();
+        if (window._pendingDirectReels && reelsList.length) {
+          window._pendingDirectReels = false;
+          launchReelsDirectly("random");
+        }
       });
     }
   } catch (err) {
@@ -1591,8 +1601,13 @@ reelsSnapFeed.querySelectorAll(".rv-slide").forEach((slide) => {
 
   const slides = reelsSnapFeed.querySelectorAll(".rv-slide");
   slides.forEach((s) => reelsObserver.observe(s));
-  if (slides[startIndex]) {
+if (slides[startIndex]) {
     slides[startIndex].scrollIntoView({ behavior: "instant" });
+    const firstVid = slides[startIndex].querySelector("video");
+    if (firstVid) {
+      firstVid.currentTime = 0;
+      firstVid.play().catch(() => {});
+    }
   }
 }
 
@@ -1602,6 +1617,10 @@ function closeReelsViewer() {
   if (reelsObserver) reelsObserver.disconnect();
   reelsViewerModal.classList.add("hidden");
   document.body.style.overflow = "";
+  const backTab = window._lastNonReelsTab || "home";
+  document.querySelectorAll(".nav-btn, .bottom-nav-item").forEach((b) => {
+    b.classList.toggle("active", b.dataset.tab === backTab);
+  });
 }
 
 document.getElementById("closeReelsViewerBtn")?.addEventListener("click", closeReelsViewer);
@@ -1752,9 +1771,11 @@ function shuffleReels(array) {
 }
 
 // دالة الدخول المباشر على الريلز مع الخلط العشوائي والفلترة
+// دالة الدخول المباشر على الريلز مع منع تكرار نفس البداية نهائياً
 function launchReelsDirectly(filterType = "random", reciterName = "") {
   if (!reelsList.length) {
-    showToast("جاري تجهيز مقاطع الريلز...");
+    window._pendingDirectReels = true;
+    showToast("جاري فتح الريلز...");
     return;
   }
 
@@ -1770,8 +1791,37 @@ function launchReelsDirectly(filterType = "random", reciterName = "") {
     );
   }
 
-  // خلط عشوائي في كل مرة لدخول متجدد دائماً
-  displayedReels = shuffleReels(filtered);
+  if (!filtered.length) {
+    showToast("لا توجد مقاطع ريلز لهذا القارئ حالياً.");
+    return;
+  }
+
+  // ترتيب ذكي: المقاطع غير المشاهَدة أولاً، مع ضمان عدم البدء بنفس آخر مقطع أبداً
+  let seenIds = [];
+  try { seenIds = JSON.parse(localStorage.getItem("tilawat_seen_reels_v1") || "[]"); } catch {}
+  const lastId = localStorage.getItem("tilawat_last_reel_id") || "";
+
+  let unseen = filtered.filter((r) => !seenIds.includes(r.id));
+  let seen = filtered.filter((r) => seenIds.includes(r.id));
+
+  if (!unseen.length) {
+    seenIds = [];
+    unseen = filtered;
+    seen = [];
+  }
+
+  let ordered = [...shuffleReels(unseen), ...shuffleReels(seen)];
+  if (ordered.length > 1 && ordered[0].id === lastId) {
+    const swapIdx = 1 + Math.floor(Math.random() * (ordered.length - 1));
+    [ordered[0], ordered[swapIdx]] = [ordered[swapIdx], ordered[0]];
+  }
+
+  const firstId = ordered[0].id;
+  localStorage.setItem("tilawat_last_reel_id", firstId);
+  if (!seenIds.includes(firstId)) seenIds.push(firstId);
+  localStorage.setItem("tilawat_seen_reels_v1", JSON.stringify(seenIds.slice(-60)));
+
+  displayedReels = ordered;
   openReelsViewer(0);
   populateReelsFilterReciters();
 }
@@ -2011,15 +2061,18 @@ if (tabName === "radio" || tabName === "prayer" || tabName === "qibla" || tabNam
     b.classList.toggle("active", b.dataset.tab === targetTab);
   });
 
-  // إظهار القسم المطلوب
-  document.querySelectorAll(".tab-section").forEach((s) => {
-    s.classList.toggle("active", s.id === `tab-${targetTab}`);
-  });
-// فتح الريلز فوراً بملء الشاشة مع ترتيب عشوائي عند الضغط عليه
+// فتح الريلز مباشرة بملء الشاشة بدون إظهار شاشة الكروت الخلفية
   if (targetTab === "reels") {
     launchReelsDirectly("random");
     return;
   }
+
+  window._lastNonReelsTab = targetTab;
+
+  // إظهار القسم المطلوب
+  document.querySelectorAll(".tab-section").forEach((s) => {
+    s.classList.toggle("active", s.id === `tab-${targetTab}`);
+  });
   // إذا تم فتح "مكتبتي"، تفعيل التبويب الداخلي المناسب
   if (targetTab === "library" && targetSubTab) {
     switchLibrarySubTab(targetSubTab);
