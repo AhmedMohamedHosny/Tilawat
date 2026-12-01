@@ -2035,7 +2035,8 @@
               <option value="shrim">الشيخ سعود الشريم</option>
               <option value="ayyub">الشيخ محمد أيوب</option>
               <option value="ghamdi">الشيخ سعد الغامدي</option>
-              <option value="qatami">الشيخ ناصر القطامي</option>
+<option value="qatami">الشيخ ناصر القطامي</option>
+              <option value="obada">الشيخ محمد عبادة (سورة كاملة)</option>
               <option value="qarafi">الشيخ عبد الله القرافي (سورة كاملة)</option>
             </select>
             <div class="audio-status" id="audioStatus">اضغط مطولاً على أي آية للتفسير، العلامة، أو التحديد</div>
@@ -2446,8 +2447,9 @@
               <option value="afs">الشيخ مشاري راشد العفاسي</option>
               <option value="maher">الشيخ ماهر المعيقلي</option>
               <option value="dosr">الشيخ ياسر الدوسري</option>
-              <option value="ajm">الشيخ أحمد العجمي</option>
+<option value="ajm">الشيخ أحمد العجمي</option>
               <option value="qatami">الشيخ ناصر القطامي</option>
+              <option value="obada">الشيخ محمد عبادة (المصحف المرتل)</option>
             </select>
           </div>
 
@@ -2466,6 +2468,18 @@
             <span>🔇 كتم صوت التلاوة أثناء التوليد (يسجّل الصوت في الفيديو بصمت)</span>
             <input type="checkbox" id="studioMuteRenderToggle" />
           </label>
+
+          <!-- ضبط دقيق للبداية والنهاية بالثواني عند اختيار قارئ سورة كاملة مثل الشيخ محمد عبادة -->
+          <div id="studioFullSurahTrimBox" class="hidden" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:8px 10px; border-radius:11px; background:rgba(0,0,0,0.26); border:1px dashed rgba(224,190,116,0.35);">
+            <div>
+              <div style="font-size:11px; color:var(--gold); margin-bottom:3px;">✂️ إزاحة البداية (ثانية):</div>
+              <input type="number" id="studioTrimStartSec" value="0" min="-15" max="15" step="0.5" class="reciter-select" style="max-width:100%; padding:4px 8px; font-size:12px;" />
+            </div>
+            <div>
+              <div style="font-size:11px; color:var(--gold); margin-bottom:3px;">✂️ إزاحة النهاية (ثانية):</div>
+              <input type="number" id="studioTrimEndSec" value="0" min="-15" max="15" step="0.5" class="reciter-select" style="max-width:100%; padding:4px 8px; font-size:12px;" />
+            </div>
+          </div>
 
           <div class="video-progress-track hidden" id="studioVideoProgTrack">
             <div class="video-progress-fill" id="studioVideoProgFill"></div>
@@ -2751,10 +2765,167 @@
       ajm: { name: "الشيخ أحمد العجمي", fullUrl: (n3) => `https://server10.mp3quran.net/ajm/${n3}.mp3`, everyAyah: "ahmed_ibn_ali_al_ajamy_128kbps", cdnId: "ar.ahmedajamy" },
       shrim: { name: "الشيخ سعود الشريم", fullUrl: (n3) => `https://server7.mp3quran.net/shur/${n3}.mp3`, everyAyah: "Saood_ash-Shuraym_128kbps", cdnId: null },
       ayyub: { name: "الشيخ محمد أيوب", fullUrl: (n3) => `https://server8.mp3quran.net/ayyub/${n3}.mp3`, everyAyah: "Muhammad_Ayyoub_128kbps", cdnId: null },
-      ghamdi: { name: "الشيخ سعد الغامدي", fullUrl: (n3) => `https://server7.mp3quran.net/s_gmd/${n3}.mp3`, everyAyah: "Ghamadi_40kbps", cdnId: null },
+ghamdi: { name: "الشيخ سعد الغامدي", fullUrl: (n3) => `https://server7.mp3quran.net/s_gmd/${n3}.mp3`, everyAyah: "Ghamadi_40kbps", cdnId: null },
       qatami: { name: "الشيخ ناصر القطامي", fullUrl: (n3) => `https://server6.mp3quran.net/qtm/${n3}.mp3`, everyAyah: "Nasser_Alqatami_128kbps", cdnId: null },
+      obada: {
+        name: "الشيخ محمد عبادة",
+        fullUrl: (n3) => `https://archive.org/download/z02402xxxxxxxxxxx/${n3}.mp3`,
+        getAsyncFullUrl: (surahId) => getObadaSurahUrl(surahId),
+        everyAyah: null,
+        cdnId: null,
+        fullSurahOnly: true
+      },
       qarafi: { name: "الشيخ عبد الله القرافي", fullUrl: (n3) => `https://server16.mp3quran.net/download/a_alqrafi/Rewayat-Hafs-A-n-Assem/${n3}.mp3`, everyAyah: null, cdnId: null, fullSurahOnly: true }
     };
+
+    // ================= محرك جلب تلاوات الشيخ محمد عبادة وتقطيع الآيات للريلز =================
+    let obadaSurahsMap = {};
+    try { obadaSurahsMap = JSON.parse(localStorage.getItem("obada_surahs_map_v1") || "{}"); } catch {}
+
+    async function resolveObadaArchiveFiles() {
+      if (Object.keys(obadaSurahsMap).length >= 114) return;
+      try {
+        const res = await fetchWithTimeout("https://archive.org/metadata/z02402xxxxxxxxxxx/files", 10000);
+        if (!res.ok) return;
+        const json = await res.json();
+        const files = (json.result || []).filter((f) => f.name && f.name.endsWith(".mp3"));
+        const map = {};
+        for (let i = 1; i <= 114; i++) {
+          const pad = String(i).padStart(3, "0");
+          const match = files.find((f) => f.name.includes(pad));
+          if (match) map[i] = match.name;
+        }
+        if (Object.keys(map).length > 0) {
+          obadaSurahsMap = { ...obadaSurahsMap, ...map };
+          localStorage.setItem("obada_surahs_map_v1", JSON.stringify(obadaSurahsMap));
+        }
+      } catch {}
+    }
+
+    async function getObadaSurahUrl(surahId) {
+      const id = Number(surahId) || 1;
+      if (!obadaSurahsMap[id]) await resolveObadaArchiveFiles();
+      if (obadaSurahsMap[id]) {
+        return `https://archive.org/download/z02402xxxxxxxxxxx/${encodeURIComponent(obadaSurahsMap[id])}`;
+      }
+      const pad = String(id).padStart(3, "0");
+      const s = SURAHS.find((item) => item.n === id);
+      const fallbackName = `تلاوة محمد عبادة سورة ${pad}  ${s ? s.name : ""}  mp3.mp3`;
+      return `https://archive.org/download/z02402xxxxxxxxxxx/${encodeURIComponent(fallbackName)}`;
+    }
+
+    const refSurahTimingsCache = new Map();
+    async function getReferenceSurahTimestamps(surahNum) {
+      if (refSurahTimingsCache.has(surahNum)) return refSurahTimingsCache.get(surahNum);
+      for (const qdcId of [7, 6, 9]) {
+        try {
+          const res = await fetchWithTimeout(`https://api.quran.com/api/v4/chapter_recitations/${qdcId}/${surahNum}?segments=true`, 9000);
+          if (!res.ok) continue;
+          const json = await res.json();
+          const ts = json?.audio_file?.timestamps;
+          if (Array.isArray(ts) && ts.length > 0) {
+            refSurahTimingsCache.set(surahNum, ts);
+            return ts;
+          }
+        } catch {}
+      }
+      return null;
+    }
+
+    function snapToNearestSilence(audioBuf, targetSec, windowSec = 2.3) {
+      const sr = audioBuf.sampleRate;
+      const ch = audioBuf.getChannelData(0);
+      const totalDur = audioBuf.duration;
+      const minSec = Math.max(0, targetSec - windowSec);
+      const maxSec = Math.min(totalDur, targetSec + windowSec);
+      const stepSamples = Math.max(1, Math.floor(sr * 0.03));
+      let bestSec = Math.max(0, Math.min(totalDur, targetSec));
+      let minEnergy = Infinity;
+
+      for (let s = Math.floor(minSec * sr); s < Math.floor(maxSec * sr) - stepSamples; s += stepSamples) {
+        let sum = 0;
+        for (let k = 0; k < stepSamples; k += 4) {
+          const v = ch[s + k] || 0;
+          sum += v * v;
+        }
+        const rms = sum / (stepSamples / 4);
+        const distPenalty = 1 + Math.abs((s / sr) - targetSec) * 0.15;
+        const score = rms * distPenalty;
+        if (score < minEnergy) {
+          minEnergy = score;
+          bestSec = (s + stepSamples / 2) / sr;
+        }
+      }
+      return bestSec;
+    }
+
+    function sliceAudioBuffer(actx, fullBuf, startSec, endSec) {
+      const sr = fullBuf.sampleRate;
+      const startSample = Math.max(0, Math.floor(startSec * sr));
+      const endSample = Math.min(fullBuf.length, Math.max(startSample + Math.floor(sr * 0.4), Math.floor(endSec * sr)));
+      const frameCount = endSample - startSample;
+      const numChannels = fullBuf.numberOfChannels;
+      const sliced = actx.createBuffer(numChannels, frameCount, sr);
+      for (let c = 0; c < numChannels; c++) {
+        const srcData = fullBuf.getChannelData(c);
+        sliced.copyToChannel(srcData.subarray(startSample, endSample), c, 0);
+      }
+      return sliced;
+    }
+
+    async function extractFullSurahAyahBuffers(actx, reciterKey, surahNum, startAyah, endAyah, trimStartSec = 0, trimEndSec = 0, onProgress = null) {
+      const rec = MUSHAF_RECITERS[reciterKey];
+      const n3 = String(surahNum).padStart(3, "0");
+      if (onProgress) onProgress("جاري تحميل تلاوة السورة للشيخ...");
+
+      let arrayBuf = null;
+      const offlineRec = await dbGet("audio", `surah_${reciterKey}_${surahNum}`);
+      if (offlineRec && offlineRec.blob instanceof Blob) {
+        arrayBuf = await offlineRec.blob.arrayBuffer();
+      } else {
+        const url = rec.getAsyncFullUrl ? await rec.getAsyncFullUrl(surahNum) : rec.fullUrl(n3);
+        const res = await fetchWithTimeout(url, 45000);
+        if (!res.ok) throw new Error("تعذر جلب ملف التلاوة من السيرفر.");
+        arrayBuf = await res.arrayBuffer();
+      }
+
+      if (onProgress) onProgress("جاري تحليل الصوت وتحديد مواضع الآيات بدقة...");
+      const fullBuf = await actx.decodeAudioData(arrayBuf);
+      const totalDur = fullBuf.duration;
+      const sObj = SURAHS.find((s) => s.n === surahNum);
+      const totalAyatInSurah = sObj ? sObj.ayat : endAyah;
+
+      const refTs = await getReferenceSurahTimestamps(surahNum);
+      const refTotalMs = refTs?.length ? Number(refTs[refTs.length - 1].timestamp_to || 1) : 1;
+
+      const cutPoints = [];
+      for (let a = startAyah; a <= endAyah + 1; a++) {
+        let estSec = 0;
+        if (refTs && refTs.length) {
+          if (a <= totalAyatInSurah) {
+            const item = refTs.find((t) => Number(t.verse_key?.split(":")[1]) === a);
+            estSec = item ? (Number(item.timestamp_from) / refTotalMs) * totalDur : ((a - 1) / totalAyatInSurah) * totalDur;
+          } else {
+            estSec = totalDur;
+          }
+        } else {
+          estSec = ((a - 1) / totalAyatInSurah) * totalDur;
+        }
+        const snapped = (a === 1 && surahNum === 1) ? 0 : (a > totalAyatInSurah ? totalDur : snapToNearestSilence(fullBuf, estSec, 2.3));
+        cutPoints.push(snapped);
+      }
+
+      cutPoints[0] = Math.max(0, Math.min(totalDur - 1, cutPoints[0] + trimStartSec));
+      cutPoints[cutPoints.length - 1] = Math.max(cutPoints[0] + 0.8, Math.min(totalDur, cutPoints[cutPoints.length - 1] + trimEndSec));
+
+      const slices = [];
+      for (let idx = 0; idx < (endAyah - startAyah + 1); idx++) {
+        const sSec = cutPoints[idx];
+        const eSec = Math.max(sSec + 0.6, cutPoints[idx + 1]);
+        slices.push(sliceAudioBuffer(actx, fullBuf, sSec, eSec));
+      }
+      return slices;
+    }
 
     const MUSHAF_THEMES = [
       { id: "cream", label: "العاجي الملكي", sub: "ورق المصحف التقليدي", bg: "#fbf6ea", edge: "#efe3c7", text: "#1a1008", border: "#c9a259", accent: "#7a561c", frameBg: "rgba(255,253,247,0.58)" },
@@ -2791,7 +2962,7 @@
       const saved = localStorage.getItem("tilawat_mushaf_reciter");
       if (saved && MUSHAF_RECITERS[saved]) return saved;
       const mainRec = localStorage.getItem("selected_reciter");
-      const map = { yasser: "dosr", minsh: "minsh", husr: "husary", basit: "basit", minsh_muallim: "minsh_muallim", husr_muallim: "husary_muallim", afs: "afs", maher: "maher", ayyub: "ayyub", s_gmd: "ghamdi", qtm: "qatami", frs_a: "frs_a", shur: "shrim", ajm: "ajm" };
+const map = { yasser: "dosr", minsh: "minsh", husr: "husary", basit: "basit", minsh_muallim: "minsh_muallim", husr_muallim: "husary_muallim", afs: "afs", maher: "maher", ayyub: "ayyub", s_gmd: "ghamdi", qtm: "qatami", frs_a: "frs_a", shur: "shrim", ajm: "ajm", obada: "obada" };
       return map[mainRec] || "minsh";
     }
 
@@ -5057,6 +5228,26 @@ document.getElementById("studioRecordVideoBtn")?.addEventListener("click", async
         const versesTimeline = [];
         let scheduledCursorSec = 0;
 
+const isFullSurahReciter = Boolean(MUSHAF_RECITERS[reciterKey]?.fullSurahOnly);
+        let fullSurahSlices = null;
+
+        if (isFullSurahReciter) {
+          const trimStart = Number(document.getElementById("studioTrimStartSec")?.value || 0);
+          const trimEnd = Number(document.getElementById("studioTrimEndSec")?.value || 0);
+          if (progFill) progFill.style.width = "12%";
+          if (bgRenderPillText) bgRenderPillText.textContent = "جاري جلب تلاوة السورة (12%)...";
+          fullSurahSlices = await extractFullSurahAyahBuffers(
+            actx,
+            reciterKey,
+            surahNum,
+            startAyah,
+            endAyah,
+            trimStart,
+            trimEnd,
+            (msg) => { btn.textContent = msg; }
+          );
+        }
+
         for (let a = startAyah; a <= endAyah; a++) {
           const stepNum = a - startAyah + 1;
           const prepPct = Math.round((stepNum / totalAyatCount) * 28);
@@ -5081,13 +5272,18 @@ document.getElementById("studioRecordVideoBtn")?.addEventListener("click", async
             tText = await fetchStudioTafsir(surahNum, a, opts.tafsirEdition);
           }
 
-          const audioUrl = getAyahAudioUrl(reciterKey, surahNum, a);
-          if (!audioUrl) throw new Error(`صوت الآية ${a} غير متوفر.`);
+          let decodedBuf = null;
+          if (fullSurahSlices) {
+            decodedBuf = fullSurahSlices[stepNum - 1];
+          } else {
+            const audioUrl = getAyahAudioUrl(reciterKey, surahNum, a);
+            if (!audioUrl) throw new Error(`صوت الآية ${a} غير متوفر.`);
+            const audioRes = await fetchWithTimeout(audioUrl, 20000);
+            if (!audioRes.ok) throw new Error("تعذر جلب ملف الصوت");
+            const arrayBuf = await audioRes.arrayBuffer();
+            decodedBuf = await actx.decodeAudioData(arrayBuf);
+          }
 
-          const audioRes = await fetchWithTimeout(audioUrl, 20000);
-          if (!audioRes.ok) throw new Error("تعذر جلب ملف الصوت");
-          const arrayBuf = await audioRes.arrayBuffer();
-          const decodedBuf = await actx.decodeAudioData(arrayBuf);
           const dur = decodedBuf.duration;
 
           versesTimeline.push({
@@ -5933,10 +6129,16 @@ function getStudioCanvasDimensions() {
       const sObj = SURAHS.find((s) => s.n === v.surah);
       document.getElementById("studioAyahRef").textContent = `سورة ${sObj ? sObj.name : ""} — الآية ${v.ayah}`;
 
-      const recSel = document.getElementById("studioReciterSelect");
-      if (recSel && MUSHAF_RECITERS[currentReciter] && !MUSHAF_RECITERS[currentReciter].fullSurahOnly) {
+const recSel = document.getElementById("studioReciterSelect");
+      const syncTrimBoxVisibility = () => {
+        const isFullOnly = Boolean(MUSHAF_RECITERS[recSel?.value]?.fullSurahOnly);
+        document.getElementById("studioFullSurahTrimBox")?.classList.toggle("hidden", !isFullOnly);
+      };
+      if (recSel && MUSHAF_RECITERS[currentReciter]) {
         recSel.value = currentReciter;
       }
+      syncTrimBoxVisibility();
+      if (recSel) recSel.onchange = () => { syncTrimBoxVisibility(); renderStudioCard(); };
 
       const startSel = document.getElementById("studioStartAyah");
       const endSel = document.getElementById("studioEndAyah");
@@ -6247,13 +6449,13 @@ document.getElementById("studioTafsirScale")?.addEventListener("input", (e) => {
         return;
       }
 
-      const offlineRec = await dbGet("audio", audioKey);
+const offlineRec = await dbGet("audio", audioKey);
       if (offlineRec && offlineRec.blob instanceof Blob) {
         if (activeOfflineObjUrl) URL.revokeObjectURL(activeOfflineObjUrl);
         activeOfflineObjUrl = URL.createObjectURL(offlineRec.blob);
         audioEl.src = activeOfflineObjUrl;
       } else {
-        audioEl.src = rec.fullUrl(n3);
+        audioEl.src = rec.getAsyncFullUrl ? await rec.getAsyncFullUrl(sNum) : rec.fullUrl(n3);
       }
       audioEl.dataset.key = audioKey;
 
@@ -6344,7 +6546,7 @@ document.getElementById("studioTafsirScale")?.addEventListener("input", (e) => {
       btn.textContent = "…";
       showToast(`جاري حفظ سورة ${currentSurah.name} داخل التطبيق...`);
 
-      const url = rec.fullUrl(n3);
+const url = rec.getAsyncFullUrl ? await rec.getAsyncFullUrl(sNum) : rec.fullUrl(n3);
       try {
         const res = await fetch(url, { mode: "cors" });
         if (!res.ok) throw new Error("CORS/HTTP");
