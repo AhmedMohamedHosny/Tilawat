@@ -1,18 +1,20 @@
-const APP_CACHE = "tilawat-app-shell-v23";
+const APP_CACHE = "tilawat-app-shell-v22";
 const FONTS_CACHE = "tilawat-mushaf-fonts-v1";
-const HADITH_DATA_CACHE = "tilawat-hadith-books-v1";
+const HADITH_CACHE = "tilawat-hadith-books-v1";
 
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./mushaf.html",
+  "./hadith.html",
+  "./reels-pro-studio.html",
   "./hifz-test.html",
+  "./mushaf-qiraat.js",
+  "./mushaf-voice-hifz.js",
+  "./mushaf-pro-addons.js",
   "./manifest.json",
   "./style.css",
   "./script.js",
-  "./hadith.html",
-  "./reels-pro-studio.html",
-  "./mushaf-qiraat.js",
   "./dashboard.js",
   "./downloader.js",
   "./firebase.js",
@@ -38,13 +40,13 @@ self.addEventListener("install", (event) => {
   );
 });
 
-// 2. مسح أي إصدارات كاش قديمة وتفعيل التحكم الفوري
+// 2. مسح الكاش القديم مع حماية كاش الخطوط وكتب الحديث من المسح
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((k) => k !== APP_CACHE && k !== FONTS_CACHE)
+          .filter((k) => k !== APP_CACHE && k !== FONTS_CACHE && k !== HADITH_CACHE)
           .map((k) => caches.delete(k))
       )
     ).then(() => self.clients.claim())
@@ -58,7 +60,7 @@ function fetchWithFastTimeout(request, ms = 2500) {
   return fetch(request, { signal: ctrl.signal }).finally(() => clearTimeout(id));
 }
 
-// 3. اعتراض الطلبات وتشغيل التطبيق والمصحف أوفلاين
+// 3. اعتراض الطلبات وتشغيل التطبيق والمصحف والحديث أوفلاين
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
@@ -89,10 +91,33 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // تجاهل طلبات الـ API الخارجية (تُدار عبر IndexedDB داخل الصفحات)
+  // ب) ملفات كتب الحديث الشريف (JSON) من cdn.jsdelivr.net: الكاش أولاً ثم الشبكة
+  if (
+    url.hostname.includes("cdn.jsdelivr.net") &&
+    (url.pathname.includes("hadith-json") || url.pathname.includes("hadith-api"))
+  ) {
+    event.respondWith(
+      caches.open(HADITH_CACHE).then(async (cache) => {
+        const cached = await cache.match(req);
+        if (cached) return cached;
+        try {
+          const fresh = await fetch(req);
+          if (fresh && (fresh.ok || fresh.type === "opaque")) {
+            cache.put(req, fresh.clone());
+          }
+          return fresh;
+        } catch {
+          return new Response("{}", { headers: { "Content-Type": "application/json" } });
+        }
+      })
+    );
+    return;
+  }
+
+  // تجاهل باقي الـ APIs الخارجية (تُدار تلقائياً عبر IndexedDB داخل الصفحات)
   if (url.origin !== self.location.origin) return;
 
-  // ب) فتح الصفحات (index.html / mushaf.html): شبكة سريعة ثم الكاش فوراً مع تجاهل ?page=
+  // ج) فتح الصفحات (تنقّل المتصفح): محاولة شبكة سريعة ثم الكاش المخصص للصفحة فوراً
   if (req.mode === "navigate") {
     event.respondWith(
       (async () => {
@@ -108,9 +133,24 @@ self.addEventListener("fetch", (event) => {
         const cachedExact = await cache.match(req, { ignoreSearch: true });
         if (cachedExact) return cachedExact;
 
+        if (url.pathname.includes("hadith")) {
+          const cachedHadith = await cache.match("./hadith.html");
+          if (cachedHadith) return cachedHadith;
+        }
+
         if (url.pathname.includes("mushaf")) {
           const cachedMushaf = await cache.match("./mushaf.html");
           if (cachedMushaf) return cachedMushaf;
+        }
+
+        if (url.pathname.includes("reels-pro-studio")) {
+          const cachedStudio = await cache.match("./reels-pro-studio.html");
+          if (cachedStudio) return cachedStudio;
+        }
+
+        if (url.pathname.includes("hifz-test")) {
+          const cachedHifz = await cache.match("./hifz-test.html");
+          if (cachedHifz) return cachedHifz;
         }
 
         const cachedIndex = await cache.match("./index.html");
@@ -122,7 +162,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // ج) ملفات CSS و JS والصور: الكاش أولاً لسرعة الفتح أوفلاين
+  // د) ملفات CSS و JS والصور الداخلية: الكاش أولاً لسرعة الفتح الفورية
   event.respondWith(
     caches.open(APP_CACHE).then(async (cache) => {
       const cached = await cache.match(req, { ignoreSearch: true });
