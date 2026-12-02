@@ -2523,12 +2523,15 @@
             <div class="video-progress-fill" id="studioVideoProgFill"></div>
           </div>
 
-          <div style="display:flex; gap:6px;">
-            <button type="button" class="primary-cta" id="studioRecordVideoBtn" style="flex:1; background:linear-gradient(135deg, #10b981, #047857); color:#fff; font-size:13px;">
+<div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="jump-tool-btn primary" id="studioPreviewAudioBtn" style="flex:1; padding:10px; font-size:12.5px; background:linear-gradient(135deg, #eccd82, #c19442); color:#081913; border:none; font-weight:700;">
+              <span>▶</span> <span>استماع للتلاوة</span>
+            </button>
+            <button type="button" class="primary-cta" id="studioRecordVideoBtn" style="flex:1.4; background:linear-gradient(135deg, #10b981, #047857); color:#fff; font-size:12.5px;">
               🎬 توليد وتنزيل فيديو الريلز
             </button>
             <button type="button" class="jump-tool-btn primary hidden" id="minimizeVideoRenderBtn" style="padding:10px 12px; white-space:nowrap;">
-              🔽 تصغير ومتابعة القراءة
+              🔽 تصغير
             </button>
           </div>
         </div>
@@ -6092,19 +6095,33 @@ const dimTop = Math.min(0.95, bgDimmer + 0.14);
       const fullAyah = `﴿\u00A0${cleanText}\u00A0﴾`;
       const maxTextW = W - (isWide ? 280 : 190);
 
-      const tafsirWeight = boldText ? "700" : "500";
+const tafsirWeight = boldText ? "700" : "500";
       let tafsirLines = [];
-      let tafsirFont = Math.round((isStory ? 25 : 20) * tafsirScale);
-      let tafsirLineH = Math.round(tafsirFont * 1.64);
+      let tafsirFont = Math.round((isStory ? 24 : 19) * tafsirScale);
+      let tafsirLineH = Math.round(tafsirFont * 1.58);
       let tafsirBoxH = 0;
 
       if (showTafsir && tafsirText) {
-        ctx.font = `${tafsirWeight} ${tafsirFont}px 'IBM Plex Sans Arabic', sans-serif`;
-        const rawLines = wrapArabicLines(ctx, tafsirText.trim(), W - (isWide ? 340 : 250));
-        const maxLines = isStory ? 5 : isWide ? 2 : 3;
-        tafsirLines = rawLines.slice(0, maxLines);
-        if (rawLines.length > maxLines && tafsirLines.length) tafsirLines[tafsirLines.length - 1] += " ...";
-        tafsirBoxH = tafsirLines.length * tafsirLineH + (isStory ? 66 : 52);
+        const wrapW = W - (isWide ? 340 : 240);
+        const maxAllowedTafsirH = isStory ? 350 : (isWide ? 150 : 220);
+        let curFont = tafsirFont;
+        let lines = [];
+
+        // تصغير الخط تلقائياً حتى يظهر التفسير كاملاً 100% بدون بتر وبدون (...)
+        while (curFont >= 13) {
+          ctx.font = `${tafsirWeight} ${curFont}px 'IBM Plex Sans Arabic', sans-serif`;
+          lines = wrapArabicLines(ctx, tafsirText.trim(), wrapW);
+          const curLH = Math.round(curFont * 1.55);
+          const totalBoxH = lines.length * curLH + (isStory ? 56 : 44);
+          if (totalBoxH <= maxAllowedTafsirH || curFont <= 14) {
+            tafsirFont = curFont;
+            tafsirLineH = curLH;
+            tafsirLines = lines; // النص كاملاً دون اقتطاع
+            tafsirBoxH = totalBoxH;
+            break;
+          }
+          curFont -= 1;
+        }
       }
 
 const cleanCaption = String(customCaption || "").trim();
@@ -6198,7 +6215,7 @@ const cleanCaption = String(customCaption || "").trim();
 
         ctx.fillStyle = theme.tafsirText;
         ctx.font = `${tafsirWeight} ${tafsirFont}px 'IBM Plex Sans Arabic', sans-serif`;
-        let ty = boxTop + (isStory ? 66 : 50);
+let ty = boxTop + (isStory ? 58 : 44);
         tafsirLines.forEach((tl) => { ctx.fillText(tl, W / 2, ty); ty += tafsirLineH; });
       }
       ctx.restore();
@@ -6316,10 +6333,84 @@ ctx.fillText(String(customBrand || "").trim() || "منصة تلاوات • ال
       bgRenderPill.classList.add("hidden");
       ayahStudioModal.classList.remove("hidden");
     });
+// ================= تشغيل ومعاينة تلاوة الآيات المحددة قبل التوليد =================
+    const studioPreviewAudio = new Audio();
+    studioPreviewAudio.preload = "auto";
+    let isStudioPreviewPlaying = false;
+    let studioPreviewCurAyah = 0;
+    let studioPreviewEndAyah = 0;
+    let studioPreviewSurah = 0;
+    let studioPreviewReciter = "";
 
+    function stopStudioAudioPreview() {
+      if (!isStudioPreviewPlaying) return;
+      studioPreviewAudio.pause();
+      studioPreviewAudio.currentTime = 0;
+      studioPreviewAudio.removeAttribute("src");
+      isStudioPreviewPlaying = false;
+      const btn = document.getElementById("studioPreviewAudioBtn");
+      if (btn) btn.innerHTML = `<span>▶</span> <span>استماع للتلاوة</span>`;
+    }
+
+    function playNextStudioPreviewAyah() {
+      if (studioPreviewCurAyah > studioPreviewEndAyah) {
+        stopStudioAudioPreview();
+        showToast("انتهت معاينة التلاوة ✓");
+        return;
+      }
+
+      const url = getAyahAudioUrl(studioPreviewReciter, studioPreviewSurah, studioPreviewCurAyah);
+      if (!url) {
+        stopStudioAudioPreview();
+        showToast("صوت الآية غير متوفر لهذا القارئ.");
+        return;
+      }
+
+      studioPreviewAudio.src = url;
+      studioPreviewAudio.play().then(() => {
+        isStudioPreviewPlaying = true;
+        const btn = document.getElementById("studioPreviewAudioBtn");
+        if (btn) btn.innerHTML = `<span>⏹</span> <span>إيقاف (آية ${studioPreviewCurAyah})</span>`;
+      }).catch(() => {
+        stopStudioAudioPreview();
+        showToast("تعذر تشغيل الصوت، تأكد من الاتصال.");
+      });
+    }
+
+    studioPreviewAudio.addEventListener("ended", () => {
+      studioPreviewCurAyah++;
+      playNextStudioPreviewAyah();
+    });
+
+    document.getElementById("studioPreviewAudioBtn")?.addEventListener("click", () => {
+      if (isStudioPreviewPlaying) {
+        stopStudioAudioPreview();
+        return;
+      }
+      if (!studioVerse) return;
+      if (typeof stopAudio === "function") stopAudio();
+
+      const sNum = studioVerse.surah;
+      const startA = Number(document.getElementById("studioStartAyah")?.value || studioVerse.ayah);
+      const endA = Number(document.getElementById("studioEndAyah")?.value || studioVerse.ayah);
+      const recKey = document.getElementById("studioReciterSelect")?.value || "minsh";
+
+      if (endA < startA) return showToast("آية النهاية يجب أن تكون بعد آية البداية.");
+
+      studioPreviewSurah = sNum;
+      studioPreviewCurAyah = startA;
+      studioPreviewEndAyah = endA;
+      studioPreviewReciter = recKey;
+      playNextStudioPreviewAyah();
+    });
+
+    // إيقاف الصوت عند تغيير القارئ أو الآيات
+    ["studioReciterSelect", "studioStartAyah", "studioEndAyah"].forEach((id) => {
+      document.getElementById(id)?.addEventListener("change", stopStudioAudioPreview);
+    });
 document.getElementById("studioRecordVideoBtn")?.addEventListener("click", async () => {
       if (!studioVerse || isRecordingVideo) return;
-
+stopStudioAudioPreview();
       const surahNum = studioVerse.surah;
       const startAyah = Number(document.getElementById("studioStartAyah")?.value || studioVerse.ayah);
       const endAyah = Number(document.getElementById("studioEndAyah")?.value || studioVerse.ayah);
@@ -7427,8 +7518,9 @@ const fullSurahOnlyKeys = ["obada", "jleel", "abkr", "islam", "hazza", "qarafi"]
       if (badge) badge.textContent = `${count} ${count > 2 && count < 11 ? "آيات" : "آية"}`;
     }
 
-    function closeStudioModal() {
+function closeStudioModal() {
       stopStudioPreviewLoop();
+      if (typeof stopStudioAudioPreview === "function") stopStudioAudioPreview();
       if (studioCustomVideo) {
         try { studioCustomVideo.pause(); } catch {}
       }

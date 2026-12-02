@@ -2007,18 +2007,29 @@ const words = ayahObj && ayahObj.words && ayahObj.words.length ? ayahObj.words :
         }
       }
 
-      // التفسير
+// التفسير كامل بدون قطع
       let tafsirLines = [], tafsirBoxH = 0;
-      const tafsirFont = isStory ? 25 : 20, tafsirLH = Math.round(tafsirFont * 1.65);
+      let tafsirFont = isStory ? 24 : 19;
+      let tafsirLH = Math.round(tafsirFont * 1.58);
       if (opts.showTafsir && ayahObj?.tafsir) {
-        ctx.font = `600 ${tafsirFont}px 'IBM Plex Sans Arabic', sans-serif`;
-        const allT = wrapTextLines(ctx, ayahObj.tafsir, W - (isWide ? 340 : 240));
-        const maxL = isStory ? 4 : 2;
-        tafsirLines = allT.slice(0, maxL);
-        if (allT.length > maxL) tafsirLines[tafsirLines.length - 1] += " ...";
-        tafsirBoxH = tafsirLines.length * tafsirLH + 56;
+        const wrapW = W - (isWide ? 340 : 240);
+        const maxAllowedH = isStory ? 350 : (isWide ? 150 : 220);
+        let curF = tafsirFont;
+        while (curF >= 13) {
+          ctx.font = `600 ${curF}px 'IBM Plex Sans Arabic', sans-serif`;
+          const allT = wrapTextLines(ctx, ayahObj.tafsir.trim(), wrapW);
+          const curLH = Math.round(curF * 1.55);
+          const bH = allT.length * curLH + 52;
+          if (bH <= maxAllowedH || curF <= 14) {
+            tafsirFont = curF;
+            tafsirLH = curLH;
+            tafsirLines = allT;
+            tafsirBoxH = bH;
+            break;
+          }
+          curF -= 1;
+        }
       }
-
       const capH = opts.caption ? 52 : 0;
       const metaH = 82;
       const targetAyahH = Math.max(110, availH - tafsirBoxH - capH - metaH - 28);
