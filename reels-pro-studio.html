@@ -2347,16 +2347,19 @@ const words = ayahObj && ayahObj.words && ayahObj.words.length ? ayahObj.words :
             }
             await aEnc.flush(); aEnc.close();
 
-            const totalFrames = Math.max(1, Math.ceil(totalDur * fps));
+const totalFrames = Math.max(1, Math.ceil(totalDur * fps));
             for (let f = 0; f < totalFrames; f++) {
+              while (vEnc.encodeQueueSize >= 2) {
+                await new Promise((r) => setTimeout(r, 10));
+              }
               const relSec = f / fps;
               drawAtRelSec(relSec);
               const vf = new VideoFrame(previewCanvas, { timestamp: Math.round(relSec * 1e6), duration: Math.round(1e6 / fps) });
               vEnc.encode(vf, { keyFrame: f % (fps * 2) === 0 });
               vf.close();
-              if (f % 4 === 0) {
+              if (f % 2 === 0) {
                 setProg(Math.round(15 + (f / totalFrames) * 82), `🎬 جاري تصدير MP4 (${f}/${totalFrames})...`);
-                await new Promise((r) => setTimeout(r, 0));
+                await new Promise((r) => setTimeout(r, 6));
               }
             }
             await vEnc.flush(); vEnc.close();
