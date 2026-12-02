@@ -2206,6 +2206,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
           <span>مشاركة كبطاقة مصحف مصممة (صورة)</span>
         </button>
+        <button class="sheet-action-btn" id="actOpenProReelsBtn" style="border-color:rgba(16,185,129,0.45); background:rgba(16,185,129,0.1);">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+          <span>🎬 استوديو الريلز الحر (قص صوت + كلمة بكلمة + من جهازك)</span>
+        </button>
         <button class="sheet-action-btn" id="actShareTextBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
           <span>نسخ أو مشاركة الآية كنص</span>
@@ -2489,12 +2493,6 @@
               <option value="frs_a">الشيخ فارس عباد</option>
               <option value="ayyub">الشيخ محمد أيوب</option>
               <option value="ghamdi">الشيخ سعد الغامدي</option>
-              <option value="obada">الشيخ محمد عبادة (قص حي ✂️)</option>
-              <option value="jleel">الشيخ خالد الجليل (قص حي ✂️)</option>
-              <option value="abkr">الشيخ إدريس أبكر (قص حي ✂️)</option>
-              <option value="islam">القارئ إسلام صبحي (قص حي ✂️)</option>
-              <option value="hazza">الشيخ هزاع البلوشي (قص حي ✂️)</option>
-              <option value="qarafi">الشيخ عبد الله القرافي (قص حي ✂️)</option>
             </select>
           </div>
 
@@ -2514,61 +2512,13 @@
             <input type="checkbox" id="studioMuteRenderToggle" />
           </label>
 
-<!-- مسرح الويف فورم البصري التفاعلي لقراء السورة الكاملة (مثل مسجلات الهواتف) -->
-          <div id="studioFullSurahTrimBox" class="hidden" style="display:flex; flex-direction:column; gap:9px; padding:11px; border-radius:14px; background:radial-gradient(circle at top, rgba(14,41,32,0.85), rgba(4,13,9,0.96)); border:1.6px solid rgba(224,190,116,0.6); box-shadow:0 8px 24px rgba(0,0,0,0.5);">
-            
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
-              <div style="display:flex; align-items:center; gap:6px;">
-                <span style="width:8px; height:8px; border-radius:50%; background:#10b981; box-shadow:0 0 8px #10b981;"></span>
-                <span style="font-size:12px; color:var(--gold); font-weight:700;">موجة الصوت التفاعلية (Voice Waveform)</span>
-              </div>
-              <span id="liveSyncStatusBadge" class="search-count-pill" style="font-size:11px; font-weight:700;">بانتظار التحليل</span>
-            </div>
-
-            <!-- شاشة مسجل الصوت مع المؤشر الزمني والخطوط الصوتية -->
-            <div style="position:relative; width:100%; height:110px; background:rgba(0,0,0,0.55); border:1px solid rgba(224,190,116,0.25); border-radius:11px; overflow:hidden; touch-action:none; user-select:none;">
-              <canvas id="studioWaveformCanvas" style="width:100%; height:100%; display:block; cursor:ew-resize;"></canvas>
-              <div id="waveformCenterNeedle" style="position:absolute; top:0; bottom:0; left:50%; width:2px; background:#ef4444; box-shadow:0 0 8px #ef4444; pointer-events:none; z-index:3;"></div>
-              <div id="waveformTimeOverlay" style="position:absolute; top:6px; right:8px; font-size:11px; font-family:monospace; background:rgba(0,0,0,0.65); color:#fde047; padding:2px 7px; border-radius:6px; border:1px solid rgba(253,224,71,0.3); pointer-events:none; z-index:4;">00:00.0</div>
-              <div id="waveformHintText" style="position:absolute; bottom:5px; left:8px; font-size:10px; color:rgba(255,255,255,0.6); pointer-events:none; z-index:4;">اسحب الموجة بإصبعك لتحديد بداية ونهاية الآية بدقة</div>
-            </div>
-
-            <!-- أزرار التحكم ومحاذاة الذكاء الاصطناعي الذاتية -->
-            <div style="display:flex; gap:6px; align-items:center;">
-              <button type="button" class="play-btn" id="btnWaveformPlayPause" style="width:36px; height:36px;" title="تشغيل / إيقاف المعاينة">
-                <svg viewBox="0 0 24 24" fill="currentColor" style="width:16px; height:16px;"><path d="M8 5.14v14l11-7-11-7z"/></svg>
-              </button>
-              <button type="button" class="jump-tool-btn primary" id="btnAutoAiAlign" style="flex:1; padding:8px 10px; font-size:11.5px; font-weight:700; background:linear-gradient(135deg,#10b981,#047857); color:#fff; border-color:#34d399;" title="تحليل فترات السكوت ومطابقتها ذكياً مع عدد الآيات">
-                🤖 التقاط وقفات الآيات تلقائياً (AI VAD)
-              </button>
-              <button type="button" class="jump-tool-btn" id="btnPreviewTrim" style="padding:8px 10px; font-size:11.5px;">
-                ▶ اسمع النطاق
-              </button>
-            </div>
-
-            <!-- أزرار التثبيت الدقيق والتقديم والتأخير بالمللي ثانية -->
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
-              <div style="display:flex; flex-direction:column; gap:3px;">
-                <button type="button" class="jump-tool-btn primary" id="btnSetTrimStart" style="padding:5px; font-size:11px;">📍 ثبّت المؤشر كبداية</button>
-                <div style="display:flex; gap:3px;">
-                  <button type="button" class="jump-tool-btn" id="btnStartMinus" style="padding:4px 6px; font-size:11px;">-0.5ث</button>
-                  <input type="number" id="studioExactStartSec" value="0" min="0" step="0.1" class="reciter-select" style="flex:1; max-width:100%; padding:4px; font-size:11.5px; text-align:center;" />
-                  <button type="button" class="jump-tool-btn" id="btnStartPlus" style="padding:4px 6px; font-size:11px;">+0.5ث</button>
-                </div>
-              </div>
-              <div style="display:flex; flex-direction:column; gap:3px;">
-                <button type="button" class="jump-tool-btn primary" id="btnSetTrimEnd" style="padding:5px; font-size:11px;">🏁 ثبّت المؤشر كنهاية</button>
-                <div style="display:flex; gap:3px;">
-                  <button type="button" class="jump-tool-btn" id="btnEndMinus" style="padding:4px 6px; font-size:11px;">-0.5ث</button>
-                  <input type="number" id="studioExactEndSec" value="0" min="0" step="0.1" class="reciter-select" style="flex:1; max-width:100%; padding:4px; font-size:11.5px; text-align:center;" />
-                  <button type="button" class="jump-tool-btn" id="btnEndPlus" style="padding:4px 6px; font-size:11px;">+0.5ث</button>
-                </div>
-              </div>
-            </div>
-
-            <audio id="studioTrimAudio" preload="metadata" class="hidden"></audio>
+<!-- زر التحويل السريع لاستوديو الريلز الحر لقراء السور الكاملة -->
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 10px; border-radius:11px; background:rgba(16,185,129,0.08); border:1px dashed rgba(16,185,129,0.35);">
+            <span style="font-size:11px; color:#a7f3d0;">تريد الشيخ محمد عبادة أو رفع صوت من جهازك؟</span>
+            <button type="button" class="jump-tool-btn primary" id="btnGoProStudioFromModal" style="padding:4px 9px; font-size:11px; white-space:nowrap;">
+              استوديو الريلز الحر ↗
+            </button>
           </div>
-
           <div class="video-progress-track hidden" id="studioVideoProgTrack">
             <div class="video-progress-fill" id="studioVideoProgFill"></div>
           </div>
@@ -2811,14 +2761,79 @@
               <span>ذرات نورانية متحركة</span>
               <input type="checkbox" id="studioParticlesToggle" checked />
             </label>
-            <label class="studio-toggle-row">
-              <span>🌟 نجمة متحركة بمسار نوراني</span>
-              <input type="checkbox" id="optMovingStar" checked />
-            </label>
-            <label class="studio-toggle-row">
+<label class="studio-toggle-row">
               <span>🎞️ أنيميشن وحركة للصور (Ken Burns)</span>
               <input type="checkbox" id="optImageAnim" checked />
             </label>
+          </div>
+        </div>
+
+        <!-- قسم الكائنات والصور الطائرة المتحركة على الشاشة -->
+        <div class="studio-section-box" style="border-color:rgba(224,190,116,0.35);">
+          <label class="studio-toggle-row" style="background:transparent; border:none; padding:0;">
+            <span style="color:var(--gold); font-weight:700;">✨ كائنات وصور طائرة متحركة على الشاشة</span>
+            <input type="checkbox" id="optMovingStar" checked />
+          </label>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div>
+              <div style="font-size:11px; color:var(--ui-muted); margin-bottom:3px;">الشكل أو الصورة الطائرة:</div>
+              <select id="studioRoamerShape" class="reciter-select" style="max-width:100%; padding:6px 8px; font-size:12px;">
+                <option value="star" selected>🌟 نجمة إسلامية دوّارة</option>
+                <option value="crescent">🌙 هلال ذهبي ونجمة</option>
+                <option value="butterfly">🦋 فراشة نورانية ترفرف</option>
+                <option value="dove">🕊️ طائر سلام يرفرف</option>
+                <option value="lantern">🏮 فانوس مضيء طائر</option>
+                <option value="feather">🪶 ريشة ذهبية ناعمة</option>
+                <option value="flower">🌸 وردة أندلسية دوّارة</option>
+                <option value="heart">🤍 قلب نوراني ينبض</option>
+                <option value="diamond">💎 جوهرة لامعة</option>
+                <option value="orb_ring">🪐 هالة وكوكب دوّار</option>
+                <option value="allah_word">✨ لفظ الجلالة «الله»</option>
+                <option value="tasbih_word">📿 ذكر «سبحان الله»</option>
+                <option value="spark_duo">✦ شرارتان متعانقتان</option>
+                <option value="custom_img">🖼️ صورة / لوجو من جهازك</option>
+              </select>
+            </div>
+            <div>
+              <div style="font-size:11px; color:var(--ui-muted); margin-bottom:3px;">مسار وطريقة الحركة:</div>
+              <select id="studioRoamerPath" class="reciter-select" style="max-width:100%; padding:6px 8px; font-size:12px;">
+                <option value="wave_top" selected>〰️ رايح جاي فوق (موجي)</option>
+                <option value="around_frame">🖼️ طواف على إطار الفيديو</option>
+                <option value="infinity">♾️ مسار لانهاية حول الشاشة</option>
+                <option value="orbit_avatar">⭕ دوران حول صورة الشيخ</option>
+                <option value="duo_mirror">✨ كائنان متقابلان يمين ويسار</option>
+                <option value="flock_3">🕊️ سرب 3 كائنات طائرة</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div>
+              <div style="font-size:11px; color:var(--ui-muted); display:flex; justify-content:space-between;"><span>الحجم:</span><span id="roamerSizeVal">100%</span></div>
+              <input type="range" id="studioRoamerSize" min="0.6" max="1.9" step="0.1" value="1" style="width:100%; accent-color:var(--gold);" />
+            </div>
+            <div>
+              <div style="font-size:11px; color:var(--ui-muted); display:flex; justify-content:space-between;"><span>السرعة:</span><span id="roamerSpeedVal">1.0x</span></div>
+              <input type="range" id="studioRoamerSpeed" min="0.4" max="2.2" step="0.1" value="1" style="width:100%; accent-color:var(--gold);" />
+            </div>
+          </div>
+
+          <div class="studio-options-grid">
+            <label class="studio-toggle-row">
+              <span>☄️ ذيل نوراني خلف الحركة</span>
+              <input type="checkbox" id="optRoamerTrail" checked />
+            </label>
+            <label class="studio-toggle-row">
+              <span>⭕ قص الصورة الطائرة كدائرة</span>
+              <input type="checkbox" id="optRoamerCircle" />
+            </label>
+          </div>
+
+          <div class="studio-upload-bar">
+            <input type="file" id="studioRoamerImgInput" accept="image/*" class="hidden" />
+            <button type="button" class="jump-tool-btn primary" id="studioPickRoamerImgBtn" style="flex:1; padding:7px;">🖼️ ارفع صورة / ستيكر / لوجو يتحرك على الشاشة</button>
+            <button type="button" class="jump-tool-btn hidden" id="studioClearRoamerImgBtn" style="padding:7px 10px; color:#fca5a5;">إزالة</button>
           </div>
         </div>
 
@@ -4570,6 +4585,14 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
       const v = versesByKey.get(activeActionKey);
       if (v) openAyahStudioModal(v);
     });
+    document.getElementById("actOpenProReelsBtn")?.addEventListener("click", () => {
+      closeAyahActionSheet();
+      const v = versesByKey.get(activeActionKey);
+      if (!v) return;
+      const fullKeys = ["obada", "jleel", "abkr", "islam", "hazza", "qarafi"];
+      const recParam = fullKeys.includes(currentReciter) ? `&reciter=${currentReciter}` : "&reciter=obada";
+      window.location.href = `reels-pro-studio.html?surah=${v.surah}&start=${v.ayah}&end=${v.ayah}${recParam}`;
+    });
 // فتح نافذة مقارنة التلاوات
     document.getElementById("actCompareRecitersBtn")?.addEventListener("click", () => {
       closeAyahActionSheet();
@@ -5164,44 +5187,262 @@ ctx.fill();
       ctx.restore();
     }
 
-    // نجمة إسلامية متحركة بمسار نوراني متلألئ
-    function drawMovingStarOverlay(ctx, W, H, theme, elapsedMs) {
-      const t = elapsedMs / 1000;
-      const sx = W * 0.5 + Math.sin(t * 0.65) * (W * 0.34);
-      const sy = H * 0.19 + Math.cos(t * 1.1) * (H * 0.055);
+let studioCustomRoamerImg = null;
 
+    function getRoamerPosition(pathType, t, W, H, idx = 0) {
+      if (pathType === "around_frame") {
+        // طواف ناعم على أضلاع الإطار الأربعة بالكامل
+        const pad = 54;
+        const u = (((t * 0.11) + idx * 0.33) % 1 + 1) % 1;
+        const side = u * 4;
+        if (side < 1) return { x: pad + side * (W - pad * 2), y: pad };
+        if (side < 2) return { x: W - pad, y: pad + (side - 1) * (H - pad * 2) };
+        if (side < 3) return { x: (W - pad) - (side - 2) * (W - pad * 2), y: H - pad };
+        return { x: pad, y: (H - pad) - (side - 3) * (H - pad * 2) };
+      }
+      if (pathType === "infinity") {
+        // مسار اللانهاية ∞ في منتصف الشاشة
+        const a = t * 0.65 + idx * 2.1;
+        return {
+          x: W * 0.5 + Math.sin(a) * (W * 0.36),
+          y: H * 0.44 + Math.sin(a * 2) * (H * 0.16)
+        };
+      }
+      if (pathType === "orbit_avatar") {
+        // مدار دائري حول صورة الشيخ بالأعلى
+        const isStory = studioRatio === "story";
+        const isWide = studioRatio === "wide";
+        const cy = (isStory ? 194 : isWide ? 151 : 160) + (isStory ? 78 : isWide ? 60 : 66);
+        const rx = isStory ? 125 : 102;
+        const ry = isStory ? 95 : 78;
+        const a = t * 1.15 + idx * 2.09;
+        return { x: W * 0.5 + Math.cos(a) * rx, y: cy + Math.sin(a) * ry };
+      }
+      if (pathType === "duo_mirror") {
+        // كائنان متقابلان يمين ويسار بعكس بعض
+        const dir = idx % 2 === 0 ? 1 : -1;
+        return {
+          x: W * 0.5 + dir * Math.sin(t * 0.68) * (W * 0.36),
+          y: H * (idx % 2 === 0 ? 0.19 : 0.80) + Math.cos(t * 1.15) * (H * 0.05)
+        };
+      }
+      if (pathType === "flock_3") {
+        // سرب 3 كائنات تحلق في مناطق مختلفة من الشاشة
+        const yCenters = [0.18, 0.46, 0.78];
+        const freqs = [0.62, 0.48, 0.72];
+        const a = t * freqs[idx % 3] + idx * 2.3;
+        return {
+          x: W * 0.5 + Math.sin(a) * (W * 0.38),
+          y: H * yCenters[idx % 3] + Math.cos(a * 1.7) * (H * 0.065)
+        };
+      }
+      // الافتراضي: رايح جاي علوي موجي ناعم
+      return {
+        x: W * 0.5 + Math.sin(t * 0.65) * (W * 0.34),
+        y: H * 0.19 + Math.cos(t * 1.1) * (H * 0.055)
+      };
+    }
+
+    function drawSingleRoamerShape(ctx, shape, accent, t, scale, circleClip) {
       ctx.save();
-      // ذيل نوراني خلف النجمة
-      for (let k = 1; k <= 8; k++) {
-        const pt = t - k * 0.055;
-        const tx = W * 0.5 + Math.sin(pt * 0.65) * (W * 0.34);
-        const ty = H * 0.19 + Math.cos(pt * 1.1) * (H * 0.055);
-        ctx.fillStyle = theme.accent || "#fde047";
-        ctx.globalAlpha = Math.max(0, 0.34 - k * 0.04);
-        ctx.beginPath();
-        ctx.arc(tx, ty, Math.max(1.5, 6 - k * 0.55), 0, Math.PI * 2);
-        ctx.fill();
+      ctx.scale(scale, scale);
+
+      if (shape === "custom_img" && studioCustomRoamerImg) {
+        const iw = studioCustomRoamerImg.naturalWidth || studioCustomRoamerImg.width;
+        const ih = studioCustomRoamerImg.naturalHeight || studioCustomRoamerImg.height;
+        const box = 58;
+        if (circleClip) {
+          ctx.beginPath();
+          ctx.arc(0, 0, box / 2, 0, Math.PI * 2);
+          ctx.clip();
+          const sc = Math.max(box / iw, box / ih);
+          ctx.drawImage(studioCustomRoamerImg, -(iw * sc) / 2, -(ih * sc) / 2, iw * sc, ih * sc);
+          ctx.restore();
+          ctx.save();
+          ctx.scale(scale, scale);
+          ctx.strokeStyle = accent;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.arc(0, 0, box / 2, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          const sc = Math.min(box / iw, box / ih);
+          ctx.drawImage(studioCustomRoamerImg, -(iw * sc) / 2, -(ih * sc) / 2, iw * sc, ih * sc);
+        }
+        ctx.restore();
+        return;
       }
 
-      // هالة حول النجمة
-      const glow = ctx.createRadialGradient(sx, sy, 2, sx, sy, 38);
-      glow.addColorStop(0, "rgba(254, 240, 138, 0.75)");
-      glow.addColorStop(1, "transparent");
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(sx, sy, 38, 0, Math.PI * 2);
-      ctx.fill();
-
-      // نجمة ثمانية دوّارة
-      ctx.translate(sx, sy);
-      ctx.rotate(t * 1.4);
-      ctx.fillStyle = "#fffbeb";
-      for (let i = 0; i < 2; i++) {
-        ctx.rotate(Math.PI / 4);
-        ctx.fillRect(-7, -7, 14, 14);
+      if (shape === "crescent") {
+        ctx.rotate(Math.sin(t * 1.5) * 0.25);
+        ctx.fillStyle = "#fffbeb";
+        ctx.beginPath();
+        ctx.arc(0, 0, 15, 0.45, Math.PI * 1.8);
+        ctx.arc(5, -2.5, 11.5, Math.PI * 1.72, 0.52, true);
+        ctx.fill();
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.arc(10, -4, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (shape === "butterfly") {
+        const flap = 0.45 + 0.55 * Math.abs(Math.sin(t * 7.5));
+        ctx.rotate(Math.sin(t * 1.4) * 0.2);
+        [-1, 1].forEach((dir) => {
+          ctx.save();
+          ctx.scale(dir * flap, 1);
+          ctx.fillStyle = accent;
+          ctx.beginPath(); ctx.ellipse(11, -7, 13, 9, -0.35, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#fffbeb";
+          ctx.globalAlpha = 0.85;
+          ctx.beginPath(); ctx.ellipse(9, 7, 9, 6.5, 0.4, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        });
+        ctx.fillStyle = "#fffbeb";
+        ctx.fillRect(-1.5, -10, 3, 20);
+      } else if (shape === "dove") {
+        const wingY = Math.sin(t * 6.5) * 10;
+        ctx.strokeStyle = "#fffbeb";
+        ctx.fillStyle = "#fffbeb";
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-20, -4 + wingY);
+        ctx.quadraticCurveTo(-8, -16 - wingY * 0.5, 0, 0);
+        ctx.quadraticCurveTo(8, -16 - wingY * 0.5, 20, -4 + wingY);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(0, 3, 7, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (shape === "lantern") {
+        ctx.rotate(Math.sin(t * 2.1) * 0.16);
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(0, -12); ctx.stroke();
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.moveTo(0, -14); ctx.lineTo(11, -4); ctx.lineTo(8, 14); ctx.lineTo(-8, 14); ctx.lineTo(-11, -4);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#fffbeb";
+        ctx.beginPath(); ctx.arc(0, 3, 4.5, 0, Math.PI * 2); ctx.fill();
+      } else if (shape === "feather") {
+        ctx.rotate(-0.4 + Math.sin(t * 1.6) * 0.25);
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 20, 6.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#fffbeb";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(-24, 0); ctx.lineTo(18, 0); ctx.stroke();
+      } else if (shape === "flower") {
+        ctx.rotate(t * 1.1);
+        for (let p = 0; p < 8; p++) {
+          ctx.rotate(Math.PI / 4);
+          ctx.fillStyle = p % 2 === 0 ? accent : "#fffbeb";
+          ctx.globalAlpha = 0.88;
+          ctx.beginPath(); ctx.ellipse(0, -11, 4.5, 8.5, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = "#fffbeb";
+        ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+      } else if (shape === "heart") {
+        const beat = 1 + Math.sin(t * 4.2) * 0.12;
+        ctx.scale(beat, beat);
+        ctx.fillStyle = "#fff1f2";
+        ctx.beginPath();
+        ctx.moveTo(0, 12);
+        ctx.bezierCurveTo(-18, -2, -16, -16, 0, -6);
+        ctx.bezierCurveTo(16, -16, 18, -2, 0, 12);
+        ctx.fill();
+      } else if (shape === "diamond") {
+        ctx.rotate(Math.sin(t * 2) * 0.2);
+        ctx.fillStyle = "#fffbeb";
+        ctx.beginPath();
+        ctx.moveTo(0, -17); ctx.lineTo(13, 0); ctx.lineTo(0, 17); ctx.lineTo(-13, 0);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      } else if (shape === "orb_ring") {
+        ctx.fillStyle = "#fffbeb";
+        ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.rotate(t * 0.9);
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.ellipse(0, 0, 21, 7, 0.35, 0, Math.PI * 2); ctx.stroke();
+      } else if (shape === "allah_word" || shape === "tasbih_word") {
+        const label = shape === "allah_word" ? "الله" : "سبحان الله";
+        ctx.font = `bold ${shape === "allah_word" ? 30 : 22}px 'Amiri', serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.direction = "rtl";
+        ctx.shadowColor = accent;
+        ctx.shadowBlur = 16;
+        ctx.fillStyle = "#fffbeb";
+        ctx.fillText(label, 0, 0);
+      } else if (shape === "spark_duo") {
+        ctx.rotate(t * 2.8);
+        [-11, 11].forEach((ox) => {
+          ctx.fillStyle = ox < 0 ? "#fffbeb" : accent;
+          ctx.beginPath(); ctx.arc(ox, 0, 6, 0, Math.PI * 2); ctx.fill();
+        });
+      } else {
+        // نجمة إسلامية ثمانية دوّارة
+        ctx.rotate(t * 1.4);
+        ctx.fillStyle = "#fffbeb";
+        for (let i = 0; i < 2; i++) {
+          ctx.rotate(Math.PI / 4);
+          ctx.fillRect(-8, -8, 16, 16);
+        }
       }
       ctx.restore();
+    }
+
+    // المحرك الشامل للكائنات والصور المتحركة على الشاشة
+    function drawMovingStarOverlay(ctx, W, H, theme, elapsedMs, opts = {}) {
+      const speed = Math.max(0.3, Number(opts.roamerSpeed) || 1);
+      const size = Math.max(0.5, Number(opts.roamerSize) || 1);
+      const shape = opts.roamerShape || "star";
+      const pathType = opts.roamerPath || "wave_top";
+      const showTrail = opts.roamerTrail !== false;
+      const circleClip = Boolean(opts.roamerCircle);
+      const accent = theme.accent || "#fde047";
+      const t = (elapsedMs / 1000) * speed;
+
+      const count = pathType === "flock_3" ? 3 : (pathType === "duo_mirror" ? 2 : 1);
+
+      for (let i = 0; i < count; i++) {
+        const pos = getRoamerPosition(pathType, t, W, H, i);
+        ctx.save();
+
+        // 1) ذيل نوراني ناعم خلف الكائن
+        if (showTrail) {
+          for (let k = 1; k <= 9; k++) {
+            const pPos = getRoamerPosition(pathType, t - k * 0.05, W, H, i);
+            ctx.fillStyle = accent;
+            ctx.globalAlpha = Math.max(0, 0.36 - k * 0.038);
+            ctx.beginPath();
+            ctx.arc(pPos.x, pPos.y, Math.max(1.5, (6.5 - k * 0.55) * size), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // 2) هالة مضيئة حول الكائن
+        const glowR = 38 * size;
+        const glow = ctx.createRadialGradient(pos.x, pos.y, 2, pos.x, pos.y, glowR);
+        glow.addColorStop(0, accent);
+        glow.addColorStop(1, "transparent");
+        ctx.globalAlpha = 0.55;
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, glowR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 3) رسم الشكل المختار أو صورة المستخدم
+        ctx.globalAlpha = 1;
+        ctx.translate(pos.x, pos.y);
+        drawSingleRoamerShape(ctx, shape, accent, t + i * 1.1, size, circleClip);
+        ctx.restore();
+      }
     }
 
     // شعار مؤقت يدخل بنعومة في الأعلى كل X ثانية لمدة Y ثانية ثم يختفي
@@ -5962,8 +6203,8 @@ const cleanCaption = String(customCaption || "").trim();
       }
       ctx.restore();
 
-      // 6) النجمة المتحركة
-      if (opts.movingStar) drawMovingStarOverlay(ctx, W, H, { ...theme, accent }, elapsedMs);
+// 6) الكائنات والصور المتحركة
+      if (opts.movingStar) drawMovingStarOverlay(ctx, W, H, { ...theme, accent }, elapsedMs, opts);
 
       // 7) الموجات الصوتية الحية
       const showEqualizer = Boolean(opts.showEqualizer ?? document.getElementById("studioEqualizerToggle")?.checked);
@@ -7017,7 +7258,13 @@ function getStudioRenderOptions() {
         animType: document.getElementById("studioAnimTypeSelect")?.value || "slide",
         accentColor: studioAccentColor,
         reciterKey: document.getElementById("studioReciterSelect")?.value || currentReciter,
-        movingStar: Boolean(document.getElementById("optMovingStar")?.checked),
+movingStar: Boolean(document.getElementById("optMovingStar")?.checked),
+        roamerShape: document.getElementById("studioRoamerShape")?.value || "star",
+        roamerPath: document.getElementById("studioRoamerPath")?.value || "wave_top",
+        roamerSize: Number(document.getElementById("studioRoamerSize")?.value || 1),
+        roamerSpeed: Number(document.getElementById("studioRoamerSpeed")?.value || 1),
+        roamerTrail: Boolean(document.getElementById("optRoamerTrail")?.checked ?? true),
+        roamerCircle: Boolean(document.getElementById("optRoamerCircle")?.checked),
         imageAnim: Boolean(document.getElementById("optImageAnim")?.checked),
         showTimedBadge: Boolean(document.getElementById("optTimedBadgeToggle")?.checked),
         badgeText: document.getElementById("studioBadgeText")?.value || "منصة تلاوات",
@@ -7138,8 +7385,15 @@ const startSel = document.getElementById("studioStartAyah");
           trimAudio.pause();
         }
       };
-
-      if (recSel && MUSHAF_RECITERS[currentReciter]) recSel.value = currentReciter;
+const fullSurahOnlyKeys = ["obada", "jleel", "abkr", "islam", "hazza", "qarafi"];
+      if (recSel) {
+        if (currentReciter && !fullSurahOnlyKeys.includes(currentReciter) && MUSHAF_RECITERS[currentReciter]) {
+          recSel.value = currentReciter;
+        } else {
+          reciterKey = "minsh_mujawwad";
+          recSel.value = "minsh_mujawwad";
+        }
+      }
       if (recSel) recSel.onchange = () => { syncStudioReciterUI(); renderStudioCard(); };
 
       if (startSel && endSel) {
@@ -7182,6 +7436,11 @@ const startSel = document.getElementById("studioStartAyah");
     }
 
     document.getElementById("closeStudioModalBtn")?.addEventListener("click", closeStudioModal);
+    document.getElementById("btnGoProStudioFromModal")?.addEventListener("click", () => {
+      if (!studioVerse) return;
+      closeStudioModal();
+      window.location.href = `reels-pro-studio.html?surah=${studioVerse.surah}&start=${studioVerse.ayah}&end=${document.getElementById("studioEndAyah")?.value || studioVerse.ayah}&reciter=obada`;
+    });
     ayahStudioModal?.addEventListener("click", (e) => { if (e.target === ayahStudioModal) closeStudioModal(); });
 
     document.querySelectorAll("#studioModeTabs [data-smode]").forEach((btn) => {
@@ -7289,8 +7548,49 @@ document.getElementById("studioTafsirScale")?.addEventListener("input", (e) => {
       renderStudioCard();
     });
     document.getElementById("optBoldText")?.addEventListener("change", renderStudioCard);
-["optShowFrame", "optShowHeader", "optShowReciter", "optShowCounter", "optShowProgress", "optShowBrand", "studioEqualizerToggle", "optMovingStar", "optImageAnim", "optTimedBadgeToggle", "studioBadgeInterval", "studioBadgeDuration", "optShowAvatar", "studioLayoutSelect", "studioEqStyleSelect", "studioAnimTypeSelect", "studioMotionFxSelect", "optKaraokeWords"].forEach((id) => {
+["optShowFrame", "optShowHeader", "optShowReciter", "optShowCounter", "optShowProgress", "optShowBrand", "studioEqualizerToggle", "optMovingStar", "optImageAnim", "optTimedBadgeToggle", "studioBadgeInterval", "studioBadgeDuration", "optShowAvatar", "studioLayoutSelect", "studioEqStyleSelect", "studioAnimTypeSelect", "studioMotionFxSelect", "optKaraokeWords", "studioRoamerShape", "studioRoamerPath", "optRoamerTrail", "optRoamerCircle"].forEach((id) => {
       document.getElementById(id)?.addEventListener("change", syncStudioPreviewLoop);
+    });
+
+    document.getElementById("studioRoamerSize")?.addEventListener("input", (e) => {
+      document.getElementById("roamerSizeVal").textContent = `${Math.round(Number(e.target.value) * 100)}%`;
+      renderStudioCard();
+    });
+    document.getElementById("studioRoamerSpeed")?.addEventListener("input", (e) => {
+      document.getElementById("roamerSpeedVal").textContent = `${Number(e.target.value).toFixed(1)}x`;
+      renderStudioCard();
+    });
+
+    // رفع صورة أو ستيكر PNG من جهاز المستخدم يتحرك على الشاشة
+    document.getElementById("studioPickRoamerImgBtn")?.addEventListener("click", () => {
+      document.getElementById("studioRoamerImgInput")?.click();
+    });
+    document.getElementById("studioRoamerImgInput")?.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          studioCustomRoamerImg = img;
+          const shapeSel = document.getElementById("studioRoamerShape");
+          if (shapeSel) shapeSel.value = "custom_img";
+          const chk = document.getElementById("optMovingStar");
+          if (chk) chk.checked = true;
+          document.getElementById("studioClearRoamerImgBtn")?.classList.remove("hidden");
+          syncStudioPreviewLoop();
+          showToast("تم تطبيق صورتك ككائن متحرك على الشاشة ✓");
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+    document.getElementById("studioClearRoamerImgBtn")?.addEventListener("click", () => {
+      studioCustomRoamerImg = null;
+      const shapeSel = document.getElementById("studioRoamerShape");
+      if (shapeSel && shapeSel.value === "custom_img") shapeSel.value = "star";
+      document.getElementById("studioClearRoamerImgBtn")?.classList.add("hidden");
+      syncStudioPreviewLoop();
     });
 
     // تغيير لون الشريط والزخارف بالكامل + منتقي أي لون
