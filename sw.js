@@ -1,4 +1,4 @@
-const APP_CACHE = "tilawat-app-shell-v22";
+const APP_CACHE = "tilawat-app-shell-v23";
 const FONTS_CACHE = "tilawat-mushaf-fonts-v1";
 const HADITH_DATA_CACHE = "tilawat-hadith-books-v1";
 
