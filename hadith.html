@@ -4,8 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#071510" />
-  <title>موسوعة الكتب الستة | منصة تلاوات</title>
+  <title>موسوعة السنة النبوية (12 كتاباً) | منصة تلاوات</title>
   <link rel="icon" type="image/jpeg" href="ahm.jpg" />
+  <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -14,7 +15,7 @@
       --bg: #06130e;
       --bg2: #0c231b;
       --panel: linear-gradient(155deg, rgba(14, 41, 31, 0.94), rgba(7, 21, 16, 0.97));
-      --card: rgba(255, 255, 255, 0.045);
+      --card: rgba(255, 255, 255, 0.048);
       --border: rgba(224, 190, 116, 0.25);
       --gold: #e0be74;
       --gold-deep: #b88b3a;
@@ -23,8 +24,9 @@
       --muted: rgba(247, 243, 232, 0.66);
       --hadith-bg: rgba(0, 0, 0, 0.28);
       --hadith-text: #fbf8ef;
+      --sanad-color: rgba(247, 243, 232, 0.56);
       --danger: #f87171;
-      --font-size: 1.25rem;
+      --font-size: 1.26rem;
     }
 
     body.paper-theme {
@@ -39,6 +41,7 @@
       --muted: rgba(31, 22, 12, 0.65);
       --hadith-bg: #fffcf5;
       --hadith-text: #1c1208;
+      --sanad-color: rgba(31, 22, 12, 0.55);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -61,26 +64,21 @@
       position: sticky;
       top: 0;
       z-index: 90;
-      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       border-bottom: 1px solid var(--border);
       padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px;
     }
     .topbar-inner {
-      max-width: 1120px;
+      max-width: 1140px;
       margin: 0 auto;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
     }
-    .brand-group {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
+    .brand-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .round-btn {
       width: 38px;
       height: 38px;
@@ -107,20 +105,15 @@
       text-overflow: ellipsis;
     }
     .topbar-sub {
-      font-size: 11.5px;
+      font-size: 11px;
       color: var(--muted);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .topbar-tools {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
+    .topbar-tools { display: flex; align-items: center; gap: 6px; flex-shrink: 0; flex-wrap: wrap; }
     .chip-btn {
-      height: 34px;
+      height: 33px;
       padding: 0 11px;
       border-radius: 999px;
       border: 1px solid var(--border);
@@ -142,35 +135,37 @@
       color: #081913;
       border-color: transparent;
     }
+    .chip-btn.green-on {
+      background: linear-gradient(135deg, #10b981, #047857);
+      color: #fff;
+      border-color: transparent;
+    }
 
-    /* ================= MAIN CONTAINER ================= */
+    /* ================= CONTAINER ================= */
     .container {
-      max-width: 1120px;
+      max-width: 1140px;
       margin: 0 auto;
-      padding: 16px 14px calc(36px + env(safe-area-inset-bottom, 0px));
+      padding: 16px 14px calc(105px + env(safe-area-inset-bottom, 0px));
       display: flex;
       flex-direction: column;
       gap: 16px;
     }
 
-    /* ================= HERO & DAILY HADITH ================= */
     .hero-card {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 20px;
-      padding: 18px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.25);
+      padding: 16px 18px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.24);
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      position: relative;
-      overflow: hidden;
+      gap: 11px;
     }
     .hero-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
     .eyebrow {
@@ -187,7 +182,7 @@
     }
     .daily-hadith-text {
       font-family: "Amiri", serif;
-      font-size: clamp(18px, 2.4vw, 22px);
+      font-size: clamp(18px, 2.3vw, 22px);
       line-height: 2;
       color: var(--hadith-text);
       text-align: justify;
@@ -196,13 +191,33 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
       font-size: 12px;
       color: var(--gold);
     }
 
-    /* ================= SIX BOOKS GRID ================= */
+    /* ================= GLOBAL SEARCH BAR ================= */
+    .global-search-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 12px;
+    }
+
+    .pills-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .pills-row::-webkit-scrollbar { display: none; }
+
+    /* ================= BOOKS GRID ================= */
     .section-head {
       display: flex;
       align-items: center;
@@ -227,49 +242,35 @@
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 18px;
-      padding: 16px;
+      padding: 15px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      position: relative;
+      gap: 9px;
       transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
     }
     .book-card:hover {
       transform: translateY(-3px);
       border-color: var(--gold);
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
     }
-    .book-card-top {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
+    .book-card-top { display: flex; align-items: center; gap: 12px; }
     .book-emblem {
-      width: 50px;
-      height: 50px;
+      width: 48px;
+      height: 48px;
       border-radius: 14px;
-      background: linear-gradient(145deg, rgba(224, 190, 116, 0.24), rgba(16, 185, 129, 0.14));
+      background: linear-gradient(145deg, rgba(224, 190, 116, 0.24), rgba(16, 185, 129, 0.15));
       border: 1.5px solid var(--border);
       display: grid;
       place-items: center;
       font-family: "Amiri", serif;
-      font-size: 21px;
+      font-size: 20px;
       font-weight: 700;
       color: var(--gold);
       flex-shrink: 0;
     }
-    .book-title {
-      font-family: "Amiri", serif;
-      font-size: 19px;
-      font-weight: 700;
-      color: var(--text);
-    }
-    .book-author {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 2px;
-    }
+    .book-title { font-family: "Amiri", serif; font-size: 18.5px; font-weight: 700; color: var(--text); }
+    .book-author { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
     .book-meta-row {
       display: flex;
       align-items: center;
@@ -292,12 +293,12 @@
     }
     body.paper-theme .offline-tag { color: #047857; }
 
-    /* ================= BOOK READER VIEW ================= */
+    /* ================= READER VIEW ================= */
     .reader-toolbar {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 18px;
-      padding: 14px;
+      padding: 13px;
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -306,35 +307,31 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .search-row {
-      display: flex;
       gap: 8px;
       flex-wrap: wrap;
     }
+    .search-row { display: flex; gap: 8px; flex-wrap: wrap; }
     .search-input {
       flex: 1;
-      min-width: 200px;
-      padding: 10px 14px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--hadith-bg);
-      color: var(--text);
-      font-family: inherit;
-      font-size: 13.5px;
-      outline: none;
-    }
-    .search-input:focus { border-color: var(--gold); }
-    .sel-box {
-      padding: 10px 12px;
+      min-width: 190px;
+      padding: 9px 13px;
       border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--hadith-bg);
       color: var(--text);
       font-family: inherit;
       font-size: 13px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--gold); }
+    .sel-box {
+      padding: 9px 11px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--hadith-bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
       outline: none;
       max-width: 100%;
     }
@@ -343,15 +340,12 @@
 
     .reader-split {
       display: grid;
-      grid-template-columns: 280px 1fr;
+      grid-template-columns: 275px 1fr;
       gap: 14px;
       align-items: start;
     }
-    @media (max-width: 860px) {
-      .reader-split { grid-template-columns: 1fr; }
-    }
+    @media (max-width: 860px) { .reader-split { grid-template-columns: 1fr; } }
 
-    /* Chapters Sidebar */
     .chapters-panel {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -362,28 +356,20 @@
       gap: 8px;
       position: sticky;
       top: 74px;
-      max-height: calc(100vh - 96px);
+      max-height: calc(100vh - 160px);
     }
-    @media (max-width: 860px) {
-      .chapters-panel { position: static; max-height: 240px; }
-    }
-    .chapters-list {
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      padding-left: 3px;
-    }
+    @media (max-width: 860px) { .chapters-panel { position: static; max-height: 230px; } }
+    .chapters-list { overflow-y: auto; display: flex; flex-direction: column; gap: 5px; padding-left: 3px; }
     .chapter-btn {
       width: 100%;
       text-align: right;
-      padding: 9px 10px;
+      padding: 8px 10px;
       border-radius: 11px;
       border: 1px solid transparent;
       background: var(--card);
       color: var(--text);
       font-family: inherit;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
       display: flex;
@@ -398,45 +384,30 @@
       color: #071510;
       border-color: transparent;
     }
-    .chapter-cnt {
-      font-size: 10.5px;
-      opacity: 0.78;
-      white-space: nowrap;
-    }
+    .chapter-cnt { font-size: 10.5px; opacity: 0.78; white-space: nowrap; }
 
-    /* Hadiths Feed */
-    .hadiths-list {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
+    /* ================= HADITH CARDS ================= */
+    .hadiths-list { display: flex; flex-direction: column; gap: 12px; }
     .hadith-card {
       background: var(--panel);
       border: 1px solid var(--border);
       border-right: 4px solid var(--gold);
       border-radius: 16px;
-      padding: 15px 16px;
+      padding: 14px 16px;
       display: flex;
       flex-direction: column;
-      gap: 11px;
+      gap: 10px;
       box-shadow: 0 8px 22px rgba(0, 0, 0, 0.16);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
-    .hadith-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
+    .hadith-card.is-speaking {
+      border-color: #10b981;
+      border-right-color: #10b981;
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.35), 0 10px 28px rgba(16, 185, 129, 0.18);
     }
-    .hadith-ref {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--gold);
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
+    .hadith-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .hadith-ref { font-size: 12px; font-weight: 700; color: var(--gold); display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
     .grade-pill {
       font-size: 11px;
       font-weight: 700;
@@ -447,17 +418,9 @@
       color: #34d399;
     }
     body.paper-theme .grade-pill { color: #047857; }
-    .grade-pill.hasan {
-      border-color: rgba(56, 189, 248, 0.45);
-      background: rgba(56, 189, 248, 0.15);
-      color: #38bdf8;
-    }
+    .grade-pill.hasan { border-color: rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.15); color: #38bdf8; }
     body.paper-theme .grade-pill.hasan { color: #0369a1; }
-    .grade-pill.daif {
-      border-color: rgba(248, 113, 113, 0.45);
-      background: rgba(248, 113, 113, 0.14);
-      color: #fca5a5;
-    }
+    .grade-pill.daif { border-color: rgba(248, 113, 113, 0.45); background: rgba(248, 113, 113, 0.14); color: #fca5a5; }
     body.paper-theme .grade-pill.daif { color: #b91c1c; }
 
     .hadith-body {
@@ -471,20 +434,43 @@
       border-radius: 12px;
       border: 1px solid rgba(255, 255, 255, 0.05);
     }
+    .sanad-span { color: var(--sanad-color); font-size: 0.9em; }
+    .matn-span { color: var(--hadith-text); font-weight: 700; }
+    body.hide-sanad .sanad-span { display: none; }
+
+    /* وضع اختبار الحفظ (إخفاء المتن والضغط لإظهاره) */
+    body.hifz-mode .matn-span {
+      color: transparent !important;
+      background: rgba(224, 190, 116, 0.16);
+      border-radius: 8px;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.2s ease;
+    }
+    body.hifz-mode .matn-span.revealed {
+      color: var(--hadith-text) !important;
+      background: rgba(16, 185, 129, 0.12);
+    }
+
     .hadith-body mark {
-      background: rgba(224, 190, 116, 0.34);
+      background: rgba(224, 190, 116, 0.36);
       color: inherit;
       padding: 0 4px;
       border-radius: 4px;
     }
-    .hadith-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
+    .hadith-note-preview {
+      font-size: 12px;
+      color: #fde68a;
+      background: rgba(224, 190, 116, 0.1);
+      border: 1px dashed rgba(224, 190, 116, 0.35);
+      border-radius: 10px;
+      padding: 7px 10px;
     }
+    body.paper-theme .hadith-note-preview { color: #6b470c; }
+
+    .hadith-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .act-btn {
-      padding: 6px 11px;
+      padding: 6px 10px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--card);
@@ -499,11 +485,9 @@
       transition: all 0.14s ease;
     }
     .act-btn:hover { border-color: var(--gold); color: var(--gold); }
-    .act-btn.fav-on {
-      background: rgba(248, 113, 113, 0.18);
-      border-color: rgba(248, 113, 113, 0.55);
-      color: #f87171;
-    }
+    .act-btn.primary { background: rgba(224, 190, 116, 0.18); border-color: rgba(224, 190, 116, 0.5); color: var(--gold); }
+    .act-btn.speaking { background: linear-gradient(135deg, #10b981, #047857); border-color: transparent; color: #fff; }
+    .act-btn.fav-on { background: rgba(248, 113, 113, 0.18); border-color: rgba(248, 113, 113, 0.55); color: #f87171; }
 
     .load-more-btn {
       width: 100%;
@@ -522,28 +506,64 @@
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 18px;
-      padding: 36px 16px;
+      padding: 32px 16px;
       text-align: center;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 12px;
+      gap: 11px;
     }
-    .prog-track {
-      width: min(320px, 90%);
-      height: 7px;
-      border-radius: 99px;
-      background: rgba(255, 255, 255, 0.12);
-      overflow: hidden;
-    }
-    .prog-fill {
-      height: 100%;
-      width: 25%;
-      background: linear-gradient(90deg, #10b981, #e0be74);
-      transition: width 0.25s ease;
-    }
+    .prog-track { width: min(320px, 90%); height: 7px; border-radius: 99px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+    .prog-fill { height: 100%; width: 20%; background: linear-gradient(90deg, #10b981, #e0be74); transition: width 0.25s ease; }
 
-    /* ================= SHARE CARD MODAL ================= */
+    /* ================= FLOATING AUDIO READER DOCK ================= */
+    .audio-dock {
+      position: fixed;
+      bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(680px, calc(100% - 18px));
+      z-index: 150;
+      background: linear-gradient(135deg, rgba(11, 36, 28, 0.97), rgba(5, 17, 13, 0.98));
+      border: 1.5px solid var(--gold);
+      border-radius: 20px;
+      padding: 10px 13px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      color: #f7f3e8;
+    }
+    .audio-dock-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .dock-play-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, #eccd82, #c19442);
+      color: #071510;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .dock-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .dock-mini {
+      padding: 4px 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f7f3e8;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .dock-mini.on { background: #10b981; border-color: transparent; color: #fff; }
+
+    /* ================= MODALS ================= */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -557,8 +577,8 @@
     }
     .modal-card {
       width: 100%;
-      max-width: 480px;
-      max-height: 90vh;
+      max-width: 560px;
+      max-height: 88vh;
       overflow-y: auto;
       background: var(--panel);
       border: 1px solid var(--border);
@@ -568,9 +588,25 @@
       flex-direction: column;
       gap: 12px;
     }
+    .sharh-section {
+      background: var(--hadith-bg);
+      border: 1px solid var(--border);
+      border-right: 3px solid var(--gold);
+      border-radius: 13px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .sharh-section h4 { font-size: 13px; color: var(--gold); }
+    .sharh-section p, .sharh-section li { font-size: 13.5px; line-height: 1.85; color: var(--hadith-text); }
+    .vocab-grid { display: flex; flex-direction: column; gap: 6px; }
+    .vocab-item { font-size: 13px; line-height: 1.7; padding: 6px 9px; border-radius: 9px; background: rgba(224, 190, 116, 0.09); }
+    .vocab-item strong { color: var(--gold); font-family: "Amiri", serif; font-size: 16px; }
+
     #hadithCardCanvas {
       width: 100%;
-      max-height: 54vh;
+      max-height: 50vh;
       object-fit: contain;
       border-radius: 12px;
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
@@ -603,13 +639,14 @@
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
         </a>
         <div style="min-width:0;">
-          <h1>موسوعة الكتب الستة</h1>
-          <div class="topbar-sub" id="headerSubText">أمهات كتب السنة النبوية الشريفة • منصة تلاوات</div>
+          <h1>موسوعة السنة النبوية</h1>
+          <div class="topbar-sub">الكتب الستة • رياض الصالحين • الأربعون النووية • شرح وقراءة أوفلاين</div>
         </div>
       </div>
 
       <div class="topbar-tools">
-        <button type="button" class="chip-btn" id="btnFavoritesView" title="الأحاديث المفضلة">♥ المفضلة (<b id="favCountBadge">0</b>)</button>
+        <button type="button" class="chip-btn" id="btnOfflineMgr" title="إدارة التحميل الأوفلاين">⬇ أوفلاين</button>
+        <button type="button" class="chip-btn" id="btnFavoritesView" title="الأحاديث المفضلة">♥ (<b id="favCountBadge">0</b>)</button>
         <button type="button" class="chip-btn" id="btnFontDec" title="تصغير الخط">A-</button>
         <button type="button" class="chip-btn" id="btnFontInc" title="تكبير الخط">A+</button>
         <button type="button" class="round-btn" id="btnTogglePaperTheme" title="تبديل المظهر (ليلي / ورقي)">☀</button>
@@ -618,31 +655,44 @@
   </header>
 
   <main class="container">
-    <!-- ============== الشاشة الرئيسية: الكتب الستة + حديث مختار ============== -->
-    <section id="homeView" style="display:flex; flex-direction:column; gap:16px;">
-      <!-- بطاقة حديث اليوم -->
+    <!-- ============== 1. الشاشة الرئيسية: الكتب الـ 12 + حديث اليوم + البحث الشامل ============== -->
+    <section id="homeView" style="display:flex; flex-direction:column; gap:15px;">
+      <!-- حديث اليوم -->
       <div class="hero-card">
         <div class="hero-top">
           <span class="eyebrow">✦ حديث شريف للتدبر</span>
-          <div style="display:flex; gap:6px;">
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="chip-btn" id="btnListenDaily">🔊 استماع</button>
+            <button type="button" class="chip-btn" id="btnSharhDaily">💡 شرح</button>
             <button type="button" class="chip-btn" id="btnRandomDailyHadith">🎲 حديث آخر</button>
             <button type="button" class="chip-btn" id="btnShareDailyCard">🖼️ بطاقة</button>
           </div>
         </div>
-        <div class="daily-hadith-text" id="dailyHadithText">
-          «إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى، فَمَنْ كَانَتْ هِجْرَتُهُ إِلَى دُنْيَا يُصِيبُهَا أَوْ إِلَى امْرَأَةٍ يَنْكِحُهَا، فَهِجْرَتُهُ إِلَى مَا هَاجَرَ إِلَيْهِ».
-        </div>
+        <div class="daily-hadith-text" id="dailyHadithText"></div>
         <div class="daily-hadith-foot">
-          <span id="dailyHadithMeta">صحيح البخاري • حديث رقم 1 • متفق عليه</span>
-          <button type="button" class="act-btn" id="btnCopyDailyHadith">نسخ الحديث</button>
+          <span id="dailyHadithMeta"></span>
+          <button type="button" class="act-btn" id="btnCopyDailyHadith">📋 نسخ</button>
         </div>
       </div>
 
-      <!-- آخر موضع قراءة محفوظ -->
-      <div id="resumeHadithCard" class="hero-card hidden" style="padding:13px 16px;">
+      <!-- بحث شامل في كل الكتب المحمّلة أوفلاين -->
+      <div class="global-search-bar">
+        <input type="search" id="globalHadithSearchInput" class="search-input" placeholder="🔍 ابحث في جميع الكتب المحمّلة على جهازك دفعة واحدة (مثال: الصبر، بر الوالدين، الصدقة)..." autocomplete="off" />
+        <button type="button" class="chip-btn active" id="btnRunGlobalSearch" style="height:auto; padding:0 16px;">بحث شامل</button>
+      </div>
+      <div id="globalSearchResultsWrap" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="section-head">
+          <h2 id="globalSearchHeading" style="font-size:18px;">نتائج البحث الشامل</h2>
+          <button type="button" class="chip-btn" id="btnCloseGlobalSearch">✕ إغلاق النتائج</button>
+        </div>
+        <div class="hadiths-list" id="globalSearchList"></div>
+      </div>
+
+      <!-- آخر موضع قراءة -->
+      <div id="resumeHadithCard" class="hero-card hidden" style="padding:12px 16px;">
         <div class="hero-top">
           <div>
-            <strong style="color:var(--gold); font-size:14px;" id="resumeHadithTitle">آخر موضع قراءة</strong>
+            <strong style="color:var(--gold); font-size:14px;" id="resumeHadithTitle">متابعة القراءة</strong>
             <div style="font-size:12px; color:var(--muted); margin-top:2px;" id="resumeHadithSub">—</div>
           </div>
           <button type="button" class="chip-btn active" id="btnResumeHadith">متابعة القراءة ←</button>
@@ -650,32 +700,40 @@
       </div>
 
       <div class="section-head">
-        <h2>كتب السنة الستة (الأمهات الست)</h2>
-        <span style="font-size:12px; color:var(--muted);">تُحفظ تلقائياً في جهازك للقراءة والبحث أوفلاين</span>
+        <h2>مكتبة كتب السنة (12 كتاباً معتمداً)</h2>
+        <div class="pills-row" id="bookCatFilters">
+          <button type="button" class="chip-btn active" data-bcat="all">الكل (12)</button>
+          <button type="button" class="chip-btn" data-bcat="six">الكتب الستة</button>
+          <button type="button" class="chip-btn" data-bcat="raqaiq">النووية والرقائق والأدب</button>
+          <button type="button" class="chip-btn" data-bcat="musnad">الموطأ والسنن</button>
+        </div>
       </div>
 
       <div class="books-grid" id="booksGrid"></div>
     </section>
 
-    <!-- ============== شاشة تصفح الكتاب المختار ============== -->
-    <section id="bookView" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
+    <!-- ============== 2. شاشة قراءة الكتاب ============== -->
+    <section id="bookView" class="hidden" style="display:flex; flex-direction:column; gap:13px;">
       <div class="reader-toolbar">
         <div class="reader-head-row">
-          <div style="display:flex; align-items:center; gap:10px;">
+          <div style="display:flex; align-items:center; gap:9px; flex-wrap:wrap;">
             <button type="button" class="chip-btn active" id="btnBackToBooks">→ جميع الكتب</button>
             <div>
-              <h2 id="activeBookTitle" style="font-family:'Amiri',serif; font-size:21px; color:var(--gold); line-height:1.2;">صحيح البخاري</h2>
+              <h2 id="activeBookTitle" style="font-family:'Amiri',serif; font-size:20px; color:var(--gold); line-height:1.2;">—</h2>
               <div id="activeBookSub" style="font-size:11.5px; color:var(--muted);">—</div>
             </div>
           </div>
-          <div style="display:flex; gap:6px; align-items:center;">
-            <span class="offline-tag hidden" id="activeBookOfflineTag">محفوظ أوفلاين ✓</span>
-            <button type="button" class="chip-btn" id="btnJumpNum">انتقال برقم الحديث #</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            <span class="offline-tag hidden" id="activeBookOfflineTag">أوفلاين ✓</span>
+            <button type="button" class="chip-btn" id="btnPlayChapterAudio" title="قراءة صوتية متتابعة لأحاديث هذا الباب">🔊 استماع للباب</button>
+            <button type="button" class="chip-btn" id="btnToggleSanad" title="إخفاء السند لإظهار كلام النبي ﷺ مباشرة">✂️ المتن فقط</button>
+            <button type="button" class="chip-btn" id="btnToggleHifzMode" title="إخفاء المتن لاختبار حفظك للحديث">🧠 اختبار حفظ</button>
+            <button type="button" class="chip-btn" id="btnJumpNum"># رقم</button>
           </div>
         </div>
 
         <div class="search-row">
-          <input type="search" id="hadithSearchInput" class="search-input" placeholder="ابحث بكلمة من الحديث أو رقم الحديث داخل الكتاب بالكامل..." autocomplete="off" />
+          <input type="search" id="hadithSearchInput" class="search-input" placeholder="ابحث بكلمة أو رقم حديث داخل هذا الكتاب..." autocomplete="off" />
           <select id="gradeFilterSelect" class="sel-box">
             <option value="all">كل الدرجات</option>
             <option value="sahih">صحيح فقط</option>
@@ -687,14 +745,14 @@
 
       <div id="bookLoadingBox" class="loading-box hidden">
         <div style="font-family:'Amiri',serif; font-size:19px; color:var(--gold);" id="loadingTitle">جاري تحميل الكتاب...</div>
-        <div style="font-size:12px; color:var(--muted);" id="loadingSub">يُحمّل مرة واحدة فقط ويُحفظ داخل قاعدة بيانات التطبيق للقراءة أوفلاين</div>
+        <div style="font-size:12px; color:var(--muted);" id="loadingSub">يُحمّل مرة واحدة فقط ويُحفظ تلقائياً في جهازك للعمل بدون إنترنت</div>
         <div class="prog-track"><div class="prog-fill" id="loadingProgFill"></div></div>
       </div>
 
       <div class="reader-split" id="readerSplitWrap">
         <aside class="chapters-panel">
           <div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px; font-weight:700; color:var(--gold);">
-            <span>أبواب الكتاب</span>
+            <span>فهرس الأبواب</span>
             <span id="chaptersCountTxt" style="font-size:11px; color:var(--muted);">0</span>
           </div>
           <input type="search" id="chapterFilterInput" class="search-input" style="padding:7px 10px; font-size:12px; min-width:0;" placeholder="تصفية الأبواب..." />
@@ -712,13 +770,13 @@
       </div>
     </section>
 
-    <!-- ============== شاشة المفضلة ============== -->
+    <!-- ============== 3. شاشة المفضلة والملاحظات ============== -->
     <section id="favoritesView" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
       <div class="reader-toolbar">
         <div class="reader-head-row">
           <div style="display:flex; align-items:center; gap:10px;">
             <button type="button" class="chip-btn active" id="btnBackFromFavs">→ العودة للكتب</button>
-            <h2 style="font-family:'Amiri',serif; font-size:21px; color:var(--gold);">الأحاديث المفضلة</h2>
+            <h2 style="font-family:'Amiri',serif; font-size:21px; color:var(--gold);">الأحاديث المفضلة والمحفوظة</h2>
           </div>
           <button type="button" class="act-btn" id="btnClearFavs" style="color:var(--danger); border-color:rgba(248,113,113,0.4);">مسح الكل</button>
         </div>
@@ -727,12 +785,84 @@
     </section>
   </main>
 
-  <!-- نافذة مشاركة الحديث كصورة بطاقة -->
+  <!-- ============== مشغل الاستماع الصوتي العائم للأحاديث ============== -->
+  <div class="audio-dock hidden" id="hadithAudioDock">
+    <div class="audio-dock-top">
+      <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
+        <button type="button" class="dock-play-btn" id="dockPlayPauseBtn">⏸</button>
+        <div style="min-width:0;">
+          <div id="dockTitle" style="font-size:13px; font-weight:700; color:#e0be74; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">قراءة الحديث الشريف</div>
+          <div id="dockSub" style="font-size:11px; color:rgba(247,243,232,0.7); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">—</div>
+        </div>
+      </div>
+      <button type="button" class="dock-mini" id="dockCloseBtn" style="color:#fca5a5;">✕</button>
+    </div>
+    <div class="dock-controls">
+      <button type="button" class="dock-mini" id="dockPrevBtn">⏮ السابق</button>
+      <button type="button" class="dock-mini" id="dockNextBtn">التالي ⏭</button>
+      <button type="button" class="dock-mini on" id="dockMatnOnlyBtn" title="قراءة كلام النبي ﷺ فقط بدون تكرار السند">المتن فقط ✓</button>
+      <button type="button" class="dock-mini on" id="dockAutoNextBtn">تلقائي للحديث التالي ✓</button>
+      <button type="button" class="dock-mini" id="dockSpeedBtn">السرعة: 0.95x</button>
+      <select id="dockVoiceSelect" class="dock-mini" style="max-width:140px; background:#0b241c;" title="اختيار الصوت العربي"></select>
+    </div>
+  </div>
+
+  <!-- ============== نافذة شرح الحديث والفوائد وغريب الألفاظ ============== -->
+  <div class="modal-backdrop hidden" id="sharhModal">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <div>
+          <strong style="font-family:'Amiri',serif; font-size:20px; color:var(--gold);">💡 شرح الحديث والفوائد</strong>
+          <div id="sharhRefSub" style="font-size:11.5px; color:var(--muted);">—</div>
+        </div>
+        <button type="button" class="round-btn" id="closeSharhModalBtn">✕</button>
+      </div>
+
+      <div id="sharhContentBody" style="display:flex; flex-direction:column; gap:10px;"></div>
+
+      <!-- فائدتي وملاحظتي الشخصية -->
+      <div class="sharh-section">
+        <h4>✍️ فائدة أو ملاحظة شخصية (تُحفظ على جهازك)</h4>
+        <textarea id="sharhPersonalNote" class="search-input" rows="2" placeholder="اكتب فائدة استنبطتها من هذا الحديث..."></textarea>
+        <div style="display:flex; gap:6px; justify-content:flex-end;">
+          <button type="button" class="chip-btn active" id="btnSaveHadithNote">حفظ الفائدة ✓</button>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <a id="sharhDorarLink" target="_blank" rel="noopener" class="chip-btn" style="flex:1; justify-content:center; text-decoration:none;">🔎 الشرح الموسع بالدرر السنية ↗</a>
+        <a id="sharhIslamwebLink" target="_blank" rel="noopener" class="chip-btn" style="flex:1; justify-content:center; text-decoration:none;">📚 فتح الباري / شرح النووي ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============== نافذة إدارة التحميل الأوفلاين ============== -->
+  <div class="modal-backdrop hidden" id="offlineModal">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong style="font-family:'Amiri',serif; font-size:19px; color:var(--gold);">⬇ حفظ كتب السنة أوفلاين (IndexedDB)</strong>
+        <button type="button" class="round-btn" id="closeOfflineModalBtn">✕</button>
+      </div>
+      <p style="font-size:12.5px; color:var(--muted); line-height:1.7;">
+        نزّل الكتب التي تريدها مرة واحدة لتقرأها وتبحث فيها وتستمع إليها بدون إنترنت نهائياً.
+      </p>
+      <div id="offlineBooksList" style="display:flex; flex-direction:column; gap:7px; max-height:48vh; overflow-y:auto;"></div>
+      <button type="button" class="load-more-btn" id="btnDownloadCoreSix">⬇ تنزيل الكتب الستة + النووية ورياض الصالحين</button>
+    </div>
+  </div>
+
+  <!-- ============== نافذة بطاقة الحديث المصورة (PNG) ============== -->
   <div class="modal-backdrop hidden" id="cardModal">
     <div class="modal-card">
       <div style="display:flex; justify-content:space-between; align-items:center;">
-        <strong style="font-family:'Amiri',serif; font-size:19px; color:var(--gold);">بطاقة حديث شريف للمشاركة</strong>
+        <strong style="font-family:'Amiri',serif; font-size:19px; color:var(--gold);">🖼️ بطاقة حديث شريف للمشاركة</strong>
         <button type="button" class="round-btn" id="closeCardModalBtn">✕</button>
+      </div>
+      <div class="pills-row" id="cardThemeRow">
+        <button type="button" class="chip-btn active" data-ctheme="emerald">زمردي مذهّب</button>
+        <button type="button" class="chip-btn" data-ctheme="midnight">كحلي الحرم</button>
+        <button type="button" class="chip-btn" data-ctheme="night">أسود ملكي</button>
+        <button type="button" class="chip-btn" data-ctheme="parchment">ورق تراثي</button>
       </div>
       <canvas id="hadithCardCanvas" width="1080" height="1350"></canvas>
       <div style="display:flex; gap:8px;">
@@ -745,95 +875,198 @@
   <div class="toast hidden" id="toast"></div>
 
   <script>
-    // ================= 1. الكتب الستة وبياناتها =================
-    const SIX_BOOKS = [
+    // ================= 1. مكتبة الـ 12 كتاباً من أمهات السنة =================
+    const HADITH_BOOKS = [
       {
-        id: "bukhari",
-        name: "صحيح البخاري",
-        short: "خ",
+        id: "bukhari", cat: "six", name: "صحيح البخاري", short: "خ",
         author: "الإمام محمد بن إسماعيل البخاري (ت 256 هـ)",
         desc: "أصح كتاب بعد كتاب الله تعالى، جامع للأحاديث الصحيحة المسندة.",
-        approxCount: "7,563 حديثاً",
-        alwaysSahih: true,
+        approxCount: "7,563 حديثاً", alwaysSahih: true,
         ahmedUrl: "https://cdn.jsdelivr.net/gh/AhmedBaset/hadith-json@main/db/by_book/the_9_books/bukhari.json",
         fawazUrl: "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-bukhari.min.json"
       },
       {
-        id: "muslim",
-        name: "صحيح مسلم",
-        short: "م",
+        id: "muslim", cat: "six", name: "صحيح مسلم", short: "م",
         author: "الإمام مسلم بن الحجاج النيسابوري (ت 261 هـ)",
-        desc: "ثاني أصح كتب السنة النبوية، يتميز بدقة الترتيب وجمع طرق الحديث.",
-        approxCount: "7,453 حديثاً",
-        alwaysSahih: true,
+        desc: "ثاني أصح كتب السنة، يتميز بحسن الترتيب وجمع طرق الحديث في موضع واحد.",
+        approxCount: "7,453 حديثاً", alwaysSahih: true,
         ahmedUrl: "https://cdn.jsdelivr.net/gh/AhmedBaset/hadith-json@main/db/by_book/the_9_books/muslim.json",
         fawazUrl: "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-muslim.min.json"
       },
       {
-        id: "abudawud",
-        name: "سنن أبي داود",
-        short: "د",
+        id: "abudawud", cat: "six", name: "سنن أبي داود", short: "د",
         author: "الإمام أبو داود السجستاني (ت 275 هـ)",
-        desc: "من أعظم كتب سنن الأحكام الفقهية، جمع فيه أحاديث الفقه والعمل.",
-        approxCount: "5,274 حديثاً",
-        alwaysSahih: false,
+        desc: "مرجع رئيسي في أحاديث الأحكام الفقهية والعبادات والمعاملات.",
+        approxCount: "5,274 حديثاً", alwaysSahih: false,
         ahmedUrl: "https://cdn.jsdelivr.net/gh/AhmedBaset/hadith-json@main/db/by_book/the_9_books/abudawud.json",
         fawazUrl: "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-abudawud.min.json"
       },
       {
-        id: "tirmidhi",
-        name: "جامع الترمذي",
-        short: "ت",
+        id: "tirmidhi", cat: "six", name: "جامع الترمذي", short: "ت",
         author: "الإمام أبو عيسى الترمذي (ت 279 هـ)",
         desc: "يجمع بين الرواية وبيان درجة الحديث ومذاهب الفقهاء في المسائل.",
-        approxCount: "3,956 حديثاً",
-        alwaysSahih: false,
+        approxCount: "3,956 حديثاً", alwaysSahih: false,
         ahmedUrl: "https://cdn.jsdelivr.net/gh/AhmedBaset/hadith-json@main/db/by_book/the_9_books/tirmidhi.json",
         fawazUrl: "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-tirmidhi.min.json"
       },
       {
-        id: "nasai",
-        name: "سنن النسائي",
-        short: "ن",
+        id: "nasai", cat: "six", name: "سنن النسائي", short: "ن",
         author: "الإمام أحمد بن شعيب النسائي (ت 303 هـ)",
-        desc: "السنن الصغرى (المجتبى)، يُعد من أشد كتب السنن الأربعة شرطاً في الرجال.",
-        approxCount: "5,758 حديثاً",
-        alwaysSahih: false,
+        desc: "المجتبى من السنن، يُعد من أشد كتب السنن الأربعة شرطاً في الرجال.",
+        approxCount: "5,758 حديثاً", alwaysSahih: false,
         ahmedUrl: "https://cdn.jsdelivr.net/gh/AhmedBaset/hadith-json@main/db/by_book/the_9_books/nasai.json",
         fawazUrl: "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-nasai.min.json"
       },
       {
-        id: "ibnmajah",
-        name: "سنن ابن ماجه",
-        short: "ق",
+        id: "ibnmajah", cat: "six", name: "سنن ابن ماجه", short: "ق",
         author: "الإمام محمد بن يزيد ابن ماجه (ت 273 هـ)",
         desc: "سادس الكتب الستة، يتميز بحسن التبويب والزوائد المفيدة في الأبواب.",
-        approxCount: "4,341 حديثاً",
-        alwaysSahih: false,
+        approxCount: "4,341 حديثاً", alwaysSahih: false,
         ahmedUrl: "https://cdn.jsdelivr.net/gh/AhmedBaset/hadith-json@main/db/by_book/the_9_books/ibnmajah.json",
         fawazUrl: "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-ibnmajah.min.json"
+      },
+      {
+        id: "nawawi40", cat: "raqaiq", name: "الأربعون النووية", short: "٤٠",
+        author: "الإمام يحيى بن شرف النووي (ت 676 هـ)",
+        desc: "أجمع وأشهر متن حديثي للحفظ، يضم 42 حديثاً من جوامع الكلم وأصول الدين.",
+        approxCount: "42 حديثاً", alwaysSahih: true,
+        ahmedUrl: "https://cdn.jsdelivr.net/gh/AhmedBaset/hadith-json@main/db/by_book/forties/nawawi40.json",
+        fawazUrl: "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-nawawi.min.json"
+      },
+      {
+        id: "riyad", cat: "raqaiq", name: "رياض الصالحين", short: "رص",
+        author: "الإمام يحيى بن شرف النووي (ت 676 هـ)",
+        desc: "أشهر كتب الرقائق والأخلاق والآداب والتربية الإيمانية من الصحيحين والسنن.",
+        approxCount: "1,896 حديثاً", alwaysSahih: false,
+        ahmedUrl: "https://cdn.jsdelivr.net/gh/AhmedBaset/hadith-json@main/db/by_book/other_books/riyad_assalihin.json",
+        fawazUrl: ""
+      },
+      {
+        id: "qudsi40", cat: "raqaiq", name: "الأربعون القدسية", short: "قد",
+        author: "مختارات الأحاديث القدسية الصحيحة",
+        desc: "أربعون حديثاً قدسياً يرويها النبي ﷺ عن ربه تبارك وتعالى.",
+        approxCount: "40 حديثاً", alwaysSahih: true,
+        ahmedUrl: "https://cdn.jsdelivr.net/gh/AhmedBaset/hadith-json@main/db/by_book/forties/qudsi40.json",
+        fawazUrl: "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-qudsi.min.json"
+      },
+      {
+        id: "adab", cat: "raqaiq", name: "الأدب المفرد", short: "أد",
+        author: "الإمام محمد بن إسماعيل البخاري (ت 256 هـ)",
+        desc: "كتاب فريد للإمام البخاري في الآداب والأخلاق وبر الوالدين وصلة الرحم.",
+        approxCount: "1,322 حديثاً", alwaysSahih: false,
+        ahmedUrl: "https://cdn.jsdelivr.net/gh/AhmedBaset/hadith-json@main/db/by_book/other_books/aladab_almufrad.json",
+        fawazUrl: ""
+      },
+      {
+        id: "malik", cat: "musnad", name: "موطأ الإمام مالك", short: "ط",
+        author: "الإمام مالك بن أنس إمام دار الهجرة (ت 179 هـ)",
+        desc: "من أقدم وأجلّ المصنفات في الحديث والفقه على عمل أهل المدينة.",
+        approxCount: "1,858 حديثاً", alwaysSahih: false,
+        ahmedUrl: "https://cdn.jsdelivr.net/gh/AhmedBaset/hadith-json@main/db/by_book/the_9_books/malik.json",
+        fawazUrl: "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-malik.min.json"
+      },
+      {
+        id: "darimi", cat: "musnad", name: "سنن الدارمي", short: "رم",
+        author: "الإمام عبد الله بن عبد الرحمن الدارمي (ت 255 هـ)",
+        desc: "من أجلّ كتب السنن التسعة، يتميز بعلو الإسناد ومقدمته النفيسة في العلم.",
+        approxCount: "3,406 حديثاً", alwaysSahih: false,
+        ahmedUrl: "https://cdn.jsdelivr.net/gh/AhmedBaset/hadith-json@main/db/by_book/the_9_books/darimi.json",
+        fawazUrl: ""
       }
     ];
 
+    // أحاديث يومية مع شروحها المدمجة أوفلاين
     const CURATED_DAILY_HADITHS = [
-      { text: "إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى، فَمَنْ كَانَتْ هِجْرَتُهُ إِلَى دُنْيَا يُصِيبُهَا أَوْ إِلَى امْرَأَةٍ يَنْكِحُهَا، فَهِجْرَتُهُ إِلَى مَا هَاجَرَ إِلَيْهِ.", book: "صحيح البخاري", num: 1, grade: "متفق عليه" },
-      { text: "خَيْرُكُمْ مَنْ تَعَلَّمَ القُرْآنَ وَعَلَّمَهُ.", book: "صحيح البخاري", num: 5027, grade: "صحيح" },
-      { text: "كَلِمَتَانِ خَفِيفَتَانِ عَلَى اللِّسَانِ، ثَقِيلَتَانِ فِي المِيزَانِ، حَبِيبَتَانِ إِلَى الرَّحْمَنِ: سُبْحَانَ اللَّهِ العَظِيمِ، سُبْحَانَ اللَّهِ وَبِحَمْدِهِ.", book: "صحيح البخاري", num: 6406, grade: "متفق عليه" },
-      { text: "لَا يُؤْمِنُ أَحَدُكُمْ حَتَّى يُحِبَّ لِأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ.", book: "صحيح البخاري", num: 13, grade: "متفق عليه" },
-      { text: "مَنْ سَلَكَ طَرِيقًا يَلْتَمِسُ فِيهِ عِلْمًا، سَهَّلَ اللَّهُ لَهُ بِهِ طَرِيقًا إِلَى الجَنَّةِ.", book: "صحيح مسلم", num: 2699, grade: "صحيح" },
-      { text: "الدِّينُ النَّصِيحَةُ. قُلْنَا: لِمَنْ؟ قَالَ: لِلَّهِ وَلِكِتَابِهِ وَلِرَسُولِهِ وَلِأَئِمَّةِ المُسْلِمِينَ وَعَامَّتِهِمْ.", book: "صحيح مسلم", num: 55, grade: "صحيح" },
-      { text: "عَجَبًا لِأَمْرِ المُؤْمِنِ، إِنَّ أَمْرَهُ كُلَّهُ خَيْرٌ، وَلَيْسَ ذَاكَ لِأَحَدٍ إِلَّا لِلْمُؤْمِنِ؛ إِنْ أَصَابَتْهُ سَرَّاءُ شَكَرَ فَكَانَ خَيْرًا لَهُ، وَإِنْ أَصَابَتْهُ ضَرَّاءُ صَبَرَ فَكَانَ خَيْرًا لَهُ.", book: "صحيح مسلم", num: 2999, grade: "صحيح" },
-      { text: "المُسْلِمُ مَنْ سَلِمَ المُسْلِمُونَ مِنْ لِسَانِهِ وَيَدِهِ، وَالمُهَاجِرُ مَنْ هَجَرَ مَا نَهَى اللَّهُ عَنْهُ.", book: "صحيح البخاري", num: 10, grade: "متفق عليه" }
+      {
+        text: "إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى، فَمَنْ كَانَتْ هِجْرَتُهُ إِلَى دُنْيَا يُصِيبُهَا أَوْ إِلَى امْرَأَةٍ يَنْكِحُهَا، فَهِجْرَتُهُ إِلَى مَا هَاجَرَ إِلَيْهِ.",
+        book: "صحيح البخاري", num: 1, grade: "متفق عليه",
+        sharh: "يُعد هذا الحديث ثلث الإسلام؛ لأن صلاح الأعمال الظاهرة وقبولها عند الله موقوف على صدق النية وإخلاص القصد لله وحده. فالعبد يُثاب حتى على المباحات كالأكل والنوم وطلب الرزق إذا نوى بها التقوي على طاعة الله، بينما يبطل ثواب العبادة إذا شابها الرياء أو قصد الدنيا وحدها.",
+        benefits: ["الإخلاص شرط أساسي لقبول كل عبادة.", "النية تحوّل العادات المباحة إلى عبادات مأجورة.", "مراقبة القلب قبل العمل وأثناءه وبعده."]
+      },
+      {
+        text: "خَيْرُكُمْ مَنْ تَعَلَّمَ القُرْآنَ وَعَلَّمَهُ.",
+        book: "صحيح البخاري", num: 5027, grade: "صحيح",
+        sharh: "بيان لرفعة منزلة أهل القرآن؛ فأفضل الناس وأعلاهم قدراً عند الله من جمع بين تعلم كتاب الله (تلاوةً وتجويداً وفهماً وعملاً) وبين تعليمه لغيره ونشر خيره في الأمة.",
+        benefits: ["الجمع بين نفع النفس بالتعلم ونفع الغير بالتعليم.", "شرف العلم يُقاس بشرف المعلوم، وأشرف العلوم كلام الله تعالى."]
+      },
+      {
+        text: "كَلِمَتَانِ خَفِيفَتَانِ عَلَى اللِّسَانِ، ثَقِيلَتَانِ فِي المِيزَانِ، حَبِيبَتَانِ إِلَى الرَّحْمَنِ: سُبْحَانَ اللَّهِ العَظِيمِ، سُبْحَانَ اللَّهِ وَبِحَمْدِهِ.",
+        book: "صحيح البخاري", num: 6406, grade: "متفق عليه",
+        sharh: "ترغيب نبوي لطيف في المداومة على الذكر؛ فهاتان الكلمتان يسيرتان لا تشقّان على الذاكر، ومع ذلك يرجح بهما ميزان الحسنات يوم القيامة ويحبّهما الله الرحمن لما فيهما من تنزيهه وتعظيمه وحمده.",
+        benefits: ["عظم أجر الذكر مع يسره وسهولته.", "إثبات الميزان يوم القيامة ومحبة الله للأعمال الصالحة."]
+      },
+      {
+        text: "مَنْ سَلَكَ طَرِيقًا يَلْتَمِسُ فِيهِ عِلْمًا، سَهَّلَ اللَّهُ لَهُ بِهِ طَرِيقًا إِلَى الجَنَّةِ.",
+        book: "صحيح مسلم", num: 2699, grade: "صحيح",
+        sharh: "يشمل سلوك الطريق الحسي كالسفر والذهاب إلى مجالس العلم، والطريق المعنوي كالقراءة والمذاكرة والحفظ؛ فمن أخلص نيته في طلب العلم النافع يسّر الله له أسباب الهداية والثبات حتى يدخل الجنة.",
+        benefits: ["الجزاء من جنس العمل؛ تيسير طريق الجنة لمن سلك طريق العلم.", "فضل الاجتهاد في طلب العلم الشرعي والنافع."]
+      },
+      {
+        text: "عَجَبًا لِأَمْرِ المُؤْمِنِ، إِنَّ أَمْرَهُ كُلَّهُ خَيْرٌ، وَلَيْسَ ذَاكَ لِأَحَدٍ إِلَّا لِلْمُؤْمِنِ؛ إِنْ أَصَابَتْهُ سَرَّاءُ شَكَرَ فَكَانَ خَيْرًا لَهُ، وَإِنْ أَصَابَتْهُ ضَرَّاءُ صَبَرَ فَكَانَ خَيْرًا لَهُ.",
+        book: "صحيح مسلم", num: 2999, grade: "صحيح",
+        sharh: "يصف النبي ﷺ حال المؤمن الرابح في كل أحواله؛ لأنه يتقلب بين عبادتين عظيمتين: الشكر عند النعمة، والصبر والرضا عند البلاء، وكلاهما يرفعه عند الله درجات.",
+        benefits: ["الإيمان نصفان: نصف صبر ونصف شكر.", "المؤمن لا يخسر أبداً ما دام متصلاً بالله في السراء والضراء."]
+      },
+      {
+        text: "لَا يُؤْمِنُ أَحَدُكُمْ حَتَّى يُحِبَّ لِأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ.",
+        book: "صحيح البخاري", num: 13, grade: "متفق عليه",
+        sharh: "المقصود هنا كمال الإيمان الواجب؛ فلا يكمل إيمان المسلم حتى يسلم صدره من الحسد والغل، ويحب لإخوانه من الخير والهداية والرزق مثل ما يحبه لنفسه.",
+        benefits: ["سلامة الصدر من أعظم علامات كمال الإيمان.", "بناء مجتمع متراحم خالٍ من الحسد والأنانية."]
+      }
     ];
 
-    // ================= 2. أدوات مساعدة + IndexedDB للتخزين الأوفلاين =================
+    // قاموس غريب الحديث (يعمل أوفلاين 100% لشرح الألفاظ الصعبة في أي حديث)
+    const GHARIB_DICT = [
+      ["النيات", "جمع نية، وهي القصد والعزم القلبي المتجه نحو العمل ابتغاء وجه الله."],
+      ["هجرته", "انتقاله وتركه لما نهى الله عنه أو تركه لبلد الكفر إلى بلد الإسلام."],
+      ["الدين النصيحة", "أي عماد الدين وقوامه الإخلاص وإرادة الخير للغير بالقول والعمل."],
+      ["سراء", "ما يسرّ الإنسان من نعمة وعافية وسعة رزق."],
+      ["ضراء", "ما يضر الإنسان أو يشق عليه من مرض أو فقر أو بلاء."],
+      ["محدثات الأمور", "ما أُحدث في الدين من البدع مما ليس له أصل في الكتاب والسنة."],
+      ["بدعة", "كل طريقة مخترعة في الدين يُقصد بها التعبد على غير مثال نبوي."],
+      ["الحلال بين", "واضح ظاهر لا خفاء في إباحته."],
+      ["المشتبهات", "الأمور التي يلتبس حكمها على كثير من الناس هل هي حلال أم حرام."],
+      ["مضغة", "قطعة لحم صغيرة بقدر ما يُمضغ، والمراد بها القلب."],
+      ["البر", "اسم جامع لكل أنواع الخير والطاعة وحسن الخلق."],
+      ["الإثم", "الذنب والمعصية التي تورث التردد والضيق في النفس المؤمنة."],
+      ["حاكم في صدرك", "تردد وتلجلج ولم يطمئن إليه قلبك."],
+      ["الزهد", "ترك ما لا ينفع في الآخرة وعدم تعلق القلب بزينة الدنيا."],
+      ["الورع", "ترك الشبهات وما يُخشى ضرره في الآخرة احتياطاً للدين."],
+      ["الحياء", "خُلق يبعث على ترك القبيح ويمنع من التقصير في حق ذي الحق."],
+      ["الكيس", "العاقل الفطن الذي يحاسب نفسه ويعمل لما بعد الموت."],
+      ["الظلم ظلمات", "أي شدائد وأهوال ومحن يلقاها الظالم يوم القيامة."],
+      ["الشح", "أشد البخل مع الحرص والطمع في ما بأيدي الناس."],
+      ["الصدقة برهان", "دليل قاطع على صدق إيمان المتصدق؛ لأن النفس مجبولة على حب المال."],
+      ["الصبر ضياء", "نور مصحوب بحرارة ومشقة، يهدي صاحبه وسط ظلمات البلاء."],
+      ["القرآن حجة", "إما شاهد لك بالنجاة إن عملت به، أو شاهد عليك إن هجرته وخالفته."],
+      ["الغبطة", "تمني مثل نعمة الغير من غير تمني زوالها عنه، وهي محمودة في الخير."],
+      ["الحسد", "تمني زوال النعمة عن المحسود، وهو من أمراض القلوب المذمومة."],
+      ["صلة الرحم", "الإحسان إلى الأقارب بالمال والزيارة والكلمة الطيبة والدعاء."],
+      ["التوكل", "صدق اعتماد القلب على الله في جلب المنافع ودفع المضار مع الأخذ بالأسباب."],
+      ["القنوت", "دوام الطاعة والخشوع والدعاء في الصلاة."],
+      ["التهجّد", "الصلاة بالليل بعد الاستيقاظ من النوم."],
+      ["الفطرة", "الدين القويم والجبلة السليمة التي خلق الله الناس عليها."],
+      ["الشفاعة", "التوسط للغير بجلب منفعة أو دفع مضرة بإذن الله."],
+      ["الوسيلة", "منزلة رفيعة في الجنة لا تنبغي إلا لعبد واحد هو النبي ﷺ."],
+      ["الكوثر", "نهر عظيم وخير كثير أعطاه الله نبيه ﷺ في الجنة."],
+      ["الحوض", "مجمع ماء عظيم للنبي ﷺ في عرصات القيامة يشرب منه أتباعه."],
+      ["القنطرة", "الجسر الذي يُقتص فيه للمؤمنين بعضهم من بعض قبل دخول الجنة."],
+      ["الريان", "باب من أبواب الجنة خُصّ لدخول الصائمين."],
+      ["سدرة المنتهى", "شجرة عظيمة فوق السماء السابعة ينتهي إليها علم الخلائق."],
+      ["المغنم", "الربح والفوز بالخير والأجر."],
+      ["المغرم", "الخسارة والغرامة والمديونية الثقيلة."],
+      ["السكينة", "الطمأنينة والوقار الذي ينزله الله في قلب المؤمن."],
+      ["الخشوع", "حضور القلب وسكون الجوارح وتذللها بين يدي الله."]
+    ];
+
+    // ================= 2. أدوات مساعدة + IndexedDB =================
     let toastTimer = null;
     function showToast(msg) {
       const el = document.getElementById("toast");
       el.textContent = msg;
       el.classList.remove("hidden");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add("hidden"), 3000);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 3200);
     }
 
     function escapeHtml(s = "") {
@@ -864,6 +1097,27 @@
       try { return safe.replace(new RegExp(pat, "gi"), (m) => `<mark>${m}</mark>`); } catch { return safe; }
     }
 
+    // فصل ذكي للسند عن المتن (لتسهيل القراءة والشرح والقراءة الصوتية)
+    function splitSanadAndMatn(rawText = "") {
+      const text = String(rawText || "").trim();
+      const markers = [
+        /(?:رَسُولَ|رَسُولُ|نَبِيَّ|نَبِيُّ)\s+اللَّهِ\s+صَلَّى\s+اللَّهُ\s+عَلَيْهِ\s+وَسَلَّمَ\s*(?:قَالَ|يَقُولُ|يَقُولُ\s*:)?\s*[:،"]?\s*/u,
+        /صَلَّى\s+اللَّهُ\s+عَلَيْهِ\s+وَسَلَّمَ\s*(?:قَالَ|يَقُولُ|أَنَّهُ\s+قَالَ)?\s*[:،"]?\s*/u,
+        /عَلَيْهِ\s+وَسَلَّمَ\s*(?:قَالَ|يَقُولُ)?\s*[:،"]?\s*/u,
+        /رضي الله عنه[ما]*\s*(?:قَالَ|أَنَّ)\s*[:،"]?\s*/u
+      ];
+      for (const rx of markers) {
+        const m = text.match(rx);
+        if (m && m.index !== undefined) {
+          const splitIdx = m.index + m[0].length;
+          if (splitIdx > 15 && text.length - splitIdx > 18) {
+            return { sanad: text.slice(0, splitIdx).trim(), matn: text.slice(splitIdx).trim() };
+          }
+        }
+      }
+      return { sanad: "", matn: text };
+    }
+
     function translateGrade(rawGrade = "") {
       const g = String(rawGrade || "").toLowerCase();
       if (!g) return { label: "", type: "none" };
@@ -882,9 +1136,11 @@
         if (!("indexedDB" in window)) return resolve(null);
         const timer = setTimeout(() => resolve(null), 1500);
         try {
-          const req = indexedDB.open("TilawatHadithDB_v1", 1);
+          const req = indexedDB.open("TilawatHadithDB_v2", 1);
           req.onupgradeneeded = () => {
-            if (!req.result.objectStoreNames.contains("books")) req.result.createObjectStore("books");
+            const db = req.result;
+            if (!db.objectStoreNames.contains("books")) db.createObjectStore("books");
+            if (!db.objectStoreNames.contains("sharh")) db.createObjectStore("sharh");
           };
           req.onsuccess = () => { clearTimeout(timer); resolve(req.result); };
           req.onerror = () => { clearTimeout(timer); resolve(null); };
@@ -893,32 +1149,32 @@
       return hadithDbPromise;
     }
 
-    async function dbGetBook(id) {
+    async function dbGet(store, key) {
       try {
         const db = await openHadithDB();
         if (!db) return null;
         return await new Promise((res) => {
-          const r = db.transaction("books", "readonly").objectStore("books").get(id);
+          const r = db.transaction(store, "readonly").objectStore(store).get(key);
           r.onsuccess = () => res(r.result || null);
           r.onerror = () => res(null);
         });
       } catch { return null; }
     }
 
-    async function dbPutBook(id, data) {
+    async function dbPut(store, key, val) {
       try {
         const db = await openHadithDB();
         if (!db) return;
         await new Promise((res) => {
-          const tx = db.transaction("books", "readwrite");
-          tx.objectStore("books").put(data, id);
+          const tx = db.transaction(store, "readwrite");
+          tx.objectStore(store).put(val, key);
           tx.oncomplete = () => res();
           tx.onerror = () => res();
         });
       } catch {}
     }
 
-    async function dbGetAllKeys() {
+    async function dbGetAllBookKeys() {
       try {
         const db = await openHadithDB();
         if (!db) return [];
@@ -933,22 +1189,27 @@
     // ================= 3. حالة التطبيق =================
     const memoryBooks = new Map();
     let cachedBookIds = new Set();
+    let activeBookCat = "all";
     let activeBookMeta = null;
-    let activeBookData = null; // { chapters: [{id, title, count}], hadiths: [{num, chId, text, norm, gradeLabel, gradeType}] }
+    let activeBookData = null;
     let activeChapterId = "all";
     let filteredHadiths = [];
     let renderedCount = 0;
     const PAGE_SIZE = 30;
 
-    let currentFontSize = Number(localStorage.getItem("tilawat_hadith_font") || 1.25);
+    let currentFontSize = Number(localStorage.getItem("tilawat_hadith_font") || 1.26);
     let favHadiths = [];
+    let personalNotes = {};
     try { favHadiths = JSON.parse(localStorage.getItem("tilawat_hadith_favs_v1") || "[]"); } catch {}
+    try { personalNotes = JSON.parse(localStorage.getItem("tilawat_hadith_notes_v1") || "{}"); } catch {}
 
     let activeDailyIdx = Math.floor(Date.now() / 86400000) % CURATED_DAILY_HADITHS.length;
     let cardTargetHadith = null;
+    let cardThemeId = "emerald";
+    let activeSharhUid = null;
 
     function applyFontSize(val) {
-      currentFontSize = Math.max(0.95, Math.min(1.9, Number(val) || 1.25));
+      currentFontSize = Math.max(0.95, Math.min(1.9, Number(val) || 1.26));
       document.documentElement.style.setProperty("--font-size", `${currentFontSize.toFixed(2)}rem`);
       localStorage.setItem("tilawat_hadith_font", String(currentFontSize));
     }
@@ -965,13 +1226,12 @@
     }
     saveFavs();
 
-    // ================= 4. محرك جلب الكتب الستة (مصدر أساسي + بديل + درجات) =================
-    async function loadBookNormalized(bookMeta, onStatus) {
+    // ================= 4. محرك تحميل وفهرسة الكتب الـ 12 =================
+    async function loadBookNormalized(bookMeta, onStatus = () => {}) {
       if (memoryBooks.has(bookMeta.id)) return memoryBooks.get(bookMeta.id);
 
-      const cached = await dbGetBook(bookMeta.id);
-      if (cached && Array.isArray(cached.hadiths) && cached.hadiths.length > 50) {
-        // إعادة بناء النصوص المطبّعة للبحث السريع
+      const cached = await dbGet("books", bookMeta.id);
+      if (cached && Array.isArray(cached.hadiths) && cached.hadiths.length > 10) {
         cached.hadiths.forEach((h) => { if (!h.norm) h.norm = normalizeArabic(h.text); });
         memoryBooks.set(bookMeta.id, cached);
         cachedBookIds.add(bookMeta.id);
@@ -980,44 +1240,44 @@
 
       let normalized = null;
 
-      // 1) المصدر الأساسي: AhmedBaset/hadith-json (يحتوي أسماء الأبواب بالعربية كاملة)
-      try {
-        onStatus(25, `جاري تحميل ${bookMeta.name} مع فهرس الأبواب العربي...`);
-        const res = await fetch(bookMeta.ahmedUrl);
-        if (res.ok) {
-          onStatus(65, `جاري فهرسة أحاديث ${bookMeta.name}...`);
-          const json = await res.json();
-          const chMap = new Map();
-          const chapters = (json.chapters || []).map((c) => {
-            const obj = { id: String(c.id), title: (c.arabic || c.english || `الباب ${c.id}`).trim(), count: 0 };
-            chMap.set(obj.id, obj);
-            return obj;
-          });
+      // المصدر الأول: AhmedBaset/hadith-json (يدعم الـ 12 كتاباً بأسماء أبواب عربية)
+      if (bookMeta.ahmedUrl) {
+        try {
+          onStatus(25, `جاري تحميل ${bookMeta.name}...`);
+          const res = await fetch(bookMeta.ahmedUrl);
+          if (res.ok) {
+            onStatus(65, `جاري فهرسة أبواب وأحاديث ${bookMeta.name}...`);
+            const json = await res.json();
+            const chMap = new Map();
+            const chapters = (json.chapters || []).map((c) => {
+              const obj = { id: String(c.id), title: (c.arabic || c.english || `الباب ${c.id}`).trim(), count: 0 };
+              chMap.set(obj.id, obj);
+              return obj;
+            });
 
-          const hadiths = (json.hadiths || []).map((h, i) => {
-            const chId = String(h.chapterId ?? "0");
-            if (chMap.has(chId)) chMap.get(chId).count++;
-            const txt = String(h.arabic || "").trim();
-            return {
-              num: Number(h.idInBook || h.id || i + 1),
-              chId,
-              text: txt,
-              norm: normalizeArabic(txt),
-              gradeLabel: bookMeta.alwaysSahih ? "صحيح" : "",
-              gradeType: bookMeta.alwaysSahih ? "sahih" : "none"
-            };
-          }).filter((h) => h.text);
+            const hadiths = (json.hadiths || []).map((h, i) => {
+              const chId = String(h.chapterId ?? "0");
+              if (chMap.has(chId)) chMap.get(chId).count++;
+              const txt = String(h.arabic || "").trim();
+              return {
+                num: Number(h.idInBook || h.id || i + 1),
+                chId,
+                text: txt,
+                norm: normalizeArabic(txt),
+                gradeLabel: bookMeta.alwaysSahih ? "صحيح" : "",
+                gradeType: bookMeta.alwaysSahih ? "sahih" : "none"
+              };
+            }).filter((h) => h.text);
 
-          if (hadiths.length > 50) {
-            normalized = { chapters: chapters.filter((c) => c.count > 0), hadiths };
+            if (hadiths.length > 10) {
+              normalized = { chapters: chapters.filter((c) => c.count > 0), hadiths };
+            }
           }
-        }
-      } catch (e) {
-        console.warn("Primary hadith source skipped:", e);
+        } catch (e) { console.warn("Primary source skipped:", e); }
       }
 
-      // 2) المصدر البديل (أو جلب درجات السنن الأربعة): fawazahmed0/hadith-api
-      if (!normalized) {
+      // المصدر البديل أو جلب درجات الأحاديث للسنن الأربعة
+      if (!normalized && bookMeta.fawazUrl) {
         onStatus(45, `جاري التحميل من الخادم البديل (${bookMeta.name})...`);
         const res2 = await fetch(bookMeta.fawazUrl);
         if (!res2.ok) throw new Error("تعذر تحميل الكتاب حالياً");
@@ -1047,10 +1307,9 @@
         }).filter((h) => h.text);
 
         normalized = { chapters: chapters.filter((c) => c.count > 0), hadiths };
-      } else if (!bookMeta.alwaysSahih) {
-        // دمج أحكام العلماء للسنن الأربعة من fawazahmed0 بصمت
+      } else if (normalized && !bookMeta.alwaysSahih && bookMeta.fawazUrl) {
         try {
-          onStatus(82, `جاري جلب درجات وأحكام الأحاديث لـ ${bookMeta.name}...`);
+          onStatus(82, `جاري جلب درجات العلماء لأحاديث ${bookMeta.name}...`);
           const gRes = await fetch(bookMeta.fawazUrl);
           if (gRes.ok) {
             const gJson = await gRes.json();
@@ -1070,20 +1329,275 @@
         } catch {}
       }
 
-      onStatus(95, "جاري الحفظ للقراءة أوفلاين...");
+      if (!normalized) throw new Error("تعذر جلب بيانات الكتاب");
+
+      onStatus(95, "جاري الحفظ أوفلاين في جهازك...");
       memoryBooks.set(bookMeta.id, normalized);
       cachedBookIds.add(bookMeta.id);
 
-      // حفظ نسخة خفيفة بدون norm في IndexedDB لتقليل المساحة
-      const slimToStore = {
+      const slim = {
         chapters: normalized.chapters,
         hadiths: normalized.hadiths.map(({ num, chId, text, gradeLabel, gradeType }) => ({ num, chId, text, gradeLabel, gradeType }))
       };
-      await dbPutBook(bookMeta.id, slimToStore);
+      await dbPut("books", bookMeta.id, slim);
       return normalized;
     }
 
-    // ================= 5. عرض الشاشة الرئيسية والكتب الستة =================
+    // ================= 5. محرك القراءة الصوتية للأحاديث (TTS العربي المتتابع) =================
+    let speechQueue = [];
+    let speechIdx = -1;
+    let speechMatnOnly = true;
+    let speechAutoNext = true;
+    const SPEECH_SPEEDS = [0.95, 1.15, 1.35, 0.8];
+    let speechSpeedIdx = 0;
+    let arabicVoices = [];
+    let selectedVoiceURI = localStorage.getItem("tilawat_hadith_voice") || "";
+
+    function populateArabicVoices() {
+      if (!("speechSynthesis" in window)) return;
+      const all = window.speechSynthesis.getVoices() || [];
+      arabicVoices = all.filter((v) => /^ar/i.test(v.lang));
+      const sel = document.getElementById("dockVoiceSelect");
+      if (!sel) return;
+      if (!arabicVoices.length) {
+        sel.innerHTML = `<option value="">الصوت العربي الافتراضي</option>`;
+        return;
+      }
+      sel.innerHTML = arabicVoices.map((v) => `<option value="${escapeHtml(v.voiceURI)}">${escapeHtml(v.name.slice(0, 22))}</option>`).join("");
+      if (selectedVoiceURI && arabicVoices.some((v) => v.voiceURI === selectedVoiceURI)) {
+        sel.value = selectedVoiceURI;
+      }
+    }
+    if ("speechSynthesis" in window) {
+      populateArabicVoices();
+      window.speechSynthesis.onvoiceschanged = populateArabicVoices;
+    }
+
+    function stopHadithSpeech(hideDock = false) {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      document.querySelectorAll(".hadith-card.is-speaking").forEach((el) => el.classList.remove("is-speaking"));
+      document.querySelectorAll(".act-btn.speaking").forEach((b) => { b.classList.remove("speaking"); b.textContent = "🔊 استماع"; });
+      document.getElementById("dockPlayPauseBtn").textContent = "▶";
+      if (hideDock) {
+        document.getElementById("hadithAudioDock").classList.add("hidden");
+        speechQueue = [];
+        speechIdx = -1;
+      }
+    }
+
+    function speakQueueAt(idx) {
+      if (!("speechSynthesis" in window)) return showToast("متصفحك لا يدعم القراءة الصوتية.");
+      if (idx < 0 || idx >= speechQueue.length) {
+        stopHadithSpeech(false);
+        showToast("انتهت القراءة الصوتية ✓");
+        return;
+      }
+
+      stopHadithSpeech(false);
+      speechIdx = idx;
+      const item = speechQueue[idx];
+      const parts = splitSanadAndMatn(item.text);
+      const toRead = (speechMatnOnly && parts.matn.length > 15) ? parts.matn : item.text;
+
+      const dock = document.getElementById("hadithAudioDock");
+      dock.classList.remove("hidden");
+      document.getElementById("dockTitle").textContent = `${item.bookName} — حديث رقم ${item.num}`;
+      document.getElementById("dockSub").textContent = `${speechMatnOnly ? "قراءة المتن الصافي" : "قراءة بالسند والمتن"} • (${idx + 1} من ${speechQueue.length})`;
+      document.getElementById("dockPlayPauseBtn").textContent = "⏸";
+
+      // تمييز بطاقة الحديث المقروء حالياً
+      const card = document.querySelector(`.hadith-card[data-huid="${CSS.escape(item.uid || "")}"]`);
+      if (card) {
+        card.classList.add("is-speaking");
+        const sb = card.querySelector("[data-speak-h]");
+        if (sb) { sb.classList.add("speaking"); sb.textContent = "⏹ إيقاف"; }
+        card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+
+      const utter = new SpeechSynthesisUtterance(toRead);
+      utter.lang = "ar-SA";
+      utter.rate = SPEECH_SPEEDS[speechSpeedIdx];
+      const chosen = arabicVoices.find((v) => v.voiceURI === document.getElementById("dockVoiceSelect")?.value) || arabicVoices[0];
+      if (chosen) utter.voice = chosen;
+
+      utter.onend = () => {
+        if (speechIdx === idx && speechAutoNext && idx + 1 < speechQueue.length) {
+          speakQueueAt(idx + 1);
+        } else if (speechIdx === idx) {
+          stopHadithSpeech(false);
+        }
+      };
+      utter.onerror = () => stopHadithSpeech(false);
+
+      window.speechSynthesis.speak(utter);
+    }
+
+    document.getElementById("dockPlayPauseBtn").addEventListener("click", () => {
+      if (!("speechSynthesis" in window)) return;
+      if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
+        window.speechSynthesis.pause();
+        document.getElementById("dockPlayPauseBtn").textContent = "▶";
+      } else if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+        document.getElementById("dockPlayPauseBtn").textContent = "⏸";
+      } else if (speechIdx >= 0) {
+        speakQueueAt(speechIdx);
+      }
+    });
+    document.getElementById("dockCloseBtn").addEventListener("click", () => stopHadithSpeech(true));
+    document.getElementById("dockPrevBtn").addEventListener("click", () => { if (speechIdx > 0) speakQueueAt(speechIdx - 1); });
+    document.getElementById("dockNextBtn").addEventListener("click", () => { if (speechIdx + 1 < speechQueue.length) speakQueueAt(speechIdx + 1); });
+    document.getElementById("dockMatnOnlyBtn").addEventListener("click", (e) => {
+      speechMatnOnly = !speechMatnOnly;
+      e.currentTarget.classList.toggle("on", speechMatnOnly);
+      e.currentTarget.textContent = speechMatnOnly ? "المتن فقط ✓" : "السند + المتن";
+      if (speechIdx >= 0 && window.speechSynthesis.speaking) speakQueueAt(speechIdx);
+    });
+    document.getElementById("dockAutoNextBtn").addEventListener("click", (e) => {
+      speechAutoNext = !speechAutoNext;
+      e.currentTarget.classList.toggle("on", speechAutoNext);
+      e.currentTarget.textContent = speechAutoNext ? "تلقائي للحديث التالي ✓" : "توقف بعد الحديث";
+    });
+    document.getElementById("dockSpeedBtn").addEventListener("click", (e) => {
+      speechSpeedIdx = (speechSpeedIdx + 1) % SPEECH_SPEEDS.length;
+      e.currentTarget.textContent = `السرعة: ${SPEECH_SPEEDS[speechSpeedIdx]}x`;
+      if (speechIdx >= 0 && window.speechSynthesis.speaking) speakQueueAt(speechIdx);
+    });
+    document.getElementById("dockVoiceSelect").addEventListener("change", (e) => {
+      selectedVoiceURI = e.target.value;
+      localStorage.setItem("tilawat_hadith_voice", selectedVoiceURI);
+      if (speechIdx >= 0 && window.speechSynthesis.speaking) speakQueueAt(speechIdx);
+    });
+
+    // ================= 6. محرك شرح الحديث وغريب الألفاظ والفوائد =================
+    async function fetchOnlineHadithSharh(matnText) {
+      const cleanWords = normalizeArabic(matnText).split(/\s+/).filter((w) => w.length >= 3).slice(0, 5).join(" ");
+      if (!cleanWords) return null;
+      const cacheKey = `sharh_${cleanWords}`;
+      const cached = await dbGet("sharh", cacheKey);
+      if (cached) return cached;
+
+      // محاولة جلب التخريج والشرح من الدرر السنية بمهلة زمنية آمنة
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 5000);
+        const dorarRes = await fetch(`https://dorar.net/dorar_api.json?skey=${encodeURIComponent(cleanWords)}`, { mode: "cors", signal: ctrl.signal });
+        clearTimeout(t);
+        if (dorarRes.ok) {
+          const j = await dorarRes.json();
+          const html = j?.ahadith?.result || "";
+          if (html && html.length > 40) {
+            const plain = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 900);
+            await dbPut("sharh", cacheKey, plain);
+            return plain;
+          }
+        }
+      } catch {}
+      return null;
+    }
+
+    async function openSharhModal(item) {
+      activeSharhUid = item.uid || `${item.bookName}:${item.num}`;
+      const modal = document.getElementById("sharhModal");
+      document.getElementById("sharhRefSub").textContent = `${item.bookName} • حديث رقم ${item.num}${item.gradeLabel ? ` • ${item.gradeLabel}` : ""}`;
+      document.getElementById("sharhPersonalNote").value = personalNotes[activeSharhUid] || "";
+
+      const parts = splitSanadAndMatn(item.text);
+      const normAll = normalizeArabic(item.text);
+
+      // استخراج الألفاظ الغريبة المطابقة من القاموس المدمج أوفلاين
+      const matchedVocab = GHARIB_DICT.filter(([term]) => normAll.includes(normalizeArabic(term)));
+
+      // روابط مباشرة للشرح الموسّع (فتح الباري / شرح النووي / الدرر السنية)
+      const qWords = normalizeArabic(parts.matn).split(/\s+/).filter((w) => w.length >= 2).slice(0, 6).join(" ");
+      document.getElementById("sharhDorarLink").href = `https://dorar.net/hadith/search?q=${encodeURIComponent(qWords)}`;
+      document.getElementById("sharhIslamwebLink").href = `https://www.google.com/search?q=${encodeURIComponent(`شرح حديث "${qWords}" ${item.bookName}`)}`;
+
+      // فحص إن كان الحديث ضمن الأحاديث المشروحة مسبقاً
+      const curated = item.sharh
+        ? item
+        : CURATED_DAILY_HADITHS.find((d) => normAll.includes(normalizeArabic(d.text.slice(0, 35))));
+
+      let html = "";
+
+      // 1) المتن الصافي منفصلاً عن السند
+      html += `
+        <div class="sharh-section">
+          <h4>📜 نص المتن الشريف (كلام النبي ﷺ)</h4>
+          <p style="font-family:'Amiri',serif; font-size:19px; font-weight:700;">«${escapeHtml(parts.matn)}»</p>
+          ${parts.sanad ? `<p style="font-size:12px; color:var(--muted); margin-top:4px;"><b>السند:</b> ${escapeHtml(parts.sanad)}</p>` : ""}
+        </div>`;
+
+      // 2) الشرح والمعنى الإجمالي
+      if (curated?.sharh) {
+        html += `
+          <div class="sharh-section" style="border-right-color:#10b981;">
+            <h4>💡 المعنى الإجمالي وشرح الحديث</h4>
+            <p>${escapeHtml(curated.sharh)}</p>
+          </div>`;
+        if (curated.benefits?.length) {
+          html += `
+            <div class="sharh-section">
+              <h4>🌟 أبرز الفوائد المستنبطة</h4>
+              <ul style="padding-right:18px; display:flex; flex-direction:column; gap:4px;">
+                ${curated.benefits.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}
+              </ul>
+            </div>`;
+        }
+      } else {
+        html += `
+          <div class="sharh-section" style="border-right-color:#10b981;" id="liveSharhContainer">
+            <h4>💡 التخريج والشرح</h4>
+            <p style="color:var(--muted);">جاري فحص التخريج والشرح من المصادر العلمية...</p>
+          </div>`;
+      }
+
+      // 3) قاموس غريب الألفاظ المكتشفة في الحديث
+      if (matchedVocab.length) {
+        html += `
+          <div class="sharh-section">
+            <h4>📖 معاني الكلمات وغريب الحديث</h4>
+            <div class="vocab-grid">
+              ${matchedVocab.map(([term, def]) => `<div class="vocab-item"><strong>«${escapeHtml(term)}»</strong>: ${escapeHtml(def)}</div>`).join("")}
+            </div>
+          </div>`;
+      }
+
+      // 4) بطاقة الحكم والكتاب
+      html += `
+        <div class="sharh-section">
+          <h4>⚖️ المصدر ودرجة الحديث</h4>
+          <p><b>المصدر:</b> ${escapeHtml(item.bookName)} (حديث رقم ${item.num}) • <b>الحكم:</b> ${escapeHtml(item.gradeLabel || "راجع التخريج بالدرر السنية بالأسفل")}.</p>
+        </div>`;
+
+      document.getElementById("sharhContentBody").innerHTML = html;
+      modal.classList.remove("hidden");
+
+      // استدعاء الشرح أونلاين لو غير مدمج
+      if (!curated?.sharh) {
+        const liveTxt = await fetchOnlineHadithSharh(parts.matn);
+        const liveBox = document.getElementById("liveSharhContainer");
+        if (liveBox) {
+          liveBox.innerHTML = liveTxt
+            ? `<h4>💡 تخريج وبيان الحديث (الدرر السنية)</h4><p>${escapeHtml(liveTxt)}</p>`
+            : `<h4>💡 الشرح الموسّع</h4><p>تم فصل المتن والسند وتحليل الألفاظ بالأعلى. وللاطلاع على شرح العلماء الكامل (مثل فتح الباري وشرح النووي وتحفة الأحوذي) اضغط على أحد الزرين بالأسفل لفتح الشرح المباشر لهذا الحديث.</p>`;
+        }
+      }
+    }
+
+    document.getElementById("closeSharhModalBtn").addEventListener("click", () => document.getElementById("sharhModal").classList.add("hidden"));
+    document.getElementById("sharhModal").addEventListener("click", (e) => { if (e.target.id === "sharhModal") e.target.classList.add("hidden"); });
+    document.getElementById("btnSaveHadithNote").addEventListener("click", () => {
+      if (!activeSharhUid) return;
+      const val = document.getElementById("sharhPersonalNote").value.trim();
+      if (val) personalNotes[activeSharhUid] = val;
+      else delete personalNotes[activeSharhUid];
+      localStorage.setItem("tilawat_hadith_notes_v1", JSON.stringify(personalNotes));
+      showToast(val ? "تم حفظ فائدتك الشخصية على الحديث ✓" : "تم مسح الملاحظة");
+      if (!document.getElementById("bookView").classList.contains("hidden")) applyFiltersAndRender();
+    });
+
+    // ================= 7. الشاشة الرئيسية والكتب والبحث الشامل =================
     function renderDailyHadith() {
       const d = CURATED_DAILY_HADITHS[activeDailyIdx];
       document.getElementById("dailyHadithText").textContent = `«${d.text}»`;
@@ -1095,19 +1609,21 @@
       let saved = null;
       try { saved = JSON.parse(localStorage.getItem("tilawat_hadith_last_v1") || "null"); } catch {}
       if (!saved || !saved.bookId) { wrap.classList.add("hidden"); return; }
-      const b = SIX_BOOKS.find((x) => x.id === saved.bookId);
+      const b = HADITH_BOOKS.find((x) => x.id === saved.bookId);
       if (!b) return;
       document.getElementById("resumeHadithTitle").textContent = `متابعة القراءة: ${b.name}`;
-      document.getElementById("resumeHadithSub").textContent = saved.chapterTitle ? `${saved.chapterTitle}` : "آخر باب قمت بقراءته";
+      document.getElementById("resumeHadithSub").textContent = saved.chapterTitle || "آخر باب قمت بقراءته";
       wrap.classList.remove("hidden");
       document.getElementById("btnResumeHadith").onclick = () => openBook(b.id, saved.chapterId || "all");
     }
 
     async function renderBooksGrid() {
-      const keys = await dbGetAllKeys();
+      const keys = await dbGetAllBookKeys();
       cachedBookIds = new Set(keys);
       const grid = document.getElementById("booksGrid");
-      grid.innerHTML = SIX_BOOKS.map((b) => {
+      const list = HADITH_BOOKS.filter((b) => activeBookCat === "all" || b.cat === activeBookCat);
+
+      grid.innerHTML = list.map((b) => {
         const isCached = cachedBookIds.has(b.id);
         return `
         <article class="book-card" data-open-book="${b.id}">
@@ -1118,10 +1634,10 @@
               <div class="book-author">${b.author}</div>
             </div>
           </div>
-          <p style="font-size:12.5px; color:var(--muted); line-height:1.65;">${b.desc}</p>
+          <p style="font-size:12px; color:var(--muted); line-height:1.65;">${b.desc}</p>
           <div class="book-meta-row">
             <span>${b.approxCount}</span>
-            ${isCached ? `<span class="offline-tag">أوفلاين ✓</span>` : `<span>تصفح الكتاب ←</span>`}
+            ${isCached ? `<span class="offline-tag">محفوظ أوفلاين ✓</span>` : `<span>تصفح الكتاب ←</span>`}
           </div>
         </article>`;
       }).join("");
@@ -1131,7 +1647,46 @@
       });
     }
 
-    // ================= 6. فتح الكتاب وعرض الأبواب والأحاديث =================
+    async function runGlobalSearch() {
+      const rawQ = document.getElementById("globalHadithSearchInput").value.trim();
+      const wrap = document.getElementById("globalSearchResultsWrap");
+      const listEl = document.getElementById("globalSearchList");
+      if (rawQ.length < 2) return showToast("اكتب كلمتين أو أكثر للبحث الشامل.");
+
+      const normQ = normalizeArabic(rawQ);
+      const keys = await dbGetAllBookKeys();
+      if (!keys.length) {
+        return showToast("افتح أو نزّل كتاباً واحداً على الأقل أولاً ليعمل البحث الشامل فيه أوفلاين!");
+      }
+
+      wrap.classList.remove("hidden");
+      listEl.innerHTML = `<div class="loading-box"><p style="color:var(--gold);">جاري البحث في ${keys.length} كتب محفوظة على جهازك...</p></div>`;
+
+      const matches = [];
+      for (const bid of keys) {
+        const meta = HADITH_BOOKS.find((b) => b.id === bid);
+        if (!meta) continue;
+        const data = await loadBookNormalized(meta);
+        for (const h of data.hadiths) {
+          if (h.norm.includes(normQ)) {
+            matches.push({ uid: `${bid}:${h.num}`, bookId: bid, bookName: meta.name, ...h });
+            if (matches.length >= 60) break;
+          }
+        }
+        if (matches.length >= 60) break;
+      }
+
+      document.getElementById("globalSearchHeading").textContent = `نتائج البحث الشامل لـ «${rawQ}» (${matches.length})`;
+      if (!matches.length) {
+        listEl.innerHTML = `<div class="loading-box"><p style="color:var(--muted);">لم نعثر على نتائج مطابقة في الكتب المحمّلة (${keys.length} كتاب).</p></div>`;
+        return;
+      }
+
+      listEl.innerHTML = matches.map((m) => buildHadithCardHtml(m.bookId, m.bookName, m, rawQ)).join("");
+      bindHadithCardActions(listEl, (uid) => matches.find((x) => x.uid === uid) || null, () => matches);
+    }
+
+    // ================= 8. فتح الكتاب وعرض الأبواب والأحاديث =================
     function showView(viewId) {
       ["homeView", "bookView", "favoritesView"].forEach((id) => {
         document.getElementById(id).classList.toggle("hidden", id !== viewId);
@@ -1140,10 +1695,11 @@
     }
 
     async function openBook(bookId, targetChapter = "all") {
-      const meta = SIX_BOOKS.find((b) => b.id === bookId);
+      const meta = HADITH_BOOKS.find((b) => b.id === bookId);
       if (!meta) return;
       activeBookMeta = meta;
       activeChapterId = String(targetChapter || "all");
+      stopHadithSpeech(true);
 
       showView("bookView");
       document.getElementById("activeBookTitle").textContent = meta.name;
@@ -1240,16 +1796,21 @@
         document.getElementById("btnLoadMoreHadiths").classList.add("hidden");
         return;
       }
-
       renderNextHadithBatch(rawQ);
     }
 
     function buildHadithCardHtml(bookId, bookName, h, rawQuery = "") {
       const uid = `${bookId}:${h.num}`;
       const isFav = favHadiths.some((f) => f.uid === uid);
+      const note = personalNotes[uid] || "";
+      const parts = splitSanadAndMatn(h.text);
       const gradeHtml = h.gradeLabel
         ? `<span class="grade-pill ${h.gradeType === "hasan" ? "hasan" : (h.gradeType === "daif" ? "daif" : "")}">${escapeHtml(h.gradeLabel)}</span>`
         : "";
+
+      const bodyInner = parts.sanad
+        ? `<span class="sanad-span">${highlightArabic(parts.sanad, rawQuery)} </span><span class="matn-span">${highlightArabic(parts.matn, rawQuery)}</span>`
+        : `<span class="matn-span">${highlightArabic(h.text, rawQuery)}</span>`;
 
       return `
         <article class="hadith-card" data-huid="${escapeHtml(uid)}">
@@ -1261,16 +1822,51 @@
             </div>
             ${gradeHtml}
           </div>
-          <div class="hadith-body">${highlightArabic(h.text, rawQuery)}</div>
+          <div class="hadith-body">${bodyInner}</div>
+          ${note ? `<div class="hadith-note-preview">✍️ <b>فائدتي:</b> ${escapeHtml(note)}</div>` : ""}
           <div class="hadith-actions">
+            <button type="button" class="act-btn primary" data-sharh-h="${escapeHtml(uid)}">💡 شرح وفوائد</button>
+            <button type="button" class="act-btn" data-speak-h="${escapeHtml(uid)}">🔊 استماع</button>
             <button type="button" class="act-btn ${isFav ? "fav-on" : ""}" data-fav-h="${escapeHtml(uid)}">${isFav ? "♥ محفوظ" : "♡ مفضلة"}</button>
             <button type="button" class="act-btn" data-copy-h="${escapeHtml(uid)}">📋 نسخ</button>
-            <button type="button" class="act-btn" data-card-h="${escapeHtml(uid)}">🖼️ بطاقة صورة</button>
+            <button type="button" class="act-btn" data-card-h="${escapeHtml(uid)}">🖼️ بطاقة</button>
           </div>
         </article>`;
     }
 
-    function bindHadithCardActions(container, lookupFn) {
+    function bindHadithCardActions(container, lookupFn, getListFn) {
+      // إظهار المتن عند الضغط عليه في وضع اختبار الحفظ
+      container.querySelectorAll(".matn-span").forEach((sp) => {
+        if (sp.dataset.hifzBound) return;
+        sp.dataset.hifzBound = "1";
+        sp.addEventListener("click", () => {
+          if (document.body.classList.contains("hifz-mode")) sp.classList.toggle("revealed");
+        });
+      });
+
+      container.querySelectorAll("[data-sharh-h]").forEach((btn) => {
+        if (btn.dataset.bound) return;
+        btn.dataset.bound = "1";
+        btn.addEventListener("click", () => {
+          const item = lookupFn(btn.dataset.sharhH);
+          if (item) openSharhModal(item);
+        });
+      });
+
+      container.querySelectorAll("[data-speak-h]").forEach((btn) => {
+        if (btn.dataset.bound) return;
+        btn.dataset.bound = "1";
+        btn.addEventListener("click", () => {
+          if (btn.classList.contains("speaking")) { stopHadithSpeech(true); return; }
+          const item = lookupFn(btn.dataset.speakH);
+          if (!item) return;
+          const allList = getListFn ? getListFn() : [item];
+          speechQueue = allList;
+          const startIdx = Math.max(0, allList.findIndex((x) => x.uid === item.uid));
+          speakQueueAt(startIdx);
+        });
+      });
+
       container.querySelectorAll("[data-fav-h]").forEach((btn) => {
         if (btn.dataset.bound) return;
         btn.dataset.bound = "1";
@@ -1301,10 +1897,7 @@
           const item = lookupFn(btn.dataset.copyH);
           if (!item) return;
           const txt = `${item.text}\n\n[${item.bookName} • حديث رقم ${item.num}${item.gradeLabel ? ` • ${item.gradeLabel}` : ""}]\n— منصة تلاوات`;
-          try {
-            await navigator.clipboard.writeText(txt);
-            showToast("تم نسخ الحديث الشريف ✓");
-          } catch { showToast("تعذر النسخ."); }
+          try { await navigator.clipboard.writeText(txt); showToast("تم نسخ الحديث الشريف ✓"); } catch { showToast("تعذر النسخ."); }
         });
       });
 
@@ -1326,12 +1919,16 @@
       const fragHtml = slice.map((h) => buildHadithCardHtml(activeBookMeta.id, activeBookMeta.name, h, rawQuery)).join("");
       listEl.insertAdjacentHTML("beforeend", fragHtml);
 
-      bindHadithCardActions(listEl, (uid) => {
-        const [bid, numStr] = uid.split(":");
-        const found = filteredHadiths.find((x) => String(x.num) === numStr);
-        if (!found) return null;
-        return { uid, bookId: bid, bookName: activeBookMeta.name, num: found.num, text: found.text, gradeLabel: found.gradeLabel, gradeType: found.gradeType };
-      });
+      const mapItem = (h) => ({ uid: `${activeBookMeta.id}:${h.num}`, bookId: activeBookMeta.id, bookName: activeBookMeta.name, num: h.num, text: h.text, gradeLabel: h.gradeLabel, gradeType: h.gradeType });
+      bindHadithCardActions(
+        listEl,
+        (uid) => {
+          const numStr = uid.split(":")[1];
+          const f = filteredHadiths.find((x) => String(x.num) === numStr);
+          return f ? mapItem(f) : null;
+        },
+        () => filteredHadiths.slice(0, renderedCount).map(mapItem)
+      );
 
       const moreBtn = document.getElementById("btnLoadMoreHadiths");
       const remaining = filteredHadiths.length - renderedCount;
@@ -1343,18 +1940,62 @@
       }
     }
 
-    // ================= 7. شاشة المفضلة =================
+    // ================= 9. المفضلة + مدير التحميل الأوفلاين + بطاقة PNG =================
     function renderFavoritesView() {
       const list = document.getElementById("favoritesList");
       if (!favHadiths.length) {
-        list.innerHTML = `<div class="loading-box"><p style="color:var(--muted);">قائمة الأحاديث المفضلة فارغة حالياً — اضغط «♡ مفضلة» على أي حديث لحفظه هنا.</p></div>`;
+        list.innerHTML = `<div class="loading-box"><p style="color:var(--muted);">لا توجد أحاديث مفضلة بعد.</p></div>`;
         return;
       }
       list.innerHTML = favHadiths.map((f) => buildHadithCardHtml(f.bookId, f.bookName, f, "")).join("");
-      bindHadithCardActions(list, (uid) => favHadiths.find((x) => x.uid === uid) || null);
+      bindHadithCardActions(list, (uid) => favHadiths.find((x) => x.uid === uid) || null, () => favHadiths);
     }
 
-    // ================= 8. مولّد بطاقة الحديث المصورة (PNG) =================
+    async function renderOfflineManagerList() {
+      const keys = await dbGetAllBookKeys();
+      cachedBookIds = new Set(keys);
+      const wrap = document.getElementById("offlineBooksList");
+      wrap.innerHTML = HADITH_BOOKS.map((b) => {
+        const done = cachedBookIds.has(b.id);
+        return `
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 11px; border-radius:12px; background:var(--card); border:1px solid var(--border);">
+            <div>
+              <strong style="font-size:13.5px; color:var(--text);">${b.name}</strong>
+              <div style="font-size:11px; color:var(--muted);">${b.approxCount}</div>
+            </div>
+            ${done
+              ? `<span class="offline-tag">محفوظ أوفلاين ✓</span>`
+              : `<button type="button" class="chip-btn active" data-dl-book="${b.id}">⬇ تنزيل</button>`}
+          </div>`;
+      }).join("");
+
+      wrap.querySelectorAll("[data-dl-book]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const meta = HADITH_BOOKS.find((b) => b.id === btn.dataset.dlBook);
+          if (!meta) return;
+          btn.disabled = true;
+          btn.textContent = "⏳ جاري...";
+          try {
+            await loadBookNormalized(meta);
+            showToast(`تم حفظ ${meta.name} أوفلاين ✓`);
+            renderOfflineManagerList();
+            renderBooksGrid();
+          } catch {
+            btn.disabled = false;
+            btn.textContent = "إعادة";
+            showToast(`تعذر تنزيل ${meta.name}`);
+          }
+        });
+      });
+    }
+
+    const CARD_THEMES = {
+      emerald:   { top: "#0e3527", bot: "#05120d", accent: "#e0be74", text: "#fbf8ef", sub: "rgba(247,243,232,0.72)" },
+      midnight:  { top: "#0e2447", bot: "#040b18", accent: "#f4d35e", text: "#f2f6fc", sub: "rgba(242,246,252,0.72)" },
+      night:     { top: "#16161a", bot: "#000000", accent: "#e0be74", text: "#f8f8f8", sub: "rgba(245,245,245,0.7)" },
+      parchment: { top: "#fcf6e8", bot: "#e9d7b1", accent: "#7c5518", text: "#1d1208", sub: "rgba(58,40,17,0.78)" }
+    };
+
     function wrapLines(ctx, text, maxW) {
       const words = String(text || "").split(/\s+/).filter(Boolean);
       const lines = [];
@@ -1368,50 +2009,35 @@
       return lines;
     }
 
-    async function openHadithCardModal(item) {
-      cardTargetHadith = item;
-      const modal = document.getElementById("cardModal");
+    async function renderHadithCardCanvas() {
+      const item = cardTargetHadith;
+      if (!item) return;
       const canvas = document.getElementById("hadithCardCanvas");
-      modal.classList.remove("hidden");
       try { await document.fonts.ready; } catch {}
+      const th = CARD_THEMES[cardThemeId] || CARD_THEMES.emerald;
 
       const W = 1080, H = 1350;
       canvas.width = W; canvas.height = H;
       const ctx = canvas.getContext("2d");
 
-      // خلفية زمردية مذهبة
       const grad = ctx.createLinearGradient(0, 0, 0, H);
-      grad.addColorStop(0, "#0e3527");
-      grad.addColorStop(1, "#05120d");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, W, H);
+      grad.addColorStop(0, th.top); grad.addColorStop(1, th.bot);
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
 
-      const glow = ctx.createRadialGradient(W / 2, H * 0.42, 60, W / 2, H * 0.42, W * 0.65);
-      glow.addColorStop(0, "rgba(224,190,116,0.14)");
-      glow.addColorStop(1, "transparent");
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = th.accent; ctx.lineWidth = 4; ctx.strokeRect(44, 44, W - 88, H - 88);
+      ctx.globalAlpha = 0.45; ctx.lineWidth = 1.6; ctx.strokeRect(62, 62, W - 124, H - 124); ctx.globalAlpha = 1;
 
-      // إطار مزدوج
-      ctx.strokeStyle = "#e0be74";
-      ctx.lineWidth = 4;
-      ctx.strokeRect(44, 44, W - 88, H - 88);
-      ctx.strokeStyle = "rgba(224,190,116,0.45)";
-      ctx.lineWidth = 1.6;
-      ctx.strokeRect(62, 62, W - 124, H - 124);
-
-      ctx.textAlign = "center";
-      ctx.direction = "rtl";
-      ctx.fillStyle = "#e0be74";
-      ctx.font = "bold 34px 'Amiri', serif";
+      ctx.textAlign = "center"; ctx.direction = "rtl";
+      ctx.fillStyle = th.accent; ctx.font = "bold 34px 'Amiri', serif";
       ctx.fillText("✦ حديث شريف ✦", W / 2, 138);
 
-      // تصغير الخط تلقائياً ليناسب طول الحديث بالكامل
-      let fSize = 42, lines = [], lineH = 74;
-      const maxW = W - 200;
-      const maxH = H - 390;
-      const cleanTxt = item.text.length > 680 ? item.text.slice(0, 680) + "..." : item.text;
-      while (fSize >= 22) {
+      const parts = splitSanadAndMatn(item.text);
+      const displayTxt = parts.matn.length > 20 ? `«${parts.matn}»` : item.text;
+      const cleanTxt = displayTxt.length > 680 ? displayTxt.slice(0, 680) + "..." : displayTxt;
+
+      let fSize = 44, lines = [], lineH = 78;
+      const maxW = W - 200, maxH = H - 390;
+      while (fSize >= 21) {
         ctx.font = `bold ${fSize}px 'Amiri', serif`;
         lines = wrapLines(ctx, cleanTxt, maxW);
         lineH = Math.round(fSize * 1.85);
@@ -1419,27 +2045,43 @@
         fSize -= 2;
       }
 
-      const blockH = lines.length * lineH;
-      let y = 185 + Math.max(0, (maxH - blockH) / 2) + fSize;
-      ctx.fillStyle = "#fbf8ef";
-      ctx.font = `bold ${fSize}px 'Amiri', serif`;
+      let y = 185 + Math.max(0, (maxH - lines.length * lineH) / 2) + fSize;
+      ctx.fillStyle = th.text; ctx.font = `bold ${fSize}px 'Amiri', serif`;
       lines.forEach((l) => { ctx.fillText(l, W / 2, y); y += lineH; });
 
-      // المصدر والدرجة والتوقيع
-      ctx.fillStyle = "#e0be74";
-      ctx.font = "bold 28px 'IBM Plex Sans Arabic', sans-serif";
-      const refLine = `${item.bookName} • حديث رقم ${item.num}${item.gradeLabel ? ` • ${item.gradeLabel}` : ""}`;
-      ctx.fillText(refLine, W / 2, H - 148);
-
-      ctx.fillStyle = "rgba(247,243,232,0.72)";
-      ctx.font = "600 22px 'IBM Plex Sans Arabic', sans-serif";
-      ctx.fillText("منصة تلاوات • موسوعة الكتب الستة", W / 2, H - 92);
+      ctx.fillStyle = th.accent; ctx.font = "bold 28px 'IBM Plex Sans Arabic', sans-serif";
+      ctx.fillText(`${item.bookName} • حديث رقم ${item.num}${item.gradeLabel ? ` • ${item.gradeLabel}` : ""}`, W / 2, H - 148);
+      ctx.fillStyle = th.sub; ctx.font = "600 22px 'IBM Plex Sans Arabic', sans-serif";
+      ctx.fillText("منصة تلاوات • موسوعة السنة النبوية", W / 2, H - 92);
     }
 
-    // ================= 9. ربط الأحداث والتشغيل =================
+    function openHadithCardModal(item) {
+      cardTargetHadith = item;
+      document.getElementById("cardModal").classList.remove("hidden");
+      renderHadithCardCanvas();
+    }
+
+    // ================= 10. ربط الأحداث =================
+    document.querySelectorAll("#bookCatFilters [data-bcat]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeBookCat = btn.dataset.bcat;
+        document.querySelectorAll("#bookCatFilters [data-bcat]").forEach((b) => b.classList.toggle("active", b === btn));
+        renderBooksGrid();
+      });
+    });
+
     document.getElementById("btnRandomDailyHadith").addEventListener("click", () => {
       activeDailyIdx = (activeDailyIdx + 1) % CURATED_DAILY_HADITHS.length;
       renderDailyHadith();
+    });
+    document.getElementById("btnListenDaily").addEventListener("click", () => {
+      const d = CURATED_DAILY_HADITHS[activeDailyIdx];
+      speechQueue = [{ uid: `daily:${d.num}`, bookName: d.book, num: d.num, text: d.text }];
+      speakQueueAt(0);
+    });
+    document.getElementById("btnSharhDaily").addEventListener("click", () => {
+      const d = CURATED_DAILY_HADITHS[activeDailyIdx];
+      openSharhModal({ uid: `daily:${d.num}`, bookName: d.book, num: d.num, text: d.text, gradeLabel: d.grade, sharh: d.sharh, benefits: d.benefits });
     });
     document.getElementById("btnCopyDailyHadith").addEventListener("click", async () => {
       const d = CURATED_DAILY_HADITHS[activeDailyIdx];
@@ -1448,19 +2090,40 @@
     });
     document.getElementById("btnShareDailyCard").addEventListener("click", () => {
       const d = CURATED_DAILY_HADITHS[activeDailyIdx];
-      openHadithCardModal({ bookName: d.book, num: d.num, text: `«${d.text}»`, gradeLabel: d.grade });
+      openHadithCardModal({ bookName: d.book, num: d.num, text: d.text, gradeLabel: d.grade });
     });
 
-    document.getElementById("btnBackToBooks").addEventListener("click", () => { showView("homeView"); renderBooksGrid(); renderResumeCard(); });
+    document.getElementById("btnRunGlobalSearch").addEventListener("click", runGlobalSearch);
+    document.getElementById("globalHadithSearchInput").addEventListener("keydown", (e) => { if (e.key === "Enter") runGlobalSearch(); });
+    document.getElementById("btnCloseGlobalSearch").addEventListener("click", () => {
+      document.getElementById("globalSearchResultsWrap").classList.add("hidden");
+      document.getElementById("globalHadithSearchInput").value = "";
+    });
+
+    document.getElementById("btnBackToBooks").addEventListener("click", () => { stopHadithSpeech(true); showView("homeView"); renderBooksGrid(); renderResumeCard(); });
     document.getElementById("btnBackFromFavs").addEventListener("click", () => showView("homeView"));
     document.getElementById("btnFavoritesView").addEventListener("click", () => { renderFavoritesView(); showView("favoritesView"); });
     document.getElementById("btnClearFavs").addEventListener("click", () => {
       if (!favHadiths.length) return;
       if (!confirm("هل تريد مسح جميع الأحاديث المفضلة؟")) return;
-      favHadiths = [];
-      saveFavs();
-      renderFavoritesView();
-      showToast("تم مسح المفضلة.");
+      favHadiths = []; saveFavs(); renderFavoritesView(); showToast("تم مسح المفضلة.");
+    });
+
+    document.getElementById("btnPlayChapterAudio").addEventListener("click", () => {
+      if (!filteredHadiths.length) return;
+      speechQueue = filteredHadiths.slice(0, 60).map((h) => ({ uid: `${activeBookMeta.id}:${h.num}`, bookName: activeBookMeta.name, num: h.num, text: h.text }));
+      speakQueueAt(0);
+    });
+    document.getElementById("btnToggleSanad").addEventListener("click", (e) => {
+      const on = document.body.classList.toggle("hide-sanad");
+      e.currentTarget.classList.toggle("green-on", on);
+      showToast(on ? "تم إخفاء السند — يُعرض كلام النبي ﷺ مباشرة ✓" : "تم إظهار السند والمتن معاً");
+    });
+    document.getElementById("btnToggleHifzMode").addEventListener("click", (e) => {
+      const on = document.body.classList.toggle("hifz-mode");
+      e.currentTarget.classList.toggle("active", on);
+      document.querySelectorAll(".matn-span.revealed").forEach((el) => el.classList.remove("revealed"));
+      showToast(on ? "وضع اختبار الحفظ مفعّل — اضغط على المتن المخفي لإظهاره 🧠" : "تم إنهاء وضع اختبار الحفظ");
     });
 
     document.getElementById("btnFontInc").addEventListener("click", () => applyFontSize(currentFontSize + 0.1));
@@ -1472,28 +2135,51 @@
     });
 
     let searchDeb = null;
-    document.getElementById("hadithSearchInput").addEventListener("input", () => {
-      clearTimeout(searchDeb);
-      searchDeb = setTimeout(applyFiltersAndRender, 220);
-    });
+    document.getElementById("hadithSearchInput").addEventListener("input", () => { clearTimeout(searchDeb); searchDeb = setTimeout(applyFiltersAndRender, 220); });
     document.getElementById("chapterFilterInput").addEventListener("input", renderChaptersList);
     document.getElementById("gradeFilterSelect").addEventListener("change", applyFiltersAndRender);
-    document.getElementById("btnLoadMoreHadiths").addEventListener("click", () => {
-      renderNextHadithBatch(document.getElementById("hadithSearchInput").value.trim());
-    });
+    document.getElementById("btnLoadMoreHadiths").addEventListener("click", () => renderNextHadithBatch(document.getElementById("hadithSearchInput").value.trim()));
     document.getElementById("btnJumpNum").addEventListener("click", () => {
       const n = prompt("أدخل رقم الحديث المطلوب:");
-      if (n && /^\d+$/.test(n.trim())) {
-        document.getElementById("hadithSearchInput").value = n.trim();
-        applyFiltersAndRender();
-      }
+      if (n && /^\d+$/.test(n.trim())) { document.getElementById("hadithSearchInput").value = n.trim(); applyFiltersAndRender(); }
     });
 
+    // نافذة الأوفلاين
+    document.getElementById("btnOfflineMgr").addEventListener("click", () => {
+      document.getElementById("offlineModal").classList.remove("hidden");
+      renderOfflineManagerList();
+    });
+    document.getElementById("closeOfflineModalBtn").addEventListener("click", () => document.getElementById("offlineModal").classList.add("hidden"));
+    document.getElementById("offlineModal").addEventListener("click", (e) => { if (e.target.id === "offlineModal") e.target.classList.add("hidden"); });
+    document.getElementById("btnDownloadCoreSix").addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      const targets = ["bukhari", "muslim", "abudawud", "tirmidhi", "nasai", "ibnmajah", "nawawi40", "riyad"];
+      for (let i = 0; i < targets.length; i++) {
+        const meta = HADITH_BOOKS.find((b) => b.id === targets[i]);
+        if (!meta || cachedBookIds.has(meta.id)) continue;
+        btn.textContent = `⏳ جاري تنزيل ${meta.name} (${i + 1}/${targets.length})...`;
+        try { await loadBookNormalized(meta); } catch {}
+        renderOfflineManagerList();
+      }
+      btn.disabled = false;
+      btn.textContent = "✅ تم تحميل الكتب الأساسية أوفلاين";
+      renderBooksGrid();
+      showToast("تم حفظ الكتب أوفلاين بنجاح ✓");
+    });
+
+    // نافذة بطاقة الصورة
+    document.querySelectorAll("#cardThemeRow [data-ctheme]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        cardThemeId = btn.dataset.ctheme;
+        document.querySelectorAll("#cardThemeRow [data-ctheme]").forEach((b) => b.classList.toggle("active", b === btn));
+        renderHadithCardCanvas();
+      });
+    });
     document.getElementById("closeCardModalBtn").addEventListener("click", () => document.getElementById("cardModal").classList.add("hidden"));
     document.getElementById("cardModal").addEventListener("click", (e) => { if (e.target.id === "cardModal") e.target.classList.add("hidden"); });
     document.getElementById("btnDownloadHadithPng").addEventListener("click", () => {
-      const canvas = document.getElementById("hadithCardCanvas");
-      canvas.toBlob((blob) => {
+      document.getElementById("hadithCardCanvas").toBlob((blob) => {
         const a = document.createElement("a");
         a.download = `tilawat_hadith_${cardTargetHadith?.num || 1}.png`;
         a.href = URL.createObjectURL(blob);
@@ -1503,8 +2189,7 @@
       }, "image/png");
     });
     document.getElementById("btnShareHadithPng").addEventListener("click", () => {
-      const canvas = document.getElementById("hadithCardCanvas");
-      canvas.toBlob(async (blob) => {
+      document.getElementById("hadithCardCanvas").toBlob(async (blob) => {
         const file = new File([blob], `tilawat_hadith_${cardTargetHadith?.num || 1}.png`, { type: "image/png" });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           try { await navigator.share({ files: [file], title: "حديث شريف" }); return; } catch {}
@@ -1513,12 +2198,16 @@
       }, "image/png");
     });
 
-    // التشغيل الأولي + دعم رابط مباشر (?book=bukhari)
+    // تسجيل Service Worker لعمل الصفحة بالكامل أوفلاين
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
     renderDailyHadith();
     renderResumeCard();
     renderBooksGrid();
     const urlBook = new URLSearchParams(window.location.search).get("book");
-    if (urlBook && SIX_BOOKS.some((b) => b.id === urlBook)) openBook(urlBook);
+    if (urlBook && HADITH_BOOKS.some((b) => b.id === urlBook)) openBook(urlBook);
   </script>
   <script src="protect.js"></script>
 </body>
