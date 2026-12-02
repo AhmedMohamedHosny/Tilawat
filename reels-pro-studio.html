@@ -1436,16 +1436,17 @@
           fetch(`https://api.alquran.cloud/v1/surah/${surahNum}/quran-uthmani`),
           fetch(`https://api.alquran.cloud/v1/surah/${surahNum}/ar.muyassar`)
         ]);
-        if (r1.ok) {
-          const j1 = await r1.json();
-          (j1.data?.ayahs || []).forEach((a) => {
-            let txt = String(a.text || "").trim();
-            if (surahNum !== 1 && surahNum !== 9 && a.numberInSurah === 1) {
-              txt = txt.replace(/^بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\s*/u, "").trim();
+if (r1.ok) {
+              const j1 = await r1.json();
+              (j1.data?.ayahs || []).forEach((a) => {
+                let txt = String(a.text || "").trim();
+                if (surahNum !== 1 && surahNum !== 9 && a.numberInSurah === 1) {
+                  // حذف البسملة بمرونة تامة مع كل أنواع التشكيل ورسم المصحف
+                  txt = txt.replace(/^ب[\u064B-\u065F\u0670]*س[\u064B-\u065F\u0670]*م[\u064B-\u065F\u0670]*\s+[اٱ]?ل[\u064B-\u065F\u0670]*ل[\u064B-\u065F\u0670]*ه[\u064B-\u065F\u0670]*\s+[اٱ]?ل[\u064B-\u065F\u0670]*ر[\u064B-\u065F\u0670]*ح[\u064B-\u065F\u0670]*م[\u064B-\u065F\u0670]*ن[\u064B-\u065F\u0670]*\s+[اٱ]?ل[\u064B-\u065F\u0670]*ر[\u064B-\u065F\u0670]*ح[\u064B-\u065F\u0670]*ي[\u064B-\u065F\u0670]*م[\u064B-\u065F\u0670]*\s*/u, "").trim();
+                }
+                uthmaniMap.set(a.numberInSurah, txt);
+              });
             }
-            uthmaniMap.set(a.numberInSurah, txt);
-          });
-        }
         if (r2.ok) {
           const j2 = await r2.json();
           (j2.data?.ayahs || []).forEach((a) => tafsirMap.set(a.numberInSurah, String(a.text || "").trim()));
@@ -1994,7 +1995,7 @@
       const availH = Math.max(200, bottomLimit - topY);
       const maxTextW = W - (isWide ? 280 : 185);
 
-      const words = ayahObj ? ayahObj.words : ["بِسْمِ", "اللَّهِ", "الرَّحْمَٰنِ", "الرَّحِيمِ"];
+const words = ayahObj && ayahObj.words && ayahObj.words.length ? ayahObj.words : ["جاري", "تحميل", "الآية..."];
       const displayWords = ["﴿", ...words, "﴾"];
 
       // تحديد الكلمة النشطة بدقة 100% من مصفوفة wordTimes المسجلة!
@@ -2422,9 +2423,18 @@
       endSel.value = String(Math.min(sObj.ayat, Math.max(Number(startSel.value), defEnd)));
     }
 
-    surahSel.addEventListener("change", () => populateAyahDropdowns(surahSel.value, 1, 2));
-    startSel.addEventListener("change", () => { if (Number(endSel.value) < Number(startSel.value)) endSel.value = startSel.value; });
-    endSel.addEventListener("change", () => { if (Number(endSel.value) < Number(startSel.value)) startSel.value = endSel.value; });
+surahSel.addEventListener("change", () => {
+      populateAyahDropdowns(surahSel.value, 1, 2);
+      loadCurrentAudioAndVerses();
+    });
+    startSel.addEventListener("change", () => {
+      if (Number(endSel.value) < Number(startSel.value)) endSel.value = startSel.value;
+      loadCurrentAudioAndVerses();
+    });
+    endSel.addEventListener("change", () => {
+      if (Number(endSel.value) < Number(startSel.value)) startSel.value = endSel.value;
+      loadCurrentAudioAndVerses();
+    });
 
     // تغيير مصدر الصوت (قارئ أو ملف من الجهاز)
     const audioSourceSel = document.getElementById("audioSourceSelect");
@@ -2734,13 +2744,10 @@
         document.getElementById("reciterDisplayName").value = FULL_RECITERS[rec].name;
       }
       loadAvatarImage(FULL_RECITERS[audioSourceSel.value]?.avatar || "", false);
-      drawWaveform();
+drawWaveform();
       document.fonts?.ready.then(renderStaticPreview);
-      if (p.has("surah")) {
-        loadCurrentAudioAndVerses();
-      }
+      loadCurrentAudioAndVerses();
     })();
-
     window.addEventListener("resize", () => {
       clearTimeout(window._rT);
       window._rT = setTimeout(() => { drawWaveform(); renderStaticPreview(); }, 120);
