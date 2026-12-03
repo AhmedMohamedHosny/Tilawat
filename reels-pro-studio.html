@@ -620,6 +620,10 @@
                 <option value="abkr">الشيخ إدريس أبكر (سورة كاملة)</option>
                 <option value="islam">القارئ إسلام صبحي (سورة كاملة)</option>
                 <option value="hazza">الشيخ هزاع البلوشي (سورة كاملة)</option>
+                <option value="nufais">الشيخ أحمد النفيس (سورة كاملة ✨)</option>
+                <option value="raad">الشيخ رعد محمد الكردي (سورة كاملة ✨)</option>
+                <option value="badr">الشيخ بدر التركي (سورة كاملة ✨)</option>
+                <option value="wadee">الشيخ وديع اليمني (سورة كاملة ✨)</option>
                 <option value="qarafi">الشيخ عبد الله القرافي (سورة كاملة)</option>
                 <option value="custom_file">📁 ملف صوت / فيديو من الاستوديو عندي</option>
               </select>
@@ -974,6 +978,11 @@
       abkr:   { name: "الشيخ إدريس أبكر", initials: "إأ", avatar: "https://tse2.mm.bing.net/th/id/OIP.7ID7s2_gm1q-R91RKACdCQHaHa?r=0&pid=Api&h=220&P=0", getUrl: async (s) => `https://server6.mp3quran.net/abkr/${pad3(s)}.mp3` },
       islam:  { name: "القارئ إسلام صبحي", initials: "إص", avatar: "https://tse4.mm.bing.net/th/id/OIP.hCuiPx0UfNpsNEoNA826pQAAAA?r=0&pid=Api&h=220&P=0", getUrl: async (s) => `https://server14.mp3quran.net/islam/Rewayat-Hafs-A-n-Assem/${pad3(s)}.mp3` },
       hazza:  { name: "الشيخ هزاع البلوشي", initials: "هب", avatar: "https://tse3.mm.bing.net/th/id/OIP.nJFLpDE9XBH0kCx4-NGORgHaHa?r=0&pid=Api&h=220&P=0", getUrl: async (s) => `https://server11.mp3quran.net/hazza/${pad3(s)}.mp3` },
+     nufais: { name: "الشيخ أحمد النفيس", initials: "أن", avatar: "", getUrl: async (s) => `https://server16.mp3quran.net/nufais/Rewayat-Hafs-A-n-Assem/${pad3(s)}.mp3` },
+      raad:   { name: "الشيخ رعد محمد الكردي", initials: "رك", avatar: "", getUrl: async (s) => `https://server6.mp3quran.net/kurdi/${pad3(s)}.mp3` },
+      badr:   { name: "الشيخ بدر التركي", initials: "بت", avatar: "", getUrl: async (s) => `https://server10.mp3quran.net/bader/Rewayat-Hafs-A-n-Assem/${pad3(s)}.mp3` },
+      wadee:  { name: "الشيخ وديع اليمني", initials: "وي", avatar: "", getUrl: async (s) => `https://server6.mp3quran.net/wdee3/${pad3(s)}.mp3` },
+     
       qarafi: { name: "الشيخ عبد الله القرافي", initials: "عق", avatar: "", getUrl: async (s) => `https://server16.mp3quran.net/download/a_alqrafi/Rewayat-Hafs-A-n-Assem/${pad3(s)}.mp3` },
       custom_file: { name: "قارئ من الاستوديو", initials: "ق", avatar: "", getUrl: async () => null }
     };

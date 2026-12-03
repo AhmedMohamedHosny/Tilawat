@@ -2052,6 +2052,16 @@
               <option value="abkr">الشيخ إدريس أبكر (سورة كاملة)</option>
               <option value="islam">القارئ إسلام صبحي (سورة كاملة)</option>
               <option value="hazza">الشيخ هزاع البلوشي (سورة كاملة)</option>
+              <option value="tablawi">الشيخ محمد الطبلاوي (آية بآية ✨)</option>
+              <option value="tunaiji">الشيخ خليفة الطنيجي (خاشع ✨)</option>
+              <option value="bukhatir">الشيخ صلاح بو خاطر (آية بآية ✨)</option>
+              <option value="juhany">الشيخ عبد الله عواد الجهني (الحرم)</option>
+              <option value="qasim">الشيخ عبد المحسن القاسم (النبوي)</option>
+              <option value="neana">الشيخ أحمد نعينع (مرتل)</option>
+              <option value="nufais">الشيخ أحمد النفيس (سورة كاملة ✨)</option>
+              <option value="raad">الشيخ رعد محمد الكردي (سورة كاملة ✨)</option>
+              <option value="badr">الشيخ بدر التركي (سورة كاملة ✨)</option>
+              <option value="wadee">الشيخ وديع اليمني (سورة كاملة ✨)</option>
               <option value="qarafi">الشيخ عبد الله القرافي (سورة كاملة)</option>
             </select>
             <div class="audio-status" id="audioStatus">اضغط مطولاً على أي آية للتفسير، العلامة، أو التحديد</div>
@@ -2492,6 +2502,12 @@
               <option value="ajm">الشيخ أحمد العجمي</option>
               <option value="frs_a">الشيخ فارس عباد</option>
               <option value="ayyub">الشيخ محمد أيوب</option>
+              <option value="tablawi">الشيخ محمد الطبلاوي ✨</option>
+              <option value="tunaiji">الشيخ خليفة الطنيجي (خاشع ✨)</option>
+              <option value="bukhatir">الشيخ صلاح بو خاطر ✨</option>
+              <option value="juhany">الشيخ عبد الله عواد الجهني</option>
+              <option value="qasim">الشيخ عبد المحسن القاسم</option>
+              <option value="neana">الشيخ أحمد نعينع</option>
               <option value="ghamdi">الشيخ سعد الغامدي</option>
             </select>
           </div>
@@ -2657,6 +2673,91 @@
             <span>🔄 اعمل خلفية وستايل جديد تلقائياً كل مرة أفتح الاستوديو</span>
             <input type="checkbox" id="optAutoRandomReelStyle" />
           </label>
+        </div>
+        <!-- مكتبة 10 مشاهد طبيعة حية + محرك توزيع الفيديوهات والصور لكل آية -->
+        <div class="studio-section-box" style="border-color:rgba(16,185,129,0.42); background:rgba(16,185,129,0.05);">
+          <div class="studio-label">
+            <span>🌿 10 مشاهد طبيعة حية + فيديوهات/صور لكل آية</span>
+            <span id="studioMultiMediaCount" style="font-size:10.5px; color:#34d399;">تلقائي</span>
+          </div>
+
+          <div class="studio-bg-grid" id="studioNatureRow" style="max-height:112px;">
+            <button type="button" class="studio-bg-btn" data-sbg="nat_waterfall" style="background:linear-gradient(135deg,#064e3b,#022c22); color:#6ee7b7;">🌊 شلال وغابة</button>
+            <button type="button" class="studio-bg-btn" data-sbg="nat_ocean_sunset" style="background:linear-gradient(135deg,#7c2d12,#1e1b4b); color:#fdba74;">🌅 بحر وغروب</button>
+            <button type="button" class="studio-bg-btn" data-sbg="nat_mountain_mist" style="background:linear-gradient(135deg,#1e293b,#0f172a); color:#cbd5e1;">⛰️ جبال وضباب</button>
+            <button type="button" class="studio-bg-btn" data-sbg="nat_rain_window" style="background:linear-gradient(135deg,#0f172a,#1e293b); color:#93c5fd;">🌧️ مطر على زجاج</button>
+            <button type="button" class="studio-bg-btn" data-sbg="nat_forest_rays" style="background:linear-gradient(135deg,#14532d,#052e16); color:#bbf7d0;">🌲 غابة وأشعة شمس</button>
+            <button type="button" class="studio-bg-btn" data-sbg="nat_milkyway" style="background:linear-gradient(135deg,#020617,#1e1b4b); color:#fde047;">🌌 مجرة وجبال</button>
+            <button type="button" class="studio-bg-btn" data-sbg="nat_autumn_leaves" style="background:linear-gradient(135deg,#451a03,#1c1917); color:#fbbf24;">🍂 خريف وأوراق</button>
+            <button type="button" class="studio-bg-btn" data-sbg="nat_desert_dunes" style="background:linear-gradient(135deg,#431407,#1c1917); color:#fed7aa;">🏜️ صحراء وغسق</button>
+            <button type="button" class="studio-bg-btn" data-sbg="nat_cherry_wind" style="background:linear-gradient(135deg,#4c0519,#1e1b4b); color:#fbcfe8;">🌸 نسيم وزهور</button>
+            <button type="button" class="studio-bg-btn" data-sbg="nat_aurora_lake" style="background:linear-gradient(135deg,#042f2e,#0f172a); color:#5eead4;">🏞️ بحيرة وشفق</button>
+          </div>
+
+          <div>
+            <div style="font-size:11px; color:var(--ui-muted); margin-bottom:3px;">🎞️ نظام توزيع الفيديوهات والصور على الآيات:</div>
+            <select id="studioMediaSequenceMode" class="reciter-select" style="max-width:100%; padding:6px 8px; font-size:12px;">
+              <option value="single" selected>خلفية / فيديو واحد لجميع الآيات</option>
+              <option value="auto_nature">🌿 تبديل تلقائي بين الـ 10 مشاهد طبيعة لكل آية</option>
+              <option value="img_then_vids">🖼️←🎬 أول آية صورة (غلاف) والباقي فيديوهات/طبيعة</option>
+              <option value="custom_per_ayah">🎯 تخصيص يدوي لكل آية على حدة (صورة أو فيديو أو طبيعة)</option>
+            </select>
+          </div>
+
+          <div class="studio-upload-bar">
+            <input type="file" id="studioMultiMediaInput" accept="image/*,video/mp4,video/webm,video/quicktime" multiple class="hidden" />
+            <button type="button" class="jump-tool-btn primary" id="studioPickMultiMediaBtn" style="flex:1; padding:8px;">📁 ارفع عدة صور وفيديوهات من جهازك تتوزع على الآيات</button>
+            <button type="button" class="jump-tool-btn hidden" id="studioClearMultiMediaBtn" style="padding:8px 10px; color:#fca5a5;">مسح</button>
+          </div>
+
+          <!-- قائمة تخصيص كل آية لوحدها -->
+          <div id="studioPerAyahSlotsWrap" class="hidden" style="display:flex; flex-direction:column; gap:5px; max-height:155px; overflow-y:auto; padding:6px; border-radius:10px; background:rgba(0,0,0,0.28); border:1px solid rgba(255,255,255,0.08);"></div>
+        </div>
+
+        <!-- خصائص سينمائية حصرية (صوت طبيعة مدمج + ترجمة إنجليزية + غلاف افتتاحي + انتقالات) -->
+        <div class="studio-section-box" style="border-color:rgba(224,190,116,0.38);">
+          <div class="studio-label"><span>🎬 خصائص سينمائية حصرية (مؤثرات وصوت محيطي)</span></div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div>
+              <div style="font-size:11px; color:var(--ui-muted); margin-bottom:3px;">🔊 صوت طبيعة هادئ مع التلاوة:</div>
+              <select id="studioAmbientSoundSelect" class="reciter-select" style="max-width:100%; padding:6px 8px; font-size:12px;">
+                <option value="none" selected>بدون صوت خلفية</option>
+                <option value="rain">🌧️ صوت مطر خفيف هادئ</option>
+                <option value="ocean">🌊 صوت أمواج بحر ناعمة</option>
+                <option value="wind">🍃 نسيم ليل هادئ</option>
+              </select>
+            </div>
+            <div>
+              <div style="font-size:11px; color:var(--ui-muted); margin-bottom:3px;">⚡ الانتقال بين الآيات والمشاهد:</div>
+              <select id="studioTransitionSelect" class="reciter-select" style="max-width:100%; padding:6px 8px; font-size:12px;">
+                <option value="fade" selected>✨ تلاشي سينمائي ناعم</option>
+                <option value="flash">🌟 فلاش نوراني ذهبي</option>
+                <option value="zoom">🔍 زووم ناعم للمشهد</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="studioAmbientVolRow" class="hidden" style="display:flex; align-items:center; gap:8px; font-size:11px; color:var(--ui-muted);">
+            <span>علو صوت الطبيعة:</span>
+            <input type="range" id="studioAmbientVol" min="0.04" max="0.28" step="0.02" value="0.12" style="flex:1; accent-color:var(--gold);" />
+            <span id="studioAmbientVolVal">12%</span>
+          </div>
+
+          <div class="studio-options-grid">
+            <label class="studio-toggle-row">
+              <span>🎬 غلاف افتتاحي (Intro) باسم السورة</span>
+              <input type="checkbox" id="optCinemaIntro" />
+            </label>
+            <label class="studio-toggle-row">
+              <span>🌍 ترجمة إنجليزية أسفل الآية</span>
+              <input type="checkbox" id="optShowEnTrans" />
+            </label>
+            <label class="studio-toggle-row">
+              <span>🎞️ تظليل حواف سينمائي (Vignette)</span>
+              <input type="checkbox" id="optCinemaVignette" checked />
+            </label>
+          </div>
         </div>
 
 <!-- تخصيص الاستايل الكامل + المؤثرات المتحركة + الكاريوكي + صورة الشيخ -->
@@ -3043,8 +3144,49 @@ const MUSHAF_RECITERS = {
       abkr: { name: "الشيخ إدريس أبكر", initials: "إأ", avatar: "https://tse2.mm.bing.net/th/id/OIP.7ID7s2_gm1q-R91RKACdCQHaHa?r=0&pid=Api&h=220&P=0", fullUrl: (n3) => `https://server6.mp3quran.net/abkr/${n3}.mp3`, everyAyah: null, cdnId: null, fullSurahOnly: true },
       islam: { name: "القارئ إسلام صبحي", initials: "إص", avatar: "https://tse4.mm.bing.net/th/id/OIP.hCuiPx0UfNpsNEoNA826pQAAAA?r=0&pid=Api&h=220&P=0", fullUrl: (n3) => `https://server14.mp3quran.net/islam/Rewayat-Hafs-A-n-Assem/${n3}.mp3`, everyAyah: null, cdnId: null, fullSurahOnly: true },
       hazza: { name: "الشيخ هزاع البلوشي", initials: "هب", avatar: "https://tse3.mm.bing.net/th/id/OIP.nJFLpDE9XBH0kCx4-NGORgHaHa?r=0&pid=Api&h=220&P=0", fullUrl: (n3) => `https://server11.mp3quran.net/hazza/${n3}.mp3`, everyAyah: null, cdnId: null, fullSurahOnly: true },
-      qarafi: { name: "الشيخ عبد الله القرافي", initials: "عق", avatar: "", fullUrl: (n3) => `https://server16.mp3quran.net/download/a_alqrafi/Rewayat-Hafs-A-n-Assem/${n3}.mp3`, everyAyah: null, cdnId: null, fullSurahOnly: true }
+qarafi: { name: "الشيخ عبد الله القرافي", initials: "عق", avatar: "", fullUrl: (n3) => `https://server16.mp3quran.net/download/a_alqrafi/Rewayat-Hafs-A-n-Assem/${n3}.mp3`, everyAyah: null, cdnId: null, fullSurahOnly: true },
+      // قراء فوريون جدد (آية بآية — شغالين في المصحف واستوديو الريلز مباشرة)
+      tablawi: { name: "الشيخ محمد الطبلاوي", initials: "مط", avatar: "", fullUrl: (n3) => `https://server12.mp3quran.net/tblawi/${n3}.mp3`, everyAyah: "Mohammad_al_Tablaway_128kbps", cdnId: null },
+      tunaiji: { name: "الشيخ خليفة الطنيجي", initials: "خط", avatar: "", fullUrl: (n3) => `https://server12.mp3quran.net/tnjy/${n3}.mp3`, everyAyah: "khalefa_al_tunaiji_64kbps", cdnId: null },
+      bukhatir: { name: "الشيخ صلاح بو خاطر", initials: "صب", avatar: "", fullUrl: (n3) => `https://server8.mp3quran.net/bu_khtr/${n3}.mp3`, everyAyah: "Salaah_AbdulRahman_Bukhatir_128kbps", cdnId: null },
+      juhany: { name: "الشيخ عبد الله عواد الجهني", initials: "عج", avatar: "", fullUrl: (n3) => `https://server13.mp3quran.net/jhn/${n3}.mp3`, everyAyah: "Abdullaah_3awwaad_Al-Juhaynee_128kbps", cdnId: "ar.abdullahjuhany" },
+      qasim: { name: "الشيخ عبد المحسن القاسم", initials: "عق", avatar: "", fullUrl: (n3) => `https://server8.mp3quran.net/qasm/${n3}.mp3`, everyAyah: "Muhsin_Al_Qasim_192kbps", cdnId: "ar.muhsinalqasim" },
+      neana: { name: "الشيخ أحمد نعينع", initials: "أن", avatar: "", fullUrl: (n3) => `https://server11.mp3quran.net/ahmad_nu/${n3}.mp3`, everyAyah: "Ahmed_Neana_128kbps", cdnId: null },
+      // قراء تريند (سورة كاملة — بجلب السيرفر الحي من mp3quran تلقائياً)
+      nufais: { name: "الشيخ أحمد النفيس", initials: "أن", avatar: "", fullUrl: (n3) => `https://server16.mp3quran.net/nufais/Rewayat-Hafs-A-n-Assem/${n3}.mp3`, getAsyncFullUrl: (s) => getMp3QuranDynamicUrl(["النفيس", "نفيس"], s, "https://server16.mp3quran.net/nufais/Rewayat-Hafs-A-n-Assem/"), everyAyah: null, cdnId: null, fullSurahOnly: true },
+      raad: { name: "الشيخ رعد محمد الكردي", initials: "رك", avatar: "", fullUrl: (n3) => `https://server6.mp3quran.net/kurdi/${n3}.mp3`, getAsyncFullUrl: (s) => getMp3QuranDynamicUrl(["رعد", "الكردي"], s, "https://server6.mp3quran.net/kurdi/"), everyAyah: null, cdnId: null, fullSurahOnly: true },
+      badr: { name: "الشيخ بدر التركي", initials: "بت", avatar: "", fullUrl: (n3) => `https://server10.mp3quran.net/bader/Rewayat-Hafs-A-n-Assem/${n3}.mp3`, getAsyncFullUrl: (s) => getMp3QuranDynamicUrl(["بدر التركي", "التركي"], s, "https://server10.mp3quran.net/bader/Rewayat-Hafs-A-n-Assem/"), everyAyah: null, cdnId: null, fullSurahOnly: true },
+      wadee: { name: "الشيخ وديع اليمني", initials: "وي", avatar: "", fullUrl: (n3) => `https://server6.mp3quran.net/wdee3/${n3}.mp3`, getAsyncFullUrl: (s) => getMp3QuranDynamicUrl(["وديع اليمني", "وديع"], s, "https://server6.mp3quran.net/wdee3/"), everyAyah: null, cdnId: null, fullSurahOnly: true }
     };
+
+    // محرك ذكي لجلب أحدث سيرفر شغال لأحمد النفيس ورعد الكردي وبدر التركي ووديع اليمني من mp3quran
+    let mp3QuranDynCache = {};
+    try { mp3QuranDynCache = JSON.parse(localStorage.getItem("tilawat_mp3q_dyn_servers_v1") || "{}"); } catch {}
+
+    async function getMp3QuranDynamicUrl(nameKeywords, surahId, fallbackBase) {
+      const n3 = String(Number(surahId) || 1).padStart(3, "0");
+      const cacheKey = nameKeywords[0];
+      if (!mp3QuranDynCache[cacheKey]) {
+        try {
+          const res = await fetchWithTimeout("https://www.mp3quran.net/api/v3/reciters?language=ar", 10000);
+          if (res.ok) {
+            const json = await res.json();
+            const norm = (t) => String(t || "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
+            const found = (json.reciters || []).find((r) => {
+              const rn = norm(r.name);
+              return nameKeywords.some((kw) => rn.includes(norm(kw)));
+            });
+            const moshaf = found?.moshaf?.find((m) => norm(m.name).includes("حفص")) || found?.moshaf?.[0];
+            if (moshaf?.server) {
+              mp3QuranDynCache[cacheKey] = moshaf.server.endsWith("/") ? moshaf.server : moshaf.server + "/";
+              localStorage.setItem("tilawat_mp3q_dyn_servers_v1", JSON.stringify(mp3QuranDynCache));
+            }
+          }
+        } catch {}
+      }
+      const base = mp3QuranDynCache[cacheKey] || fallbackBase;
+      return `${base}${n3}.mp3`;
+    }
 
     // ================= محرك جلب تلاوات الشيخ محمد عبادة وتقطيع الآيات للريلز =================
     let obadaSurahsMap = {};
@@ -4631,7 +4773,7 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
       closeAyahActionSheet();
       const v = versesByKey.get(activeActionKey);
       if (!v) return;
-      const fullKeys = ["obada", "jleel", "abkr", "islam", "hazza", "qarafi"];
+const fullKeys = ["obada", "jleel", "abkr", "islam", "hazza", "qarafi", "nufais", "raad", "badr", "wadee"];
       const recParam = fullKeys.includes(currentReciter) ? `&reciter=${currentReciter}` : "&reciter=obada";
       window.location.href = `reels-pro-studio.html?surah=${v.surah}&start=${v.ayah}&end=${v.ayah}${recParam}`;
     });
@@ -5226,7 +5368,223 @@ ctx.fill();
         });
       }
 
+else if (scene.startsWith("nat_")) {
+        drawNatureSceneArt(ctx, W, H, scene, t);
+      }
+
       ctx.restore();
+    }
+
+    // ================= 10 مشاهد طبيعة حية 60fps بدون CORS أو بطء تحميل =================
+    function drawNatureSceneArt(ctx, W, H, scene, t) {
+      if (scene === "nat_waterfall") {
+        // شلال مياه جارية وسط جبال خضراء وضباب مائي
+        ctx.fillStyle = "rgba(4, 30, 20, 0.85)";
+        ctx.beginPath(); ctx.moveTo(0, H * 0.32); ctx.lineTo(W * 0.36, H * 0.36); ctx.lineTo(W * 0.34, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(W, H * 0.30); ctx.lineTo(W * 0.64, H * 0.36); ctx.lineTo(W * 0.66, H); ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+        const wfX = W * 0.37, wfW = W * 0.26;
+        const wfGrad = ctx.createLinearGradient(0, H * 0.35, 0, H);
+        wfGrad.addColorStop(0, "rgba(167, 243, 208, 0.35)");
+        wfGrad.addColorStop(1, "rgba(52, 211, 153, 0.14)");
+        ctx.fillStyle = wfGrad;
+        ctx.fillRect(wfX, H * 0.35, wfW, H * 0.65);
+        ctx.strokeStyle = "rgba(236, 253, 245, 0.35)";
+        ctx.lineWidth = 3;
+        for (let i = 0; i < 22; i++) {
+          const sx = wfX + ((i * 23) % 100) / 100 * wfW;
+          const sy = H * 0.35 + ((t * (260 + (i % 5) * 45) + i * 70) % (H * 0.65));
+          ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx, sy + 42); ctx.stroke();
+        }
+        const mist = ctx.createRadialGradient(W / 2, H * 0.92, 20, W / 2, H * 0.92, W * 0.52);
+        mist.addColorStop(0, "rgba(209, 250, 229, 0.32)"); mist.addColorStop(1, "transparent");
+        ctx.fillStyle = mist; ctx.fillRect(0, H * 0.65, W, H * 0.35);
+      } else if (scene === "nat_ocean_sunset") {
+        // غروب شمس دافئ مع انعكاس متموج على أمواج البحر
+        const sunY = H * 0.48 + Math.sin(t * 0.2) * 14;
+        const sg = ctx.createRadialGradient(W / 2, sunY, 15, W / 2, sunY, W * 0.42);
+        sg.addColorStop(0, "rgba(253, 186, 116, 0.65)"); sg.addColorStop(0.45, "rgba(249, 115, 22, 0.22)"); sg.addColorStop(1, "transparent");
+        ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = "rgba(254, 215, 170, 0.55)";
+        ctx.beginPath(); ctx.arc(W / 2, sunY, Math.min(W, H) * 0.1, 0, Math.PI * 2); ctx.fill();
+        for (let w = 0; w < 6; w++) {
+          const wy = H * 0.58 + w * (H * 0.07);
+          ctx.fillStyle = `rgba(15, 23, 42, ${(0.22 + w * 0.08).toFixed(2)})`;
+          ctx.beginPath(); ctx.moveTo(0, wy);
+          for (let x = 0; x <= W; x += 28) ctx.lineTo(x, wy + Math.sin(x * 0.01 + t * (1.2 + w * 0.25) + w) * 10);
+          ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "rgba(253, 186, 116, 0.28)";
+          const refW = (130 - w * 14) + Math.sin(t * 3 + w) * 18;
+          ctx.fillRect(W / 2 - refW / 2, wy + 2, refW, 5);
+        }
+      } else if (scene === "nat_mountain_mist") {
+        // قمم جبال متدرجة وسحب ضباب تتحرك بنعومة
+        const layers = [[0.62, "rgba(30,41,59,0.55)", 0.4], [0.72, "rgba(15,23,42,0.72)", 0.7], [0.83, "rgba(2,6,23,0.88)", 1.1]];
+        layers.forEach(([yRat, col, seed], li) => {
+          ctx.fillStyle = col;
+          ctx.beginPath(); ctx.moveTo(0, H);
+          for (let x = 0; x <= W; x += 40) {
+            const mh = Math.sin(x * 0.0045 + seed * 3) * 90 + Math.cos(x * 0.011 + li) * 35;
+            ctx.lineTo(x, H * yRat - Math.abs(mh));
+          }
+          ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+        });
+        for (let c = 0; c < 6; c++) {
+          const cx = ((W * (c * 0.22) + t * (22 + c * 6)) % (W + 460)) - 230;
+          const cy = H * (0.42 + (c % 3) * 0.16);
+          const cg = ctx.createRadialGradient(cx, cy, 20, cx, cy, 260);
+          cg.addColorStop(0, "rgba(226, 232, 240, 0.16)"); cg.addColorStop(1, "transparent");
+          ctx.fillStyle = cg; ctx.fillRect(cx - 260, cy - 110, 520, 220);
+        }
+      } else if (scene === "nat_rain_window") {
+        // أضواء بوكيه دافئة في الخلفية + قطرات مطر تنزلق على الزجاج
+        STUDIO_STARS.slice(0, 14).forEach((b, i) => {
+          const bx = W * b.rx, by = H * b.ry;
+          const r = 35 + (i % 4) * 24;
+          const bg = ctx.createRadialGradient(bx, by, 4, bx, by, r);
+          bg.addColorStop(0, i % 2 === 0 ? "rgba(251, 191, 36, 0.16)" : "rgba(147, 197, 253, 0.16)");
+          bg.addColorStop(1, "transparent");
+          ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill();
+        });
+        STUDIO_RAINDROPS.forEach((d, i) => {
+          const dx = W * d.x + Math.sin(t + i) * 2;
+          const dy = ((H * d.y + t * (120 + (i % 4) * 70)) % (H + 40)) - 20;
+          ctx.fillStyle = "rgba(224, 242, 254, 0.35)";
+          ctx.beginPath(); ctx.ellipse(dx, dy, 2.5 + (i % 3), 5 + (i % 4) * 2, 0, 0, Math.PI * 2); ctx.fill();
+        });
+      } else if (scene === "nat_forest_rays") {
+        // أشعة شمس ذهبية تتسلل وسط أشجار الغابة مع ذرات غبار نوراني
+        for (let r = 0; r < 5; r++) {
+          const sway = Math.sin(t * 0.4 + r) * 55;
+          const gx = W * (0.12 + r * 0.19) + sway * 0.3;
+          const grad = ctx.createLinearGradient(gx, 0, gx + 160, H * 0.9);
+          grad.addColorStop(0, "rgba(253, 224, 71, 0.18)"); grad.addColorStop(1, "transparent");
+          ctx.fillStyle = grad;
+          ctx.beginPath(); ctx.moveTo(gx - 30, 0); ctx.lineTo(gx + 40, 0); ctx.lineTo(gx + 210 + sway, H); ctx.lineTo(gx + 60 + sway, H); ctx.closePath(); ctx.fill();
+        }
+        STUDIO_STARS.slice(0, 26).forEach((p, i) => {
+          const x = (W * p.rx + Math.sin(t * 0.7 + i) * 40 + W) % W;
+          const y = ((H * p.ry + t * 26) % H);
+          ctx.fillStyle = "rgba(187, 247, 208, 0.42)";
+          ctx.beginPath(); ctx.arc(x, y, 2 + (i % 3), 0, Math.PI * 2); ctx.fill();
+        });
+      } else if (scene === "nat_milkyway") {
+        // شريط المجرة والنجوم المتلألئة وشهب فوق قمم الجبال
+        ctx.save();
+        ctx.translate(W * 0.5, H * 0.38); ctx.rotate(-0.52);
+        const mw = ctx.createLinearGradient(0, -140, 0, 140);
+        mw.addColorStop(0, "transparent"); mw.addColorStop(0.5, "rgba(129, 140, 248, 0.22)"); mw.addColorStop(1, "transparent");
+        ctx.fillStyle = mw; ctx.fillRect(-W, -140, W * 2, 280);
+        ctx.restore();
+        STUDIO_STARS.forEach((st) => {
+          const tw = 0.25 + 0.65 * (0.5 + 0.5 * Math.sin(t * 2.2 + st.phase));
+          ctx.fillStyle = `rgba(254, 249, 195, ${tw.toFixed(2)})`;
+          ctx.beginPath(); ctx.arc(W * st.rx, H * st.ry * 0.8, st.r * 1.1, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.fillStyle = "rgba(2, 6, 23, 0.92)";
+        ctx.beginPath(); ctx.moveTo(0, H); ctx.lineTo(0, H * 0.82); ctx.lineTo(W * 0.28, H * 0.70); ctx.lineTo(W * 0.55, H * 0.80); ctx.lineTo(W * 0.82, H * 0.68); ctx.lineTo(W, H * 0.82); ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+      } else if (scene === "nat_autumn_leaves") {
+        // أوراق خريف ذهبية وبرتقالية تتساقط بتمايل ناعم
+        const cols = ["rgba(251,191,36,0.52)", "rgba(249,115,22,0.48)", "rgba(234,88,12,0.42)"];
+        STUDIO_STARS.slice(0, 30).forEach((s, i) => {
+          const x = (W * s.rx + Math.sin(t * 1.1 + i) * 75 + W) % W;
+          const y = ((H * s.ry + t * (55 + (i % 5) * 18)) % (H + 40)) - 20;
+          ctx.save(); ctx.translate(x, y); ctx.rotate(t * 1.2 + i);
+          ctx.fillStyle = cols[i % cols.length];
+          ctx.beginPath(); ctx.ellipse(0, 0, 11 + (i % 4) * 3, 5 + (i % 3) * 2, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        });
+      } else if (scene === "nat_desert_dunes") {
+        // كثبان رملية ذهبية عند الغسق وهلال ورمال متطايرة
+        for (let d = 0; d < 3; d++) {
+          const dy = H * (0.64 + d * 0.11);
+          ctx.fillStyle = d === 0 ? "rgba(124,45,18,0.45)" : (d === 1 ? "rgba(67,20,7,0.65)" : "rgba(28,15,6,0.88)");
+          ctx.beginPath(); ctx.moveTo(0, dy);
+          ctx.bezierCurveTo(W * 0.3, dy - 65 + Math.sin(t * 0.4 + d) * 10, W * 0.7, dy + 45, W, dy - 20);
+          ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+        }
+        STUDIO_RAINDROPS.slice(0, 28).forEach((g, i) => {
+          const gx = ((W * g.x + t * (90 + (i % 3) * 35)) % (W + 40)) - 20;
+          const gy = H * (0.55 + (i % 10) * 0.04) + Math.sin(t + i) * 10;
+          ctx.fillStyle = "rgba(254, 215, 170, 0.25)";
+          ctx.fillRect(gx, gy, 18, 1.8);
+        });
+      } else if (scene === "nat_cherry_wind") {
+        // نسيم الربيع وبتلات زهور وردية وبيضاء تطير عبر الشاشة
+        STUDIO_STARS.slice(0, 34).forEach((s, i) => {
+          const x = ((W * s.rx + t * (48 + (i % 4) * 16)) % (W + 40)) - 20;
+          const y = ((H * s.ry + t * (34 + (i % 3) * 14) + Math.sin(t * 1.8 + i) * 24) % (H + 40)) - 20;
+          ctx.save(); ctx.translate(x, y); ctx.rotate(t * 1.6 + i);
+          ctx.fillStyle = i % 2 === 0 ? "rgba(251, 207, 232, 0.55)" : "rgba(255, 241, 242, 0.45)";
+          ctx.beginPath(); ctx.ellipse(0, 0, 9, 4.5, 0.4, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        });
+      } else if (scene === "nat_aurora_lake") {
+        // شفق قطبي متحرك ينعكس على سطح بحيرة جبلية
+        for (let b = 0; b < 3; b++) {
+          const by = H * (0.16 + b * 0.11);
+          ctx.beginPath(); ctx.moveTo(0, by);
+          for (let x = 0; x <= W; x += 36) ctx.lineTo(x, by + Math.sin(x * 0.005 + t * (0.8 + b * 0.25) + b) * 48);
+          ctx.lineTo(W, by + 180); ctx.lineTo(0, by + 180); ctx.closePath();
+          const ag = ctx.createLinearGradient(0, by - 20, 0, by + 180);
+          ag.addColorStop(0, b % 2 === 0 ? "rgba(45,212,191,0.28)" : "rgba(56,189,248,0.22)"); ag.addColorStop(1, "transparent");
+          ctx.fillStyle = ag; ctx.fill();
+        }
+        ctx.fillStyle = "rgba(4, 24, 34, 0.72)";
+        ctx.fillRect(0, H * 0.68, W, H * 0.32);
+        for (let r = 0; r < 14; r++) {
+          const ry = H * 0.70 + r * (H * 0.022);
+          ctx.fillStyle = `rgba(94, 234, 212, ${(0.18 - r * 0.01).toFixed(3)})`;
+          const rw = W * (0.55 - r * 0.02) + Math.sin(t * 2 + r) * 35;
+          ctx.fillRect((W - rw) / 2, ry, rw, 3);
+        }
+      }
+    }
+
+    // ================= مولّد صوت الطبيعة الهادئ المدمج (مطر / بحر / نسيم) =================
+    function createAmbientNatureBuffer(actx, type, durationSec, sampleRate = 44100) {
+      const len = Math.max(sampleRate, Math.ceil(durationSec * sampleRate));
+      const buf = actx.createBuffer(2, len, sampleRate);
+      for (let c = 0; c < 2; c++) {
+        const out = buf.getChannelData(c);
+        let b0 = 0, b1 = 0, b2 = 0, lastOut = 0;
+        for (let i = 0; i < len; i++) {
+          const white = Math.random() * 2 - 1;
+          if (type === "rain") {
+            // صوت مطر ناعم (Pink Noise مفلتر)
+            b0 = 0.997 * b0 + white * 0.029;
+            b1 = 0.985 * b1 + white * 0.032;
+            b2 = 0.950 * b2 + white * 0.048;
+            out[i] = (b0 + b1 + b2 + white * 0.03) * 0.35;
+          } else if (type === "ocean") {
+            // أمواج بحر متصاعدة وهادئة (Brown Noise + موجة كل 6 ثوانٍ)
+            lastOut = (lastOut + 0.02 * white) / 1.02;
+            const waveEnv = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin((i / sampleRate) * 0.95 + c * 0.4), 1.6);
+            out[i] = lastOut * 2.4 * waveEnv;
+          } else {
+            // نسيم ليل هادئ
+            lastOut = (lastOut + 0.012 * white) / 1.012;
+            const breeze = 0.45 + 0.55 * Math.sin((i / sampleRate) * 0.55 + c * 0.8);
+            out[i] = lastOut * 2.0 * breeze;
+          }
+        }
+      }
+      return buf;
+    }
+
+    // جلب الترجمة الإنجليزية للآية (للريلز العالمية)
+    const enTransCache = new Map();
+    async function fetchStudioEnglishTrans(surahNum, ayahNum) {
+      const key = `en_${surahNum}`;
+      let map = enTransCache.get(key);
+      if (!map) {
+        try {
+          const res = await fetchWithTimeout(`https://api.alquran.cloud/v1/surah/${surahNum}/en.sahih`, 9000);
+          const json = await res.json();
+          map = new Map((json.data?.ayahs || []).map((a) => [a.numberInSurah, String(a.text || "").trim()]));
+          enTransCache.set(key, map);
+        } catch { return ""; }
+      }
+      return map.get(ayahNum) || "";
     }
 
 let studioCustomRoamerImg = null;
@@ -5943,10 +6301,14 @@ fontScale = 1,
       const avgEnergy = levels ? levels.reduce((a, b) => a + b, 0) / levels.length : 0.25;
       const tSec = elapsedMs / 1000;
 
-      // 1) الخلفية (فيديو / صورة بأنيميشن / مشهد متحرك)
-      const hasCustomVideo = studioCustomVideo && studioCustomVideo.readyState >= 2;
-      if (hasCustomVideo || studioCustomImage) {
-        const mediaEl = hasCustomVideo ? studioCustomVideo : studioCustomImage;
+// 1) الخلفية (دعم صورة/فيديو/مشهد طبيعة مخصص لكل آية على حدة)
+      const slotMedia = opts.activeAyahMedia || null;
+      const effVideo = slotMedia?.type === "video" ? slotMedia.el : (slotMedia ? null : studioCustomVideo);
+      const effImage = slotMedia?.type === "image" ? slotMedia.el : (slotMedia ? null : studioCustomImage);
+      const effTheme = (slotMedia?.type === "theme" && STUDIO_THEMES[slotMedia.themeId]) ? STUDIO_THEMES[slotMedia.themeId] : theme;
+      const hasCustomVideo = Boolean(effVideo && effVideo.readyState >= 2);
+      if (hasCustomVideo || effImage) {
+        const mediaEl = hasCustomVideo ? effVideo : effImage;
         const mw = hasCustomVideo ? (mediaEl.videoWidth || 1080) : (mediaEl.naturalWidth || mediaEl.width);
         const mh = hasCustomVideo ? (mediaEl.videoHeight || 1920) : (mediaEl.naturalHeight || mediaEl.height);
         const zoomFactor = (!hasCustomVideo && opts.imageAnim) ? (1.03 + 0.07 * (0.5 + 0.5 * Math.sin(tSec * 0.25))) : 1;
@@ -5963,20 +6325,29 @@ const dimTop = Math.min(0.95, bgDimmer + 0.14);
         overlay.addColorStop(1, `rgba(4, 12, 9, ${dimBot.toFixed(2)})`);
         ctx.fillStyle = overlay;
         ctx.fillRect(0, 0, W, H);
-      } else {
+} else {
         const grad = ctx.createLinearGradient(0, 0, 0, H);
-        grad.addColorStop(0, theme.bgTop);
-        grad.addColorStop(1, theme.bgBot);
+        grad.addColorStop(0, effTheme.bgTop);
+        grad.addColorStop(1, effTheme.bgBot);
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, W, H);
 
         const radial = ctx.createRadialGradient(W / 2, H * 0.38, 80, W / 2, H * 0.44, W * 0.78);
-        radial.addColorStop(0, theme.patternColor);
+        radial.addColorStop(0, effTheme.patternColor);
         radial.addColorStop(1, "transparent");
         ctx.fillStyle = radial;
         ctx.fillRect(0, 0, W, H);
 
-        drawIslamicSceneArt(ctx, W, H, theme, elapsedMs);
+        drawIslamicSceneArt(ctx, W, H, effTheme, elapsedMs);
+      }
+
+      // تظليل الحواف السينمائي (Vignette)
+      if (opts.cinemaVignette) {
+        const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.28, W / 2, H / 2, Math.max(W, H) * 0.76);
+        vg.addColorStop(0, "transparent");
+        vg.addColorStop(1, "rgba(0, 0, 0, 0.56)");
+        ctx.fillStyle = vg;
+        ctx.fillRect(0, 0, W, H);
       }
 
       // 1.5) محرك المؤثرات السينمائية المتحركة الجديد
@@ -6232,7 +6603,17 @@ const cleanCaption = String(customCaption || "").trim();
         ctx.font = `600 ${isStory ? 21 : 18}px 'IBM Plex Sans Arabic', sans-serif`;
         ctx.fillText(`🎙️ تلاوة: ${reciterName}`, W / 2, currentY);
       }
-
+if (opts.showEnTrans && opts.enTransText) {
+        currentY += (isStory ? 28 : 20);
+        ctx.save();
+        ctx.direction = "ltr";
+        ctx.fillStyle = "rgba(255,255,255,0.88)";
+        const enFont = isStory ? 21 : 17;
+        ctx.font = `italic 500 ${enFont}px Georgia, serif`;
+        const enLines = wrapArabicLines(ctx, opts.enTransText, W - (isWide ? 360 : 220)).slice(0, 3);
+        enLines.forEach((el) => { ctx.fillText(el, W / 2, currentY); currentY += Math.round(enFont * 1.4); });
+        ctx.restore();
+      }
       if (showTafsir && tafsirBoxH > 0) {
         const boxTop = currentY + (isStory ? 22 : 14);
         const boxX = isWide ? 140 : 88;
@@ -6324,6 +6705,14 @@ let ty = boxTop + (isStory ? 58 : 44);
         ctx.font = `600 ${isStory ? 23 : 19}px 'IBM Plex Sans Arabic', sans-serif`;
 ctx.fillText(String(customBrand || "").trim() || "منصة تلاوات • القرآن الكريم", W / 2, footerY);
         ctx.globalAlpha = 1;
+
+      }
+      if (opts.transitionFlashAlpha > 0.01) {
+        ctx.save();
+        ctx.fillStyle = accent;
+        ctx.globalAlpha = Math.min(0.45, opts.transitionFlashAlpha);
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
       }
     }
 
@@ -6588,6 +6977,9 @@ let cancelVideoRender = false;
             }
 
             let tText = "";
+            let enText = "";
+            if (opts.showEnTrans) enText = await fetchStudioEnglishTrans(surahNum, a);
+            const ayahMedia = resolveMediaForAyah(a - startAyah, a, opts);
             if (opts.showTafsir) tText = await fetchStudioTafsir(surahNum, a, opts.tafsirEdition);
 
             const audioUrl = getAyahAudioUrl(reciterKey, surahNum, a);
@@ -6600,6 +6992,8 @@ let cancelVideoRender = false;
             versesTimeline.push({
               verse: { surah: surahNum, ayah: a, text: vText },
               tafsir: tText,
+              enTrans: enText,
+              media: ayahMedia,
               counterText: totalAyatCount > 1 ? `آية ${a - startAyah + 1} من ${totalAyatCount}` : "",
               buffer: decodedBuf,
               startSec: scheduledCursorSec,
@@ -6657,13 +7051,41 @@ let cancelVideoRender = false;
             ctx.save();
             ctx.scale(scaleX, scaleY);
 
-            if (activeItem) {
+if (opts.cinemaIntro && currentSec < 1.6 && partIdx === 0) {
+              // غلاف افتتاحي سينمائي باسم السورة والقارئ في أول 1.6 ثانية
+              const pIn = Math.min(1, currentSec / 0.45);
+              const pOut = currentSec > 1.2 ? Math.max(0, (1.6 - currentSec) / 0.4) : 1;
+              const sInfo = SURAHS.find((x) => x.n === surahNum);
+              renderDynamicVideoFrame(ctx, logicalW, logicalH, { surah: surahNum, ayah: cFrom, text: "" }, "", theme, { ...opts, showTafsir: false, showEnTrans: false, showCounter: false, activeAyahMedia: activeItem?.media }, 0.01, elapsedMs);
+              ctx.save();
+              ctx.globalAlpha = Math.min(pIn, pOut);
+              ctx.textAlign = "center"; ctx.direction = "rtl";
+              ctx.fillStyle = activeAccent;
+              ctx.font = `bold ${studioRatio === "story" ? 72 : 56}px 'Amiri', serif`;
+              ctx.fillText(`﴿ سورة ${sInfo ? sInfo.name : surahNum} ﴾`, logicalW / 2, logicalH * 0.48);
+              ctx.fillStyle = "#f7f3e8";
+              ctx.font = `600 ${studioRatio === "story" ? 32 : 26}px 'IBM Plex Sans Arabic', sans-serif`;
+              ctx.fillText(`🎙️ ${reciterName}`, logicalW / 2, logicalH * 0.55);
+              ctx.restore();
+            } else if (activeItem) {
+              if (activeItem.media?.type === "video" && activeItem.media.el.paused) {
+                activeItem.media.el.play().catch(() => {});
+              }
+              const timeIn = currentSec - activeItem.startSec;
+              const flashAlpha = (opts.transitionType === "flash" && timeIn < 0.35) ? (1 - timeIn / 0.35) * 0.42 : 0;
+              const transScale = (opts.transitionType === "zoom" && timeIn < 0.45) ? (1.06 - (timeIn / 0.45) * 0.06) : 1;
               renderDynamicVideoFrame(
                 ctx, logicalW, logicalH,
                 activeItem.verse,
                 activeItem.tafsir,
                 theme,
-                { ...opts, reciterName, counterText: activeItem.counterText, audioLevels, animOffsetY, animScale, ayahProgress },
+                {
+                  ...opts, reciterName, counterText: activeItem.counterText,
+                  enTransText: activeItem.enTrans || "",
+                  activeAyahMedia: activeItem.media || null,
+                  transitionFlashAlpha: flashAlpha,
+                  audioLevels, animOffsetY, animScale: animScale * transScale, ayahProgress
+                },
                 opacity,
                 elapsedMs
               );
@@ -6699,8 +7121,12 @@ let cancelVideoRender = false;
           };
 
           // ===== المسار الأول الآمن: WebCodecs مع Backpressure حقيقي يمنع انفجار الرام =====
-          if (!hasCustomVid && window.Mp4Muxer && typeof VideoEncoder !== "undefined" && typeof AudioEncoder !== "undefined") {
-            const sampleRate = 44100;
+const hasAnyUploadedVid = hasCustomVid || versesTimeline.some((it) => it.media?.type === "video");
+          const ambientBuf = (opts.ambientSound && opts.ambientSound !== "none")
+            ? createAmbientNatureBuffer(actx, opts.ambientSound, totalVideoDurationSec + 0.5)
+            : null;
+          if (!hasAnyUploadedVid && window.Mp4Muxer && typeof VideoEncoder !== "undefined" && typeof AudioEncoder !== "undefined") {
+                        const sampleRate = 44100;
             const vConfig = { codec: "avc1.42001f", width: W, height: H, bitrate: videoBitrate, framerate: fps };
             const aConfig = { codec: "mp4a.40.2", sampleRate, numberOfChannels: 2, bitrate: 96_000 };
 
@@ -6740,6 +7166,18 @@ let cancelVideoRender = false;
                 src.connect(offlineCtx.destination);
                 src.start(item.startSec);
               });
+              if (ambientBuf) {
+            const ambSrc = actx.createBufferSource();
+            const ambGain = actx.createGain();
+            ambGain.gain.value = opts.ambientVol || 0.12;
+            ambSrc.buffer = ambientBuf;
+            ambSrc.connect(ambGain);
+            ambGain.connect(dest);
+            ambGain.connect(monitorGain);
+            ambSrc.start(actx.currentTime);
+          }
+          
+
               let renderedAudio = await offlineCtx.startRendering();
               offlineCtx = null;
 
@@ -6836,7 +7274,15 @@ let cancelVideoRender = false;
             srcNode.connect(monitorGain);
             srcNode.start(actx.currentTime + item.startSec);
           });
-
+if (ambientBuf) {
+                const ambSrc = offlineCtx.createBufferSource();
+                const ambGain = offlineCtx.createGain();
+                ambGain.gain.value = opts.ambientVol || 0.12;
+                ambSrc.buffer = ambientBuf;
+                ambSrc.connect(ambGain);
+                ambGain.connect(offlineCtx.destination);
+                ambSrc.start(0);
+              }
           const canvasStream = studioCanvas.captureStream(fps);
           const combinedStream = new MediaStream([...canvasStream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
           const mimeType = [
@@ -7444,8 +7890,15 @@ movingStar: Boolean(document.getElementById("optMovingStar")?.checked),
 boldText: Boolean(document.getElementById("optBoldText")?.checked ?? true),
         fontFamily: document.getElementById("studioFontFamilySelect")?.value || "amiri_quran",
         bgDimmer: Number(document.getElementById("studioBgDimmer")?.value || 0.55),
-        customCaption: document.getElementById("studioCustomCaption")?.value || "",
-        customBrand: document.getElementById("studioCustomBrandFooter")?.value || ""
+customCaption: document.getElementById("studioCustomCaption")?.value || "",
+        customBrand: document.getElementById("studioCustomBrandFooter")?.value || "",
+        mediaSequenceMode: document.getElementById("studioMediaSequenceMode")?.value || "single",
+        ambientSound: document.getElementById("studioAmbientSoundSelect")?.value || "none",
+        ambientVol: Number(document.getElementById("studioAmbientVol")?.value || 0.12),
+        transitionType: document.getElementById("studioTransitionSelect")?.value || "fade",
+        cinemaIntro: Boolean(document.getElementById("optCinemaIntro")?.checked),
+        showEnTrans: Boolean(document.getElementById("optShowEnTrans")?.checked),
+        cinemaVignette: Boolean(document.getElementById("optCinemaVignette")?.checked ?? true)
             };
     }
 
@@ -7560,7 +8013,7 @@ const startSel = document.getElementById("studioStartAyah");
           trimAudio.pause();
         }
       };
-const fullSurahOnlyKeys = ["obada", "jleel", "abkr", "islam", "hazza", "qarafi"];
+const fullSurahOnlyKeys = ["obada", "jleel", "abkr", "islam", "hazza", "qarafi", "nufais", "raad", "badr", "wadee"];
       if (recSel) {
         if (currentReciter && !fullSurahOnlyKeys.includes(currentReciter) && MUSHAF_RECITERS[currentReciter]) {
           recSel.value = currentReciter;
@@ -8314,6 +8767,182 @@ let lastRandomHue = -100;
         showToast(autoRandToggle.checked ? "🔄 سيتم توليد خلفية وستايل جديد تلقائياً مع كل ريلز ✓" : "تم إيقاف التغيير التلقائي.");
       });
     }
+    // ================= ثيمات الطبيعة الـ 10 + محرك توزيع الوسائط لكل آية =================
+    const NATURE_THEME_KEYS = [
+      "nat_waterfall", "nat_ocean_sunset", "nat_mountain_mist", "nat_rain_window", "nat_forest_rays",
+      "nat_milkyway", "nat_autumn_leaves", "nat_desert_dunes", "nat_cherry_wind", "nat_aurora_lake"
+    ];
+    const NATURE_LABELS = {
+      nat_waterfall: "🌊 شلال وغابة", nat_ocean_sunset: "🌅 بحر وغروب", nat_mountain_mist: "⛰️ جبال وضباب",
+      nat_rain_window: "🌧️ مطر على زجاج", nat_forest_rays: "🌲 غابة وأشعة شمس", nat_milkyway: "🌌 مجرة وجبال",
+      nat_autumn_leaves: "🍂 خريف وأوراق", nat_desert_dunes: "🏜️ صحراء وغسق", nat_cherry_wind: "🌸 نسيم وزهور",
+      nat_aurora_lake: "🏞️ بحيرة وشفق"
+    };
+
+    Object.assign(STUDIO_THEMES, {
+      nat_waterfall:     { scene: "nat_waterfall", bgTop: "#064e3b", bgBot: "#021810", frame: "#6ee7b7", frameInner: "rgba(110,231,183,0.4)", text: "#ecfdf5", accent: "#6ee7b7", tafsirBg: "rgba(0,0,0,0.42)", tafsirText: "#d1fae5", patternColor: "rgba(110,231,183,0.06)" },
+      nat_ocean_sunset:  { scene: "nat_ocean_sunset", bgTop: "#431407", bgBot: "#0c0a24", frame: "#fdba74", frameInner: "rgba(253,186,116,0.4)", text: "#fff7ed", accent: "#fdba74", tafsirBg: "rgba(0,0,0,0.44)", tafsirText: "#ffedd5", patternColor: "rgba(253,186,116,0.07)" },
+      nat_mountain_mist: { scene: "nat_mountain_mist", bgTop: "#1e293b", bgBot: "#020617", frame: "#cbd5e1", frameInner: "rgba(203,213,225,0.4)", text: "#f8fafc", accent: "#e2e8f0", tafsirBg: "rgba(15,23,42,0.55)", tafsirText: "#e2e8f0", patternColor: "rgba(203,213,225,0.05)" },
+      nat_rain_window:   { scene: "nat_rain_window", bgTop: "#0b1329", bgBot: "#020617", frame: "#93c5fd", frameInner: "rgba(147,197,253,0.4)", text: "#f0f9ff", accent: "#93c5fd", tafsirBg: "rgba(15,23,42,0.62)", tafsirText: "#dbeafe", patternColor: "rgba(147,197,253,0.05)" },
+      nat_forest_rays:   { scene: "nat_forest_rays", bgTop: "#14532d", bgBot: "#03150a", frame: "#bbf7d0", frameInner: "rgba(187,247,208,0.4)", text: "#f0fdf4", accent: "#86efac", tafsirBg: "rgba(0,0,0,0.42)", tafsirText: "#dcfce7", patternColor: "rgba(134,239,172,0.06)" },
+      nat_milkyway:      { scene: "nat_milkyway", bgTop: "#030712", bgBot: "#1e1b4b", frame: "#fde047", frameInner: "rgba(253,224,71,0.4)", text: "#f8fafc", accent: "#fde047", tafsirBg: "rgba(2,6,23,0.52)", tafsirText: "#fef9c3", patternColor: "rgba(253,224,71,0.06)" },
+      nat_autumn_leaves: { scene: "nat_autumn_leaves", bgTop: "#451a03", bgBot: "#120905", frame: "#fbbf24", frameInner: "rgba(251,191,36,0.4)", text: "#fffbeb", accent: "#fbbf24", tafsirBg: "rgba(0,0,0,0.46)", tafsirText: "#fef3c7", patternColor: "rgba(251,191,36,0.06)" },
+      nat_desert_dunes:  { scene: "nat_desert_dunes", bgTop: "#3b1708", bgBot: "#0e0703", frame: "#fed7aa", frameInner: "rgba(254,215,170,0.4)", text: "#fff7ed", accent: "#fdba74", tafsirBg: "rgba(0,0,0,0.44)", tafsirText: "#ffedd5", patternColor: "rgba(253,186,116,0.06)" },
+      nat_cherry_wind:   { scene: "nat_cherry_wind", bgTop: "#3f0d1e", bgBot: "#150924", frame: "#fbcfe8", frameInner: "rgba(251,207,232,0.4)", text: "#fdf2f8", accent: "#f9a8d4", tafsirBg: "rgba(0,0,0,0.42)", tafsirText: "#fce7f3", patternColor: "rgba(249,168,212,0.06)" },
+      nat_aurora_lake:   { scene: "nat_aurora_lake", bgTop: "#022c22", bgBot: "#081229", frame: "#5eead4", frameInner: "rgba(94,234,212,0.4)", text: "#f0fdfa", accent: "#5eead4", tafsirBg: "rgba(2,24,24,0.52)", tafsirText: "#ccfbf1", patternColor: "rgba(94,234,212,0.06)" }
+    });
+
+    let studioMultiMediaPool = []; // [{ id, name, type: "image"|"video", el, url }]
+    const studioPerAyahOverrides = new Map(); // ayahNum -> "theme:nat_..." | "pool:0"
+
+    // ربط أزرار الـ 10 مشاهد طبيعة
+    document.querySelectorAll("#studioNatureRow [data-sbg]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        studioCustomImage = null;
+        if (studioCustomVideo) { try { studioCustomVideo.pause(); } catch {} studioCustomVideo = null; }
+        document.getElementById("studioClearCustomBgBtn")?.classList.add("hidden");
+        studioBg = btn.dataset.sbg;
+        document.querySelectorAll("#studioBgRow [data-sbg], #studioNatureRow [data-sbg]").forEach((b) => b.classList.toggle("active", b === btn));
+        syncStudioPreviewLoop();
+      });
+    });
+
+    function resolveMediaForAyah(ayahIdx, ayahNum, opts) {
+      const mode = opts.mediaSequenceMode || "single";
+      if (mode === "single") return null;
+
+      if (mode === "custom_per_ayah") {
+        const picked = studioPerAyahOverrides.get(ayahNum);
+        if (picked?.startsWith("pool:")) {
+          const item = studioMultiMediaPool[Number(picked.split(":")[1])];
+          if (item) return item;
+        }
+        if (picked?.startsWith("theme:")) {
+          return { type: "theme", themeId: picked.split(":")[1] };
+        }
+        return { type: "theme", themeId: NATURE_THEME_KEYS[ayahIdx % NATURE_THEME_KEYS.length] };
+      }
+
+      if (mode === "img_then_vids") {
+        // أول آية: صورة (من جهازك إن رفعت، وإلا خلفية ثابتة)، والباقي: فيديوهاتك أو مشاهد الطبيعة المتحركة
+        const imgs = studioMultiMediaPool.filter((m) => m.type === "image");
+        const vids = studioMultiMediaPool.filter((m) => m.type === "video");
+        if (ayahIdx === 0) {
+          if (imgs.length) return imgs[0];
+          if (studioCustomImage) return { type: "image", el: studioCustomImage };
+          return { type: "theme", themeId: "kaaba" };
+        }
+        if (vids.length) return vids[(ayahIdx - 1) % vids.length];
+        return { type: "theme", themeId: NATURE_THEME_KEYS[(ayahIdx - 1) % NATURE_THEME_KEYS.length] };
+      }
+
+      // auto_nature: لو المستخدم رفع عدة وسائط يتبدل بينهم، وإلا يتبدل بين الـ 10 مشاهد طبيعة تلقائياً
+      if (studioMultiMediaPool.length > 0) {
+        return studioMultiMediaPool[ayahIdx % studioMultiMediaPool.length];
+      }
+      return { type: "theme", themeId: NATURE_THEME_KEYS[ayahIdx % NATURE_THEME_KEYS.length] };
+    }
+
+    function renderPerAyahMediaSlotsUI() {
+      const wrap = document.getElementById("studioPerAyahSlotsWrap");
+      const mode = document.getElementById("studioMediaSequenceMode")?.value || "single";
+      if (!wrap) return;
+      wrap.classList.toggle("hidden", mode !== "custom_per_ayah");
+      if (mode !== "custom_per_ayah" || !studioVerse) return;
+
+      const sA = Number(document.getElementById("studioStartAyah")?.value || studioVerse.ayah);
+      const eA = Math.min(sA + 14, Number(document.getElementById("studioEndAyah")?.value || sA));
+
+      const poolOpts = studioMultiMediaPool.map((m, idx) => `<option value="pool:${idx}">${m.type === "video" ? "🎬" : "🖼️"} ${escapeHtml(m.name.slice(0, 18))}</option>`).join("");
+      const natOpts = NATURE_THEME_KEYS.map((k) => `<option value="theme:${k}">${NATURE_LABELS[k]}</option>`).join("");
+
+      let html = "";
+      for (let a = sA; a <= eA; a++) {
+        const idx = a - sA;
+        const curVal = studioPerAyahOverrides.get(a) || (studioMultiMediaPool[idx] ? `pool:${idx}` : `theme:${NATURE_THEME_KEYS[idx % NATURE_THEME_KEYS.length]}`);
+        studioPerAyahOverrides.set(a, curVal);
+        html += `
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+            <span style="font-size:11px; color:var(--gold); font-weight:700; white-space:nowrap;">الآية ${a}:</span>
+            <select class="reciter-select" data-ayah-slot="${a}" style="flex:1; max-width:100%; padding:4px 7px; font-size:11px;">
+              ${poolOpts}${natOpts}
+            </select>
+          </div>`;
+      }
+      wrap.innerHTML = html;
+      wrap.querySelectorAll("[data-ayah-slot]").forEach((sel) => {
+        const aNum = Number(sel.dataset.ayahSlot);
+        sel.value = studioPerAyahOverrides.get(aNum) || sel.options[0]?.value;
+        sel.addEventListener("change", () => {
+          studioPerAyahOverrides.set(aNum, sel.value);
+          syncStudioPreviewLoop();
+        });
+      });
+    }
+
+    document.getElementById("studioMediaSequenceMode")?.addEventListener("change", () => {
+      renderPerAyahMediaSlotsUI();
+      syncStudioPreviewLoop();
+    });
+    document.getElementById("studioStartAyah")?.addEventListener("change", renderPerAyahMediaSlotsUI);
+    document.getElementById("studioEndAyah")?.addEventListener("change", renderPerAyahMediaSlotsUI);
+
+    // رفع عدة صور وفيديوهات من جهاز المستخدم دفعة واحدة لتوزيعها على الآيات
+    document.getElementById("studioPickMultiMediaBtn")?.addEventListener("click", () => document.getElementById("studioMultiMediaInput")?.click());
+    document.getElementById("studioMultiMediaInput")?.addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      for (const f of files) {
+        if (f.type.startsWith("video/")) {
+          const url = URL.createObjectURL(f);
+          const v = document.createElement("video");
+          v.src = url; v.muted = true; v.loop = true; v.playsInline = true; v.preload = "auto";
+          await new Promise((res) => { v.onloadeddata = res; v.onerror = res; setTimeout(res, 3500); });
+          studioMultiMediaPool.push({ name: f.name, type: "video", el: v, url });
+        } else {
+          const img = await new Promise((res) => {
+            const rd = new FileReader();
+            rd.onload = () => { const im = new Image(); im.onload = () => res(im); im.src = rd.result; };
+            rd.readAsDataURL(f);
+          });
+          studioMultiMediaPool.push({ name: f.name, type: "image", el: img, url: "" });
+        }
+      }
+      document.getElementById("studioClearMultiMediaBtn")?.classList.remove("hidden");
+      const cntEl = document.getElementById("studioMultiMediaCount");
+      if (cntEl) cntEl.textContent = `${studioMultiMediaPool.length} ملف مرفوع ✓`;
+      const modeSel = document.getElementById("studioMediaSequenceMode");
+      if (modeSel && modeSel.value === "single") {
+        const hasImg = studioMultiMediaPool.some((m) => m.type === "image");
+        const hasVid = studioMultiMediaPool.some((m) => m.type === "video");
+        modeSel.value = (hasImg && hasVid) ? "img_then_vids" : "custom_per_ayah";
+      }
+      renderPerAyahMediaSlotsUI();
+      syncStudioPreviewLoop();
+      showToast(`تمت إضافة ${files.length} ملفات لتوزيعها على الآيات ✓`);
+    });
+
+    document.getElementById("studioClearMultiMediaBtn")?.addEventListener("click", () => {
+      studioMultiMediaPool.forEach((m) => { if (m.type === "video") { try { m.el.pause(); } catch {} if (m.url) URL.revokeObjectURL(m.url); } });
+      studioMultiMediaPool = [];
+      studioPerAyahOverrides.clear();
+      document.getElementById("studioClearMultiMediaBtn")?.classList.add("hidden");
+      const cntEl = document.getElementById("studioMultiMediaCount");
+      if (cntEl) cntEl.textContent = "تلقائي";
+      renderPerAyahMediaSlotsUI();
+      syncStudioPreviewLoop();
+    });
+
+    // أحداث الخصائص السينمائية الجديدة
+    document.getElementById("studioAmbientSoundSelect")?.addEventListener("change", (e) => {
+      document.getElementById("studioAmbientVolRow")?.classList.toggle("hidden", e.target.value === "none");
+    });
+    document.getElementById("studioAmbientVol")?.addEventListener("input", (e) => {
+      document.getElementById("studioAmbientVolVal").textContent = `${Math.round(Number(e.target.value) * 100)}%`;
+    });
+    ["studioTransitionSelect", "optCinemaIntro", "optShowEnTrans", "optCinemaVignette"].forEach((id) => {
+      document.getElementById(id)?.addEventListener("change", syncStudioPreviewLoop);
+    });
     document.getElementById("studioDownloadBtn")?.addEventListener("click", () => {
       if (!studioVerse || !studioCanvas) return;
       studioCanvas.toBlob((blob) => {
