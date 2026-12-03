@@ -1,4 +1,4 @@
-const APP_CACHE = "tilawat-app-shell-v23";
+const APP_CACHE = "tilawat-app-shell-v24";
 const FONTS_CACHE = "tilawat-mushaf-fonts-v1";
 const HADITH_CACHE = "tilawat-hadith-books-v1";
 
@@ -92,9 +92,9 @@ self.addEventListener("fetch", (event) => {
   }
 
   // ب) ملفات كتب الحديث الشريف (JSON) من cdn.jsdelivr.net: الكاش أولاً ثم الشبكة
-  if (
+if (
     url.hostname.includes("cdn.jsdelivr.net") &&
-    (url.pathname.includes("hadith-json") || url.pathname.includes("hadith-api"))
+    (url.pathname.includes("hadith-json") || url.pathname.includes("hadith-api") || url.pathname.includes("hisn_almuslim"))
   ) {
     event.respondWith(
       caches.open(HADITH_CACHE).then(async (cache) => {

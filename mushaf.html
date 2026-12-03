@@ -2674,46 +2674,70 @@
             <input type="checkbox" id="optAutoRandomReelStyle" />
           </label>
         </div>
-        <!-- مكتبة 10 مشاهد طبيعة حية + محرك توزيع الفيديوهات والصور لكل آية -->
-        <div class="studio-section-box" style="border-color:rgba(16,185,129,0.42); background:rgba(16,185,129,0.05);">
+<!-- مكتبة فيديوهات الطبيعة الأصلية (MP4 حقيقي) + بحث Pexels HD + توزيع لكل آية -->
+        <div class="studio-section-box" style="border-color:rgba(16,185,129,0.48); background:rgba(16,185,129,0.06);">
           <div class="studio-label">
-            <span>🌿 10 مشاهد طبيعة حية + فيديوهات/صور لكل آية</span>
-            <span id="studioMultiMediaCount" style="font-size:10.5px; color:#34d399;">تلقائي</span>
+            <span>🎬 فيديوهات طبيعة أصلية (MP4 حقيقي) + توزيع لكل آية</span>
+            <span id="studioMultiMediaCount" style="font-size:10.5px; color:#34d399;">0 ملف</span>
           </div>
 
-          <div class="studio-bg-grid" id="studioNatureRow" style="max-height:112px;">
-            <button type="button" class="studio-bg-btn" data-sbg="nat_waterfall" style="background:linear-gradient(135deg,#064e3b,#022c22); color:#6ee7b7;">🌊 شلال وغابة</button>
-            <button type="button" class="studio-bg-btn" data-sbg="nat_ocean_sunset" style="background:linear-gradient(135deg,#7c2d12,#1e1b4b); color:#fdba74;">🌅 بحر وغروب</button>
-            <button type="button" class="studio-bg-btn" data-sbg="nat_mountain_mist" style="background:linear-gradient(135deg,#1e293b,#0f172a); color:#cbd5e1;">⛰️ جبال وضباب</button>
-            <button type="button" class="studio-bg-btn" data-sbg="nat_rain_window" style="background:linear-gradient(135deg,#0f172a,#1e293b); color:#93c5fd;">🌧️ مطر على زجاج</button>
-            <button type="button" class="studio-bg-btn" data-sbg="nat_forest_rays" style="background:linear-gradient(135deg,#14532d,#052e16); color:#bbf7d0;">🌲 غابة وأشعة شمس</button>
-            <button type="button" class="studio-bg-btn" data-sbg="nat_milkyway" style="background:linear-gradient(135deg,#020617,#1e1b4b); color:#fde047;">🌌 مجرة وجبال</button>
-            <button type="button" class="studio-bg-btn" data-sbg="nat_autumn_leaves" style="background:linear-gradient(135deg,#451a03,#1c1917); color:#fbbf24;">🍂 خريف وأوراق</button>
-            <button type="button" class="studio-bg-btn" data-sbg="nat_desert_dunes" style="background:linear-gradient(135deg,#431407,#1c1917); color:#fed7aa;">🏜️ صحراء وغسق</button>
-            <button type="button" class="studio-bg-btn" data-sbg="nat_cherry_wind" style="background:linear-gradient(135deg,#4c0519,#1e1b4b); color:#fbcfe8;">🌸 نسيم وزهور</button>
-            <button type="button" class="studio-bg-btn" data-sbg="nat_aurora_lake" style="background:linear-gradient(135deg,#042f2e,#0f172a); color:#5eead4;">🏞️ بحيرة وشفق</button>
+          <!-- 1) مكتبة 10 فيديوهات MP4 من مجلد videos/ في مشروعك -->
+          <div style="font-size:10.5px; color:var(--ui-muted);">📁 فيديوهاتك الجاهزة في مجلد <code>videos/</code> (اضغط للتشغيل أو الإضافة للآيات):</div>
+          <div class="studio-bg-grid" id="studioRealVideosRow" style="max-height:110px;">
+            <button type="button" class="studio-bg-btn" data-realvid="1" style="background:rgba(16,185,129,0.16); color:#a7f3d0;">🎬 1. شلال</button>
+            <button type="button" class="studio-bg-btn" data-realvid="2" style="background:rgba(16,185,129,0.16); color:#a7f3d0;">🎬 2. بحر وغروب</button>
+            <button type="button" class="studio-bg-btn" data-realvid="3" style="background:rgba(16,185,129,0.16); color:#a7f3d0;">🎬 3. مطر حقيقي</button>
+            <button type="button" class="studio-bg-btn" data-realvid="4" style="background:rgba(16,185,129,0.16); color:#a7f3d0;">🎬 4. سحاب وسماء</button>
+            <button type="button" class="studio-bg-btn" data-realvid="5" style="background:rgba(16,185,129,0.16); color:#a7f3d0;">🎬 5. غابة وأشجار</button>
+            <button type="button" class="studio-bg-btn" data-realvid="6" style="background:rgba(16,185,129,0.16); color:#a7f3d0;">🎬 6. ليل ونجوم</button>
+            <button type="button" class="studio-bg-btn" data-realvid="7" style="background:rgba(16,185,129,0.16); color:#a7f3d0;">🎬 7. جبال وضباب</button>
+            <button type="button" class="studio-bg-btn" data-realvid="8" style="background:rgba(16,185,129,0.16); color:#a7f3d0;">🎬 8. صحراء وغسق</button>
+            <button type="button" class="studio-bg-btn" data-realvid="9" style="background:rgba(16,185,129,0.16); color:#a7f3d0;">🎬 9. خريف وورق</button>
+            <button type="button" class="studio-bg-btn" data-realvid="10" style="background:rgba(16,185,129,0.16); color:#a7f3d0;">🎬 10. أجواء هادئة</button>
+          </div>
+
+          <!-- 2) بحث مباشر عن آلاف فيديوهات الطبيعة الأصلية HD من Pexels (مجاني) -->
+          <div style="display:flex; flex-direction:column; gap:6px; padding:8px; border-radius:11px; background:rgba(0,0,0,0.3); border:1px solid rgba(224,190,116,0.25);">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+              <span style="font-size:11px; color:var(--gold); font-weight:700;">🌐 بحث فيديوهات HD أصلية أونلاين (Pexels)</span>
+              <button type="button" class="jump-tool-btn" id="btnSetPexelsKey" style="padding:3px 8px; font-size:10px;">🔑 مفتاح Pexels</button>
+            </div>
+            <div style="display:flex; gap:5px;">
+              <input type="text" id="pexelsSearchInput" class="reciter-select" placeholder="ابحث بالإنجليزي: rain, ocean, forest, clouds..." style="flex:1; max-width:100%; padding:5px 8px; font-size:11.5px;" />
+              <button type="button" class="jump-tool-btn primary" id="btnPexelsSearch" style="padding:5px 10px; font-size:11.5px;">بحث 🎬</button>
+            </div>
+            <div class="pills-row" id="pexelsQuickTags">
+              <button type="button" class="pill-btn" data-pq="rain nature" style="padding:4px 9px; font-size:10.5px;">🌧️ مطر</button>
+              <button type="button" class="pill-btn" data-pq="ocean sunset" style="padding:4px 9px; font-size:10.5px;">🌊 بحر</button>
+              <button type="button" class="pill-btn" data-pq="clouds sky" style="padding:4px 9px; font-size:10.5px;">☁️ سحاب</button>
+              <button type="button" class="pill-btn" data-pq="forest sunbeams" style="padding:4px 9px; font-size:10.5px;">🌲 غابة</button>
+              <button type="button" class="pill-btn" data-pq="waterfall nature" style="padding:4px 9px; font-size:10.5px;">💦 شلال</button>
+              <button type="button" class="pill-btn" data-pq="night stars sky" style="padding:4px 9px; font-size:10.5px;">🌌 نجوم</button>
+              <button type="button" class="pill-btn" data-pq="mosque islamic" style="padding:4px 9px; font-size:10.5px;">🕌 مساجد</button>
+            </div>
+            <div id="pexelsResultsGrid" class="hidden" style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; max-height:170px; overflow-y:auto; padding-top:4px;"></div>
+          </div>
+
+          <!-- 3) رفع عدة فيديوهات وصور حقيقية من جهازك وتوزيعها على الآيات -->
+          <div class="studio-upload-bar">
+            <input type="file" id="studioMultiMediaInput" accept="image/*,video/mp4,video/webm,video/quicktime" multiple class="hidden" />
+            <button type="button" class="jump-tool-btn primary" id="studioPickMultiMediaBtn" style="flex:1; padding:8px;">📁 ارفع عدة فيديوهات وصور من جهازك للآيات</button>
+            <button type="button" class="jump-tool-btn hidden" id="studioClearMultiMediaBtn" style="padding:8px 10px; color:#fca5a5;">مسح</button>
           </div>
 
           <div>
             <div style="font-size:11px; color:var(--ui-muted); margin-bottom:3px;">🎞️ نظام توزيع الفيديوهات والصور على الآيات:</div>
             <select id="studioMediaSequenceMode" class="reciter-select" style="max-width:100%; padding:6px 8px; font-size:12px;">
-              <option value="single" selected>خلفية / فيديو واحد لجميع الآيات</option>
-              <option value="auto_nature">🌿 تبديل تلقائي بين الـ 10 مشاهد طبيعة لكل آية</option>
-              <option value="img_then_vids">🖼️←🎬 أول آية صورة (غلاف) والباقي فيديوهات/طبيعة</option>
-              <option value="custom_per_ayah">🎯 تخصيص يدوي لكل آية على حدة (صورة أو فيديو أو طبيعة)</option>
+              <option value="single" selected>فيديو / صورة واحدة لجميع الآيات</option>
+              <option value="auto_videos">🎬 فيديو مختلف لكل آية (من الفيديوهات المختارة / مجلد videos)</option>
+              <option value="img_then_vids">🖼️←🎬 أول آية صورة والباقي فيديوهات أصلية</option>
+              <option value="custom_per_ayah">🎯 تخصيص يدوي لكل آية (اختار لكل آية الفيديو أو الصورة بتاعتها)</option>
             </select>
           </div>
 
-          <div class="studio-upload-bar">
-            <input type="file" id="studioMultiMediaInput" accept="image/*,video/mp4,video/webm,video/quicktime" multiple class="hidden" />
-            <button type="button" class="jump-tool-btn primary" id="studioPickMultiMediaBtn" style="flex:1; padding:8px;">📁 ارفع عدة صور وفيديوهات من جهازك تتوزع على الآيات</button>
-            <button type="button" class="jump-tool-btn hidden" id="studioClearMultiMediaBtn" style="padding:8px 10px; color:#fca5a5;">مسح</button>
-          </div>
-
           <!-- قائمة تخصيص كل آية لوحدها -->
-          <div id="studioPerAyahSlotsWrap" class="hidden" style="display:flex; flex-direction:column; gap:5px; max-height:155px; overflow-y:auto; padding:6px; border-radius:10px; background:rgba(0,0,0,0.28); border:1px solid rgba(255,255,255,0.08);"></div>
+          <div id="studioPerAyahSlotsWrap" class="hidden" style="display:flex; flex-direction:column; gap:5px; max-height:160px; overflow-y:auto; padding:6px; border-radius:10px; background:rgba(0,0,0,0.28); border:1px solid rgba(255,255,255,0.08);"></div>
         </div>
-
         <!-- خصائص سينمائية حصرية (صوت طبيعة مدمج + ترجمة إنجليزية + غلاف افتتاحي + انتقالات) -->
         <div class="studio-section-box" style="border-color:rgba(224,190,116,0.38);">
           <div class="studio-label"><span>🎬 خصائص سينمائية حصرية (مؤثرات وصوت محيطي)</span></div>
@@ -6979,7 +7003,7 @@ let cancelVideoRender = false;
             let tText = "";
             let enText = "";
             if (opts.showEnTrans) enText = await fetchStudioEnglishTrans(surahNum, a);
-            const ayahMedia = resolveMediaForAyah(a - startAyah, a, opts);
+const ayahMedia = await resolveMediaForAyah(a - startAyah, a, opts);
             if (opts.showTafsir) tText = await fetchStudioTafsir(surahNum, a, opts.tafsirEdition);
 
             const audioUrl = getAyahAudioUrl(reciterKey, surahNum, a);
@@ -7176,7 +7200,7 @@ const hasAnyUploadedVid = hasCustomVid || versesTimeline.some((it) => it.media?.
             ambGain.connect(monitorGain);
             ambSrc.start(actx.currentTime);
           }
-          
+
 
               let renderedAudio = await offlineCtx.startRendering();
               offlineCtx = null;
@@ -8767,80 +8791,225 @@ let lastRandomHue = -100;
         showToast(autoRandToggle.checked ? "🔄 سيتم توليد خلفية وستايل جديد تلقائياً مع كل ريلز ✓" : "تم إيقاف التغيير التلقائي.");
       });
     }
-    // ================= ثيمات الطبيعة الـ 10 + محرك توزيع الوسائط لكل آية =================
-    const NATURE_THEME_KEYS = [
-      "nat_waterfall", "nat_ocean_sunset", "nat_mountain_mist", "nat_rain_window", "nat_forest_rays",
-      "nat_milkyway", "nat_autumn_leaves", "nat_desert_dunes", "nat_cherry_wind", "nat_aurora_lake"
+// ================= محرك الفيديوهات الأصلية الحقيقية (MP4) + Pexels HD API =================
+    // لو عايز البحث يشتغل لكل زوار موقعك مباشرة، حط مفتاح Pexels المجاني هنا بين علامتي التنصيص:
+    const DEFAULT_PEXELS_API_KEY = "";
+
+    const REAL_LOCAL_VIDEOS = [
+      { id: "v1",  label: "🎬 1. شلال",        url: "./videos/1.mp4" },
+      { id: "v2",  label: "🎬 2. بحر وغروب",   url: "./videos/2.mp4" },
+      { id: "v3",  label: "🎬 3. مطر حقيقي",   url: "./videos/3.mp4" },
+      { id: "v4",  label: "🎬 4. سحاب وسماء",  url: "./videos/4.mp4" },
+      { id: "v5",  label: "🎬 5. غابة وأشجار", url: "./videos/5.mp4" },
+      { id: "v6",  label: "🎬 6. ليل ونجوم",   url: "./videos/6.mp4" },
+      { id: "v7",  label: "🎬 7. جبال وضباب",  url: "./videos/7.mp4" },
+      { id: "v8",  label: "🎬 8. صحراء وغسق",  url: "./videos/8.mp4" },
+      { id: "v9",  label: "🎬 9. خريف وورق",   url: "./videos/9.mp4" },
+      { id: "v10", label: "🎬 10. أجواء هادئة", url: "./videos/10.mp4" }
     ];
-    const NATURE_LABELS = {
-      nat_waterfall: "🌊 شلال وغابة", nat_ocean_sunset: "🌅 بحر وغروب", nat_mountain_mist: "⛰️ جبال وضباب",
-      nat_rain_window: "🌧️ مطر على زجاج", nat_forest_rays: "🌲 غابة وأشعة شمس", nat_milkyway: "🌌 مجرة وجبال",
-      nat_autumn_leaves: "🍂 خريف وأوراق", nat_desert_dunes: "🏜️ صحراء وغسق", nat_cherry_wind: "🌸 نسيم وزهور",
-      nat_aurora_lake: "🏞️ بحيرة وشفق"
-    };
 
-    Object.assign(STUDIO_THEMES, {
-      nat_waterfall:     { scene: "nat_waterfall", bgTop: "#064e3b", bgBot: "#021810", frame: "#6ee7b7", frameInner: "rgba(110,231,183,0.4)", text: "#ecfdf5", accent: "#6ee7b7", tafsirBg: "rgba(0,0,0,0.42)", tafsirText: "#d1fae5", patternColor: "rgba(110,231,183,0.06)" },
-      nat_ocean_sunset:  { scene: "nat_ocean_sunset", bgTop: "#431407", bgBot: "#0c0a24", frame: "#fdba74", frameInner: "rgba(253,186,116,0.4)", text: "#fff7ed", accent: "#fdba74", tafsirBg: "rgba(0,0,0,0.44)", tafsirText: "#ffedd5", patternColor: "rgba(253,186,116,0.07)" },
-      nat_mountain_mist: { scene: "nat_mountain_mist", bgTop: "#1e293b", bgBot: "#020617", frame: "#cbd5e1", frameInner: "rgba(203,213,225,0.4)", text: "#f8fafc", accent: "#e2e8f0", tafsirBg: "rgba(15,23,42,0.55)", tafsirText: "#e2e8f0", patternColor: "rgba(203,213,225,0.05)" },
-      nat_rain_window:   { scene: "nat_rain_window", bgTop: "#0b1329", bgBot: "#020617", frame: "#93c5fd", frameInner: "rgba(147,197,253,0.4)", text: "#f0f9ff", accent: "#93c5fd", tafsirBg: "rgba(15,23,42,0.62)", tafsirText: "#dbeafe", patternColor: "rgba(147,197,253,0.05)" },
-      nat_forest_rays:   { scene: "nat_forest_rays", bgTop: "#14532d", bgBot: "#03150a", frame: "#bbf7d0", frameInner: "rgba(187,247,208,0.4)", text: "#f0fdf4", accent: "#86efac", tafsirBg: "rgba(0,0,0,0.42)", tafsirText: "#dcfce7", patternColor: "rgba(134,239,172,0.06)" },
-      nat_milkyway:      { scene: "nat_milkyway", bgTop: "#030712", bgBot: "#1e1b4b", frame: "#fde047", frameInner: "rgba(253,224,71,0.4)", text: "#f8fafc", accent: "#fde047", tafsirBg: "rgba(2,6,23,0.52)", tafsirText: "#fef9c3", patternColor: "rgba(253,224,71,0.06)" },
-      nat_autumn_leaves: { scene: "nat_autumn_leaves", bgTop: "#451a03", bgBot: "#120905", frame: "#fbbf24", frameInner: "rgba(251,191,36,0.4)", text: "#fffbeb", accent: "#fbbf24", tafsirBg: "rgba(0,0,0,0.46)", tafsirText: "#fef3c7", patternColor: "rgba(251,191,36,0.06)" },
-      nat_desert_dunes:  { scene: "nat_desert_dunes", bgTop: "#3b1708", bgBot: "#0e0703", frame: "#fed7aa", frameInner: "rgba(254,215,170,0.4)", text: "#fff7ed", accent: "#fdba74", tafsirBg: "rgba(0,0,0,0.44)", tafsirText: "#ffedd5", patternColor: "rgba(253,186,116,0.06)" },
-      nat_cherry_wind:   { scene: "nat_cherry_wind", bgTop: "#3f0d1e", bgBot: "#150924", frame: "#fbcfe8", frameInner: "rgba(251,207,232,0.4)", text: "#fdf2f8", accent: "#f9a8d4", tafsirBg: "rgba(0,0,0,0.42)", tafsirText: "#fce7f3", patternColor: "rgba(249,168,212,0.06)" },
-      nat_aurora_lake:   { scene: "nat_aurora_lake", bgTop: "#022c22", bgBot: "#081229", frame: "#5eead4", frameInner: "rgba(94,234,212,0.4)", text: "#f0fdfa", accent: "#5eead4", tafsirBg: "rgba(2,24,24,0.52)", tafsirText: "#ccfbf1", patternColor: "rgba(94,234,212,0.06)" }
-    });
+    const realVideoElCache = new Map();
+    let studioMultiMediaPool = []; // [{ name, type: "image"|"video", el, url }]
+    const studioPerAyahOverrides = new Map(); // ayahNum -> "pool:0" | "local:0"
 
-    let studioMultiMediaPool = []; // [{ id, name, type: "image"|"video", el, url }]
-    const studioPerAyahOverrides = new Map(); // ayahNum -> "theme:nat_..." | "pool:0"
+    function getPexelsKey() {
+      return (localStorage.getItem("tilawat_pexels_api_key") || DEFAULT_PEXELS_API_KEY || "").trim();
+    }
 
-    // ربط أزرار الـ 10 مشاهد طبيعة
-    document.querySelectorAll("#studioNatureRow [data-sbg]").forEach((btn) => {
+    function loadRealMp4Element(url) {
+      if (realVideoElCache.has(url)) return Promise.resolve(realVideoElCache.get(url));
+      return new Promise((resolve, reject) => {
+        const vid = document.createElement("video");
+        vid.crossOrigin = "anonymous";
+        vid.muted = true;
+        vid.loop = true;
+        vid.playsInline = true;
+        vid.preload = "auto";
+        const timer = setTimeout(() => reject(new Error("TIMEOUT")), 12000);
+        vid.onloadeddata = () => {
+          clearTimeout(timer);
+          realVideoElCache.set(url, vid);
+          resolve(vid);
+        };
+        vid.onerror = () => {
+          clearTimeout(timer);
+          reject(new Error("VIDEO_LOAD_FAIL"));
+        };
+        vid.src = url;
+        vid.load();
+      });
+    }
+
+    function refreshMultiMediaCountBadge() {
+      const cntEl = document.getElementById("studioMultiMediaCount");
+      if (cntEl) cntEl.textContent = `${studioMultiMediaPool.length} ملف في القائمة`;
+      document.getElementById("studioClearMultiMediaBtn")?.classList.toggle("hidden", studioMultiMediaPool.length === 0);
+    }
+
+    async function applyRealVideoAsBgOrPool(url, label) {
+      showToast(`⏳ جاري تحميل الفيديو الأصلي (${label})...`);
+      try {
+        const vid = await loadRealMp4Element(url);
+        vid.play().catch(() => {});
+        const mode = document.getElementById("studioMediaSequenceMode")?.value || "single";
+
+        if (mode === "single") {
+          studioCustomImage = null;
+          studioCustomVideo = vid;
+          document.querySelectorAll("#studioBgRow [data-sbg]").forEach((b) => b.classList.remove("active"));
+          document.getElementById("studioClearCustomBgBtn")?.classList.remove("hidden");
+          syncStudioPreviewLoop();
+          showToast(`🎬 تم تشغيل الفيديو الأصلي كخلفية (${label}) ✓`);
+        } else {
+          if (!studioMultiMediaPool.some((m) => m.url === url)) {
+            studioMultiMediaPool.push({ name: label, type: "video", el: vid, url });
+          }
+          studioCustomVideo = vid;
+          refreshMultiMediaCountBadge();
+          renderPerAyahMediaSlotsUI();
+          syncStudioPreviewLoop();
+          showToast(`✅ تمت إضافة الفيديو (${label}) لقائمة الآيات!`);
+        }
+      } catch {
+        if (url.startsWith("./videos/")) {
+          showToast(`⚠️ ارفع ملف الفيديو ${url.replace("./", "")} داخل مجلد videos في مشروعك، أو استخدم بحث Pexels بالأعلى.`);
+        } else {
+          showToast("تعذر تحميل الفيديو، جرّب فيديو آخر.");
+        }
+      }
+    }
+
+    // 1) ربط أزرار الـ 10 فيديوهات المحلية (videos/1.mp4 .. videos/10.mp4)
+    document.querySelectorAll("#studioRealVideosRow [data-realvid]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        studioCustomImage = null;
-        if (studioCustomVideo) { try { studioCustomVideo.pause(); } catch {} studioCustomVideo = null; }
-        document.getElementById("studioClearCustomBgBtn")?.classList.add("hidden");
-        studioBg = btn.dataset.sbg;
-        document.querySelectorAll("#studioBgRow [data-sbg], #studioNatureRow [data-sbg]").forEach((b) => b.classList.toggle("active", b === btn));
-        syncStudioPreviewLoop();
+        const idx = Number(btn.dataset.realvid) - 1;
+        const item = REAL_LOCAL_VIDEOS[idx];
+        if (!item) return;
+        document.querySelectorAll("#studioRealVideosRow [data-realvid]").forEach((b) => b.classList.toggle("active", b === btn));
+        applyRealVideoAsBgOrPool(item.url, item.label);
       });
     });
 
-    function resolveMediaForAyah(ayahIdx, ayahNum, opts) {
+    // 2) بحث مباشر في فيديوهات Pexels الحقيقية (MP4 بدقة HD وعمودي 9:16)
+    document.getElementById("btnSetPexelsKey")?.addEventListener("click", () => {
+      const cur = getPexelsKey();
+      const val = prompt(
+        "أدخل مفتاح Pexels API المجاني (احصل عليه مجاناً في 30 ثانية من pexels.com/api):",
+        cur
+      );
+      if (val !== null) {
+        localStorage.setItem("tilawat_pexels_api_key", val.trim());
+        showToast(val.trim() ? "🔑 تم حفظ مفتاح Pexels بنجاح — ابحث الآن عن أي فيديو!" : "تم مسح المفتاح.");
+      }
+    });
+
+    async function searchPexelsRealVideos(query) {
+      const key = getPexelsKey();
+      if (!key) {
+        document.getElementById("btnSetPexelsKey")?.click();
+        return;
+      }
+      const grid = document.getElementById("pexelsResultsGrid");
+      grid.classList.remove("hidden");
+      grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; font-size:11.5px; color:var(--gold); padding:14px;">⏳ جاري البحث عن فيديوهات HD أصلية لـ «${escapeHtml(query)}»...</div>`;
+
+      try {
+        const orient = studioRatio === "wide" ? "landscape" : (studioRatio === "square" ? "square" : "portrait");
+
+        // تمرير الهيدر عبر fetch مباشر
+        const resAuth = await fetch(
+          `https://api.pexels.com/videos/search?query=${encodeURIComponent(query)}&orientation=${orient}&per_page=9`,
+          { headers: { Authorization: key } }
+        );
+        if (!resAuth.ok) throw new Error("AUTH_ERR");
+        const data = await resAuth.json();
+        const videos = data.videos || [];
+        if (!videos.length) {
+          grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; font-size:11px; color:var(--muted); padding:10px;">لا توجد نتائج — جرّب كلمة أخرى بالإنجليزية.</div>`;
+          return;
+        }
+
+        grid.innerHTML = videos.map((v, i) => {
+          // اختيار أنسب ملف MP4 خفيف وعالي الجودة (SD/HD بين 540 و 1080) لتفادي ثقل الهاتف
+          const files = (v.video_files || []).filter((f) => f.file_type === "video/mp4" && f.link);
+          files.sort((a, b) => Math.abs((a.width || 720) - 720) - Math.abs((b.width || 720) - 720));
+          const best = files[0];
+          if (!best) return "";
+          return `
+            <button type="button" data-px-url="${escapeHtml(best.link)}" data-px-name="${escapeHtml(query + " " + (i + 1))}"
+              style="position:relative; border:1.5px solid rgba(224,190,116,0.4); border-radius:9px; overflow:hidden; padding:0; background:#000; cursor:pointer; height:84px;">
+              <img src="${escapeHtml(v.image)}" alt="" style="width:100%; height:100%; object-fit:cover; opacity:0.88; display:block;" />
+              <span style="position:absolute; bottom:3px; right:4px; font-size:9.5px; background:rgba(0,0,0,0.72); color:#fde047; padding:1px 5px; border-radius:5px;">🎬 ${v.duration || 5}ث</span>
+            </button>`;
+        }).join("");
+
+        grid.querySelectorAll("[data-px-url]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            applyRealVideoAsBgOrPool(btn.dataset.pxUrl, `Pexels ${btn.dataset.pxName}`);
+          });
+        });
+      } catch {
+        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; font-size:11px; color:#fca5a5; padding:10px;">تأكد من صحة مفتاح Pexels والاتصال بالإنترنت.</div>`;
+      }
+    }
+
+    document.getElementById("btnPexelsSearch")?.addEventListener("click", () => {
+      const q = document.getElementById("pexelsSearchInput")?.value.trim();
+      if (q) searchPexelsRealVideos(q);
+      else showToast("اكتب كلمة للبحث (مثل rain أو ocean أو forest)");
+    });
+    document.querySelectorAll("#pexelsQuickTags [data-pq]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const q = btn.dataset.pq;
+        const inp = document.getElementById("pexelsSearchInput");
+        if (inp) inp.value = q;
+        searchPexelsRealVideos(q);
+      });
+    });
+
+    // 3) توزيع الفيديوهات والصور الأصلية على كل آية
+    async function resolveMediaForAyah(ayahIdx, ayahNum, opts) {
       const mode = opts.mediaSequenceMode || "single";
       if (mode === "single") return null;
+
+      const loadLocalAt = async (idx) => {
+        const lv = REAL_LOCAL_VIDEOS[idx % REAL_LOCAL_VIDEOS.length];
+        try {
+          const el = await loadRealMp4Element(lv.url);
+          return { name: lv.label, type: "video", el, url: lv.url };
+        } catch {
+          return null;
+        }
+      };
 
       if (mode === "custom_per_ayah") {
         const picked = studioPerAyahOverrides.get(ayahNum);
         if (picked?.startsWith("pool:")) {
-          const item = studioMultiMediaPool[Number(picked.split(":")[1])];
-          if (item) return item;
+          return studioMultiMediaPool[Number(picked.split(":")[1])] || null;
         }
-        if (picked?.startsWith("theme:")) {
-          return { type: "theme", themeId: picked.split(":")[1] };
+        if (picked?.startsWith("local:")) {
+          return await loadLocalAt(Number(picked.split(":")[1]));
         }
-        return { type: "theme", themeId: NATURE_THEME_KEYS[ayahIdx % NATURE_THEME_KEYS.length] };
+        return studioMultiMediaPool.length ? studioMultiMediaPool[ayahIdx % studioMultiMediaPool.length] : await loadLocalAt(ayahIdx);
       }
 
       if (mode === "img_then_vids") {
-        // أول آية: صورة (من جهازك إن رفعت، وإلا خلفية ثابتة)، والباقي: فيديوهاتك أو مشاهد الطبيعة المتحركة
         const imgs = studioMultiMediaPool.filter((m) => m.type === "image");
         const vids = studioMultiMediaPool.filter((m) => m.type === "video");
         if (ayahIdx === 0) {
           if (imgs.length) return imgs[0];
           if (studioCustomImage) return { type: "image", el: studioCustomImage };
-          return { type: "theme", themeId: "kaaba" };
+          return null;
         }
         if (vids.length) return vids[(ayahIdx - 1) % vids.length];
-        return { type: "theme", themeId: NATURE_THEME_KEYS[(ayahIdx - 1) % NATURE_THEME_KEYS.length] };
+        return await loadLocalAt(ayahIdx - 1);
       }
 
-      // auto_nature: لو المستخدم رفع عدة وسائط يتبدل بينهم، وإلا يتبدل بين الـ 10 مشاهد طبيعة تلقائياً
-      if (studioMultiMediaPool.length > 0) {
-        return studioMultiMediaPool[ayahIdx % studioMultiMediaPool.length];
-      }
-      return { type: "theme", themeId: NATURE_THEME_KEYS[ayahIdx % NATURE_THEME_KEYS.length] };
+      // auto_videos: فيديو حقيقي مختلف لكل آية (من الفيديوهات المضافة أو مجلد videos/)
+      const vidsOnly = studioMultiMediaPool.filter((m) => m.type === "video");
+      if (vidsOnly.length) return vidsOnly[ayahIdx % vidsOnly.length];
+      if (studioMultiMediaPool.length) return studioMultiMediaPool[ayahIdx % studioMultiMediaPool.length];
+      return await loadLocalAt(ayahIdx);
     }
 
     function renderPerAyahMediaSlotsUI() {
@@ -8853,19 +9022,19 @@ let lastRandomHue = -100;
       const sA = Number(document.getElementById("studioStartAyah")?.value || studioVerse.ayah);
       const eA = Math.min(sA + 14, Number(document.getElementById("studioEndAyah")?.value || sA));
 
-      const poolOpts = studioMultiMediaPool.map((m, idx) => `<option value="pool:${idx}">${m.type === "video" ? "🎬" : "🖼️"} ${escapeHtml(m.name.slice(0, 18))}</option>`).join("");
-      const natOpts = NATURE_THEME_KEYS.map((k) => `<option value="theme:${k}">${NATURE_LABELS[k]}</option>`).join("");
+      const poolOpts = studioMultiMediaPool.map((m, idx) => `<option value="pool:${idx}">${m.type === "video" ? "🎬" : "🖼️"} ${escapeHtml(m.name.slice(0, 22))}</option>`).join("");
+      const localOpts = REAL_LOCAL_VIDEOS.map((v, idx) => `<option value="local:${idx}">${v.label} (videos/${idx + 1}.mp4)</option>`).join("");
 
       let html = "";
       for (let a = sA; a <= eA; a++) {
         const idx = a - sA;
-        const curVal = studioPerAyahOverrides.get(a) || (studioMultiMediaPool[idx] ? `pool:${idx}` : `theme:${NATURE_THEME_KEYS[idx % NATURE_THEME_KEYS.length]}`);
+        const curVal = studioPerAyahOverrides.get(a) || (studioMultiMediaPool[idx] ? `pool:${idx}` : `local:${idx % REAL_LOCAL_VIDEOS.length}`);
         studioPerAyahOverrides.set(a, curVal);
         html += `
           <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
             <span style="font-size:11px; color:var(--gold); font-weight:700; white-space:nowrap;">الآية ${a}:</span>
             <select class="reciter-select" data-ayah-slot="${a}" style="flex:1; max-width:100%; padding:4px 7px; font-size:11px;">
-              ${poolOpts}${natOpts}
+              ${poolOpts}${localOpts}
             </select>
           </div>`;
       }
@@ -8887,7 +9056,7 @@ let lastRandomHue = -100;
     document.getElementById("studioStartAyah")?.addEventListener("change", renderPerAyahMediaSlotsUI);
     document.getElementById("studioEndAyah")?.addEventListener("change", renderPerAyahMediaSlotsUI);
 
-    // رفع عدة صور وفيديوهات من جهاز المستخدم دفعة واحدة لتوزيعها على الآيات
+    // رفع عدة فيديوهات وصور حقيقية من جهازك
     document.getElementById("studioPickMultiMediaBtn")?.addEventListener("click", () => document.getElementById("studioMultiMediaInput")?.click());
     document.getElementById("studioMultiMediaInput")?.addEventListener("change", async (e) => {
       const files = Array.from(e.target.files || []);
@@ -8897,7 +9066,7 @@ let lastRandomHue = -100;
           const url = URL.createObjectURL(f);
           const v = document.createElement("video");
           v.src = url; v.muted = true; v.loop = true; v.playsInline = true; v.preload = "auto";
-          await new Promise((res) => { v.onloadeddata = res; v.onerror = res; setTimeout(res, 3500); });
+          await new Promise((res) => { v.onloadeddata = res; v.onerror = res; setTimeout(res, 4000); });
           studioMultiMediaPool.push({ name: f.name, type: "video", el: v, url });
         } else {
           const img = await new Promise((res) => {
@@ -8908,9 +9077,7 @@ let lastRandomHue = -100;
           studioMultiMediaPool.push({ name: f.name, type: "image", el: img, url: "" });
         }
       }
-      document.getElementById("studioClearMultiMediaBtn")?.classList.remove("hidden");
-      const cntEl = document.getElementById("studioMultiMediaCount");
-      if (cntEl) cntEl.textContent = `${studioMultiMediaPool.length} ملف مرفوع ✓`;
+      refreshMultiMediaCountBadge();
       const modeSel = document.getElementById("studioMediaSequenceMode");
       if (modeSel && modeSel.value === "single") {
         const hasImg = studioMultiMediaPool.some((m) => m.type === "image");
@@ -8919,21 +9086,18 @@ let lastRandomHue = -100;
       }
       renderPerAyahMediaSlotsUI();
       syncStudioPreviewLoop();
-      showToast(`تمت إضافة ${files.length} ملفات لتوزيعها على الآيات ✓`);
+      showToast(`✅ تمت إضافة ${files.length} ملفات (فيديوهات/صور حقيقية) للآيات!`);
     });
 
     document.getElementById("studioClearMultiMediaBtn")?.addEventListener("click", () => {
-      studioMultiMediaPool.forEach((m) => { if (m.type === "video") { try { m.el.pause(); } catch {} if (m.url) URL.revokeObjectURL(m.url); } });
+      studioMultiMediaPool.forEach((m) => { if (m.type === "video") { try { m.el.pause(); } catch {} if (m.url?.startsWith("blob:")) URL.revokeObjectURL(m.url); } });
       studioMultiMediaPool = [];
       studioPerAyahOverrides.clear();
-      document.getElementById("studioClearMultiMediaBtn")?.classList.add("hidden");
-      const cntEl = document.getElementById("studioMultiMediaCount");
-      if (cntEl) cntEl.textContent = "تلقائي";
+      refreshMultiMediaCountBadge();
       renderPerAyahMediaSlotsUI();
       syncStudioPreviewLoop();
     });
 
-    // أحداث الخصائص السينمائية الجديدة
     document.getElementById("studioAmbientSoundSelect")?.addEventListener("change", (e) => {
       document.getElementById("studioAmbientVolRow")?.classList.toggle("hidden", e.target.value === "none");
     });
