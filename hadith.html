@@ -893,9 +893,11 @@
           </div>
         </div>
 
-        <div class="pills-row" id="ihTypeTabs">
+<div class="pills-row" id="ihTypeTabs">
           <button type="button" class="chip-btn active" data-ihtype="books">📚 كتب شرعية كاملة (PDF)</button>
           <button type="button" class="chip-btn" data-ihtype="audios">🎧 كتب ودروس صوتية (MP3)</button>
+          <button type="button" class="chip-btn" data-ihtype="fatwa">⚖️ فتاوى شرعية</button>
+          <button type="button" class="chip-btn" data-ihtype="videos">🎬 دروس ومرئيات (فيديو)</button>
         </div>
 
         <div class="search-row">
@@ -911,7 +913,14 @@
         </div>
         <audio id="ihAudioPlayer" controls style="width:100%; height:36px;"></audio>
       </div>
-
+<!-- مشغل فيديو مدمج للدروس والمرئيات -->
+      <div id="ihVideoBar" class="hidden" style="background:var(--panel); border:1.5px solid var(--gold); border-radius:16px; padding:11px 14px; display:flex; flex-direction:column; gap:7px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <strong id="ihVideoTitle" style="font-size:13px; color:var(--gold);">—</strong>
+          <button type="button" class="chip-btn" id="btnCloseIhVideo" style="color:var(--danger);">✕</button>
+        </div>
+        <video id="ihVideoPlayer" controls playsinline style="width:100%; max-height:46vh; border-radius:11px; background:#000;"></video>
+      </div>
       <div id="ihItemsList" class="hadiths-list"></div>
       <button type="button" class="load-more-btn hidden" id="btnLoadMoreIH">تحميل المزيد من الكتب / الصوتيات ⬇</button>
     </section>
@@ -2631,10 +2640,18 @@ const headerTxt = item.isPoem
 
     // ================= 12. مكتبة الكتب الكاملة والصوتيات الحية (IslamHouse API v3) =================
     const IH_BASE = "https://api3.islamhouse.com/v3/paV29H2gm56kvLPy/main";
-    let ihType = "books"; // "books" | "audios"
+let ihType = "books"; // "books" | "audios" | "fatwa" | "videos"
     let ihPage = 1;
     let ihLoadedItems = [];
     let ihHasMore = true;
+
+    const IH_TYPE_LABELS = {
+      books: "الكتب الشرعية الكاملة",
+      audios: "الكتب والدروس الصوتية",
+      fatwa: "الفتاوى الشرعية الموثّقة",
+      videos: "الدروس والمرئيات الإسلامية"
+    };
+    const IH_TYPE_ICONS = { books: "📚", audios: "🎙️", fatwa: "⚖️", videos: "🎬" };
 
     async function fetchIslamHousePage(reset = false) {
       const listEl = document.getElementById("ihItemsList");
@@ -2643,7 +2660,7 @@ const headerTxt = item.isPoem
         ihPage = 1;
         ihLoadedItems = [];
         ihHasMore = true;
-        listEl.innerHTML = `<div class="loading-box"><p style="color:var(--gold);">⏳ جاري جلب ${ihType === "books" ? "الكتب الشرعية الكاملة" : "الكتب والدروس الصوتية"} من IslamHouse...</p></div>`;
+        listEl.innerHTML = `<div class="loading-box"><p style="color:var(--gold);">⏳ جاري جلب ${IH_TYPE_LABELS[ihType] || "المحتوى"} من IslamHouse...</p></div>`;
         moreBtn.classList.add("hidden");
       } else {
         moreBtn.disabled = true;
@@ -2675,7 +2692,7 @@ const headerTxt = item.isPoem
       const visible = ihLoadedItems.filter((it) => {
         if (!q) return true;
         const auth = (it.prepared_by || []).map((p) => p.title).join(" ");
-        return normalizeArabic(`${it.title} ${it.description || ""} ${auth}`).includes(q);
+        return normalizeArabic(`${it.title} ${it.description || ""} ${it.full_description || ""} ${auth}`).includes(q);
       });
 
       if (!visible.length) {
@@ -2687,39 +2704,66 @@ const headerTxt = item.isPoem
       listEl.innerHTML = visible.map((it) => {
         const author = (it.prepared_by || []).map((p) => p.title).join("، ") || "دار الإسلام";
         const atts = Array.isArray(it.attachments) ? it.attachments : [];
-        const pdfAtt = atts.find((a) => /pdf/i.test(a.extension_type || a.url)) || atts[0];
+        const pdfAtt = atts.find((a) => /pdf|doc|docx/i.test(a.extension_type || a.url)) || atts[0];
         const mp3Atts = atts.filter((a) => /mp3/i.test(a.extension_type || a.url));
+        const vidAtts = atts.filter((a) => /mp4|webm|m4v/i.test(a.extension_type || a.url));
+        const bodyText = (it.full_description || it.description || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 
         let actionsHtml = "";
-        if (ihType === "audios" && mp3Atts.length) {
+        if (ihType === "videos" && vidAtts.length) {
+          actionsHtml = vidAtts.slice(0, 3).map((a, idx) => `
+            <button type="button" class="act-btn primary" data-ih-vid="${escapeHtml(a.url)}" data-ih-title="${escapeHtml(it.title + (vidAtts.length > 1 ? ` (جزء ${idx + 1})` : ""))}">
+              ▶ مشاهدة الفيديو ${vidAtts.length > 1 ? `(${idx + 1})` : ""} ${a.size ? `• ${escapeHtml(a.size)}` : ""}
+            </button>`).join("");
+        } else if ((ihType === "audios" || ihType === "fatwa") && mp3Atts.length) {
           actionsHtml = mp3Atts.slice(0, 4).map((a, idx) => `
             <button type="button" class="act-btn primary" data-ih-play="${escapeHtml(a.url)}" data-ih-title="${escapeHtml(it.title + (mp3Atts.length > 1 ? ` (جزء ${idx + 1})` : ""))}">
               ▶ استماع ${mp3Atts.length > 1 ? `(${idx + 1})` : ""} ${a.size ? `• ${escapeHtml(a.size)}` : ""}
             </button>`).join("");
-        } else if (pdfAtt?.url) {
-          actionsHtml = `
-            <a href="${escapeHtml(pdfAtt.url)}" target="_blank" rel="noopener" class="act-btn primary" style="text-decoration:none;">📖 قراءة وتحميل الكتاب كاملاً (${escapeHtml(pdfAtt.extension_type || "PDF")}${pdfAtt.size ? ` • ${escapeHtml(pdfAtt.size)}` : ""}) ↗</a>`;
+        }
+
+        if (pdfAtt?.url && !/mp3|mp4/i.test(pdfAtt.extension_type || "")) {
+          actionsHtml += `
+            <a href="${escapeHtml(pdfAtt.url)}" target="_blank" rel="noopener" class="act-btn ${actionsHtml ? "" : "primary"}" style="text-decoration:none;">
+              📖 ${ihType === "fatwa" ? "قراءة الفتوى كاملة" : "قراءة وتحميل"} (${escapeHtml(pdfAtt.extension_type || "PDF")}${pdfAtt.size ? ` • ${escapeHtml(pdfAtt.size)}` : ""}) ↗
+            </a>`;
+        } else if (!actionsHtml && it.url) {
+          actionsHtml = `<a href="${escapeHtml(it.url)}" target="_blank" rel="noopener" class="act-btn primary" style="text-decoration:none;">📖 فتح المصدر كاملاً ↗</a>`;
         }
 
         return `
           <article class="hadith-card">
             <div class="hadith-head">
-              <div class="hadith-ref"><span>${ihType === "books" ? "📚" : "🎙️"} ${escapeHtml(it.title)}</span></div>
+              <div class="hadith-ref"><span>${IH_TYPE_ICONS[ihType] || "📚"} ${escapeHtml(it.title)}</span></div>
               <span class="grade-pill">${escapeHtml(author)}</span>
             </div>
-            ${it.description ? `<p style="font-size:13px; line-height:1.8; color:var(--muted);">${escapeHtml(it.description)}</p>` : ""}
+            ${bodyText ? `<p style="font-size:13px; line-height:1.85; color:var(--muted);">${escapeHtml(bodyText.slice(0, 420))}${bodyText.length > 420 ? "..." : ""}</p>` : ""}
             <div class="hadith-actions">${actionsHtml}</div>
           </article>`;
       }).join("");
 
       listEl.querySelectorAll("[data-ih-play]").forEach((btn) => {
         btn.addEventListener("click", () => {
+          document.getElementById("ihVideoPlayer")?.pause();
           const bar = document.getElementById("ihAudioBar");
           const aud = document.getElementById("ihAudioPlayer");
           document.getElementById("ihAudioTitle").textContent = btn.dataset.ihTitle || "استماع";
           bar.classList.remove("hidden");
           aud.src = btn.dataset.ihPlay;
           aud.play().catch(() => showToast("تعذر تشغيل الملف الصوتي."));
+          bar.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        });
+      });
+
+      listEl.querySelectorAll("[data-ih-vid]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.getElementById("ihAudioPlayer")?.pause();
+          const bar = document.getElementById("ihVideoBar");
+          const vid = document.getElementById("ihVideoPlayer");
+          document.getElementById("ihVideoTitle").textContent = btn.dataset.ihTitle || "مشاهدة";
+          bar.classList.remove("hidden");
+          vid.src = btn.dataset.ihVid;
+          vid.play().catch(() => showToast("اضغط ▶ لتشغيل الفيديو."));
           bar.scrollIntoView({ behavior: "smooth", block: "nearest" });
         });
       });
@@ -2733,12 +2777,18 @@ const headerTxt = item.isPoem
     });
     document.getElementById("btnBackFromIH")?.addEventListener("click", () => {
       document.getElementById("ihAudioPlayer")?.pause();
+      document.getElementById("ihVideoPlayer")?.pause();
       showView("homeView");
     });
     document.getElementById("btnCloseIhAudio")?.addEventListener("click", () => {
       const aud = document.getElementById("ihAudioPlayer");
       if (aud) { aud.pause(); aud.removeAttribute("src"); }
       document.getElementById("ihAudioBar")?.classList.add("hidden");
+    });
+    document.getElementById("btnCloseIhVideo")?.addEventListener("click", () => {
+      const vid = document.getElementById("ihVideoPlayer");
+      if (vid) { vid.pause(); vid.removeAttribute("src"); }
+      document.getElementById("ihVideoBar")?.classList.add("hidden");
     });
     document.querySelectorAll("#ihTypeTabs [data-ihtype]").forEach((btn) => {
       btn.addEventListener("click", () => {
