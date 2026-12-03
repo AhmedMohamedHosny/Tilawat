@@ -1,4 +1,4 @@
-// mushaf-qiraat.js — محرك مصاحف القراءات العشر المتواترة (تنزيل مصحف كل رواية أوفلاين + خط مجمع الملك فهد + صوتيات 20 رواية + أصول)
+// mushaf-qiraat.js — محرك مصاحف القراءات العشر بالمحافظة على الـ 15 سطراً + تلوين الاختلافات عن حفص + دليل الرواية والصفحة
 (function () {
   "use strict";
 
@@ -7,11 +7,42 @@
   const ACTIVE_RIWAYAH_KEY = "tilawat_active_riwayah_v1";
   const QIRAAT_DB_NAME = "TilawatQiraatMushafsDB";
 
-  // روابط مصاحف الروايات النصية الكاملة (مجمع الملك فهد + فهرس الصفحات) عبر jsDelivr
   const QIRAAT_TEXT_BASE = "https://cdn.jsdelivr.net/gh/TheAbubakrAbu/Quran-Tajweed-Engine@main/data";
   const KFGQPC_FONT_BASE = "https://cdn.jsdelivr.net/gh/thetruetruth/quran-data-kfgqpc@main";
 
-  // ================= 1. قاعدة بيانات القراءات العشر والرواة العشرين =================
+  // ================= 1. دليل ألوان اختلاف الروايات عن حفص عن عاصم =================
+  const DIFF_LEGEND = [
+    {
+      cls: "rw-diff-farsh",
+      colorLight: "#dc2626",
+      colorDark: "#fb7185",
+      label: "فرش حروف / اختلاف لفظي",
+      desc: "كلمة تختلف حروفها أو صيغتها عن رواية حفص عن عاصم (مثل: مَلِكِ ⇄ مَالِكِ، السِّرَاطَ ⇄ الصِّرَاطَ، يَخْدَعُونَ ⇄ يُخَادِعُونَ)."
+    },
+    {
+      cls: "rw-diff-haraka",
+      colorLight: "#d97706",
+      colorDark: "#fbbf24",
+      label: "اختلاف حركة / همز / نقل",
+      desc: "تغيير في التشكيل أو إبدال الهمز أو نقل حركته أو تخفيفه عن حفص (مثل: مُومِنُونَ، قَدَ افْلَحَ، بِيُوت)."
+    },
+    {
+      cls: "rw-diff-imalah",
+      colorLight: "#1d4ed8",
+      colorDark: "#60a5fa",
+      label: "إمالة أو تقليل (ذوات الياء)",
+      desc: "مواضع التقليل (بين بين) عند ورش أو الإمالة الكبرى عند الدوري والسوسي وغيرها."
+    },
+    {
+      cls: "rw-diff-silah",
+      colorLight: "#15803d",
+      colorDark: "#4ade80",
+      label: "صلة ميم الجمع / هاء الكناية / إدغام",
+      desc: "صلة ميم الجمع بواو (عليهمُو، لهمُو) عند قالون وابن كثير، أو الإدغام الكبير عند السوسي."
+    }
+  ];
+
+  // ================= 2. قاعدة بيانات القراءات العشر والرواة العشرين =================
   const TEN_QIRAAT = [
     {
       id: "nafi",
@@ -176,26 +207,8 @@
         idgham: "إدغام الذال في التاء وبعض حروف (إذ، قد، تاء التأنيث، هل وبل)"
       },
       riwayat: [
-        {
-          key: "hisham",
-          name: "هشام عن ابن عامر",
-          short: "هشام",
-          desc: "توسط المتصل والمنفصل، تخفيف الهمز المتطرف عند الوقف، وإدغامات (قد، إذ، تاء التأنيث).",
-          hasMushafText: false,
-          everyAyah: [],
-          match: (n) => n.includes("هشام") || (n.includes("ابن عامر") && !n.includes("ذكوان")),
-          fallbacks: []
-        },
-        {
-          key: "ibn_dhakwan",
-          name: "ابن ذكوان عن ابن عامر",
-          short: "ابن ذكوان",
-          desc: "توسط المتصل والمنفصل، إمالة (جاء، شاء، زاد، خاب، طاب)، وتحقيق الهمزتين.",
-          hasMushafText: false,
-          everyAyah: [],
-          match: (n) => n.includes("ذكوان"),
-          fallbacks: []
-        }
+        { key: "hisham", name: "هشام عن ابن عامر", short: "هشام", desc: "توسط المتصل والمنفصل، تخفيف الهمز المتطرف عند الوقف، وإدغامات (قد، إذ، تاء التأنيث).", hasMushafText: false, everyAyah: [], match: (n) => n.includes("هشام") || (n.includes("ابن عامر") && !n.includes("ذكوان")), fallbacks: [] },
+        { key: "ibn_dhakwan", name: "ابن ذكوان عن ابن عامر", short: "ابن ذكوان", desc: "توسط المتصل والمنفصل، إمالة (جاء، شاء، زاد، خاب، طاب)، وتحقيق الهمزتين.", hasMushafText: false, everyAyah: [], match: (n) => n.includes("ذكوان"), fallbacks: [] }
       ]
     },
     {
@@ -263,28 +276,8 @@
         idgham: "إدغام النون الساكنة والتنوين في الواو والياء بغير غنة لخلف، وبغنة لخلاد"
       },
       riwayat: [
-        {
-          key: "khalaf_hamza",
-          name: "خلف عن حمزة",
-          short: "خلف عن حمزة",
-          desc: "إشباع المدين (6 حركات)، ترك الغنة في الواو والياء، السكت على (أل) و(شيء)، والإمالة الكبرى.",
-          hasMushafText: false,
-          everyAyah: [],
-          match: (n) => n.includes("خلف عن حمزه") || (n.includes("خلف") && n.includes("حمزه")),
-          fallbacks: [
-            { name: "الشيخ عبد الرشيد صوفي (خلف عن حمزة)", server: "https://server16.mp3quran.net/soufi/Rewayat-Khalaf-A-n-Hamzah/" }
-          ]
-        },
-        {
-          key: "khallad",
-          name: "خلاد عن حمزة",
-          short: "خلاد",
-          desc: "إشباع المدين، إثبات الغنة في الواو والياء، الإمالة الكبرى، وتخفيف الهمز وقفاً.",
-          hasMushafText: false,
-          everyAyah: [],
-          match: (n) => n.includes("خلاد"),
-          fallbacks: []
-        }
+        { key: "khalaf_hamza", name: "خلف عن حمزة", short: "خلف عن حمزة", desc: "إشباع المدين (6 حركات)، ترك الغنة في الواو والياء، السكت على (أل) و(شيء)، والإمالة الكبرى.", hasMushafText: false, everyAyah: [], match: (n) => n.includes("خلف عن حمزه") || (n.includes("خلف") && n.includes("حمزه")), fallbacks: [{ name: "الشيخ عبد الرشيد صوفي (خلف عن حمزة)", server: "https://server16.mp3quran.net/soufi/Rewayat-Khalaf-A-n-Hamzah/" }] },
+        { key: "khallad", name: "خلاد عن حمزة", short: "خلاد", desc: "إشباع المدين، إثبات الغنة في الواو والياء، الإمالة الكبرى، وتخفيف الهمز وقفاً.", hasMushafText: false, everyAyah: [], match: (n) => n.includes("خلاد"), fallbacks: [] }
       ]
     },
     {
@@ -302,28 +295,8 @@
         idgham: "إدغامات واسعة في (إذ، قد، تاء التأنيث، هل وبل) واللام في بعض الحروف"
       },
       riwayat: [
-        {
-          key: "abu_harith",
-          name: "أبو الحارث عن الكسائي",
-          short: "أبو الحارث",
-          desc: "توسط المدين، إمالة ذوات الياء وإمالة ما قبل هاء التأنيث وقفاً، مع إدغامات (إذ وقد وهل).",
-          hasMushafText: false,
-          everyAyah: [],
-          match: (n) => n.includes("حارث") || (n.includes("كسائي") && !n.includes("دوري")),
-          fallbacks: []
-        },
-        {
-          key: "duri_kisai",
-          name: "الدوري عن الكسائي",
-          short: "الدوري",
-          desc: "أشهر روايات الكسائي؛ إمالة ذوات الياء وإمالة ما قبل هاء التأنيث وقفاً وإمالة (النارِ، الأبرارِ).",
-          hasMushafText: false,
-          everyAyah: [],
-          match: (n) => n.includes("دوري") && n.includes("كسائي"),
-          fallbacks: [
-            { name: "الشيخ عبد الرشيد صوفي (الدوري عن الكسائي)", server: "https://server16.mp3quran.net/soufi/Rewayat-Aldori-A-n-Al-Kisai/" }
-          ]
-        }
+        { key: "abu_harith", name: "أبو الحارث عن الكسائي", short: "أبو الحارث", desc: "توسط المدين، إمالة ذوات الياء وإمالة ما قبل هاء التأنيث وقفاً، مع إدغامات (إذ وقد وهل).", hasMushafText: false, everyAyah: [], match: (n) => n.includes("حارث") || (n.includes("كسائي") && !n.includes("دوري")), fallbacks: [] },
+        { key: "duri_kisai", name: "الدوري عن الكسائي", short: "الدوري", desc: "أشهر روايات الكسائي؛ إمالة ذوات الياء وإمالة ما قبل هاء التأنيث وقفاً وإمالة (النارِ، الأبرارِ).", hasMushafText: false, everyAyah: [], match: (n) => n.includes("دوري") && n.includes("كسائي"), fallbacks: [{ name: "الشيخ عبد الرشيد صوفي (الدوري عن الكسائي)", server: "https://server16.mp3quran.net/soufi/Rewayat-Aldori-A-n-Al-Kisai/" }] }
       ]
     },
     {
@@ -341,26 +314,8 @@
         idgham: "إخفاء النون الساكنة والتنوين عند الغين والخاء"
       },
       riwayat: [
-        {
-          key: "ibn_wardan",
-          name: "ابن وردان عن أبي جعفر",
-          short: "ابن وردان",
-          desc: "قصر المنفصل، صلة ميم الجمع، إبدال الهمز الساكن، إخفاء النون عند الغين والخاء، والسكت على حروف الفواتح.",
-          hasMushafText: false,
-          everyAyah: [],
-          match: (n) => n.includes("وردان") || (n.includes("جعفر") && !n.includes("جماز")),
-          fallbacks: []
-        },
-        {
-          key: "ibn_jammaz",
-          name: "ابن جماز عن أبي جعفر",
-          short: "ابن جماز",
-          desc: "يوافق ابن وردان في الأصول (قصر المنفصل، صلة ميم الجمع، إبدال الهمز، السكت على الفواتح) مع فروق فرشيّة يسيرة.",
-          hasMushafText: false,
-          everyAyah: [],
-          match: (n) => n.includes("جماز") || (n.includes("جعفر") && !n.includes("وردان")),
-          fallbacks: []
-        }
+        { key: "ibn_wardan", name: "ابن وردان عن أبي جعفر", short: "ابن وردان", desc: "قصر المنفصل، صلة ميم الجمع، إبدال الهمز الساكن، إخفاء النون عند الغين والخاء، والسكت على حروف الفواتح.", hasMushafText: false, everyAyah: [], match: (n) => n.includes("وردان") || (n.includes("جعفر") && !n.includes("جماز")), fallbacks: [] },
+        { key: "ibn_jammaz", name: "ابن جماز عن أبي جعفر", short: "ابن جماز", desc: "يوافق ابن وردان في الأصول (قصر المنفصل، صلة ميم الجمع، إبدال الهمز، السكت على الفواتح) مع فروق فرشيّة يسيرة.", hasMushafText: false, everyAyah: [], match: (n) => n.includes("جماز") || (n.includes("جعفر") && !n.includes("وردان")), fallbacks: [] }
       ]
     },
     {
@@ -378,26 +333,8 @@
         idgham: "لرويس بعض الإدغامات الكبيرة في المثلين مثل (الصاحبِ بالجنب)"
       },
       riwayat: [
-        {
-          key: "ruways",
-          name: "رويس عن يعقوب",
-          short: "رويس",
-          desc: "قصر المنفصل، ضم الهاء في (عليهُم وإليهُم)، تسهيل الهمزة الثانية، وإثبات هاء السكت وقفاً في بعض المواضع.",
-          hasMushafText: false,
-          everyAyah: [],
-          match: (n) => n.includes("رويس") || (n.includes("يعقوب") && !n.includes("روح")),
-          fallbacks: []
-        },
-        {
-          key: "rawh",
-          name: "روح عن يعقوب",
-          short: "روح",
-          desc: "قصر المنفصل، ضم الهاء بعد الياء الساكنة، تحقيق الهمزتين، ووضوح المخارج بدون إمالة.",
-          hasMushafText: false,
-          everyAyah: [],
-          match: (n) => n.includes("روح") && (n.includes("يعقوب") || n.includes("حضرمي") || n.includes("رويس")),
-          fallbacks: []
-        }
+        { key: "ruways", name: "رويس عن يعقوب", short: "رويس", desc: "قصر المنفصل، ضم الهاء في (عليهُم وإليهُم)، تسهيل الهمزة الثانية، وإثبات هاء السكت وقفاً في بعض المواضع.", hasMushafText: false, everyAyah: [], match: (n) => n.includes("رويس") || (n.includes("يعقوب") && !n.includes("روح")), fallbacks: [] },
+        { key: "rawh", name: "روح عن يعقوب", short: "روح", desc: "قصر المنفصل، ضم الهاء بعد الياء الساكنة، تحقيق الهمزتين، ووضوح المخارج بدون إمالة.", hasMushafText: false, everyAyah: [], match: (n) => n.includes("روح") && (n.includes("يعقوب") || n.includes("حضرمي") || n.includes("رويس")), fallbacks: [] }
       ]
     },
     {
@@ -415,26 +352,8 @@
         idgham: "إدغام النون في الواو والياء بغير غنة كروايته عن حمزة"
       },
       riwayat: [
-        {
-          key: "ishaq",
-          name: "إسحاق الوراق عن خلف العاشر",
-          short: "إسحاق",
-          desc: "توسط المدين، الإمالة في ذوات الياء، ترك الغنة في الواو والياء، وتحقيق الهمز دون سكت.",
-          hasMushafText: false,
-          everyAyah: [],
-          match: (n) => n.includes("اسحاق") || n.includes("خلف العاشر"),
-          fallbacks: []
-        },
-        {
-          key: "idris",
-          name: "إدريس الحداد عن خلف العاشر",
-          short: "إدريس",
-          desc: "توسط المدين، الإمالة في ذوات الياء، ترك الغنة في الواو والياء، مع وجه السكت على (أل) و(شيء).",
-          hasMushafText: false,
-          everyAyah: [],
-          match: (n) => n.includes("ادريس") || n.includes("خلف العاشر"),
-          fallbacks: []
-        }
+        { key: "ishaq", name: "إسحاق الوراق عن خلف العاشر", short: "إسحاق", desc: "توسط المدين، الإمالة في ذوات الياء، ترك الغنة في الواو والياء، وتحقيق الهمز دون سكت.", hasMushafText: false, everyAyah: [], match: (n) => n.includes("اسحاق") || n.includes("خلف العاشر"), fallbacks: [] },
+        { key: "idris", name: "إدريس الحداد عن خلف العاشر", short: "إدريس", desc: "توسط المدين، الإمالة في ذوات الياء، ترك الغنة في الواو والياء، مع وجه السكت على (أل) و(شيء).", hasMushafText: false, everyAyah: [], match: (n) => n.includes("ادريس") || n.includes("خلف العاشر"), fallbacks: [] }
       ]
     }
   ];
@@ -447,7 +366,7 @@
     return null;
   }
 
-  // ================= 2. قاعدة بيانات IndexedDB لتنزيل وحفظ مصاحف الروايات أوفلاين =================
+  // ================= 3. IndexedDB لتنزيل وحفظ مصاحف الروايات أوفلاين =================
   let qDbPromise = null;
   function openQiraatDB() {
     if (qDbPromise) return qDbPromise;
@@ -517,7 +436,7 @@
     } catch { return []; }
   }
 
-  // ================= 3. تنزيل مصحف الرواية (النص الكامل + خط مجمع الملك فهد) =================
+  // ================= 4. تنزيل مصحف الرواية وخط مجمع الملك فهد =================
   const loadedMushafMem = new Map();
   const loadedFontsSet = new Set();
   let downloadedRiwayatSet = new Set();
@@ -563,11 +482,9 @@
     onProgress(55, `جاري فهرسة الآيات وحفظها أوفلاين...`);
     const textJson = await res.json();
 
-    // تحميل خط الرواية الرسمي (مجمع الملك فهد) مع كاش أوفلاين
     onProgress(78, `جاري تحميل خط رواية ${riwayah.short} الرسمي...`);
     await loadRiwayahFont(riwayah);
 
-    // حفظ مصحف الرواية كاملاً في IndexedDB
     const payload = {
       key: riwayah.key,
       name: riwayah.name,
@@ -594,41 +511,140 @@
     return null;
   }
 
-  // ================= 4. تفعيل عرض مصحف الرواية المختارة داخل المصحف (طبقة آمنة لا تلمس حفص) =================
+  // ================= 5. مقارنة ذكية بين كلمة الرواية وكلمة حفص وتلوين الاختلافات =================
   let activeRiwayahKey = localStorage.getItem(ACTIVE_RIWAYAH_KEY) || "hafs";
   let activeRiwayahData = null;
+  const pageDiffsRegistry = new Map(); // pageNum -> [{ rwWord, hafsWord, cls, label, vk }]
 
-  function toArDigits(n) {
-    return String(n).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
+  function cleanCompareHaraka(w) {
+    // إزالة علامات الوقف وزخارف المصحف الإضافية مع إبقاء الحركات الأساسية للمقارنة الدقيقة
+    return String(w || "")
+      .replace(/[\u06D6-\u06DC\u06DE-\u06E4\u06E7-\u06ED\u0640\u200C\u200D]/g, "")
+      .replace(/ٱ/g, "ا")
+      .replace(/\u0670/g, "ا")
+      .replace(/[\u064E\u064F\u0650\u0651\u0652\u064B\u064C\u064D\u0653\u0654\u0655]+/g, (m) => {
+        // توحيد ترتيب الشدة والحركة
+        return m.split("").sort().join("");
+      })
+      .trim();
   }
 
+  function skeletonLetters(w) {
+    return String(w || "")
+      .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u06E5\u06E6\u200C\u200D]/g, "")
+      .replace(/[أإآٱ]/g, "ا")
+      .replace(/ى/g, "ي")
+      .replace(/ة/g, "ه")
+      .replace(/ؤ/g, "و")
+      .replace(/ئ/g, "ي")
+      .trim();
+  }
+
+  function classifyWordDiffVsHafs(rwWord, hafsWord, rwKey) {
+    if (!rwWord || !hafsWord) return null;
+    const rwClean = cleanCompareHaraka(rwWord);
+    const hfClean = cleanCompareHaraka(hafsWord);
+    if (rwClean === hfClean) return null;
+
+    // 1) إمالة / تقليل (وجود نقطة الإمالة/التقليل ۪ أو ٜ أو ألف مقصورة ممالة في ورش/الدوري/السوسي)
+    if (/[\u06EA\u06EC\u065C]/.test(rwWord)) {
+      return { cls: "rw-diff-imalah", label: "إمالة / تقليل (ذوات الياء)" };
+    }
+
+    // 2) صلة ميم الجمع أو هاء الكناية (وجود واو/ياء صلة صغيرة ۥ ۦ أو ميم جمع مضمومة موصولة)
+    if (
+      (/[\u06E5\u06E6]/.test(rwWord) && !/[\u06E5\u06E6]/.test(hafsWord)) ||
+      ((rwKey === "qaloon" || rwKey === "bazzi" || rwKey === "qunbul") && /(هُمُ|كُمُ|تُمُ)$/.test(rwWord) && !/(هُمُ|كُمُ|تُمُ)$/.test(hafsWord))
+    ) {
+      return { cls: "rw-diff-silah", label: "صلة ميم الجمع / هاء الكناية" };
+    }
+
+    const rwSkel = skeletonLetters(rwWord);
+    const hfSkel = skeletonLetters(hafsWord);
+
+    // 3) نفس الهيكل الحرفي ولكن اختلاف في الحركة أو الهمز أو التشديد أو النقل
+    if (rwSkel === hfSkel) {
+      // تجاهل الفروق الإملائية البحتة في علامات السكون العثماني إن كانت الحروف والحركات الأساسية متطابقة
+      const stripSukun = (x) => x.replace(/[\u0652\u06E1\u0653\u0654\u0655]/g, "");
+      if (stripSukun(rwClean) === stripSukun(hfClean)) return null;
+      return { cls: "rw-diff-haraka", label: "اختلاف حركة / همز / نقل" };
+    }
+
+    // 4) إبدال همز ساكن حرف مد (مومنون vs مؤمنون)
+    if (rwSkel.replace(/[اوي]/g, "") === hfSkel.replace(/[اويء]/g, "") && /[ءأإئؤ]/.test(hafsWord) && !/[ءأإئؤ]/.test(rwWord)) {
+      return { cls: "rw-diff-haraka", label: "إبدال / تخفيف همز" };
+    }
+
+    // 5) فرش حروف / اختلاف لفظي (تغيير حرف أو زيادة أو حذف مثل ملك vs مالك، السراط vs الصراط)
+    return { cls: "rw-diff-farsh", label: "فرش حروف / اختلاف لفظي" };
+  }
+
+  // موازنة أسطر طبقة الرواية لتبقى 15 سطراً داخل الإطار بدون أي قص أو سكرول
+  function fitRiwayahBoxLines(rwBox) {
+    if (!rwBox) return;
+    rwBox.style.removeProperty("--page-font-size");
+    const rows = Array.from(rwBox.querySelectorAll(".qcf-line-row"));
+    if (!rows.length) return;
+    rows.forEach((r) => r.style.removeProperty("font-size"));
+
+    const availW = rwBox.clientWidth - 2;
+    const availH = rwBox.clientHeight;
+    if (availW <= 40 || availH <= 40) return;
+
+    const scale = typeof mushafFontScale !== "undefined" ? (mushafFontScale || 1) : 1;
+    let curPx = parseFloat(getComputedStyle(rows[0]).fontSize) || 21;
+
+    let maxRatioW = 1;
+    rows.forEach((row) => {
+      if (row.scrollWidth > availW) {
+        const r = row.scrollWidth / availW;
+        if (r > maxRatioW) maxRatioW = r;
+      }
+    });
+    if (maxRatioW > 1.005) {
+      curPx = Math.max(11, (curPx / maxRatioW) * 0.985);
+      rwBox.style.setProperty("--page-font-size", `${(curPx / scale).toFixed(2)}px`);
+    }
+
+    const slider = document.getElementById("mushafSlider");
+    if (!slider?.classList.contains("vscroll-mode") && rwBox.scrollHeight > availH + 2) {
+      const ratioH = rwBox.scrollHeight / availH;
+      curPx = Math.max(10.5, (curPx / ratioH) * 0.98);
+      rwBox.style.setProperty("--page-font-size", `${(curPx / scale).toFixed(2)}px`);
+    }
+
+    rows.forEach((row) => {
+      if (row.scrollWidth > availW) {
+        const rowPx = parseFloat(getComputedStyle(row).fontSize) || curPx;
+        const fitted = Math.max(10, (rowPx * (availW / row.scrollWidth)) * 0.985);
+        row.style.fontSize = `${fitted.toFixed(2)}px`;
+      }
+    });
+  }
+
+  function tokenizeRiwayahVerseText(txt) {
+    return String(txt || "")
+      .replace(/[﴿﴾0-9٠-٩]+/g, " ")
+      .split(/\s+/)
+      .map((t) => t.trim())
+      .filter((t) => t && !/^[ۖۗۘۙۚۛۜ۞۩]+$/.test(t));
+  }
+
+  // ================= 6. بناء صفحة الرواية بنفس الـ 15 سطراً الأصلية + تلوين الفروق عن حفص =================
   async function renderRiwayahIntoPageEl(pageEl) {
     if (!pageEl || activeRiwayahKey === "hafs" || !activeRiwayahData) return;
     const p = Number(pageEl.dataset.page || 0);
     if (!p) return;
     const frame = pageEl.querySelector(".mushaf-page-frame");
-    const origBox = pageEl.querySelector(".page-lines-box");
+    const origBox = pageEl.querySelector(".page-lines-box:not(.tajweed-lines-box):not(.riwayah-lines-box)");
     if (!frame || !origBox) return;
 
-    let rwBox = frame.querySelector(".riwayah-page-box");
-    if (!rwBox) {
-      rwBox = document.createElement("div");
-      rwBox.className = "riwayah-page-box";
-      origBox.insertAdjacentElement("afterend", rwBox);
-    }
-
     const sig = `${activeRiwayahKey}_${p}`;
-    if (rwBox.dataset.renderedSig === sig) return;
-
-    // جمع مفاتيح الآيات الموجودة في هذه الصفحة من طبقة المصحف الأصلية
-    const verseKeys = [];
-    const seen = new Set();
-    pageEl.querySelectorAll(".qcf-word[data-vkey]").forEach((el) => {
-      const k = el.dataset.vkey;
-      if (k && !seen.has(k)) { seen.add(k); verseKeys.push(k); }
-    });
-
-    if (!verseKeys.length) return;
+    let rwBox = frame.querySelector(".riwayah-lines-box");
+    if (rwBox && rwBox.dataset.renderedSig === sig) {
+      requestAnimationFrame(() => fitRiwayahBoxLines(rwBox));
+      return;
+    }
 
     const info = findRiwayahByKey(activeRiwayahKey);
     const fontLoaded = info ? loadedFontsSet.has(info.riwayah.fontName) : false;
@@ -636,66 +652,115 @@
       ? `'${info.riwayah.fontName}', 'Amiri Quran', serif`
       : `'Amiri Quran', 'Amiri', serif`;
 
-    const renderedSurahs = new Set();
-    let html = "";
+    // استنساخ هيكل الـ 15 سطراً الأصلي بالكامل (البانرات + البسملة + الـ 15 صف)
+    const cloned = origBox.cloneNode(true);
+    cloned.classList.add("riwayah-lines-box");
+    cloned.style.fontFamily = fontStack;
+    cloned.dataset.renderedSig = sig;
 
-    verseKeys.forEach((vk) => {
+    // تجهيز مصفوفة كلمات كل آية في الرواية
+    const verseTokensMap = new Map();
+    const verseCursors = new Map();
+    const pageDiffs = [];
+
+    cloned.querySelectorAll(".qcf-word[data-vkey]").forEach((wordEl) => {
+      const vk = wordEl.dataset.vkey;
+      if (!vk || verseTokensMap.has(vk)) return;
       const [sNum, aNum] = vk.split(":").map(Number);
       const surahArr = activeRiwayahData.surahs?.[String(sNum)];
-      // البحث عن نص الآية في الرواية (مع معالجة اختلاف عدّ الآيات بين الروايات)
-      let rwItem = Array.isArray(surahArr) ? surahArr.find((x) => Number(x.id) === aNum) : null;
-      let txt = rwItem?.text || "";
-      if (!txt && typeof versesByKey !== "undefined") {
-        txt = versesByKey.get(vk)?.text || "";
-      }
-      if (!txt) return;
-
-      if (aNum === 1 && !renderedSurahs.has(sNum)) {
-        renderedSurahs.add(sNum);
-        const sObj = typeof SURAHS !== "undefined" ? SURAHS.find((x) => x.n === sNum) : null;
-        if (typeof buildOrnamentalBannerSvg === "function") {
-          const titleInner = document.documentElement.classList.contains("surah-font-ready")
-            ? `<span class="surah-callig-name">surah${String(sNum).padStart(3, "0")}</span>`
-            : `سُورَةُ ${sObj ? sObj.name : ""}`;
-          html += `<div class="surah-banner-wrap">${buildOrnamentalBannerSvg()}<span class="surah-banner-title">${titleInner}</span></div>`;
-        }
-        if (sNum !== 1 && sNum !== 9) {
-          html += `<div class="bismillah-line">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>`;
-        }
-      }
-
-      html += `<span class="rw-verse-span" data-rw-vkey="${vk}">${safeEsc(txt)}<span class="rw-ayah-num">${toArDigits(aNum)}</span></span> `;
+      const rwItem = Array.isArray(surahArr) ? surahArr.find((x) => Number(x.id) === aNum) : null;
+      verseTokensMap.set(vk, rwItem?.text ? tokenizeRiwayahVerseText(rwItem.text) : []);
     });
 
-    rwBox.style.fontFamily = fontStack;
-    rwBox.innerHTML = html;
-    rwBox.dataset.renderedSig = sig;
+    cloned.querySelectorAll(".qcf-word").forEach((wordEl) => {
+      const vk = wordEl.dataset.vkey;
+      const hafsText = (wordEl.dataset.wtext || "").trim();
+      const isPause = wordEl.classList.contains("is-pause-mark");
+      const isEnd = wordEl.dataset.wend === "1" && !isPause;
 
-    // دعم الضغط المطوّل على الآية لفتح الخيارات والقراءات والريلز
-    rwBox.querySelectorAll("[data-rw-vkey]").forEach((el) => {
-      let tp = null;
-      el.addEventListener("pointerdown", () => {
-        tp = setTimeout(() => {
-          if (typeof openAyahActionSheet === "function") openAyahActionSheet(el.dataset.rwVkey);
-        }, 460);
-      });
-      el.addEventListener("pointerup", () => clearTimeout(tp));
-      el.addEventListener("pointermove", () => clearTimeout(tp));
-      el.addEventListener("dblclick", (e) => {
+      if (isEnd) {
+        wordEl.classList.add("rw-end-qcf");
+        wordEl.style.fontFamily = origBox.style.fontFamily;
+        return;
+      }
+
+      if (isPause) {
+        wordEl.textContent = hafsText;
+        wordEl.style.color = "var(--mushaf-accent)";
+        return;
+      }
+
+      const rwTokens = verseTokensMap.get(vk) || [];
+      let rwWord = hafsText;
+
+      if (rwTokens.length) {
+        let cursor = verseCursors.get(vk) || 0;
+        const wIdxNum = Number(wordEl.dataset.widx || 0);
+        if (cursor === 0 && wIdxNum > 0 && wIdxNum < rwTokens.length) cursor = wIdxNum;
+
+        const hfSkel = skeletonLetters(hafsText);
+        let pickedIdx = -1;
+        // مطابقة ذكية للكلمة المقابلة في الرواية
+        for (let off = 0; off <= 2; off++) {
+          if (cursor + off < rwTokens.length) {
+            const candSkel = skeletonLetters(rwTokens[cursor + off]);
+            if (candSkel === hfSkel || (candSkel.length >= 2 && hfSkel.length >= 2 && (candSkel.includes(hfSkel) || hfSkel.includes(candSkel)))) {
+              pickedIdx = cursor + off;
+              break;
+            }
+          }
+        }
+        if (pickedIdx === -1 && cursor < rwTokens.length) pickedIdx = cursor;
+
+        if (pickedIdx >= 0 && rwTokens[pickedIdx]) {
+          rwWord = rwTokens[pickedIdx];
+          verseCursors.set(vk, pickedIdx + 1);
+        }
+      }
+
+      wordEl.textContent = rwWord;
+      wordEl.style.fontFamily = fontStack;
+
+      // فحص وتلوين الاختلاف عن رواية حفص عن عاصم
+      const diff = classifyWordDiffVsHafs(rwWord, hafsText, activeRiwayahKey);
+      if (diff) {
+        wordEl.classList.add("rw-diff-word", diff.cls);
+        wordEl.dataset.diffLabel = diff.label;
+        wordEl.dataset.hafsOrig = hafsText;
+        wordEl.dataset.rwWord = rwWord;
+        pageDiffs.push({ vk, rwWord, hafsWord: hafsText, cls: diff.cls, label: diff.label });
+      }
+    });
+
+    pageDiffsRegistry.set(p, pageDiffs);
+
+    // عند لمس أي كلمة ملونة: إظهار مقارنة فورية بين الرواية وحفص
+    cloned.addEventListener("click", (e) => {
+      const diffEl = e.target.closest(".rw-diff-word");
+      if (diffEl) {
         e.stopPropagation();
-        if (typeof openAyahActionSheet === "function") openAyahActionSheet(el.dataset.rwVkey);
-      });
-      el.addEventListener("contextmenu", (e) => {
-        e.preventDefault();
-        if (typeof openAyahActionSheet === "function") openAyahActionSheet(el.dataset.rwVkey);
-      });
+        const rwShort = info?.riwayah?.short || "الرواية";
+        notify(`📖 ${rwShort}: «${diffEl.dataset.rwWord}»  ⇄  حفص: «${diffEl.dataset.hafsOrig}» • (${diffEl.dataset.diffLabel})`);
+      }
     });
+
+    if (rwBox) rwBox.replaceWith(cloned);
+    else origBox.insertAdjacentElement("afterend", cloned);
+
+    requestAnimationFrame(() => fitRiwayahBoxLines(cloned));
+  }
+
+  function syncDarkFlagForQiraat() {
+    const cur = localStorage.getItem("tilawat_mushaf_theme") || "cream";
+    const isDark = ["night", "midnight", "amoled"].includes(cur);
+    document.getElementById("mushafApp")?.setAttribute("data-dark-paper", isDark ? "1" : "0");
   }
 
   async function activateRiwayahMushaf(key, silent = false) {
     const app = document.getElementById("mushafApp");
     const banner = document.getElementById("activeRiwayahBanner");
     const hdrBtn = document.getElementById("headerQiraatBtn");
+    syncDarkFlagForQiraat();
 
     if (!key || key === "hafs") {
       activeRiwayahKey = "hafs";
@@ -725,7 +790,6 @@
       return false;
     }
 
-    // إطفاء وضع التجويد والحفظ مؤقتاً لعدم التعارض
     if (typeof window.setTajweedMode === "function") window.setTajweedMode(false, true);
     if (typeof hifzActive !== "undefined" && hifzActive && typeof setHifzModeActive === "function") setHifzModeActive(false);
 
@@ -742,44 +806,119 @@
     }
 
     if (banner) {
-      document.getElementById("activeRiwayahBannerTxt").textContent = `📖 مصحف برواية ${found.riwayah.name} (أوفلاين ✓)`;
+      document.getElementById("activeRiwayahBannerTxt").textContent = `📖 برواية ${found.riwayah.short}`;
       banner.classList.remove("hidden");
     }
 
     document.querySelectorAll(".mushaf-page[data-page]").forEach((el) => renderRiwayahIntoPageEl(el));
-    if (!silent) notify(`📖 تم فتح مصحف رواية ${found.riwayah.name} ✓`);
+    if (!silent) notify(`📖 تم فتح مصحف رواية ${found.riwayah.name} بنفس الـ 15 سطراً مع تلوين الاختلافات عن حفص ✓`);
     return true;
   }
 
-  // ================= 5. أدوات مساعدة + فهرس قراء MP3Quran =================
+  // ================= 7. نافذة «دليل الرواية والاختلافات عن حفص في الصفحة الحالية» =================
+  function openActiveRiwayahGuideModal() {
+    const found = findRiwayahByKey(activeRiwayahKey);
+    if (!found) return;
+    let modal = document.getElementById("riwayahGuideModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "riwayahGuideModal";
+      modal.className = "modal-backdrop hidden";
+      modal.innerHTML = `
+        <div class="sheet-card" style="max-height:88vh;">
+          <div class="sheet-handle"></div>
+          <div class="sheet-head">
+            <div class="sheet-head-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L15 8.5L22 9.5L17 14.5L18.2 21.5L12 18.2L5.8 21.5L7 14.5L2 9.5L9 8.5L12 2Z"/></svg>
+              <div>
+                <h3 id="rwGuideTitle">دليل الرواية</h3>
+                <div id="rwGuideSub" style="font-size:11px; color:var(--ui-muted);">مفتاح الألوان + أصول القراءة + اختلافات الصفحة</div>
+              </div>
+            </div>
+            <button class="ctrl-round-btn" id="closeRwGuideBtn">✕</button>
+          </div>
+          <div class="sheet-scroll" id="rwGuideBody" style="flex:1;"></div>
+        </div>`;
+      document.body.appendChild(modal);
+      document.getElementById("closeRwGuideBtn")?.addEventListener("click", () => modal.classList.add("hidden"));
+      modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.add("hidden"); });
+    }
+
+    const { qiraah, riwayah } = found;
+    const isDark = document.getElementById("mushafApp")?.getAttribute("data-dark-paper") === "1";
+    const curPg = typeof currentPage !== "undefined" ? currentPage : 1;
+    const diffs = pageDiffsRegistry.get(curPg) || [];
+
+    document.getElementById("rwGuideTitle").textContent = `دليل رواية ${riwayah.name}`;
+    document.getElementById("rwGuideSub").textContent = `صفحة ${curPg} • ${diffs.length} موضع اختلاف ملوّن مقارنةً برواية حفص`;
+
+    const legendHtml = DIFF_LEGEND.map((d) => {
+      const col = isDark ? d.colorDark : d.colorLight;
+      return `
+        <div style="display:flex; align-items:flex-start; gap:10px; padding:9px 11px; border-radius:12px; background:rgba(255,255,255,0.045); border:1px solid rgba(255,255,255,0.08);">
+          <span style="width:14px; height:14px; border-radius:50%; background:${col}; flex-shrink:0; margin-top:4px; box-shadow:0 0 8px ${col};"></span>
+          <div style="flex:1;">
+            <div style="font-size:12.5px; font-weight:700; color:${col};">${d.label}</div>
+            <div style="font-size:11.5px; color:var(--ui-muted); line-height:1.6;">${d.desc}</div>
+          </div>
+        </div>`;
+    }).join("");
+
+    const usoolHtml = `
+      <div class="qiraat-info-card">
+        <strong style="color:var(--gold); font-size:13px;">📘 أصول قراءة الإمام ${safeEsc(qiraah.imam)} (${safeEsc(riwayah.short)})</strong>
+        <div style="font-size:12px; color:var(--ui-text); line-height:1.65;">${safeEsc(riwayah.desc)}</div>
+        <div class="qiraat-usool-grid">
+          <div class="qiraat-usool-row"><span class="qiraat-usool-tag">• المد المتصل:</span><span>${safeEsc(qiraah.usool.maddMuttasil)}</span></div>
+          <div class="qiraat-usool-row"><span class="qiraat-usool-tag">• المد المنفصل:</span><span>${safeEsc(qiraah.usool.maddMunfasil)}</span></div>
+          <div class="qiraat-usool-row"><span class="qiraat-usool-tag">• ميم الجمع:</span><span>${safeEsc(qiraah.usool.meemJam)}</span></div>
+          <div class="qiraat-usool-row"><span class="qiraat-usool-tag">• الإمالة والتقليل:</span><span>${safeEsc(qiraah.usool.imalah)}</span></div>
+          <div class="qiraat-usool-row"><span class="qiraat-usool-tag">• أحكام الهمز:</span><span>${safeEsc(qiraah.usool.hamz)}</span></div>
+          <div class="qiraat-usool-row"><span class="qiraat-usool-tag">• الإدغام:</span><span>${safeEsc(qiraah.usool.idgham)}</span></div>
+        </div>
+      </div>`;
+
+    const diffsHtml = diffs.length
+      ? diffs.map((item) => {
+          const meta = DIFF_LEGEND.find((x) => x.cls === item.cls) || DIFF_LEGEND[0];
+          const col = isDark ? meta.colorDark : meta.colorLight;
+          return `
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 11px; border-radius:11px; background:rgba(255,255,255,0.04); border-right:3px solid ${col};">
+              <div style="font-family:'Amiri Quran','Amiri',serif; font-size:19px;">
+                <span style="color:${col}; font-weight:700;">${safeEsc(item.rwWord)}</span>
+                <span style="font-size:13px; color:var(--ui-muted); margin:0 6px;">⇄ حفص:</span>
+                <span style="color:var(--ui-text);">${safeEsc(item.hafsWord)}</span>
+              </div>
+              <span style="font-size:10.5px; color:${col}; white-space:nowrap;">${safeEsc(item.label)}</span>
+            </div>`;
+        }).join("")
+      : `<p style="font-size:12px; color:var(--ui-muted); text-align:center; padding:12px;">هذه الصفحة موافقة لرواية حفص عن عاصم في رسم الكلمات، مع تطبيق أصول الرواية في المدود والأداء.</p>`;
+
+    document.getElementById("rwGuideBody").innerHTML = `
+      <div class="search-group-header"><span>🎨 دليل ألوان الاختلاف عن حفص</span></div>
+      ${legendHtml}
+      <div class="search-group-header" style="margin-top:6px;"><span>🔍 كلمات الصفحة (${curPg}) المختلفة عن حفص</span><span class="search-count-pill">${diffs.length}</span></div>
+      ${diffsHtml}
+      <div class="search-group-header" style="margin-top:6px;"><span>📜 أصول القراءة والرواية</span></div>
+      ${usoolHtml}
+    `;
+
+    modal.classList.remove("hidden");
+  }
+
+  // ================= 8. أدوات مساعدة + فهرس قراء MP3Quran =================
   function normAr(s = "") {
-    return String(s)
-      .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "")
-      .replace(/[أإآٱ]/g, "ا")
-      .replace(/ى/g, "ي")
-      .replace(/ة/g, "ه")
-      .replace(/\s+/g, " ")
-      .trim()
-      .toLowerCase();
+    return String(s).replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/\s+/g, " ").trim().toLowerCase();
   }
-
   function safeEsc(s = "") {
-    return typeof escapeHtml === "function"
-      ? escapeHtml(s)
-      : String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    return typeof escapeHtml === "function" ? escapeHtml(s) : String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
   }
-
   function safeClock(sec) {
     if (typeof formatClock === "function") return formatClock(sec);
     if (!isFinite(sec) || sec < 0) return "00:00";
-    const m = Math.floor(sec / 60);
-    const s = Math.floor(sec % 60);
-    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    return `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
   }
-
-  function notify(msg) {
-    if (typeof showToast === "function") showToast(msg);
-  }
+  function notify(msg) { if (typeof showToast === "function") showToast(msg); }
 
   const ICON_PLAY = `<svg viewBox="0 0 24 24" fill="currentColor" style="width:17px;height:17px;"><path d="M8 5.14v14l11-7-11-7z"/></svg>`;
   const ICON_PAUSE = `<svg viewBox="0 0 24 24" fill="currentColor" style="width:17px;height:17px;"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>`;
@@ -815,12 +954,9 @@
           (r.moshaf || []).forEach((m) => {
             if (!m.server || !m.name) return;
             slim.push({
-              rn: r.name,
-              mn: m.name,
-              mnNorm: normAr(m.name),
+              rn: r.name, mn: m.name, mnNorm: normAr(m.name),
               srv: m.server.endsWith("/") ? m.server : m.server + "/",
-              sl: String(m.surah_list || ""),
-              st: Number(m.surah_total || 0)
+              sl: String(m.surah_list || ""), st: Number(m.surah_total || 0)
             });
           });
         });
@@ -856,10 +992,7 @@
     });
 
     if (Array.isArray(apiRecitersRaw) && apiRecitersRaw.length) {
-      const matched = apiRecitersRaw
-        .filter((item) => riwayah.match(item.mnNorm) && hasSurahInList(item.sl, surahNum))
-        .sort((a, b) => b.st - a.st);
-
+      const matched = apiRecitersRaw.filter((item) => riwayah.match(item.mnNorm) && hasSurahInList(item.sl, surahNum)).sort((a, b) => b.st - a.st);
       const maxPerRiwayah = riwayah.key === "hafs" ? 12 : 25;
       for (const item of matched) {
         if (list.length >= maxPerRiwayah + (riwayah.everyAyah?.length || 0)) break;
@@ -899,7 +1032,7 @@
     return notes.slice(0, 5);
   }
 
-  // ================= 6. حقن الـ CSS والواجهة =================
+  // ================= 9. حقن الـ CSS والواجهة =================
   function injectQiraatStyles() {
     if (document.getElementById("tenQiraatStyles")) return;
     const style = document.createElement("style");
@@ -913,66 +1046,101 @@
       }
       .header-chip-btn.rw-on svg { color: #fff !important; }
 
-      /* طبقة عرض مصحف الرواية المختارة بأمان تام دون المساس بطبقة حفص */
-      .mushaf-app.riwayah-active .page-lines-box {
+      /* الحفاظ التام على تنسيق الـ 15 سطراً في مصحف الروايات */
+      .mushaf-app.riwayah-active .page-lines-box:not(.riwayah-lines-box) {
         display: none !important;
       }
-      .riwayah-page-box {
-        display: none;
+      .riwayah-lines-box { display: none !important; }
+      .mushaf-app.riwayah-active .riwayah-lines-box {
+        display: flex !important;
+        flex-direction: column;
+        justify-content: space-between;
         flex: 1;
-        overflow-y: auto;
-        padding: 8px 10px 16px;
-        font-size: calc(clamp(20px, 5.4vw, 28px) * var(--font-scale, 1));
-        line-height: 2.22;
-        text-align: justify;
-        text-align-last: center;
-        direction: rtl;
-        color: var(--mushaf-text);
+        width: 100%;
+        overflow: hidden;
+        padding: 2px 2px 4px;
       }
-      .mushaf-app.riwayah-active .riwayah-page-box {
-        display: block;
-      }
-      .rw-verse-span {
-        cursor: pointer;
-        border-radius: 6px;
-        padding: 1px 2px;
-      }
-      .rw-verse-span:hover { background: rgba(224, 190, 116, 0.14); }
-      .rw-ayah-num {
-        display: inline-flex;
-        align-items: center;
+      .mushaf-app.riwayah-active .riwayah-lines-box.special-center {
         justify-content: center;
-        font-family: "Amiri", serif;
-        font-size: 0.7em;
-        color: var(--mushaf-accent);
-        margin: 0 4px;
-        padding: 0 6px;
-        border: 1px solid color-mix(in srgb, var(--mushaf-border) 70%, transparent);
-        border-radius: 999px;
-        background: color-mix(in srgb, var(--mushaf-border) 12%, transparent);
+        gap: 10px;
+      }
+      .riwayah-lines-box .qcf-word { line-height: 1.45; }
+      .riwayah-lines-box .qcf-word.rw-end-qcf { font-size: 0.94em; color: var(--mushaf-accent); }
+
+      /* ألوان تلوين الاختلافات عن رواية حفص (نهاري) */
+      .riwayah-lines-box .rw-diff-word {
+        border-radius: 5px;
+        padding: 0 2px;
+        cursor: pointer;
+      }
+      .riwayah-lines-box .rw-diff-farsh {
+        color: #dc2626 !important;
+        background: rgba(220, 38, 38, 0.11);
+        border-bottom: 1.5px dotted rgba(220, 38, 38, 0.65);
+      }
+      .riwayah-lines-box .rw-diff-haraka {
+        color: #b45309 !important;
+        background: rgba(217, 119, 6, 0.12);
+        border-bottom: 1.5px dotted rgba(217, 119, 6, 0.6);
+      }
+      .riwayah-lines-box .rw-diff-imalah {
+        color: #1d4ed8 !important;
+        background: rgba(29, 78, 216, 0.11);
+        border-bottom: 1.5px dotted rgba(29, 78, 216, 0.6);
+      }
+      .riwayah-lines-box .rw-diff-silah {
+        color: #15803d !important;
+        background: rgba(21, 128, 61, 0.11);
+        border-bottom: 1.5px dotted rgba(21, 128, 61, 0.6);
       }
 
-      /* شريط علوي عائم يخبر القارئ بأي رواية يقرأ الآن + زر العودة لحفص */
+      /* ألوان تلوين الاختلافات في الوضع الليلي */
+      [data-dark-paper="1"] .riwayah-lines-box .rw-diff-farsh {
+        color: #fb7185 !important;
+        background: rgba(251, 113, 133, 0.15);
+        border-bottom-color: rgba(251, 113, 133, 0.7);
+      }
+      [data-dark-paper="1"] .riwayah-lines-box .rw-diff-haraka {
+        color: #fbbf24 !important;
+        background: rgba(251, 191, 36, 0.14);
+        border-bottom-color: rgba(251, 191, 36, 0.65);
+      }
+      [data-dark-paper="1"] .riwayah-lines-box .rw-diff-imalah {
+        color: #60a5fa !important;
+        background: rgba(96, 165, 250, 0.15);
+        border-bottom-color: rgba(96, 165, 250, 0.65);
+      }
+      [data-dark-paper="1"] .riwayah-lines-box .rw-diff-silah {
+        color: #4ade80 !important;
+        background: rgba(74, 222, 128, 0.14);
+        border-bottom-color: rgba(74, 222, 128, 0.65);
+      }
+
+      /* الشريط العائم للرواية النشطة + زر الدليل */
       .active-riwayah-banner {
         position: fixed;
-        top: calc(108px + env(safe-area-inset-top, 0px));
+        top: calc(114px + env(safe-area-inset-top, 0px));
         left: 50%;
         transform: translateX(-50%);
         z-index: 63;
         display: flex;
         align-items: center;
-        gap: 8px;
-        padding: 5px 12px;
+        gap: 6px;
+        padding: 5px 10px;
         border-radius: 999px;
-        background: rgba(7, 21, 16, 0.94);
+        background: rgba(7, 21, 16, 0.95);
         border: 1.5px solid var(--gold);
         color: var(--gold);
-        font-size: 11.5px;
+        font-size: 11px;
         font-weight: 700;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-        max-width: calc(100% - 20px);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
+        max-width: calc(100% - 16px);
+        overflow-x: auto;
+        scrollbar-width: none;
+        white-space: nowrap;
         transition: opacity 0.25s ease, transform 0.25s ease;
       }
+      .active-riwayah-banner::-webkit-scrollbar { display: none; }
       .controls-hidden .active-riwayah-banner {
         opacity: 0;
         pointer-events: none;
@@ -988,148 +1156,67 @@
         cursor: pointer;
         background: rgba(255, 255, 255, 0.14);
         color: #fff;
+        flex-shrink: 0;
       }
 
-      .qiraat-sheet-card {
-        max-width: 600px !important;
-        height: 91vh !important;
-        max-height: 91vh !important;
-      }
-      .qiraat-imams-strip {
-        display: flex;
-        gap: 6px;
-        overflow-x: auto;
-        padding: 2px 2px 6px;
-        scrollbar-width: none;
-        flex-shrink: 0;
-      }
+      .qiraat-sheet-card { max-width: 600px !important; height: 91vh !important; max-height: 91vh !important; }
+      .qiraat-imams-strip { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; flex-shrink: 0; }
       .qiraat-imams-strip::-webkit-scrollbar { display: none; }
       .qiraat-imam-chip {
-        flex-shrink: 0;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 7px 12px;
-        border-radius: 12px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        background: rgba(255, 255, 255, 0.05);
-        color: var(--ui-text);
-        font-family: inherit;
-        font-size: 12px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: all 0.16s ease;
+        flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px;
+        border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.05);
+        color: var(--ui-text); font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
       }
       .qiraat-imam-chip .q-num {
-        width: 20px;
-        height: 20px;
-        border-radius: 50%;
-        background: rgba(224, 190, 116, 0.18);
-        color: var(--gold);
-        font-size: 11px;
-        font-weight: 700;
-        display: inline-grid;
-        place-items: center;
+        width: 20px; height: 20px; border-radius: 50%; background: rgba(224, 190, 116, 0.18);
+        color: var(--gold); font-size: 11px; font-weight: 700; display: inline-grid; place-items: center;
       }
-      .qiraat-imam-chip.active {
-        background: linear-gradient(135deg, #eccd82, #c19442);
-        color: #081913;
-        border-color: transparent;
-      }
+      .qiraat-imam-chip.active { background: linear-gradient(135deg, #eccd82, #c19442); color: #081913; border-color: transparent; }
       .qiraat-imam-chip.active .q-num { background: rgba(8, 25, 19, 0.22); color: #081913; }
 
       .qiraat-mushaf-dl-box {
         background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(224, 190, 116, 0.09));
-        border: 1.5px solid rgba(16, 185, 129, 0.45);
-        border-radius: 15px;
-        padding: 11px 12px;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
+        border: 1.5px solid rgba(16, 185, 129, 0.45); border-radius: 15px; padding: 11px 12px;
+        display: flex; flex-direction: column; gap: 8px;
       }
-      .qiraat-dl-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        flex-wrap: wrap;
-      }
+      .qiraat-dl-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
       .qiraat-dl-cta {
-        border: none;
-        border-radius: 11px;
-        padding: 8px 14px;
-        font-family: inherit;
-        font-size: 12px;
-        font-weight: 700;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
+        border: none; border-radius: 11px; padding: 8px 14px; font-family: inherit; font-size: 12px;
+        font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
       }
       .qiraat-dl-cta.gold { background: linear-gradient(135deg, #eccd82, #c19442); color: #081913; }
       .qiraat-dl-cta.green { background: linear-gradient(135deg, #10b981, #047857); color: #fff; }
       .qiraat-dl-cta.danger { background: rgba(248, 113, 113, 0.16); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.4); }
 
       .qiraat-info-card {
-        background: rgba(0, 0, 0, 0.28);
-        border: 1px solid rgba(224, 190, 116, 0.25);
-        border-right: 3px solid var(--gold);
-        border-radius: 14px;
-        padding: 10px 12px;
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
+        background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(224, 190, 116, 0.25);
+        border-right: 3px solid var(--gold); border-radius: 14px; padding: 10px 12px;
+        display: flex; flex-direction: column; gap: 6px;
       }
       .qiraat-usool-grid { display: flex; flex-direction: column; gap: 5px; margin-top: 4px; }
       .qiraat-usool-row {
-        font-size: 11.5px;
-        line-height: 1.55;
-        color: var(--ui-text);
-        background: rgba(255, 255, 255, 0.04);
-        border-radius: 8px;
-        padding: 5px 8px;
-        display: flex;
-        gap: 6px;
-        align-items: baseline;
+        font-size: 11.5px; line-height: 1.55; color: var(--ui-text); background: rgba(255, 255, 255, 0.04);
+        border-radius: 8px; padding: 5px 8px; display: flex; gap: 6px; align-items: baseline;
       }
       .qiraat-usool-row.detected { border: 1px dashed rgba(16, 185, 129, 0.45); background: rgba(16, 185, 129, 0.08); }
       .qiraat-usool-tag { color: var(--gold); font-weight: 700; white-space: nowrap; flex-shrink: 0; }
       .qiraat-reciter-card {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        padding: 10px 12px;
-        border-radius: 13px;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        background: rgba(255, 255, 255, 0.045);
+        display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px;
+        border-radius: 13px; border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.045);
       }
       .qiraat-reciter-card.is-playing { border-color: var(--gold); background: rgba(224, 190, 116, 0.14); }
       .qiraat-mode-badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
       .qiraat-mode-badge.ayah { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
       .qiraat-mode-badge.surah { background: rgba(224, 190, 116, 0.15); color: var(--gold); border: 1px solid rgba(224, 190, 116, 0.35); }
       .qiraat-player-dock {
-        background: rgba(4, 14, 10, 0.9);
-        border: 1px solid rgba(224, 190, 116, 0.45);
-        border-radius: 16px;
-        padding: 9px 11px;
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        flex-shrink: 0;
+        background: rgba(4, 14, 10, 0.9); border: 1px solid rgba(224, 190, 116, 0.45); border-radius: 16px;
+        padding: 9px 11px; display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;
       }
       .qiraat-dock-top { display: flex; align-items: center; gap: 8px; }
       .qiraat-dock-tools { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
       .qiraat-mini-chip {
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        background: rgba(255, 255, 255, 0.06);
-        color: var(--ui-text);
-        border-radius: 8px;
-        padding: 4px 8px;
-        font-family: inherit;
-        font-size: 11px;
-        font-weight: 600;
-        cursor: pointer;
+        border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.06); color: var(--ui-text);
+        border-radius: 8px; padding: 4px 8px; font-family: inherit; font-size: 11px; font-weight: 600; cursor: pointer;
       }
       .qiraat-mini-chip.active { background: var(--gold); color: #081913; border-color: transparent; }
     `;
@@ -1137,7 +1224,6 @@
   }
 
   function injectQiraatUI() {
-    // 1) زر «القراءات» في شريط الأدوات العلوي للمصحف
     const strip = document.querySelector(".header-tools-strip");
     if (strip && !document.getElementById("headerQiraatBtn")) {
       const btn = document.createElement("button");
@@ -1156,22 +1242,22 @@
       });
     }
 
-    // 2) بانر الرواية النشطة العائم
     if (!document.getElementById("activeRiwayahBanner")) {
       const b = document.createElement("div");
       b.id = "activeRiwayahBanner";
       b.className = "active-riwayah-banner hidden";
       b.innerHTML = `
-        <span id="activeRiwayahBannerTxt">مصحف برواية ورش عن نافع</span>
+        <span id="activeRiwayahBannerTxt">📖 برواية ورش</span>
+        <button type="button" id="btnOpenActiveRwGuide" style="background:linear-gradient(135deg,#eccd82,#c19442); color:#081913;">📘 دليل الرواية والاختلافات</button>
         <button type="button" id="btnSwitchRiwayahFromBanner">تغيير</button>
         <button type="button" id="btnBackToHafsFromBanner" style="background:rgba(248,113,113,0.28); color:#fecaca;">عودة لحفص</button>
       `;
       document.getElementById("mushafApp")?.appendChild(b);
+      document.getElementById("btnOpenActiveRwGuide")?.addEventListener("click", openActiveRiwayahGuideModal);
       document.getElementById("btnBackToHafsFromBanner")?.addEventListener("click", () => activateRiwayahMushaf("hafs"));
       document.getElementById("btnSwitchRiwayahFromBanner")?.addEventListener("click", () => document.getElementById("headerQiraatBtn")?.click());
     }
 
-    // 3) زر القراءات العشر في قائمة الضغط المطول على الآية
     const actionScroll = document.querySelector("#ayahActionModal .sheet-scroll");
     if (actionScroll && !document.getElementById("actTenQiraatBtn")) {
       const btn = document.createElement("button");
@@ -1196,7 +1282,6 @@
       });
     }
 
-    // 4) نافذة القراءات العشر الكاملة
     if (!document.getElementById("tenQiraatModal")) {
       const modal = document.createElement("div");
       modal.className = "modal-backdrop hidden";
@@ -1214,16 +1299,9 @@
             </div>
             <button class="ctrl-round-btn" id="closeTenQiraatBtn" aria-label="إغلاق">✕</button>
           </div>
-
           <div class="ayah-preview-box" id="qiraatAyahPreview" style="max-height:84px; padding:8px 12px; font-size:17px;"></div>
-
-          <!-- شريط الأئمة العشرة -->
           <div class="qiraat-imams-strip" id="qiraatImamsStrip"></div>
-
-          <!-- الراويان للإمام المختار -->
           <div class="segmented-switch" id="qiraatRiwayatTabs" style="flex-shrink:0;"></div>
-
-          <!-- المحتوى القابل للتمرير (تنزيل مصحف الرواية + أصولها + القراء) -->
           <div class="sheet-scroll" id="qiraatBodyScroll" style="flex:1;">
             <div class="qiraat-mushaf-dl-box" id="qiraatMushafDownloadBox"></div>
             <div class="qiraat-info-card" id="qiraatUsoolCard"></div>
@@ -1233,8 +1311,6 @@
             </div>
             <div id="qiraatRecitersList" style="display:flex; flex-direction:column; gap:7px;"></div>
           </div>
-
-          <!-- مشغل الصوت المدمج -->
           <div class="qiraat-player-dock hidden" id="qiraatPlayerDock">
             <div class="qiraat-dock-top">
               <button type="button" class="play-btn" id="qiraatDockPlayBtn" style="width:36px; height:36px;">${ICON_PLAY}</button>
@@ -1256,14 +1332,13 @@
               <button type="button" class="qiraat-mini-chip" id="qiraatFwd5Btn">⏩ +5ث</button>
             </div>
           </div>
-        </div>
-      `;
+        </div>`;
       document.body.appendChild(modal);
       bindQiraatModalEvents();
     }
   }
 
-  // ================= 7. منطق النافذة وتنزيل المصاحف والصوت =================
+  // ================= 10. منطق النافذة وتنزيل المصاحف والصوت =================
   let qVerse = null;
   let activeImamIdx = 0;
   let activeRiwayahIdx = 0;
@@ -1355,16 +1430,13 @@
         <div class="qiraat-dl-row">
           <div>
             <strong style="color:var(--gold); font-size:13px;">📖 مصحف رواية حفص عن عاصم (الأساسي)</strong>
-            <div style="font-size:11px; color:var(--ui-muted);">مصحف المدينة المنورة الأصلي بخط QCF V2</div>
+            <div style="font-size:11px; color:var(--ui-muted);">مصحف المدينة المنورة الأصلي بخط QCF V2 (15 سطراً)</div>
           </div>
           ${isCur
-            ? `<span class="qiraat-mode-badge ayah">✅ المصحف المفتوح حالياً</span>`
+            ? `<span class="qiraat-mode-badge ayah">✅ المفتوح حالياً</span>`
             : `<button type="button" class="qiraat-dl-cta gold" id="btnOpenThisMushaf">📖 العودة لمصحف حفص</button>`}
         </div>`;
-      document.getElementById("btnOpenThisMushaf")?.addEventListener("click", () => {
-        activateRiwayahMushaf("hafs");
-        closeTenQiraatModal();
-      });
+      document.getElementById("btnOpenThisMushaf")?.addEventListener("click", () => { activateRiwayahMushaf("hafs"); closeTenQiraatModal(); });
       return;
     }
 
@@ -1377,13 +1449,13 @@
           <div class="qiraat-dl-row">
             <div>
               <strong style="color:#34d399; font-size:13px;">✅ مصحف ${safeEsc(riwayah.name)} جاهز أوفلاين</strong>
-              <div style="font-size:11px; color:var(--ui-muted);">محفوظ بالرسم والخط الرسمي لمجمع الملك فهد (604 صفحات)</div>
+              <div style="font-size:11px; color:var(--ui-muted);">بنفس تنسيق الـ 15 سطراً + تلوين الاختلافات عن حفص + دليل الرواية</div>
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
               ${isCurrentActive
                 ? `<span class="qiraat-mode-badge ayah">مفتوح الآن ✓</span>`
                 : `<button type="button" class="qiraat-dl-cta green" id="btnOpenThisMushaf">📖 فتح مصحف ${safeEsc(riwayah.short)} الآن</button>`}
-              <button type="button" class="qiraat-dl-cta danger" id="btnDeleteThisMushaf" title="حذف لتوفير المساحة">حذف</button>
+              <button type="button" class="qiraat-dl-cta danger" id="btnDeleteThisMushaf">حذف</button>
             </div>
           </div>`;
 
@@ -1404,10 +1476,10 @@
         box.innerHTML = `
           <div class="qiraat-dl-row">
             <div style="flex:1; min-width:170px;">
-              <strong style="color:var(--gold); font-size:13px;">📥 مصحف رواية ${safeEsc(riwayah.name)} غير محمّل</strong>
-              <div style="font-size:11px; color:var(--ui-muted); line-height:1.5;">قم بتنزيل المصحف مرة واحدة فقط (${riwayah.approxSize}) لتتمكن من فتحه وقراءة الـ 604 صفحات أوفلاين بالرسم العثماني وخط الرواية الرسمي.</div>
+              <strong style="color:var(--gold); font-size:13px;">📥 نزّل مصحف رواية ${safeEsc(riwayah.name)} أولاً</strong>
+              <div style="font-size:11px; color:var(--ui-muted); line-height:1.5;">تنزيل مرة واحدة (${riwayah.approxSize}) لفتح المصحف أوفلاين بنفس الـ 15 سطراً وتلوين كل كلمات الاختلاف عن حفص.</div>
             </div>
-            <button type="button" class="qiraat-dl-cta gold" id="btnDownloadThisMushaf">⬇ نزّل مصحف ${safeEsc(riwayah.short)} (${riwayah.approxSize})</button>
+            <button type="button" class="qiraat-dl-cta gold" id="btnDownloadThisMushaf">⬇ تنزيل مصحف ${safeEsc(riwayah.short)} (${riwayah.approxSize})</button>
           </div>
           <div id="qiraatDlProgWrap" class="hidden" style="display:flex; flex-direction:column; gap:4px;">
             <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--gold);">
@@ -1433,7 +1505,7 @@
               if (txt) txt.textContent = msg;
               if (pctEl) pctEl.textContent = `${pct}%`;
             });
-            notify(`✅ تم تنزيل مصحف رواية ${riwayah.short} — يمكنك فتحه الآن أوفلاين!`);
+            notify(`✅ تم تنزيل مصحف ${riwayah.short} — اضغط الآن «فتح مصحف ${riwayah.short}»!`);
             renderImamsStrip();
             renderRiwayatAndContent(false);
           } catch (err) {
@@ -1449,12 +1521,11 @@
       return;
     }
 
-    // للـ 12 رواية التي لم يصدر لها نص Unicode رسمي بعد (متاح الصوت والأصول)
     box.innerHTML = `
       <div class="qiraat-dl-row">
         <div>
           <strong style="color:var(--gold); font-size:12.5px;">🎧 رواية ${safeEsc(riwayah.name)} (صوت + أصول القراءة)</strong>
-          <div style="font-size:11px; color:var(--ui-muted); line-height:1.5;">المصحف النصي الرقمي الرسمي متوفر حالياً للروايات الثمان (حفص، ورش، قالون، شعبة، الدوري، السوسي، البزي، قنبل) — ويمكنك الاستماع لهذه الرواية ودراسة أصولها بالأسفل.</div>
+          <div style="font-size:11px; color:var(--ui-muted); line-height:1.5;">المصحف النصي الرقمي متاح حالياً للروايات الثمان (حفص، ورش، قالون، شعبة، الدوري، السوسي، البزي، قنبل) — ويمكنك الاستماع لهذه الرواية ودراسة أصولها بالأسفل.</div>
         </div>
       </div>`;
   }
@@ -1467,10 +1538,7 @@
     const tabsEl = document.getElementById("qiraatRiwayatTabs");
     tabsEl.innerHTML = qiraah.riwayat.map((rw, idx) => {
       const dlMark = rw.isDefaultHafs || downloadedRiwayatSet.has(rw.key) ? " ✓" : (rw.hasMushafText ? " ⬇" : "");
-      return `
-        <button type="button" class="seg-tab-btn ${idx === activeRiwayahIdx ? "active" : ""}" data-q-riwayah="${idx}">
-          <span>رواية ${rw.short}${dlMark}</span>
-        </button>`;
+      return `<button type="button" class="seg-tab-btn ${idx === activeRiwayahIdx ? "active" : ""}" data-q-riwayah="${idx}"><span>رواية ${rw.short}${dlMark}</span></button>`;
     }).join("");
 
     tabsEl.querySelectorAll("[data-q-riwayah]").forEach((btn) => {
@@ -1480,10 +1548,8 @@
       });
     });
 
-    // بطاقة تنزيل / فتح مصحف الرواية
     renderMushafDownloadCard(riwayah);
 
-    // بطاقة الأصول
     const usoolNotes = analyzeAyahUsool(qVerse.text, qiraah);
     document.getElementById("qiraatUsoolCard").innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -1492,14 +1558,9 @@
       </div>
       <div style="font-size:12px; color:var(--ui-text); line-height:1.65;">${safeEsc(riwayah.desc)}</div>
       <div class="qiraat-usool-grid">
-        ${usoolNotes.map((n) => `
-          <div class="qiraat-usool-row ${n.active ? "detected" : ""}">
-            <span class="qiraat-usool-tag">${n.active ? "✦ " : "• "}${safeEsc(n.tag)}:</span>
-            <span>${safeEsc(n.val)}</span>
-          </div>`).join("")}
+        ${usoolNotes.map((n) => `<div class="qiraat-usool-row ${n.active ? "detected" : ""}"><span class="qiraat-usool-tag">${n.active ? "✦ " : "• "}${safeEsc(n.tag)}:</span><span>${safeEsc(n.val)}</span></div>`).join("")}
       </div>`;
 
-    // قراء الرواية
     const reciters = getRecitersForRiwayah(riwayah, qVerse.surah, qVerse.ayah);
     document.getElementById("qiraatRecitersTitle").textContent = `🎙️ قراء رواية ${riwayah.short} لهذه السورة`;
     document.getElementById("qiraatRecitersCount").textContent = `${reciters.length} قارئ`;
@@ -1545,20 +1606,13 @@
         if (Array.isArray(refTs) && refTs.length) {
           const refTotalMs = Number(refTs[refTs.length - 1].timestamp_to || 1);
           const item = refTs.find((t) => Number(t.verse_key?.split(":")[1]) === ayahNum);
-          if (item) {
-            return {
-              start: Math.max(0, (Number(item.timestamp_from) / refTotalMs) * totalDur - 1.2),
-              end: Math.min(totalDur, (Number(item.timestamp_to) / refTotalMs) * totalDur + 1.2)
-            };
-          }
+          if (item) return { start: Math.max(0, (Number(item.timestamp_from) / refTotalMs) * totalDur - 1.2), end: Math.min(totalDur, (Number(item.timestamp_to) / refTotalMs) * totalDur + 1.2) };
         }
       }
     } catch {}
     const sObj = typeof SURAHS !== "undefined" ? SURAHS.find((s) => s.n === surahNum) : null;
     const totalAyat = sObj ? sObj.ayat : ayahNum;
-    const start = ((ayahNum - 1) / totalAyat) * totalDur;
-    const end = (ayahNum / totalAyat) * totalDur;
-    return { start: Math.max(0, start - 1), end: Math.min(totalDur, end + 1) };
+    return { start: Math.max(0, ((ayahNum - 1) / totalAyat) * totalDur - 1), end: Math.min(totalDur, (ayahNum / totalAyat) * totalDur + 1) };
   }
 
   async function togglePlayQiraatReciter(rec, riwayah) {
@@ -1574,10 +1628,7 @@
 
     document.getElementById("qiraatPlayerDock")?.classList.remove("hidden");
     document.getElementById("qiraatDockReciter").textContent = rec.name;
-    document.getElementById("qiraatDockSub").textContent =
-      rec.mode === "ayah"
-        ? `رواية ${riwayah.name} • الآية ${qVerse.ayah} مباشرة`
-        : `رواية ${riwayah.name} • جاري الانتقال لموضع الآية ${qVerse.ayah}...`;
+    document.getElementById("qiraatDockSub").textContent = rec.mode === "ayah" ? `رواية ${riwayah.name} • الآية ${qVerse.ayah} مباشرة` : `رواية ${riwayah.name} • جاري الانتقال لموضع الآية ${qVerse.ayah}...`;
     document.getElementById("qiraatFullSurahSeekRow")?.classList.toggle("hidden", rec.mode !== "surah");
 
     qAudio.pause();
@@ -1591,8 +1642,7 @@
         estimatedAyahStartSec = range.start;
         estimatedAyahEndSec = range.end;
         if (range.start > 0.5) qAudio.currentTime = range.start;
-        document.getElementById("qiraatDockSub").textContent =
-          `رواية ${riwayah.name} • موضع الآية ${qVerse.ayah} (${safeClock(range.start)})`;
+        document.getElementById("qiraatDockSub").textContent = `رواية ${riwayah.name} • موضع الآية ${qVerse.ayah} (${safeClock(range.start)})`;
       }, { once: true });
     }
 
@@ -1636,10 +1686,7 @@
     document.getElementById("qiraatBack5Btn")?.addEventListener("click", () => { qAudio.currentTime = Math.max(0, (qAudio.currentTime || 0) - 5); });
     document.getElementById("qiraatFwd5Btn")?.addEventListener("click", () => { if (isFinite(qAudio.duration)) qAudio.currentTime = Math.min(qAudio.duration, (qAudio.currentTime || 0) + 5); });
     document.getElementById("qiraatJumpAyahBtn")?.addEventListener("click", () => {
-      if (estimatedAyahStartSec >= 0 && isFinite(qAudio.duration)) {
-        qAudio.currentTime = estimatedAyahStartSec;
-        if (qAudio.paused) qAudio.play().catch(() => {});
-      }
+      if (estimatedAyahStartSec >= 0 && isFinite(qAudio.duration)) { qAudio.currentTime = estimatedAyahStartSec; if (qAudio.paused) qAudio.play().catch(() => {}); }
     });
 
     qAudio.addEventListener("play", syncDockPlayState);
@@ -1655,23 +1702,21 @@
       }
     });
     qAudio.addEventListener("ended", () => {
-      if (qRepeatOn) {
-        qAudio.currentTime = currentPlayingReciter?.mode === "surah" ? estimatedAyahStartSec : 0;
-        qAudio.play().catch(() => {});
-      } else syncDockPlayState();
+      if (qRepeatOn) { qAudio.currentTime = currentPlayingReciter?.mode === "surah" ? estimatedAyahStartSec : 0; qAudio.play().catch(() => {}); }
+      else syncDockPlayState();
     });
     qAudio.addEventListener("error", () => { notify("تعذر تحميل صوت هذا القارئ، جرّب قارئاً آخر."); syncDockPlayState(); });
   }
 
-  // ================= 8. التشغيل ومراقبة الصفحات =================
+  // ================= 11. التشغيل ومراقبة التقليب =================
   async function initTenQiraatModule() {
     injectQiraatStyles();
     injectQiraatUI();
+    syncDarkFlagForQiraat();
 
     const keys = await qDbKeys();
     downloadedRiwayatSet = new Set(keys);
 
-    // مراقبة أي صفحة جديدة أثناء التقليب لتحديثها برواية المصحف النشطة
     const slider = document.getElementById("mushafSlider");
     if (slider) {
       const obs = new MutationObserver((mutations) => {
@@ -1687,6 +1732,20 @@
       obs.observe(slider, { childList: true });
     }
 
+    window.addEventListener("resize", () => {
+      if (activeRiwayahKey === "hafs") return;
+      clearTimeout(window._rwFitT);
+      window._rwFitT = setTimeout(() => {
+        document.querySelectorAll(".riwayah-lines-box").forEach(fitRiwayahBoxLines);
+      }, 120);
+    });
+    document.getElementById("mushafScaleSlider")?.addEventListener("input", () => {
+      if (activeRiwayahKey === "hafs") return;
+      requestAnimationFrame(() => document.querySelectorAll(".riwayah-lines-box").forEach(fitRiwayahBoxLines));
+    });
+    document.getElementById("quickNightBtn")?.addEventListener("click", () => setTimeout(syncDarkFlagForQiraat, 50));
+    document.getElementById("mushafThemesList")?.addEventListener("click", () => setTimeout(syncDarkFlagForQiraat, 50));
+
     if (activeRiwayahKey && activeRiwayahKey !== "hafs" && downloadedRiwayatSet.has(activeRiwayahKey)) {
       setTimeout(() => activateRiwayahMushaf(activeRiwayahKey, true), 450);
     }
@@ -1700,4 +1759,5 @@
 
   window.openTenQiraatModal = openTenQiraatModal;
   window.activateRiwayahMushaf = activateRiwayahMushaf;
+  window.openActiveRiwayahGuideModal = openActiveRiwayahGuideModal;
 })();
