@@ -480,28 +480,27 @@
       justify-content: center;
       gap: 10px;
     }
-
-    .qcf-line-row {
+.qcf-line-row {
       display: flex;
       flex-direction: row;
       align-items: center;
       justify-content: space-between;
-      gap: 2px;
+      gap: 0.5px;
       width: 100%;
       flex: 1 1 0;
       min-height: 0;
-      padding: 0 3px;
+      padding: 0 1px;
       white-space: nowrap;
       font-family: inherit;
-      font-size: calc(var(--page-font-size, clamp(16.5px, 4.9vw, 25px)) * var(--font-scale));
+      font-size: calc(var(--page-font-size, clamp(19px, 5.7vw, 31px)) * var(--font-scale));
       line-height: 1.15;
     }
 
     .page-lines-box.special-center .qcf-line-row {
       flex: 0 0 auto;
-      font-size: calc(var(--page-font-size, clamp(20px, 5.2vw, 29px)) * var(--font-scale));
+      font-size: calc(var(--page-font-size, clamp(23px, 6.2vw, 35px)) * var(--font-scale));
       justify-content: center !important;
-      gap: 8px !important;
+      gap: 7px !important;
     }
 
     .qcf-line-row.center-line {
@@ -1422,12 +1421,11 @@
       transition: width 0.2s ease;
     }
 
-    @media (max-width: 520px) {
-      .mushaf-page {
-        padding: calc(6px + env(safe-area-inset-top, 0px)) 6px calc(8px + env(safe-area-inset-bottom, 0px));
+.mushaf-page {
+        padding: calc(5px + env(safe-area-inset-top, 0px)) 3px calc(7px + env(safe-area-inset-bottom, 0px));
       }
       .mushaf-page-frame {
-        padding: 6px 7px 26px;
+        padding: 5px 4px 25px;
         border-radius: 12px;
       }
       .mushaf-jump-bar {
@@ -2467,7 +2465,11 @@
         <button type="button" class="pill-btn" data-spreset="mushaf">📜 مصحف تراثي</button>
         <button type="button" class="pill-btn" data-spreset="rain">🌧️ سكينة ومطر</button>
       </div>
-
+<!-- شريط حفظ قوالبي الخاصة (My Presets) -->
+      <div style="display:flex; align-items:center; gap:6px; padding:6px 8px; border-radius:12px; background:rgba(224,190,116,0.08); border:1px dashed rgba(224,190,116,0.38);">
+        <button type="button" class="jump-tool-btn primary" id="btnSaveMyPreset" style="padding:5px 10px; font-size:11px; white-space:nowrap;">💾 احفظ تصميمي كقالب</button>
+        <div class="pills-row" id="studioMyPresetsList" style="flex:1; padding:0; align-items:center;"></div>
+      </div>
       <!-- تبويبات التبديل السريع: ريلز أم صورة -->
       <div class="segmented-switch" id="studioModeTabs">
         <button type="button" class="seg-tab-btn active" data-smode="reels">🎬 صناعة ريلز بالصوت (فيديو)</button>
@@ -2590,8 +2592,14 @@
           <button type="button" class="jump-tool-btn primary" id="studioDownloadBtn" style="padding:11px; font-size:13.5px;">تنزيل PNG ⬇</button>
         </div>
 
-        <!-- المقاس وحجم الخط -->
-        <div class="studio-section-box">
+<!-- التبديل الفوري: وضع الفيديوهات يخفي الصور، ووضع الصور يخفي الفيديوهات -->
+        <div class="segmented-switch" id="studioBgTypeTabs">
+          <button type="button" class="seg-tab-btn active" data-bgtype="video">🎬 خلفيات فيديو (10 جاهزة + المعرض)</button>
+          <button type="button" class="seg-tab-btn" data-bgtype="image">🖼️ صور وخلفيات مصممة</button>
+        </div>
+
+        <!-- وضع الصور والخلفيات الثابتة (يختفي تلقائياً عند اختيار الفيديو) -->
+        <div class="studio-section-box hidden" id="studioImagesBgBox">
           <div class="studio-label"><span>📐 المقاس وحجم الخط</span><span id="studioFontScaleVal">100%</span></div>
           <div class="studio-ratio-grid" id="studioRatioRow">
             <button type="button" class="seg-tab-btn active" data-sratio="story" style="font-size:11.5px; padding:7px 4px; background:rgba(255,255,255,0.06);">ريلز / ستوري 9:16</button>
@@ -2674,16 +2682,15 @@
             <input type="checkbox" id="optAutoRandomReelStyle" />
           </label>
         </div>
-<!-- مكتبة فيديوهات الطبيعة الأصلية (MP4 حقيقي) + بحث Pexels HD + توزيع لكل آية -->
-        <div class="studio-section-box" style="border-color:rgba(16,185,129,0.48); background:rgba(16,185,129,0.06);">
+<!-- وضع الفيديوهات الأصلية (يخفي الصور تماماً ويشغّل الفيديو على الشاشة) -->
+        <div class="studio-section-box" id="studioVideosBgBox" style="border-color:rgba(16,185,129,0.48); background:rgba(16,185,129,0.06);">
           <div class="studio-label">
-            <span>🎬 فيديوهات طبيعة أصلية (MP4 حقيقي) + توزيع لكل آية</span>
-            <span id="studioMultiMediaCount" style="font-size:10.5px; color:#34d399;">0 ملف</span>
+            <span>🎬 10 فيديوهات طبيعة جاهزة (MP4) + المعرض</span>
+            <span id="studioMultiMediaCount" style="font-size:10.5px; color:#34d399;">جاهز</span>
           </div>
 
-          <!-- 1) مكتبة 10 فيديوهات MP4 من مجلد videos/ في مشروعك -->
-          <div style="font-size:10.5px; color:var(--ui-muted);">📁 فيديوهاتك الجاهزة في مجلد <code>videos/</code> (اضغط للتشغيل أو الإضافة للآيات):</div>
-          <div class="studio-bg-grid" id="studioRealVideosRow" style="max-height:110px;">
+          <!-- 10 فيديوهات أصلية جاهزة للاختيار المباشر -->
+          <div class="studio-bg-grid" id="studioRealVideosRow" style="max-height:145px;">
             <button type="button" class="studio-bg-btn" data-realvid="1" style="background:rgba(16,185,129,0.16); color:#a7f3d0;">🎬 1. شلال</button>
             <button type="button" class="studio-bg-btn" data-realvid="2" style="background:rgba(16,185,129,0.16); color:#a7f3d0;">🎬 2. بحر وغروب</button>
             <button type="button" class="studio-bg-btn" data-realvid="3" style="background:rgba(16,185,129,0.16); color:#a7f3d0;">🎬 3. مطر حقيقي</button>
@@ -2696,46 +2703,23 @@
             <button type="button" class="studio-bg-btn" data-realvid="10" style="background:rgba(16,185,129,0.16); color:#a7f3d0;">🎬 10. أجواء هادئة</button>
           </div>
 
-          <!-- 2) بحث مباشر عن آلاف فيديوهات الطبيعة الأصلية HD من Pexels (مجاني) -->
-          <div style="display:flex; flex-direction:column; gap:6px; padding:8px; border-radius:11px; background:rgba(0,0,0,0.3); border:1px solid rgba(224,190,116,0.25);">
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
-              <span style="font-size:11px; color:var(--gold); font-weight:700;">🌐 بحث فيديوهات HD أصلية أونلاين (Pexels)</span>
-              <button type="button" class="jump-tool-btn" id="btnSetPexelsKey" style="padding:3px 8px; font-size:10px;">🔑 مفتاح Pexels</button>
-            </div>
-            <div style="display:flex; gap:5px;">
-              <input type="text" id="pexelsSearchInput" class="reciter-select" placeholder="ابحث بالإنجليزي: rain, ocean, forest, clouds..." style="flex:1; max-width:100%; padding:5px 8px; font-size:11.5px;" />
-              <button type="button" class="jump-tool-btn primary" id="btnPexelsSearch" style="padding:5px 10px; font-size:11.5px;">بحث 🎬</button>
-            </div>
-            <div class="pills-row" id="pexelsQuickTags">
-              <button type="button" class="pill-btn" data-pq="rain nature" style="padding:4px 9px; font-size:10.5px;">🌧️ مطر</button>
-              <button type="button" class="pill-btn" data-pq="ocean sunset" style="padding:4px 9px; font-size:10.5px;">🌊 بحر</button>
-              <button type="button" class="pill-btn" data-pq="clouds sky" style="padding:4px 9px; font-size:10.5px;">☁️ سحاب</button>
-              <button type="button" class="pill-btn" data-pq="forest sunbeams" style="padding:4px 9px; font-size:10.5px;">🌲 غابة</button>
-              <button type="button" class="pill-btn" data-pq="waterfall nature" style="padding:4px 9px; font-size:10.5px;">💦 شلال</button>
-              <button type="button" class="pill-btn" data-pq="night stars sky" style="padding:4px 9px; font-size:10.5px;">🌌 نجوم</button>
-              <button type="button" class="pill-btn" data-pq="mosque islamic" style="padding:4px 9px; font-size:10.5px;">🕌 مساجد</button>
-            </div>
-            <div id="pexelsResultsGrid" class="hidden" style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; max-height:170px; overflow-y:auto; padding-top:4px;"></div>
-          </div>
-
-          <!-- 3) رفع عدة فيديوهات وصور حقيقية من جهازك وتوزيعها على الآيات -->
+          <!-- رفع فيديو أو عدة فيديوهات من معرض المستخدم -->
           <div class="studio-upload-bar">
-            <input type="file" id="studioMultiMediaInput" accept="image/*,video/mp4,video/webm,video/quicktime" multiple class="hidden" />
-            <button type="button" class="jump-tool-btn primary" id="studioPickMultiMediaBtn" style="flex:1; padding:8px;">📁 ارفع عدة فيديوهات وصور من جهازك للآيات</button>
+            <input type="file" id="studioMultiMediaInput" accept="video/*,image/*" multiple class="hidden" />
+            <button type="button" class="jump-tool-btn primary" id="studioPickMultiMediaBtn" style="flex:1; padding:8px;">📁 اختر فيديو (أو عدة فيديوهات) من المعرض عندي</button>
             <button type="button" class="jump-tool-btn hidden" id="studioClearMultiMediaBtn" style="padding:8px 10px; color:#fca5a5;">مسح</button>
           </div>
 
           <div>
-            <div style="font-size:11px; color:var(--ui-muted); margin-bottom:3px;">🎞️ نظام توزيع الفيديوهات والصور على الآيات:</div>
+            <div style="font-size:11px; color:var(--ui-muted); margin-bottom:3px;">🎞️ نظام توزيع الفيديوهات على الآيات:</div>
             <select id="studioMediaSequenceMode" class="reciter-select" style="max-width:100%; padding:6px 8px; font-size:12px;">
-              <option value="single" selected>فيديو / صورة واحدة لجميع الآيات</option>
-              <option value="auto_videos">🎬 فيديو مختلف لكل آية (من الفيديوهات المختارة / مجلد videos)</option>
-              <option value="img_then_vids">🖼️←🎬 أول آية صورة والباقي فيديوهات أصلية</option>
-              <option value="custom_per_ayah">🎯 تخصيص يدوي لكل آية (اختار لكل آية الفيديو أو الصورة بتاعتها)</option>
+              <option value="single" selected>فيديو واحد لجميع الآيات</option>
+              <option value="auto_videos">🎬 فيديو مختلف لكل آية تلقائياً (من الـ 10 فيديوهات أو المعرض)</option>
+              <option value="img_then_vids">🖼️←🎬 أول آية صورة والباقي فيديوهات</option>
+              <option value="custom_per_ayah">🎯 تخصيص فيديو معين لكل آية على حدة</option>
             </select>
           </div>
 
-          <!-- قائمة تخصيص كل آية لوحدها -->
           <div id="studioPerAyahSlotsWrap" class="hidden" style="display:flex; flex-direction:column; gap:5px; max-height:160px; overflow-y:auto; padding:6px; border-radius:10px; background:rgba(0,0,0,0.28); border:1px solid rgba(255,255,255,0.08);"></div>
         </div>
         <!-- خصائص سينمائية حصرية (صوت طبيعة مدمج + ترجمة إنجليزية + غلاف افتتاحي + انتقالات) -->
@@ -2767,7 +2751,24 @@
             <input type="range" id="studioAmbientVol" min="0.04" max="0.28" step="0.02" value="0.12" style="flex:1; accent-color:var(--gold);" />
             <span id="studioAmbientVolVal">12%</span>
           </div>
-
+<div style="display:grid; grid-template-columns:1.25fr 1fr; gap:8px; padding:7px 9px; border-radius:11px; background:rgba(0,0,0,0.26); border:1px solid rgba(224,190,116,0.28);">
+            <div>
+              <div style="font-size:11px; color:var(--gold); font-weight:700; margin-bottom:3px;">✂️ شكل حواف الفيديو:</div>
+              <select id="studioVideoEdgeMask" class="reciter-select" style="max-width:100%; padding:5px 7px; font-size:11.5px;">
+                <option value="none" selected>مستطيل كامل (عادي)</option>
+                <option value="torn_paper">📜 حواف متآكلة فنياً (ورق / فرشاة)</option>
+                <option value="feathered">🌫️ حواف متآكلة ضبابياً (تلاشي ناعم)</option>
+                <option value="film_burn">🔥 حواف متآكلة محروقة (فينتاج)</option>
+                <option value="rounded">⬜ زوايا دائرية مقصوصة فخمة</option>
+                <option value="arch_mask">🕌 قوس محراب يقص الفيديو</option>
+                <option value="oval_soft">⭕ قص بيضاوي ناعم للأطراف</option>
+              </select>
+            </div>
+            <div>
+              <div style="font-size:11px; color:var(--ui-muted); display:flex; justify-content:space-between; margin-bottom:3px;"><span>قوة التآكل:</span><span id="studioEdgeStrengthVal">100%</span></div>
+              <input type="range" id="studioEdgeStrength" min="0.5" max="1.8" step="0.1" value="1" style="width:100%; accent-color:var(--gold); margin-top:6px;" />
+            </div>
+          </div>
           <div class="studio-options-grid">
             <label class="studio-toggle-row">
               <span>🎬 غلاف افتتاحي (Intro) باسم السورة</span>
@@ -2862,13 +2863,47 @@
             <input type="checkbox" id="optKaraokeWords" checked />
           </label>
 
-          <label class="studio-toggle-row">
-            <span>👤 إظهار صورة الشيخ في دائرة متوهجة (تنبض مع الصوت)</span>
+<label class="studio-toggle-row">
+            <span>👤 إظهار صورة الشيخ / صورتك على الشاشة</span>
             <input type="checkbox" id="optShowAvatar" checked />
           </label>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px;">
+            <div>
+              <div style="font-size:11px; color:var(--ui-muted); margin-bottom:2px;">🔷 شكل برواز الصورة:</div>
+              <select id="studioAvatarShape" class="reciter-select" style="max-width:100%; padding:5px 7px; font-size:11.5px;">
+                <option value="circle" selected>⭕ دائرة متوهجة</option>
+                <option value="rounded">🟦 مربع بحواف دائرية</option>
+                <option value="star8">✴️ نجمة إسلامية ثمانية</option>
+                <option value="arch">🕌 قوس محراب</option>
+                <option value="diamond">💎 معيّن / ماسة</option>
+                <option value="hexagon">⬡ سداسي فاخر</option>
+                <option value="heart">🤍 قلب</option>
+                <option value="free">🖼️ بدون برواز (حر / PNG)</option>
+              </select>
+            </div>
+            <div>
+              <div style="font-size:11px; color:var(--ui-muted); margin-bottom:2px;">📍 مكان الصورة على الشاشة:</div>
+              <select id="studioAvatarPos" class="reciter-select" style="max-width:100%; padding:5px 7px; font-size:11.5px;">
+                <option value="top_center" selected>أعلى المنتصف</option>
+                <option value="top_right">زاوية أعلى اليمين</option>
+                <option value="top_left">زاوية أعلى اليسار</option>
+                <option value="bottom_right">زاوية أسفل اليمين</option>
+                <option value="bottom_left">زاوية أسفل اليسار</option>
+                <option value="bottom_center">أسفل المنتصف فوق الموجات</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display:flex; align-items:center; gap:8px; font-size:11px; color:var(--ui-muted);">
+            <span>حجم الصورة:</span>
+            <input type="range" id="studioAvatarSize" min="0.65" max="1.5" step="0.05" value="1" style="flex:1; accent-color:var(--gold);" />
+            <span id="studioAvatarSizeVal">100%</span>
+          </div>
+
           <div class="studio-upload-bar">
             <input type="file" id="studioCustomAvatarInput" accept="image/*" class="hidden" />
-            <button type="button" class="jump-tool-btn" id="studioPickAvatarBtn" style="flex:1; padding:7px;">📷 اختر صورة مخصصة للشيخ من جهازك</button>
+            <button type="button" class="jump-tool-btn primary" id="studioPickAvatarBtn" style="flex:1; padding:7px;">📷 غيّر الصورة أو ارفع صورة من جهازك</button>
             <button type="button" class="jump-tool-btn hidden" id="studioClearAvatarBtn" style="padding:7px 10px; color:#fca5a5;">الافتراضي</button>
           </div>
         </div>
@@ -4263,14 +4298,14 @@ if (first.vSurah !== 1 && first.vSurah !== 9) {
       if (!rows.length) return;
       rows.forEach((r) => r.style.removeProperty("font-size"));
 
-      const availW = box.clientWidth - 6;
+const availW = box.clientWidth - 2;
       const availH = box.clientHeight;
       if (availW <= 40 || availH <= 40) return;
 
       const scale = mushafFontScale || 1;
-      let currentRenderedPx = parseFloat(getComputedStyle(rows[0]).fontSize) || 20;
+      let currentRenderedPx = parseFloat(getComputedStyle(rows[0]).fontSize) || 22;
 
-      // 1) الموازنة الأفقية الموحدة لكامل الصفحة
+      // 1) الموازنة الأفقية الموحدة لكامل الصفحة بأعلى وضوح ممكن
       let maxRatioW = 1;
       rows.forEach((row) => {
         if (row.scrollWidth > availW) {
@@ -4280,14 +4315,14 @@ if (first.vSurah !== 1 && first.vSurah !== 9) {
       });
 
       if (maxRatioW > 1.005) {
-        currentRenderedPx = Math.max(11, (currentRenderedPx / maxRatioW) * 0.97);
+        currentRenderedPx = Math.max(12, (currentRenderedPx / maxRatioW) * 0.99);
         box.style.setProperty("--page-font-size", `${(currentRenderedPx / scale).toFixed(2)}px`);
       }
 
       // 2) الموازنة الرأسية (تمنع قص السطور السفلية في الصفحات ذات السور المتعددة أو الشاشات القصيرة)
       if (!mushafSlider.classList.contains("vscroll-mode") && box.scrollHeight > availH + 2) {
         let ratioH = box.scrollHeight / availH;
-        currentRenderedPx = Math.max(10.5, (currentRenderedPx / ratioH) * 0.96);
+        currentRenderedPx = Math.max(11.5, (currentRenderedPx / ratioH) * 0.985);
         box.style.setProperty("--page-font-size", `${(currentRenderedPx / scale).toFixed(2)}px`);
       }
 
@@ -4295,7 +4330,7 @@ if (first.vSurah !== 1 && first.vSurah !== 9) {
       rows.forEach((row) => {
         if (row.scrollWidth > availW) {
           const rowPx = parseFloat(getComputedStyle(row).fontSize) || currentRenderedPx;
-          const fitted = Math.max(10, (rowPx * (availW / row.scrollWidth)) * 0.97);
+          const fitted = Math.max(11, (rowPx * (availW / row.scrollWidth)) * 0.99);
           row.style.fontSize = `${fitted.toFixed(2)}px`;
         }
       });
@@ -6016,13 +6051,64 @@ let studioAccentColor = "auto";
       img.src = url;
     }
 
-    function drawReciterCircleAvatar(ctx, cx, cy, r, accent, recObj, elapsedMs, audioEnergy, eqStyle) {
+// رسم المسار الهندسي لشكل صورة الشيخ (8 أشكال احترافية)
+    function traceAvatarShapePath(ctx, cx, cy, r, shape) {
+      ctx.beginPath();
+      if (shape === "rounded") {
+        const s = r * 1.92;
+        if (ctx.roundRect) ctx.roundRect(cx - s / 2, cy - s / 2, s, s, r * 0.42);
+        else ctx.rect(cx - s / 2, cy - s / 2, s, s);
+      } else if (shape === "diamond") {
+        const d = r * 1.18;
+        ctx.moveTo(cx, cy - d);
+        ctx.lineTo(cx + d, cy);
+        ctx.lineTo(cx, cy + d);
+        ctx.lineTo(cx - d, cy);
+        ctx.closePath();
+      } else if (shape === "hexagon") {
+        const rad = r * 1.08;
+        for (let i = 0; i < 6; i++) {
+          const ang = (Math.PI / 3) * i - Math.PI / 2;
+          const x = cx + Math.cos(ang) * rad;
+          const y = cy + Math.sin(ang) * rad;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+      } else if (shape === "star8") {
+        const outer = r * 1.14, inner = r * 0.84;
+        for (let i = 0; i < 16; i++) {
+          const rad = i % 2 === 0 ? outer : inner;
+          const ang = (Math.PI / 8) * i - Math.PI / 2;
+          const x = cx + Math.cos(ang) * rad;
+          const y = cy + Math.sin(ang) * rad;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+      } else if (shape === "arch") {
+        const hw = r * 0.96, hh = r * 1.1;
+        ctx.moveTo(cx - hw, cy + hh);
+        ctx.lineTo(cx - hw, cy - hh * 0.15);
+        ctx.quadraticCurveTo(cx - hw, cy - hh, cx, cy - hh * 1.1);
+        ctx.quadraticCurveTo(cx + hw, cy - hh, cx + hw, cy - hh * 0.15);
+        ctx.lineTo(cx + hw, cy + hh);
+        ctx.closePath();
+      } else if (shape === "heart") {
+        const s = r * 1.05;
+        ctx.moveTo(cx, cy + s * 0.92);
+        ctx.bezierCurveTo(cx - s * 1.45, cy + s * 0.05, cx - s * 1.2, cy - s * 1.12, cx, cy - s * 0.34);
+        ctx.bezierCurveTo(cx + s * 1.2, cy - s * 1.12, cx + s * 1.45, cy + s * 0.05, cx, cy + s * 0.92);
+        ctx.closePath();
+      } else {
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      }
+    }
+
+    function drawReciterCircleAvatar(ctx, cx, cy, r, accent, recObj, elapsedMs, audioEnergy, eqStyle, shape = "circle") {
       const t = elapsedMs / 1000;
       const img = studioCustomAvatar || studioReciterAvatarImg;
       ctx.save();
 
-      // هالة صوتية دائرية لو المستخدم اختار شكل الهالة
-      if (eqStyle === "halo") {
+      if (eqStyle === "halo" && shape !== "free") {
         const spikes = 44;
         ctx.strokeStyle = accent;
         ctx.lineWidth = 3.5;
@@ -6040,9 +6126,8 @@ let studioAccentColor = "auto";
         ctx.globalAlpha = 1;
       }
 
-      // هالة نبض ناعمة تتنفس مع التلاوة
       const pulseR = r + 10 + Math.sin(t * 3.2) * 4 + audioEnergy * 16;
-      const glow = ctx.createRadialGradient(cx, cy, r * 0.7, cx, cy, pulseR + 28);
+      const glow = ctx.createRadialGradient(cx, cy, r * 0.65, cx, cy, pulseR + 28);
       glow.addColorStop(0, accent);
       glow.addColorStop(1, "transparent");
       ctx.globalAlpha = 0.34;
@@ -6050,40 +6135,151 @@ let studioAccentColor = "auto";
       ctx.beginPath(); ctx.arc(cx, cy, pulseR + 28, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = 1;
 
-      // الدائرة المقصوصة لصورة الشيخ
+      if (shape === "free" && img) {
+        const iw = img.naturalWidth || img.width;
+        const ih = img.naturalHeight || img.height;
+        const box = r * 2.25;
+        const sc = Math.min(box / iw, box / ih);
+        ctx.shadowColor = "rgba(0,0,0,0.55)";
+        ctx.shadowBlur = 18;
+        ctx.drawImage(img, cx - (iw * sc) / 2, cy - (ih * sc) / 2, iw * sc, ih * sc);
+        ctx.restore();
+        return;
+      }
+
       ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      traceAvatarShapePath(ctx, cx, cy, r, shape);
       ctx.clip();
 
       if (img) {
         const iw = img.naturalWidth || img.width;
         const ih = img.naturalHeight || img.height;
-        const sc = Math.max((r * 2) / iw, (r * 2) / ih);
+        const sc = Math.max((r * 2.3) / iw, (r * 2.3) / ih);
         ctx.drawImage(img, cx - (iw * sc) / 2, cy - (ih * sc) / 2, iw * sc, ih * sc);
       } else {
         const g = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
         g.addColorStop(0, "#0f3d2e");
         g.addColorStop(1, "#061912");
         ctx.fillStyle = g;
-        ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+        ctx.fillRect(cx - r * 1.4, cy - r * 1.4, r * 2.8, r * 2.8);
         ctx.fillStyle = accent;
-        ctx.font = `bold ${Math.round(r * 0.85)}px 'Amiri', serif`;
+        ctx.font = `bold ${Math.round(r * 0.82)}px 'Amiri', serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(recObj?.initials || "ق", cx, cy + 4);
       }
       ctx.restore();
 
-      // إطار مزدوج فاخر حول الدائرة
       ctx.strokeStyle = accent;
       ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+      traceAvatarShapePath(ctx, cx, cy, r, shape);
+      ctx.stroke();
 
       ctx.strokeStyle = accent;
-      ctx.globalAlpha = 0.45;
+      ctx.globalAlpha = 0.42;
       ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.arc(cx, cy, r + 7, 0, Math.PI * 2); ctx.stroke();
+      traceAvatarShapePath(ctx, cx, cy, r + 7, shape);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // محرك الحواف المتآكلة / المقصوصة فنياً للفيديو (يعمل في المعاينة وفي تصدير MP4)
+    function drawVideoEdgeMask(ctx, W, H, maskType, strength = 1, accent = "#e0be74") {
+      if (!maskType || maskType === "none") return;
+      const st = Math.max(0.4, Math.min(2, Number(strength) || 1));
+      ctx.save();
+
+      if (maskType === "feathered") {
+        const bandW = Math.round(Math.min(W, H) * 0.16 * st);
+        const dirs = [
+          [0, 0, 0, bandW, 0, 0, W, bandW],
+          [0, H, 0, H - bandW, 0, H - bandW, W, bandW],
+          [0, 0, bandW, 0, 0, 0, bandW, H],
+          [W, 0, W - bandW, 0, W - bandW, 0, bandW, H]
+        ];
+        dirs.forEach(([x0, y0, x1, y1, rx, ry, rw, rh]) => {
+          const g = ctx.createLinearGradient(x0, y0, x1, y1);
+          g.addColorStop(0, "rgba(0,0,0,1)");
+          g.addColorStop(0.42, "rgba(0,0,0,0.72)");
+          g.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = g;
+          ctx.fillRect(rx, ry, rw, rh);
+        });
+      } else if (maskType === "torn_paper" || maskType === "film_burn") {
+        const baseInset = Math.round(28 * st);
+        const amp = Math.round(16 * st);
+        const step = 18;
+        const noise = (v, s) => Math.sin(v * 0.13 + s) * 0.45 + Math.cos(v * 0.31 - s * 1.7) * 0.35 + Math.sin(v * 0.67 + s * 0.5) * 0.2;
+
+        const innerPts = [];
+        for (let x = baseInset; x <= W - baseInset; x += step) innerPts.push([x, baseInset + noise(x, 1.1) * amp]);
+        for (let y = baseInset; y <= H - baseInset; y += step) innerPts.push([W - baseInset + noise(y, 2.7) * amp, y]);
+        for (let x = W - baseInset; x >= baseInset; x -= step) innerPts.push([x, H - baseInset + noise(x, 4.3) * amp]);
+        for (let y = H - baseInset; y >= baseInset; y -= step) innerPts.push([baseInset + noise(y, 5.9) * amp, y]);
+
+        ctx.beginPath();
+        ctx.rect(0, 0, W, H);
+        innerPts.forEach(([px, py], idx) => {
+          if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.closePath();
+        ctx.fillStyle = "#000000";
+        ctx.fill("evenodd");
+
+        ctx.beginPath();
+        innerPts.forEach(([px, py], idx) => {
+          if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.closePath();
+        ctx.strokeStyle = maskType === "film_burn" ? "rgba(180, 83, 9, 0.55)" : "rgba(0, 0, 0, 0.78)";
+        ctx.lineWidth = Math.round(14 * st);
+        ctx.shadowColor = maskType === "film_burn" ? accent : "#000000";
+        ctx.shadowBlur = Math.round(26 * st);
+        ctx.stroke();
+      } else if (maskType === "rounded") {
+        const pad = Math.round(16 * st);
+        const rad = Math.round(78 * st);
+        ctx.beginPath();
+        ctx.rect(0, 0, W, H);
+        if (ctx.roundRect) ctx.roundRect(pad, pad, W - pad * 2, H - pad * 2, rad);
+        else ctx.rect(pad, pad, W - pad * 2, H - pad * 2);
+        ctx.fillStyle = "#000000";
+        ctx.fill("evenodd");
+
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(pad, pad, W - pad * 2, H - pad * 2, rad);
+        ctx.strokeStyle = accent;
+        ctx.globalAlpha = 0.55;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      } else if (maskType === "arch_mask") {
+        const pad = Math.round(20 * st);
+        const archDrop = Math.round(H * 0.24 * Math.min(1.25, st));
+        ctx.beginPath();
+        ctx.rect(0, 0, W, H);
+        ctx.moveTo(pad, H - pad);
+        ctx.lineTo(pad, archDrop);
+        ctx.quadraticCurveTo(pad, pad, W / 2, pad);
+        ctx.quadraticCurveTo(W - pad, pad, W - pad, archDrop);
+        ctx.lineTo(W - pad, H - pad);
+        ctx.closePath();
+        ctx.fillStyle = "#000000";
+        ctx.fill("evenodd");
+      } else if (maskType === "oval_soft") {
+        ctx.save();
+        ctx.translate(W / 2, H / 2);
+        ctx.scale(1, H / W);
+        const maxR = W * 0.62;
+        const innerR = W * Math.max(0.24, 0.44 - st * 0.08);
+        const og = ctx.createRadialGradient(0, 0, innerR, 0, 0, maxR);
+        og.addColorStop(0, "rgba(0,0,0,0)");
+        og.addColorStop(0.72, "rgba(0,0,0,0.48)");
+        og.addColorStop(1, "rgba(0,0,0,1)");
+        ctx.fillStyle = og;
+        ctx.fillRect(-W, -W, W * 2, W * 2);
+        ctx.restore();
+      }
+
       ctx.restore();
     }
 
@@ -6501,13 +6697,37 @@ const dimTop = Math.min(0.95, bgDimmer + 0.14);
         ctx.restore();
       }
 
-      // 4) صورة الشيخ داخل دائرة متوهجة
+// 4) صورة الشيخ (بالمكان والشكل والحجم اللي اختارهم المستخدم)
       let avatarBottomY = showHeader ? topHeaderY + 46 : 86;
       if (showAvatar) {
-        const avR = isStory ? 66 : isWide ? 48 : 54;
-        const avY = avatarBottomY + avR + 12;
-        drawReciterCircleAvatar(ctx, W / 2, avY, avR, accent, recObj, elapsedMs, avgEnergy, eqStyle);
-        avatarBottomY = avY + avR + 26;
+        const baseAvR = isStory ? 66 : isWide ? 48 : 54;
+        const avR = Math.round(baseAvR * (Number(opts.avatarSize) || 1));
+        const avPos = opts.avatarPos || "top_center";
+        const avShape = opts.avatarShape || "circle";
+        const padX = isWide ? 115 : 88;
+        let avX = W / 2;
+        let avY = avatarBottomY + avR + 12;
+
+        if (avPos === "top_right") {
+          avX = W - padX - avR;
+          avY = (isStory ? 118 : 84) + avR;
+        } else if (avPos === "top_left") {
+          avX = padX + avR;
+          avY = (isStory ? 118 : 84) + avR;
+        } else if (avPos === "bottom_right") {
+          avX = W - padX - avR;
+          avY = H - (isStory ? 215 : 148) - avR;
+        } else if (avPos === "bottom_left") {
+          avX = padX + avR;
+          avY = H - (isStory ? 215 : 148) - avR;
+        } else if (avPos === "bottom_center") {
+          avX = W / 2;
+          avY = H - (isStory ? 215 : 148) - avR;
+        } else {
+          // top_center: تنزل النص تحتها بتناسق
+          avatarBottomY = avY + avR + 26;
+        }
+        drawReciterCircleAvatar(ctx, avX, avY, avR, accent, recObj, elapsedMs, avgEnergy, eqStyle, avShape);
       }
 
       // 5) الآية + السورة + القارئ + التفسير
@@ -6738,6 +6958,8 @@ ctx.fillText(String(customBrand || "").trim() || "منصة تلاوات • ال
         ctx.fillRect(0, 0, W, H);
         ctx.restore();
       }
+      // 9) حواف الفيديو المتآكلة / المقصوصة فنياً
+      drawVideoEdgeMask(ctx, W, H, opts.videoEdgeMask, opts.edgeStrength, accent);
     }
 
 // تايمر يعمل في Web Worker منفصل حتى لا يتوقف عند تبديل التابات
@@ -7190,16 +7412,15 @@ const hasAnyUploadedVid = hasCustomVid || versesTimeline.some((it) => it.media?.
                 src.connect(offlineCtx.destination);
                 src.start(item.startSec);
               });
-              if (ambientBuf) {
-            const ambSrc = actx.createBufferSource();
-            const ambGain = actx.createGain();
-            ambGain.gain.value = opts.ambientVol || 0.12;
-            ambSrc.buffer = ambientBuf;
-            ambSrc.connect(ambGain);
-            ambGain.connect(dest);
-            ambGain.connect(monitorGain);
-            ambSrc.start(actx.currentTime);
-          }
+if (ambientBuf) {
+                const ambSrc = offlineCtx.createBufferSource();
+                const ambGain = offlineCtx.createGain();
+                ambGain.gain.value = opts.ambientVol || 0.12;
+                ambSrc.buffer = ambientBuf;
+                ambSrc.connect(ambGain);
+                ambGain.connect(offlineCtx.destination);
+                ambSrc.start(0);
+              }
 
 
               let renderedAudio = await offlineCtx.startRendering();
@@ -7299,14 +7520,15 @@ const hasAnyUploadedVid = hasCustomVid || versesTimeline.some((it) => it.media?.
             srcNode.start(actx.currentTime + item.startSec);
           });
 if (ambientBuf) {
-                const ambSrc = offlineCtx.createBufferSource();
-                const ambGain = offlineCtx.createGain();
-                ambGain.gain.value = opts.ambientVol || 0.12;
-                ambSrc.buffer = ambientBuf;
-                ambSrc.connect(ambGain);
-                ambGain.connect(offlineCtx.destination);
-                ambSrc.start(0);
-              }
+            const ambSrc = actx.createBufferSource();
+            const ambGain = actx.createGain();
+            ambGain.gain.value = opts.ambientVol || 0.12;
+            ambSrc.buffer = ambientBuf;
+            ambSrc.connect(ambGain);
+            ambGain.connect(dest);
+            ambGain.connect(monitorGain);
+            ambSrc.start(actx.currentTime);
+          }
           const canvasStream = studioCanvas.captureStream(fps);
           const combinedStream = new MediaStream([...canvasStream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
           const mimeType = [
@@ -7922,10 +8144,14 @@ customCaption: document.getElementById("studioCustomCaption")?.value || "",
         transitionType: document.getElementById("studioTransitionSelect")?.value || "fade",
         cinemaIntro: Boolean(document.getElementById("optCinemaIntro")?.checked),
         showEnTrans: Boolean(document.getElementById("optShowEnTrans")?.checked),
-        cinemaVignette: Boolean(document.getElementById("optCinemaVignette")?.checked ?? true)
+cinemaVignette: Boolean(document.getElementById("optCinemaVignette")?.checked ?? true),
+        avatarShape: document.getElementById("studioAvatarShape")?.value || "circle",
+        avatarPos: document.getElementById("studioAvatarPos")?.value || "top_center",
+        avatarSize: Number(document.getElementById("studioAvatarSize")?.value || 1),
+        videoEdgeMask: document.getElementById("studioVideoEdgeMask")?.value || "none",
+        edgeStrength: Number(document.getElementById("studioEdgeStrength")?.value || 1)
             };
     }
-
 function isMobileDevice() {
       return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "") || window.innerWidth <= 768;
     }
@@ -8200,6 +8426,7 @@ function closeStudioModal() {
           vid.play().catch(() => {});
           document.querySelectorAll("#studioBgRow [data-sbg]").forEach((b) => b.classList.remove("active"));
           document.getElementById("studioClearCustomBgBtn")?.classList.remove("hidden");
+          setStudioBgType("video");
           syncStudioPreviewLoop();
           showToast("تم تشغيل الفيديو كخلفية حية للريلز ✓");
         };
@@ -8791,10 +9018,7 @@ let lastRandomHue = -100;
         showToast(autoRandToggle.checked ? "🔄 سيتم توليد خلفية وستايل جديد تلقائياً مع كل ريلز ✓" : "تم إيقاف التغيير التلقائي.");
       });
     }
-// ================= محرك الفيديوهات الأصلية الحقيقية (MP4) + Pexels HD API =================
-    // لو عايز البحث يشتغل لكل زوار موقعك مباشرة، حط مفتاح Pexels المجاني هنا بين علامتي التنصيص:
-    const DEFAULT_PEXELS_API_KEY = "";
-
+// ================= محرك الفيديوهات الجاهزة (10 فيديوهات MP4 + المعرض) بدون أي API =================
     const REAL_LOCAL_VIDEOS = [
       { id: "v1",  label: "🎬 1. شلال",        url: "./videos/1.mp4" },
       { id: "v2",  label: "🎬 2. بحر وغروب",   url: "./videos/2.mp4" },
@@ -8810,11 +9034,42 @@ let lastRandomHue = -100;
 
     const realVideoElCache = new Map();
     let studioMultiMediaPool = []; // [{ name, type: "image"|"video", el, url }]
-    const studioPerAyahOverrides = new Map(); // ayahNum -> "pool:0" | "local:0"
+    const studioPerAyahOverrides = new Map();
+    let studioBgMode = "video"; // "video" | "image"
 
-    function getPexelsKey() {
-      return (localStorage.getItem("tilawat_pexels_api_key") || DEFAULT_PEXELS_API_KEY || "").trim();
+    // التبديل بين وضع الفيديوهات ووضع الصور (إخفاء أحدهما تماماً عند اختيار الآخر)
+    function setStudioBgType(type) {
+      studioBgMode = type === "image" ? "image" : "video";
+      const vidBox = document.getElementById("studioVideosBgBox");
+      const imgBox = document.getElementById("studioImagesBgBox");
+      vidBox?.classList.toggle("hidden", studioBgMode !== "video");
+      imgBox?.classList.toggle("hidden", studioBgMode !== "image");
+      document.querySelectorAll("#studioBgTypeTabs [data-bgtype]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.bgtype === studioBgMode);
+      });
+
+      if (studioBgMode === "image") {
+        // إيقاف الفيديو وإرجاع عرض الصور والخلفيات
+        if (studioCustomVideo) { try { studioCustomVideo.pause(); } catch {} studioCustomVideo = null; }
+        document.querySelectorAll("#studioRealVideosRow [data-realvid]").forEach((b) => b.classList.remove("active"));
+      } else {
+        // إخفاء الصورة الثابتة للتركيز على الفيديو
+        studioCustomImage = null;
+        if (studioCustomVideo) studioCustomVideo.play().catch(() => {});
+      }
+      syncStudioPreviewLoop();
     }
+
+    document.querySelectorAll("#studioBgTypeTabs [data-bgtype]").forEach((btn) => {
+      btn.addEventListener("click", () => setStudioBgType(btn.dataset.bgtype));
+    });
+
+    // عند التبديل إلى بطاقة PNG نعرض وضع الصور تلقائياً، وعند الريلز نعرض وضع الفيديو
+    document.querySelectorAll("#studioModeTabs [data-smode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (btn.dataset.smode === "image") setStudioBgType("image");
+      });
+    });
 
     function loadRealMp4Element(url) {
       if (realVideoElCache.has(url)) return Promise.resolve(realVideoElCache.get(url));
@@ -8842,133 +9097,44 @@ let lastRandomHue = -100;
 
     function refreshMultiMediaCountBadge() {
       const cntEl = document.getElementById("studioMultiMediaCount");
-      if (cntEl) cntEl.textContent = `${studioMultiMediaPool.length} ملف في القائمة`;
+      if (cntEl) cntEl.textContent = studioMultiMediaPool.length ? `${studioMultiMediaPool.length} من المعرض` : "جاهز";
       document.getElementById("studioClearMultiMediaBtn")?.classList.toggle("hidden", studioMultiMediaPool.length === 0);
     }
 
-    async function applyRealVideoAsBgOrPool(url, label) {
-      showToast(`⏳ جاري تحميل الفيديو الأصلي (${label})...`);
+    async function applyRealVideoSelection(url, label) {
+      showToast(`⏳ جاري تشغيل الفيديو (${label})...`);
       try {
         const vid = await loadRealMp4Element(url);
+        studioCustomImage = null;
+        studioCustomVideo = vid;
         vid.play().catch(() => {});
-        const mode = document.getElementById("studioMediaSequenceMode")?.value || "single";
+        setStudioBgType("video");
 
-        if (mode === "single") {
-          studioCustomImage = null;
-          studioCustomVideo = vid;
-          document.querySelectorAll("#studioBgRow [data-sbg]").forEach((b) => b.classList.remove("active"));
-          document.getElementById("studioClearCustomBgBtn")?.classList.remove("hidden");
-          syncStudioPreviewLoop();
-          showToast(`🎬 تم تشغيل الفيديو الأصلي كخلفية (${label}) ✓`);
-        } else {
-          if (!studioMultiMediaPool.some((m) => m.url === url)) {
-            studioMultiMediaPool.push({ name: label, type: "video", el: vid, url });
-          }
-          studioCustomVideo = vid;
+        const mode = document.getElementById("studioMediaSequenceMode")?.value || "single";
+        if (mode !== "single" && !studioMultiMediaPool.some((m) => m.url === url)) {
+          studioMultiMediaPool.push({ name: label, type: "video", el: vid, url });
           refreshMultiMediaCountBadge();
           renderPerAyahMediaSlotsUI();
-          syncStudioPreviewLoop();
-          showToast(`✅ تمت إضافة الفيديو (${label}) لقائمة الآيات!`);
         }
+        syncStudioPreviewLoop();
+        showToast(`🎬 تم تشغيل الفيديو (${label}) على الشاشة ✓`);
       } catch {
-        if (url.startsWith("./videos/")) {
-          showToast(`⚠️ ارفع ملف الفيديو ${url.replace("./", "")} داخل مجلد videos في مشروعك، أو استخدم بحث Pexels بالأعلى.`);
-        } else {
-          showToast("تعذر تحميل الفيديو، جرّب فيديو آخر.");
-        }
+        showToast(`⚠️ لم يتم العثور على ${url.replace("./", "")} — ارفع ملفات 1.mp4 حتى 10.mp4 في مجلد videos أو اختر من المعرض.`);
       }
     }
 
-    // 1) ربط أزرار الـ 10 فيديوهات المحلية (videos/1.mp4 .. videos/10.mp4)
     document.querySelectorAll("#studioRealVideosRow [data-realvid]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const idx = Number(btn.dataset.realvid) - 1;
         const item = REAL_LOCAL_VIDEOS[idx];
         if (!item) return;
         document.querySelectorAll("#studioRealVideosRow [data-realvid]").forEach((b) => b.classList.toggle("active", b === btn));
-        applyRealVideoAsBgOrPool(item.url, item.label);
+        applyRealVideoSelection(item.url, item.label);
       });
     });
 
-    // 2) بحث مباشر في فيديوهات Pexels الحقيقية (MP4 بدقة HD وعمودي 9:16)
-    document.getElementById("btnSetPexelsKey")?.addEventListener("click", () => {
-      const cur = getPexelsKey();
-      const val = prompt(
-        "أدخل مفتاح Pexels API المجاني (احصل عليه مجاناً في 30 ثانية من pexels.com/api):",
-        cur
-      );
-      if (val !== null) {
-        localStorage.setItem("tilawat_pexels_api_key", val.trim());
-        showToast(val.trim() ? "🔑 تم حفظ مفتاح Pexels بنجاح — ابحث الآن عن أي فيديو!" : "تم مسح المفتاح.");
-      }
-    });
-
-    async function searchPexelsRealVideos(query) {
-      const key = getPexelsKey();
-      if (!key) {
-        document.getElementById("btnSetPexelsKey")?.click();
-        return;
-      }
-      const grid = document.getElementById("pexelsResultsGrid");
-      grid.classList.remove("hidden");
-      grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; font-size:11.5px; color:var(--gold); padding:14px;">⏳ جاري البحث عن فيديوهات HD أصلية لـ «${escapeHtml(query)}»...</div>`;
-
-      try {
-        const orient = studioRatio === "wide" ? "landscape" : (studioRatio === "square" ? "square" : "portrait");
-
-        // تمرير الهيدر عبر fetch مباشر
-        const resAuth = await fetch(
-          `https://api.pexels.com/videos/search?query=${encodeURIComponent(query)}&orientation=${orient}&per_page=9`,
-          { headers: { Authorization: key } }
-        );
-        if (!resAuth.ok) throw new Error("AUTH_ERR");
-        const data = await resAuth.json();
-        const videos = data.videos || [];
-        if (!videos.length) {
-          grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; font-size:11px; color:var(--muted); padding:10px;">لا توجد نتائج — جرّب كلمة أخرى بالإنجليزية.</div>`;
-          return;
-        }
-
-        grid.innerHTML = videos.map((v, i) => {
-          // اختيار أنسب ملف MP4 خفيف وعالي الجودة (SD/HD بين 540 و 1080) لتفادي ثقل الهاتف
-          const files = (v.video_files || []).filter((f) => f.file_type === "video/mp4" && f.link);
-          files.sort((a, b) => Math.abs((a.width || 720) - 720) - Math.abs((b.width || 720) - 720));
-          const best = files[0];
-          if (!best) return "";
-          return `
-            <button type="button" data-px-url="${escapeHtml(best.link)}" data-px-name="${escapeHtml(query + " " + (i + 1))}"
-              style="position:relative; border:1.5px solid rgba(224,190,116,0.4); border-radius:9px; overflow:hidden; padding:0; background:#000; cursor:pointer; height:84px;">
-              <img src="${escapeHtml(v.image)}" alt="" style="width:100%; height:100%; object-fit:cover; opacity:0.88; display:block;" />
-              <span style="position:absolute; bottom:3px; right:4px; font-size:9.5px; background:rgba(0,0,0,0.72); color:#fde047; padding:1px 5px; border-radius:5px;">🎬 ${v.duration || 5}ث</span>
-            </button>`;
-        }).join("");
-
-        grid.querySelectorAll("[data-px-url]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            applyRealVideoAsBgOrPool(btn.dataset.pxUrl, `Pexels ${btn.dataset.pxName}`);
-          });
-        });
-      } catch {
-        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; font-size:11px; color:#fca5a5; padding:10px;">تأكد من صحة مفتاح Pexels والاتصال بالإنترنت.</div>`;
-      }
-    }
-
-    document.getElementById("btnPexelsSearch")?.addEventListener("click", () => {
-      const q = document.getElementById("pexelsSearchInput")?.value.trim();
-      if (q) searchPexelsRealVideos(q);
-      else showToast("اكتب كلمة للبحث (مثل rain أو ocean أو forest)");
-    });
-    document.querySelectorAll("#pexelsQuickTags [data-pq]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const q = btn.dataset.pq;
-        const inp = document.getElementById("pexelsSearchInput");
-        if (inp) inp.value = q;
-        searchPexelsRealVideos(q);
-      });
-    });
-
-    // 3) توزيع الفيديوهات والصور الأصلية على كل آية
     async function resolveMediaForAyah(ayahIdx, ayahNum, opts) {
+      if (studioBgMode === "image") return null;
       const mode = opts.mediaSequenceMode || "single";
       if (mode === "single") return null;
 
@@ -8984,12 +9150,8 @@ let lastRandomHue = -100;
 
       if (mode === "custom_per_ayah") {
         const picked = studioPerAyahOverrides.get(ayahNum);
-        if (picked?.startsWith("pool:")) {
-          return studioMultiMediaPool[Number(picked.split(":")[1])] || null;
-        }
-        if (picked?.startsWith("local:")) {
-          return await loadLocalAt(Number(picked.split(":")[1]));
-        }
+        if (picked?.startsWith("pool:")) return studioMultiMediaPool[Number(picked.split(":")[1])] || null;
+        if (picked?.startsWith("local:")) return await loadLocalAt(Number(picked.split(":")[1]));
         return studioMultiMediaPool.length ? studioMultiMediaPool[ayahIdx % studioMultiMediaPool.length] : await loadLocalAt(ayahIdx);
       }
 
@@ -9005,7 +9167,6 @@ let lastRandomHue = -100;
         return await loadLocalAt(ayahIdx - 1);
       }
 
-      // auto_videos: فيديو حقيقي مختلف لكل آية (من الفيديوهات المضافة أو مجلد videos/)
       const vidsOnly = studioMultiMediaPool.filter((m) => m.type === "video");
       if (vidsOnly.length) return vidsOnly[ayahIdx % vidsOnly.length];
       if (studioMultiMediaPool.length) return studioMultiMediaPool[ayahIdx % studioMultiMediaPool.length];
@@ -9023,7 +9184,7 @@ let lastRandomHue = -100;
       const eA = Math.min(sA + 14, Number(document.getElementById("studioEndAyah")?.value || sA));
 
       const poolOpts = studioMultiMediaPool.map((m, idx) => `<option value="pool:${idx}">${m.type === "video" ? "🎬" : "🖼️"} ${escapeHtml(m.name.slice(0, 22))}</option>`).join("");
-      const localOpts = REAL_LOCAL_VIDEOS.map((v, idx) => `<option value="local:${idx}">${v.label} (videos/${idx + 1}.mp4)</option>`).join("");
+      const localOpts = REAL_LOCAL_VIDEOS.map((v, idx) => `<option value="local:${idx}">${v.label}</option>`).join("");
 
       let html = "";
       for (let a = sA; a <= eA; a++) {
@@ -9056,17 +9217,20 @@ let lastRandomHue = -100;
     document.getElementById("studioStartAyah")?.addEventListener("change", renderPerAyahMediaSlotsUI);
     document.getElementById("studioEndAyah")?.addEventListener("change", renderPerAyahMediaSlotsUI);
 
-    // رفع عدة فيديوهات وصور حقيقية من جهازك
+    // اختيار فيديو أو عدة فيديوهات من معرض الهاتف مباشرة
     document.getElementById("studioPickMultiMediaBtn")?.addEventListener("click", () => document.getElementById("studioMultiMediaInput")?.click());
     document.getElementById("studioMultiMediaInput")?.addEventListener("change", async (e) => {
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
+      let firstVidEl = null;
+
       for (const f of files) {
         if (f.type.startsWith("video/")) {
           const url = URL.createObjectURL(f);
           const v = document.createElement("video");
           v.src = url; v.muted = true; v.loop = true; v.playsInline = true; v.preload = "auto";
           await new Promise((res) => { v.onloadeddata = res; v.onerror = res; setTimeout(res, 4000); });
+          if (!firstVidEl) firstVidEl = v;
           studioMultiMediaPool.push({ name: f.name, type: "video", el: v, url });
         } else {
           const img = await new Promise((res) => {
@@ -9077,22 +9241,30 @@ let lastRandomHue = -100;
           studioMultiMediaPool.push({ name: f.name, type: "image", el: img, url: "" });
         }
       }
+
+      if (firstVidEl) {
+        studioCustomImage = null;
+        studioCustomVideo = firstVidEl;
+        firstVidEl.play().catch(() => {});
+        setStudioBgType("video");
+      }
       refreshMultiMediaCountBadge();
       const modeSel = document.getElementById("studioMediaSequenceMode");
-      if (modeSel && modeSel.value === "single") {
+      if (modeSel && files.length > 1 && modeSel.value === "single") {
         const hasImg = studioMultiMediaPool.some((m) => m.type === "image");
         const hasVid = studioMultiMediaPool.some((m) => m.type === "video");
-        modeSel.value = (hasImg && hasVid) ? "img_then_vids" : "custom_per_ayah";
+        modeSel.value = (hasImg && hasVid) ? "img_then_vids" : "auto_videos";
       }
       renderPerAyahMediaSlotsUI();
       syncStudioPreviewLoop();
-      showToast(`✅ تمت إضافة ${files.length} ملفات (فيديوهات/صور حقيقية) للآيات!`);
+      showToast(`🎬 تم تحميل ${files.length} ملف من المعرض وتشغيله على الشاشة ✓`);
     });
 
     document.getElementById("studioClearMultiMediaBtn")?.addEventListener("click", () => {
       studioMultiMediaPool.forEach((m) => { if (m.type === "video") { try { m.el.pause(); } catch {} if (m.url?.startsWith("blob:")) URL.revokeObjectURL(m.url); } });
       studioMultiMediaPool = [];
       studioPerAyahOverrides.clear();
+      if (studioCustomVideo) { try { studioCustomVideo.pause(); } catch {} studioCustomVideo = null; }
       refreshMultiMediaCountBadge();
       renderPerAyahMediaSlotsUI();
       syncStudioPreviewLoop();
@@ -9107,6 +9279,112 @@ let lastRandomHue = -100;
     ["studioTransitionSelect", "optCinemaIntro", "optShowEnTrans", "optCinemaVignette"].forEach((id) => {
       document.getElementById(id)?.addEventListener("change", syncStudioPreviewLoop);
     });
+    // ================= ربط إعدادات صورة الشيخ وحواف الفيديو + محرك «قوالبي المحفوظة» =================
+    ["studioAvatarShape", "studioAvatarPos", "studioVideoEdgeMask"].forEach((id) => {
+      document.getElementById(id)?.addEventListener("change", syncStudioPreviewLoop);
+    });
+    document.getElementById("studioAvatarSize")?.addEventListener("input", (e) => {
+      const lbl = document.getElementById("studioAvatarSizeVal");
+      if (lbl) lbl.textContent = `${Math.round(Number(e.target.value) * 100)}%`;
+      renderStudioCard();
+    });
+    document.getElementById("studioEdgeStrength")?.addEventListener("input", (e) => {
+      const lbl = document.getElementById("studioEdgeStrengthVal");
+      if (lbl) lbl.textContent = `${Math.round(Number(e.target.value) * 100)}%`;
+      renderStudioCard();
+    });
+
+    const MY_PRESETS_KEY = "tilawat_studio_my_presets_v1";
+    function loadMyStudioPresets() {
+      try { return JSON.parse(localStorage.getItem(MY_PRESETS_KEY) || "[]"); } catch { return []; }
+    }
+    function saveMyStudioPresets(arr) {
+      localStorage.setItem(MY_PRESETS_KEY, JSON.stringify(arr));
+    }
+
+    function renderMyPresetsBar() {
+      const listEl = document.getElementById("studioMyPresetsList");
+      if (!listEl) return;
+      const presets = loadMyStudioPresets();
+      if (!presets.length) {
+        listEl.innerHTML = `<span style="font-size:10.5px; color:var(--ui-muted); white-space:nowrap;">احفظ ألوانك وخطك وتوقيعك هنا لاستخدامها بضغطة زر</span>`;
+        return;
+      }
+      listEl.innerHTML = presets.map((p, idx) => `
+        <span style="display:inline-flex; align-items:center; gap:3px; flex-shrink:0;">
+          <button type="button" class="pill-btn" data-apply-mypreset="${idx}" style="padding:4px 10px; font-size:11px; color:var(--gold); border-color:rgba(224,190,116,0.45);">⭐ ${escapeHtml(p.name)}</button>
+          <button type="button" data-del-mypreset="${idx}" title="حذف القالب" style="background:none; border:none; color:#fca5a5; cursor:pointer; font-size:12px; padding:0 3px;">×</button>
+        </span>`).join("");
+
+      listEl.querySelectorAll("[data-apply-mypreset]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p = loadMyStudioPresets()[Number(btn.dataset.applyMypreset)];
+          if (!p) return;
+          const setV = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined) el.value = String(v); };
+          const setC = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined) el.checked = Boolean(v); };
+          studioBg = p.bg || studioBg;
+          studioAccentColor = p.accentColor || "auto";
+          studioRatio = p.ratio || studioRatio;
+          setV("studioLayoutSelect", p.layoutStyle);
+          setV("studioMotionFxSelect", p.motionFx);
+          setV("studioEqStyleSelect", p.eqStyle);
+          setV("studioAnimTypeSelect", p.animType);
+          setV("studioFontFamilySelect", p.fontFamily);
+          setV("studioFontScale", p.fontScale);
+          setV("studioTafsirScale", p.tafsirScale);
+          setV("studioBgDimmer", p.bgDimmer);
+          setV("studioCustomCaption", p.customCaption);
+          setV("studioCustomBrandFooter", p.customBrand);
+          setV("studioBadgeText", p.badgeText);
+          setV("studioAvatarShape", p.avatarShape);
+          setV("studioAvatarPos", p.avatarPos);
+          setV("studioAvatarSize", p.avatarSize);
+          setV("studioVideoEdgeMask", p.videoEdgeMask);
+          setV("studioEdgeStrength", p.edgeStrength);
+          setV("studioRoamerShape", p.roamerShape);
+          setV("studioRoamerPath", p.roamerPath);
+          setC("optKaraokeWords", p.karaokeWords);
+          setC("optShowAvatar", p.showAvatar);
+          setC("studioShowTafsir", p.showTafsir);
+          setC("optBoldText", p.boldText);
+          setC("optMovingStar", p.movingStar);
+          setC("optCinemaVignette", p.cinemaVignette);
+          document.querySelectorAll("#studioBgRow [data-sbg]").forEach((b) => b.classList.toggle("active", b.dataset.sbg === studioBg));
+          document.querySelectorAll("#studioRatioRow [data-sratio]").forEach((b) => b.classList.toggle("active", b.dataset.sratio === studioRatio));
+          syncStudioPreviewLoop();
+          showToast(`⭐ تم تطبيق قالب «${p.name}» بالكامل ✓`);
+        });
+      });
+
+      listEl.querySelectorAll("[data-del-mypreset]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const arr = loadMyStudioPresets();
+          arr.splice(Number(btn.dataset.delMypreset), 1);
+          saveMyStudioPresets(arr);
+          renderMyPresetsBar();
+          showToast("تم حذف القالب.");
+        });
+      });
+    }
+
+    document.getElementById("btnSaveMyPreset")?.addEventListener("click", () => {
+      const name = prompt("اكتب اسماً لهذا القالب (مثال: ستايل قناتي الذهبي):");
+      if (!name || !name.trim()) return;
+      const opts = getStudioRenderOptions();
+      const arr = loadMyStudioPresets();
+      arr.unshift({
+        name: name.trim().slice(0, 24),
+        bg: studioBg,
+        ratio: studioRatio,
+        accentColor: studioAccentColor,
+        ...opts
+      });
+      saveMyStudioPresets(arr.slice(0, 12));
+      renderMyPresetsBar();
+      showToast(`💾 تم حفظ القالب «${name.trim()}» بنجاح ✓`);
+    });
+
+    renderMyPresetsBar();
     document.getElementById("studioDownloadBtn")?.addEventListener("click", () => {
       if (!studioVerse || !studioCanvas) return;
       studioCanvas.toBlob((blob) => {
@@ -10196,5 +10474,6 @@ document.getElementById("mutashabihatModal")?.addEventListener("click", (e) => {
   <script src="mushaf-voice-hifz.js"></script>
   <script src="mushaf-pro-addons.js"></script>
   <script src="mushaf-qiraat.js"></script>
+  <script src="mushaf-tajweed.js"></script>
 </body>
 </html>
