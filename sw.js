@@ -1,4 +1,4 @@
-const APP_CACHE = "tilawat-app-shell-v25";
+const APP_CACHE = "tilawat-app-shell-v26";
 const FONTS_CACHE = "tilawat-mushaf-fonts-v1";
 const HADITH_CACHE = "tilawat-hadith-books-v1";
 
@@ -68,10 +68,11 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
 
   // أ) خط المصحف QCF وخطوط جوجل: الكاش أولاً ثم الشبكة
-  if (
+if (
     url.hostname.includes("verses.quran.foundation") ||
     url.hostname.includes("fonts.googleapis.com") ||
-    url.hostname.includes("fonts.gstatic.com")
+    url.hostname.includes("fonts.gstatic.com") ||
+    (url.hostname.includes("cdn.jsdelivr.net") && url.pathname.includes("quran-data-kfgqpc"))
   ) {
     event.respondWith(
       caches.open(FONTS_CACHE).then(async (cache) => {

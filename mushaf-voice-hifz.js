@@ -711,45 +711,40 @@ const MUQATTAAT_PATTERNS = [
     } catch {}
   }
 
-  // ================= 3. STATE =================
-// ================= 3. STATE =================
+// ================= 3. STATE (ONE-TAP LEVEL-MAX ENGINE) =================
   const SpeechRecClass = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 
   const vhConfig = {
-    startMode: "page",       // "page" | "range" | "auto_locate"
-    rangeStart: 1,
-    rangeEnd: 5,
-    hideMode: "all",         // "all" | "first"
-    onErrorAction: "ask",    // "ask" | "continue"
-    sensitivity: "balanced", // "relaxed" | "balanced" | "strict"
+    hideMode: "all",
+    sensitivity: "balanced",
     lang: "ar-SA",
     soundAlert: true,
     autoTurnPage: true,
     silenceAutoHint: true,
     silenceTimeoutMs: 4500,
     silenceWhisper: true,
-    autoDrillMistakes: true,
-    threeLivesMode: false,
     voiceCommands: true
   };
 
   let vhActive = false;
   let vhListening = false;
-  let vhPausedForPrompt = false;
+  let vhPausedForAudio = false;
+  let vhTransitioningPage = false;
   let vhLocatingMode = false;
   let vhRecognition = null;
   let vhRestartTimer = null;
 
   let vhPageWords = [];
   let vhCursorIdx = 0;
-  let vhLivesRemaining = 3;
-  let vhDrillRound = 0;
-  let vhDrillErrorVerses = new Set();
+  let vhUtteranceStartCursor = 0;
+  let vhLastAlertedWid = "";
+  let vhLastAlertTs = 0;
 
   let vhLastActivityTs = 0;
   let vhSilenceCheckTimer = null;
   let vhWhisperAudio = new Audio();
   vhWhisperAudio.crossOrigin = "anonymous";
+  let vhGuideAudio = new Audio();
 
   let vhSessionStats = {
     startedAt: 0,
@@ -759,127 +754,12 @@ const MUQATTAAT_PATTERNS = [
   };
 
   let vhProcessedFinalCount = 0;
-  let vhUtteranceStartCursor = 0;
   let vhLocateBuffer = [];
   let vhConsecutiveMismatches = 0;
-  let vhPendingMistake = null;
-  let vhGuideAudio = new Audio();
 
-  // ================= 4. INJECT MODALS & ULTRA-CLEAN FLOATING PILL =================
+  // ================= 4. INJECT ULTRA-CLEAN PILL & REPORT MODAL ONLY =================
   const VH_HTML = `
-    <!-- 1) نافذة إعداد المراجعة بالتلاوة الصوتية -->
-    <div class="modal-backdrop center-modal hidden" id="vhSetupModal">
-      <div class="sheet-card" style="max-height:90vh;">
-        <div class="sheet-head">
-          <div class="sheet-head-title">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
-              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-              <line x1="12" y1="19" x2="12" y2="23"/>
-              <line x1="8" y1="23" x2="16" y2="23"/>
-            </svg>
-            <div>
-              <h3>المراجعة بالتلاوة الصوتية</h3>
-              <div style="font-size:11px; color:var(--ui-muted);">تُخفى الآيات وتظهر بصوتك تلقائياً مع مساعد ذكي</div>
-            </div>
-          </div>
-          <button type="button" class="ctrl-round-btn" id="closeVhSetupBtn">✕</button>
-        </div>
-
-        <div class="sheet-scroll" style="gap:10px;">
-          <div class="vh-option-group">
-            <span class="vh-option-label">1) نطاق التسميع:</span>
-            <div class="vh-seg-3" id="vhStartModeRow">
-              <button type="button" class="vh-choice-btn active" data-vhstart="page">الوجه الحالي</button>
-              <button type="button" class="vh-choice-btn" data-vhstart="range">نطاق آيات</button>
-              <button type="button" class="vh-choice-btn" data-vhstart="auto_locate">تحديد تلقائي</button>
-            </div>
-            <div id="vhRangePickBox" class="hidden" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px; padding:8px 10px; border-radius:12px; background:rgba(0,0,0,0.25); border:1px solid rgba(224,190,116,0.28);">
-              <div>
-                <div style="font-size:11px; color:var(--ui-muted); margin-bottom:3px;">من آية:</div>
-                <select id="vhRangeStartSel" class="reciter-select" style="max-width:100%; padding:5px 8px;"></select>
-              </div>
-              <div>
-                <div style="font-size:11px; color:var(--ui-muted); margin-bottom:3px;">إلى آية:</div>
-                <select id="vhRangeEndSel" class="reciter-select" style="max-width:100%; padding:5px 8px;"></select>
-              </div>
-            </div>
-          </div>
-
-          <div class="vh-option-group">
-            <span class="vh-option-label">2) إخفاء كلمات المصحف:</span>
-            <div class="vh-seg-2" id="vhHideModeRow">
-              <button type="button" class="vh-choice-btn active" data-vhhide="all">إخفاء الكل</button>
-              <button type="button" class="vh-choice-btn" data-vhhide="first">إبقاء أول كلمة</button>
-            </div>
-          </div>
-
-          <div class="vh-option-group">
-            <span class="vh-option-label">3) عند حدوث خطأ في التلاوة:</span>
-            <div class="vh-seg-2" id="vhErrorActionRow">
-              <button type="button" class="vh-choice-btn active" data-vherr="ask">توقف وسؤالي</button>
-              <button type="button" class="vh-choice-btn" data-vherr="continue">تنبيه ومتابعة</button>
-            </div>
-          </div>
-
-          <div class="vh-option-group">
-            <span class="vh-option-label">4) دقة التصحيح:</span>
-            <div class="vh-seg-3" id="vhSensRow">
-              <button type="button" class="vh-choice-btn" data-vhsens="relaxed">مرن</button>
-              <button type="button" class="vh-choice-btn active" data-vhsens="balanced">متوازن</button>
-              <button type="button" class="vh-choice-btn" data-vhsens="strict">صارم</button>
-            </div>
-          </div>
-
-          <div style="display:grid; grid-template-columns:1fr; gap:6px;">
-            <label class="studio-toggle-row" style="padding:8px 10px; font-size:11.5px;">
-              <span>🤫 الفتح والهمس التلقائي عند السكوت (4.5 ثوانٍ)</span>
-              <input type="checkbox" id="vhSilenceHintChk" checked />
-            </label>
-            <label class="studio-toggle-row" style="padding:8px 10px; font-size:11.5px;">
-              <span>🔁 إعادة الآيات التي أخطأت فيها تلقائياً حتى إتقانها</span>
-              <input type="checkbox" id="vhAutoDrillChk" checked />
-            </label>
-            <label class="studio-toggle-row" style="padding:8px 10px; font-size:11.5px;">
-              <span>❤️ تحدي الإتقان (3 محاولات فقط للوجه)</span>
-              <input type="checkbox" id="vhThreeLivesChk" />
-            </label>
-            <label class="studio-toggle-row" style="padding:8px 10px; font-size:11.5px;">
-              <span>🗣️ أوامر صوتية («تلميح»، «أعد الآية»، «توقف»)</span>
-              <input type="checkbox" id="vhVoiceCmdChk" checked />
-            </label>
-          </div>
-
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-            <label class="studio-toggle-row" style="padding:8px 10px; font-size:11.5px;">
-              <span>🔔 صوت تنبيه الخطأ</span>
-              <input type="checkbox" id="vhSoundAlertChk" checked />
-            </label>
-            <label class="studio-toggle-row" style="padding:8px 10px; font-size:11.5px;">
-              <span>📄 تقليب الصفحة تلقائياً</span>
-              <input type="checkbox" id="vhAutoPageChk" checked />
-            </label>
-          </div>
-
-          <div>
-            <span class="vh-option-label" style="display:block; margin-bottom:4px;">محرك اللغة العربية:</span>
-            <select id="vhLangSelect" class="reciter-select" style="max-width:100%; padding:7px 10px;">
-              <option value="ar-SA">العربية الفصحى (ar-SA)</option>
-              <option value="ar-EG">العربية (مصر — ar-EG)</option>
-              <option value="ar-AE">العربية (الإمارات — ar-AE)</option>
-            </select>
-          </div>
-        </div>
-<button type="button" class="jump-tool-btn" id="vhTestAlertBtn" style="width:100%; padding:8px; font-size:12px; border-color:rgba(224,190,116,0.4);">
-          🔔 تجربة صوت التنبيه والاهتزاز الآن
-        </button>
-        <button type="button" class="primary-cta" id="vhStartSessionBtn" style="background:linear-gradient(135deg, #10b981, #047857); color:#fff;">
-          بدء المراجعة الصوتية
-        </button>
-      </div>
-    </div>
-
-    <!-- 2) كبسولة المايك العائمة العصرية البسيطة -->
+    <!-- كبسولة المايك العائمة الفورية (بدون أي أزرار زائدة) -->
     <div class="vh-live-dock hidden" id="vhLiveDock">
       <button type="button" class="vh-mic-btn" id="vhMicToggleBtn" title="إيقاف مؤقت / استكمال">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
@@ -887,82 +767,19 @@ const MUQATTAAT_PATTERNS = [
 
       <div class="vh-pill-center">
         <div class="vh-pill-top-line">
-          <span class="vh-status-title" id="vhStatusTitle">جاري الاستماع...</span>
-          <span class="vh-lives-dots hidden" id="vhLivesDots">
-            <span class="vh-life-dot"></span>
-            <span class="vh-life-dot"></span>
-            <span class="vh-life-dot"></span>
-          </span>
+          <span class="vh-status-title" id="vhStatusTitle">اقرأ من أي آية...</span>
         </div>
         <div class="vh-transcript-strip" id="vhTranscriptStrip">ابدأ التلاوة بصوت واضح...</div>
       </div>
 
       <div class="vh-pill-actions">
-        <button type="button" class="vh-icon-circle" id="vhMoreMenuBtn" title="أدوات سريعة">
-          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
-        </button>
         <button type="button" class="vh-icon-circle end-btn" id="vhFinishBtn" title="إنهاء وعرض التقرير">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
     </div>
 
-    <!-- قائمة الأدوات السريعة المنبثقة فوق الكبسولة -->
-    <div class="vh-mini-popover hidden" id="vhQuickPopover">
-      <button type="button" class="vh-pop-item" id="vhHintBtn">
-        <span>كشف الكلمة التالية (تلميح)</span>
-        <span style="font-size:11px; color:var(--gold);">«تلميح»</span>
-      </button>
-      <button type="button" class="vh-pop-item" id="vhHearAyahBtn">
-        <span>سماع الآية بصوت الشيخ</span>
-        <span style="font-size:11px; color:var(--gold);">«أعد الآية»</span>
-      </button>
-      <button type="button" class="vh-pop-item" id="vhLocateBtn">
-        <span id="vhLocateBtnLabel">الانتقال لآية أخرى بصوتك</span>
-        <span style="font-size:11px; color:var(--gold);">🧭</span>
-      </button>
-    </div>
-
-    <!-- 3) نافذة التنبيه عند الخطأ -->
-    <div class="modal-backdrop center-modal hidden" id="vhMistakeModal">
-      <div class="sheet-card vh-mistake-card">
-        <div class="sheet-head" style="border-bottom-color:rgba(239,68,68,0.28);">
-          <div class="sheet-head-title">
-            <span style="width:26px;height:26px;border-radius:50%;background:#ef4444;color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px;">✕</span>
-            <div>
-              <h3 style="color:#fca5a5;">تنبيه: خطأ في التلاوة</h3>
-              <div id="vhMistakeMeta" style="font-size:11px; color:var(--ui-muted);">—</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="vh-mistake-compare">
-          <div class="vh-compare-box heard">
-            <span style="font-size:11px; color:#fca5a5; font-weight:700;">ما سُمع منك</span>
-            <div class="vh-compare-word" id="vhMistakeHeard">—</div>
-          </div>
-          <div class="vh-compare-box expected">
-            <span style="font-size:11px; color:#6ee7b7; font-weight:700;">الكلمة الصحيحة (المس للكشف)</span>
-            <div class="vh-compare-word blurred" id="vhMistakeExpected" title="اضغط لإظهار الكلمة الصحيحة">—</div>
-          </div>
-        </div>
-
-        <div style="display:flex; flex-direction:column; gap:7px;">
-          <button type="button" class="primary-cta" id="vhErrRetryBtn" style="background:linear-gradient(135deg, #10b981, #047857); color:#fff;">
-            إعادة قراءة الكلمة والاستمرار
-          </button>
-          <button type="button" class="sheet-action-btn" id="vhErrRevealContinueBtn" style="justify-content:center; border-color:rgba(224,190,116,0.45); color:var(--gold); font-weight:700;">
-            إظهار الكلمة وتخطّيها للاستمرار
-          </button>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px;">
-            <button type="button" class="jump-tool-btn" id="vhErrListenSheikhBtn" style="padding:9px;">اسمع الآية</button>
-            <button type="button" class="jump-tool-btn" id="vhErrStopSessionBtn" style="padding:9px; color:#fca5a5; border-color:rgba(248,113,113,0.45);">إنهاء وتقرير</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 4) نافذة التقرير الختامي -->
+    <!-- نافذة التقرير الختامي بعد الإنهاء -->
     <div class="modal-backdrop center-modal hidden" id="vhReportModal">
       <div class="sheet-card" style="max-height:86vh;">
         <div class="sheet-head">
@@ -1000,7 +817,7 @@ const MUQATTAAT_PATTERNS = [
         <div class="sheet-scroll" id="vhReportMistakesList" style="max-height:220px;"></div>
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-          <button type="button" class="primary-cta" id="vhRestartAgainBtn">مراجعة جديدة</button>
+          <button type="button" class="primary-cta" id="vhRestartAgainBtn">بدء مراجعة جديدة</button>
           <button type="button" class="jump-tool-btn" id="vhCloseReportDoneBtn" style="padding:10px;">إغلاق</button>
         </div>
       </div>
@@ -1009,9 +826,8 @@ const MUQATTAAT_PATTERNS = [
 
   document.body.insertAdjacentHTML("beforeend", VH_HTML);
 
-  // ================= 5. WIRE ENTRY BUTTONS (CLEANLY INSIDE ☰ MENU & HIFZ BAR) =================
+  // ================= 5. ONE-TAP DIRECT START ENTRY BUTTONS =================
   function mountVoiceHifzEntryButtons() {
-    // 1) داخل قائمة الثلاث شرط (#proToolsDrawerModal) إن كانت موجودة
     const drawerScroll = document.querySelector("#proToolsDrawerModal .sheet-scroll");
     if (drawerScroll && !document.getElementById("drawerVoiceHifzItem")) {
       const btn = document.createElement("button");
@@ -1021,8 +837,8 @@ const MUQATTAAT_PATTERNS = [
       btn.innerHTML = `
         <div class="pro-drawer-icon" style="background:rgba(16,185,129,0.16); border-color:rgba(16,185,129,0.45); color:#6ee7b7;">🎙️</div>
         <div class="pro-drawer-text">
-          <span class="pro-drawer-title">المراجعة بالتلاوة الصوتية (ذكي)</span>
-          <span class="pro-drawer-sub">تُخفى الآيات وتظهر بصوتك تلقائياً مع تنبيه أحمر عند الخطأ</span>
+          <span class="pro-drawer-title">المراجعة بالتلاوة الصوتية</span>
+          <span class="pro-drawer-sub">ابدأ فوراً بضغطة واحدة من أي آية في المصحف</span>
         </div>
         <span class="pro-drawer-pill" id="drawerVoiceHifzPill">بدء ◀</span>
       `;
@@ -1030,11 +846,10 @@ const MUQATTAAT_PATTERNS = [
       btn.addEventListener("click", () => {
         document.getElementById("proToolsDrawerModal")?.classList.add("hidden");
         if (vhActive) finishVoiceHifzSession(true);
-        else openVhSetupModal();
+        else startVoiceHifzSession();
       });
     }
 
-    // 2) داخل شريط التسميع اليدوي (#hifzControlBar) للوصول السريع
     const hifzTopRight = document.querySelector("#hifzControlBar .hifz-bar-top > div:last-child");
     if (hifzTopRight && !document.getElementById("hifzSwitchToVoiceBtn")) {
       const vBtn = document.createElement("button");
@@ -1046,11 +861,10 @@ const MUQATTAAT_PATTERNS = [
       hifzTopRight.insertBefore(vBtn, hifzTopRight.firstChild);
       vBtn.addEventListener("click", () => {
         if (typeof setHifzModeActive === "function") setHifzModeActive(false);
-        openVhSetupModal();
+        startVoiceHifzSession();
       });
     }
 
-    // 3) في حال عدم وجود ملف mushaf-pro-addons.js نضيف كبسولة صغيرة نظيفة في الشريط العلوي
     const toolsStrip = document.querySelector(".header-tools-strip");
     if (!drawerScroll && toolsStrip && !document.getElementById("vhHeaderFallbackBtn")) {
       const fb = document.createElement("button");
@@ -1062,7 +876,7 @@ const MUQATTAAT_PATTERNS = [
       toolsStrip.appendChild(fb);
       fb.addEventListener("click", () => {
         if (vhActive) finishVoiceHifzSession(true);
-        else openVhSetupModal();
+        else startVoiceHifzSession();
       });
     }
   }
@@ -1070,135 +884,50 @@ const MUQATTAAT_PATTERNS = [
   mountVoiceHifzEntryButtons();
   setTimeout(mountVoiceHifzEntryButtons, 300);
 
- // ================= 6. SETUP MODAL CONTROLS =================
-  const vhSetupModal = document.getElementById("vhSetupModal");
+  // ================= 6 & 7. UI SYNC, PAGE WORDS & SILENCE WHISPER =================
   const vhLiveDock = document.getElementById("vhLiveDock");
-  const vhQuickPopover = document.getElementById("vhQuickPopover");
-  const vhMistakeModal = document.getElementById("vhMistakeModal");
   const vhReportModal = document.getElementById("vhReportModal");
 
   const SVG_MIC_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>`;
   const SVG_PLAY_ICON = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>`;
 
-  function populateVhRangeSelectors() {
-    const startSel = document.getElementById("vhRangeStartSel");
-    const endSel = document.getElementById("vhRangeEndSel");
-    if (!startSel || !endSel || typeof currentSurah === "undefined") return;
-
-    const sObj = currentSurah;
-    let html = "";
-    for (let a = 1; a <= sObj.ayat; a++) html += `<option value="${a}">الآية ${a}</option>`;
-    startSel.innerHTML = html;
-    endSel.innerHTML = html;
-
-    const firstVisible = document.querySelector(`#mpage_${currentPage} .qcf-word[data-vkey]`);
-    let defStart = 1;
-    if (firstVisible) {
-      const [fs, fa] = firstVisible.dataset.vkey.split(":").map(Number);
-      if (fs === sObj.n) defStart = fa;
-    }
-    startSel.value = String(defStart);
-    endSel.value = String(Math.min(sObj.ayat, defStart + 6));
-
-    startSel.onchange = () => { if (Number(endSel.value) < Number(startSel.value)) endSel.value = startSel.value; };
-    endSel.onchange = () => { if (Number(endSel.value) < Number(startSel.value)) startSel.value = endSel.value; };
-  }
-
-  function openVhSetupModal() {
-    if (!SpeechRecClass) {
-      if (typeof showToast === "function") {
-        showToast("متصفحك الحالي لا يدعم التعرف الصوتي — افتح التطبيق على Chrome أو Edge أو Safari.");
-      }
-      return;
-    }
-    populateVhRangeSelectors();
-    vhSetupModal.classList.remove("hidden");
-  }
-
-  document.getElementById("closeVhSetupBtn")?.addEventListener("click", () => vhSetupModal.classList.add("hidden"));
-  vhSetupModal?.addEventListener("click", (e) => { if (e.target === vhSetupModal) vhSetupModal.classList.add("hidden"); });
-
-  document.querySelectorAll("#vhStartModeRow [data-vhstart]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      vhConfig.startMode = btn.dataset.vhstart;
-      document.querySelectorAll("#vhStartModeRow [data-vhstart]").forEach((b) => b.classList.toggle("active", b === btn));
-      document.getElementById("vhRangePickBox")?.classList.toggle("hidden", vhConfig.startMode !== "range");
-    });
-  });
-
-  document.querySelectorAll("#vhHideModeRow [data-vhhide]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      vhConfig.hideMode = btn.dataset.vhhide;
-      document.querySelectorAll("#vhHideModeRow [data-vhhide]").forEach((b) => b.classList.toggle("active", b === btn));
-    });
-  });
-
-  document.querySelectorAll("#vhErrorActionRow [data-vherr]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      vhConfig.onErrorAction = btn.dataset.vherr;
-      document.querySelectorAll("#vhErrorActionRow [data-vherr]").forEach((b) => b.classList.toggle("active", b === btn));
-    });
-  });
-
-  document.querySelectorAll("#vhSensRow [data-vhsens]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      vhConfig.sensitivity = btn.dataset.vhsens;
-      document.querySelectorAll("#vhSensRow [data-vhsens]").forEach((b) => b.classList.toggle("active", b === btn));
-    });
-  });
-
-  // ================= 7. PAGE WORD INDEXING & SILENCE AUTO-HINT ENGINE =================
-  function collectCurrentPageWords() {
-    const pageEl = document.getElementById(`mpage_${currentPage}`);
+  function collectCurrentPageWords(pageOverride = null) {
+    const p = pageOverride ?? (typeof currentPage !== "undefined" ? currentPage : 1);
+    const pageEl = document.getElementById(`mpage_${p}`);
     if (!pageEl) return [];
-    let words = Array.from(pageEl.querySelectorAll('.qcf-word:not([data-wend="1"])'));
+    return Array.from(pageEl.querySelectorAll('.qcf-word:not([data-wend="1"])'));
+  }
 
-    if (vhConfig.startMode === "range" && typeof currentSurah !== "undefined") {
-      const sNum = currentSurah.n;
-      words = words.filter((w) => {
-        const [ws, wa] = (w.dataset.vkey || "0:0").split(":").map(Number);
-        return ws === sNum && wa >= vhConfig.rangeStart && wa <= vhConfig.rangeEnd;
-      });
+  async function waitForPageWordsReady(targetPage, timeoutMs = 3000) {
+    const start = Date.now();
+    while (Date.now() - start < timeoutMs) {
+      const words = collectCurrentPageWords(targetPage);
+      if (words.length > 0) return words;
+      await new Promise((r) => setTimeout(r, 70));
     }
-    return words;
+    return collectCurrentPageWords(targetPage);
   }
 
   function clearVhWordClasses(scope = document) {
     scope.querySelectorAll(".qcf-word").forEach((el) => {
-      el.classList.remove("vh-cursor", "vh-correct", "vh-hinted", "vh-error", "vh-error-shown", "vh-drill-target");
+      el.classList.remove("vh-cursor", "vh-correct", "vh-hinted", "vh-error", "vh-error-shown");
     });
   }
 
   function updateCursorHighlight() {
     document.querySelectorAll(".qcf-word.vh-cursor").forEach((el) => el.classList.remove("vh-cursor"));
-    if (!vhActive || vhLocatingMode) return;
+    if (!vhActive || vhLocatingMode || vhTransitioningPage) return;
     const target = vhPageWords[vhCursorIdx];
     if (target) target.classList.add("vh-cursor");
     syncDockHeaderUI();
-  }
-
-  function renderLivesDotsUI() {
-    const dotsWrap = document.getElementById("vhLivesDots");
-    if (!dotsWrap) return;
-    if (!vhConfig.threeLivesMode) {
-      dotsWrap.classList.add("hidden");
-      return;
-    }
-    dotsWrap.classList.remove("hidden");
-    dotsWrap.querySelectorAll(".vh-life-dot").forEach((d, idx) => {
-      d.classList.toggle("lost", idx >= vhLivesRemaining);
-    });
   }
 
   function syncDockHeaderUI() {
     const statusEl = document.getElementById("vhStatusTitle");
     const micBtn = document.getElementById("vhMicToggleBtn");
     const drawerPill = document.getElementById("drawerVoiceHifzPill");
-    const locLabel = document.getElementById("vhLocateBtnLabel");
 
     if (drawerPill) drawerPill.textContent = vhActive ? "نشط (إنهاء)" : "بدء ◀";
-    if (locLabel) locLabel.textContent = vhLocatingMode ? "العودة للتسميع الحالي" : "الانتقال لآية أخرى بصوتك";
-    renderLivesDotsUI();
 
     vhLiveDock.classList.toggle("is-listening", vhListening && !vhLocatingMode);
     vhLiveDock.classList.toggle("is-locating", vhListening && vhLocatingMode);
@@ -1206,24 +935,28 @@ const MUQATTAAT_PATTERNS = [
     micBtn.classList.toggle("locating", vhListening && vhLocatingMode);
     micBtn.innerHTML = vhListening ? SVG_MIC_ICON : SVG_PLAY_ICON;
 
+    if (vhTransitioningPage) {
+      statusEl.textContent = "جاري الانتقال للصفحة التالية...";
+      return;
+    }
+
     if (!vhListening) {
-      statusEl.textContent = vhPausedForPrompt ? "متوقف مؤقتاً..." : "اضغط للاستكمال";
+      statusEl.textContent = vhPausedForAudio ? "تنبيه..." : "متوقف مؤقتاً (اضغط للاستكمال)";
       return;
     }
 
     if (vhLocatingMode) {
-      statusEl.textContent = "اقرأ 3 كلمات من أي آية...";
+      statusEl.textContent = "اقرأ من أي آية في المصحف...";
       return;
     }
 
-    const drillPrefix = vhDrillRound > 0 ? `إتقان الأخطاء (${vhDrillRound}) • ` : "";
     const curWord = vhPageWords[vhCursorIdx];
     if (curWord?.dataset.vkey) {
       const [sNum, aNum] = curWord.dataset.vkey.split(":").map(Number);
       const sObj = typeof SURAHS !== "undefined" ? SURAHS.find((s) => s.n === sNum) : null;
-      statusEl.textContent = `${drillPrefix}${sObj ? sObj.name : sNum} • آية ${aNum}`;
+      statusEl.textContent = `سورة ${sObj ? sObj.name : sNum} • آية ${aNum} (ص ${currentPage})`;
     } else {
-      statusEl.textContent = `${drillPrefix}جاري الاستماع...`;
+      statusEl.textContent = `صفحة ${currentPage} • جاري الاستماع...`;
     }
   }
 
@@ -1231,7 +964,7 @@ const MUQATTAAT_PATTERNS = [
     stopSilenceMonitor();
     vhLastActivityTs = Date.now();
     vhSilenceCheckTimer = setInterval(() => {
-      if (!vhActive || !vhListening || vhPausedForPrompt || vhLocatingMode) return;
+      if (!vhActive || !vhListening || vhPausedForAudio || vhTransitioningPage || vhLocatingMode) return;
       if (Date.now() - vhLastActivityTs < vhConfig.silenceTimeoutMs) return;
 
       const cur = vhPageWords[vhCursorIdx];
@@ -1251,21 +984,22 @@ const MUQATTAAT_PATTERNS = [
   }
 
   function revealHintWord(wordEl, withWhisper = false) {
-    if (!wordEl) return;
-    wordEl.classList.remove("vh-cursor");
+    if (!wordEl || vhTransitioningPage) return;
+    wordEl.classList.remove("vh-cursor", "vh-error");
     wordEl.classList.add("vh-hinted");
     vhSessionStats.hintedWords++;
     vhCursorIdx++;
+    vhUtteranceStartCursor = vhCursorIdx;
     vhConsecutiveMismatches = 0;
 
     if (withWhisper && wordEl.dataset.waudio) {
-      vhPausedForPrompt = true;
+      vhPausedForAudio = true;
       stopSpeechEngine();
       vhWhisperAudio.src = `https://audio.qurancdn.com/${wordEl.dataset.waudio}`;
-      vhWhisperAudio.volume = 0.72;
+      vhWhisperAudio.volume = 0.78;
       const resumeMic = () => {
-        if (vhActive && vhMistakeModal.classList.contains("hidden")) {
-          vhPausedForPrompt = false;
+        if (vhActive && !vhTransitioningPage) {
+          vhPausedForAudio = false;
           vhLastActivityTs = Date.now();
           startSpeechEngine();
         }
@@ -1275,40 +1009,42 @@ const MUQATTAAT_PATTERNS = [
       vhWhisperAudio.play().catch(resumeMic);
     }
 
-    if (vhCursorIdx >= vhPageWords.length) handleSegmentOrPageCompleted();
+    if (vhCursorIdx >= vhPageWords.length) handlePageCompleted();
     else updateCursorHighlight();
   }
 
-// ================= 8. AUTO-LOCATE ACROSS ALL 604 PAGES =================
+  // ================= 8. SMART AUTO-LOCATE (CURRENT PAGE + ALL 604 PAGES + MUQATTA'AT) =================
   async function tryAutoLocateAyah(spokenWords, isFinal = false) {
+    if (vhTransitioningPage) return false;
     const cleanedStr = stripSpokenIntro(spokenWords.join(" "));
     const cleanWords = cleanedStr ? cleanedStr.split(" ").filter(Boolean) : spokenWords;
     if (!cleanWords.length) return false;
 
     const firstUniqueSurah = UNIQUE_MUQATTAAT_SURAH[cleanWords[0]] || 0;
     const hasMuqattaah = cleanWords.some((w) => MUQATTAAT_SET.has(w));
-    const minNeeded = (firstUniqueSurah && (isFinal || cleanWords.length >= 2)) ? 1 : (hasMuqattaah ? 2 : 3);
+    const minNeeded = (firstUniqueSurah && (isFinal || cleanWords.length >= 2)) ? 1 : 2;
     if (cleanWords.length < minNeeded) return false;
 
     const recent = cleanWords.slice(-6);
     const spokenSkels = recent.map(toQuranSkeleton).filter(Boolean);
 
-    // 1) فحص الصفحة الحالية أولاً
-    const pageWordsNow = Array.from(document.querySelectorAll(`#mpage_${currentPage} .qcf-word:not([data-wend="1"])`));
+    // 1) فحص الصفحة الحالية أولاً (كلمتان متتاليتان للقفل الفوري على الصفحة)
+    const pageWordsNow = collectCurrentPageWords();
     if (pageWordsNow.length >= minNeeded) {
       let bestLocal = { score: 0, startIdx: 0, matchedLen: 0 };
       for (let i = 0; i <= pageWordsNow.length - minNeeded; i++) {
         let hits = 0;
         const winLen = Math.min(recent.length, pageWordsNow.length - i);
         for (let k = 0; k < winLen; k++) {
-          if (quranWordSimilarity(recent[k], pageWordsNow[i + k].dataset.wtext || "") >= 0.72) hits++;
+          if (quranWordSimilarity(recent[k], pageWordsNow[i + k].dataset.wtext || "") >= 0.74) hits++;
+          else break;
         }
-        const ratio = hits / winLen;
-        if (hits >= minNeeded && ratio > bestLocal.score) {
-          bestLocal = { score: ratio, startIdx: i, matchedLen: winLen };
+        if (hits >= minNeeded) {
+          const score = hits * 10 + (i === 0 ? 4 : 0);
+          if (score > bestLocal.score) bestLocal = { score, startIdx: i, matchedLen: hits };
         }
       }
-      if (bestLocal.score >= 0.72) {
+      if (bestLocal.matchedLen >= minNeeded) {
         vhPageWords = pageWordsNow;
         for (let k = 0; k < bestLocal.matchedLen; k++) {
           const w = vhPageWords[bestLocal.startIdx + k];
@@ -1320,6 +1056,7 @@ const MUQATTAAT_PATTERNS = [
         vhLocateBuffer = [];
         playVhTone("locate");
         updateCursorHighlight();
+        if (vhCursorIdx >= vhPageWords.length) handlePageCompleted();
         return true;
       }
     }
@@ -1329,43 +1066,13 @@ const MUQATTAAT_PATTERNS = [
       const targetPage = (typeof SURAH_START_PAGES !== "undefined" && SURAH_START_PAGES[firstUniqueSurah - 1])
         ? SURAH_START_PAGES[firstUniqueSurah - 1]
         : 1;
-      const sObj = typeof SURAHS !== "undefined" ? SURAHS.find((s) => s.n === firstUniqueSurah) : null;
-      vhLocatingMode = false;
-      vhLocateBuffer = [];
-      playVhTone("locate");
-      showToast(`📍 سورة ${sObj ? sObj.name : firstUniqueSurah} • الآية 1 (ص ${targetPage})`);
-
-      if (Number(targetPage) !== Number(currentPage) && typeof openMushafAtPage === "function") {
-        await openMushafAtPage(targetPage);
-        await new Promise((r) => setTimeout(r, 140));
-      }
-
-      vhPageWords = Array.from(document.querySelectorAll(`#mpage_${currentPage} .qcf-word:not([data-wend="1"])`));
-      clearVhWordClasses();
-      const targetVKey = `${firstUniqueSurah}:1`;
-      const firstWordIdx = vhPageWords.findIndex((el) => el.dataset.vkey === targetVKey);
-      if (firstWordIdx >= 0) {
-        let adv = 0;
-        for (let k = 0; k < cleanWords.length && (firstWordIdx + k) < vhPageWords.length; k++) {
-          const el = vhPageWords[firstWordIdx + k];
-          if (quranWordSimilarity(cleanWords[k], el.dataset.wtext || "") >= 0.70) {
-            el.classList.add("vh-correct");
-            vhSessionStats.correctWords++;
-            adv++;
-          } else {
-            break;
-          }
-        }
-        vhCursorIdx = Math.min(vhPageWords.length, firstWordIdx + Math.max(1, adv));
-      } else {
-        vhCursorIdx = 0;
-      }
-      vhUtteranceStartCursor = vhCursorIdx;
-      updateCursorHighlight();
+      await jumpAndLockToTarget(firstUniqueSurah, 1, targetPage, cleanWords);
       return true;
     }
 
-    // 3) البحث الشامل في كامل المصحف (تنظيف البسملة + دمج الآية 1 و 2 للحروف المقطعة المشتركة: الم / حم / الر / طسم)
+    // 3) البحث الشامل في كامل المصحف (604 صفحات)
+    const globalMin = hasMuqattaah ? 2 : 3;
+    if (cleanWords.length < globalMin) return false;
     if (typeof ensureFullSearchIndex !== "function") return false;
     const idxData = await ensureFullSearchIndex();
     if (!Array.isArray(idxData) || !idxData.length) return false;
@@ -1381,16 +1088,16 @@ const MUQATTAAT_PATTERNS = [
       }
 
       const ayahTokens = cleanNorm.split(" ").filter(Boolean);
-      if (ayahTokens.length < minNeeded) continue;
+      if (ayahTokens.length < globalMin) continue;
       const ayahSkels = ayahTokens.map(toQuranSkeleton);
 
       for (let start = 0; start < ayahSkels.length; start++) {
         let matched = 0, sPtr = 0, aPtr = start;
         while (sPtr < spokenSkels.length && aPtr < ayahSkels.length) {
-          if (simScore(spokenSkels[sPtr], ayahSkels[aPtr]) >= 0.75) { matched++; sPtr++; aPtr++; }
+          if (simScore(spokenSkels[sPtr], ayahSkels[aPtr]) >= 0.76) { matched++; sPtr++; aPtr++; }
           else break;
         }
-        if (matched >= minNeeded) {
+        if (matched >= globalMin) {
           const score = matched * 12 + (start === 0 ? 4 : 0) + (item.p === currentPage ? 5 : 0);
           if (score > bestGlobal.score) bestGlobal = { score, item, matchEndToken: aPtr };
         }
@@ -1398,42 +1105,59 @@ const MUQATTAAT_PATTERNS = [
     }
 
     if (!bestGlobal.item) return false;
+    await jumpAndLockToTarget(bestGlobal.item.s, bestGlobal.item.a, bestGlobal.item.p, cleanWords, bestGlobal.matchEndToken);
+    return true;
+  }
 
-    const found = bestGlobal.item;
-    const targetVKey = `${found.s}:${found.a}`;
-    const sObj = SURAHS.find((s) => s.n === found.s);
-
+  async function jumpAndLockToTarget(surahNum, ayahNum, targetPage, spokenWords, fallbackCount = 1) {
+    const sObj = typeof SURAHS !== "undefined" ? SURAHS.find((s) => s.n === surahNum) : null;
+    vhTransitioningPage = true;
     vhLocatingMode = false;
     vhLocateBuffer = [];
     playVhTone("locate");
-    showToast(`📍 سورة ${sObj ? sObj.name : found.s} • الآية ${found.a} (ص ${found.p})`);
+    showToast(`📍 سورة ${sObj ? sObj.name : surahNum} • الآية ${ayahNum} (صفحة ${targetPage})`);
 
-    if (Number(found.p) !== Number(currentPage) && typeof openMushafAtPage === "function") {
-      await openMushafAtPage(found.p);
-      await new Promise((r) => setTimeout(r, 140));
+    if (Number(targetPage) !== Number(currentPage) && typeof openMushafAtPage === "function") {
+      stopSpeechEngine();
+      await openMushafAtPage(targetPage);
     }
 
-    vhPageWords = Array.from(document.querySelectorAll(`#mpage_${currentPage} .qcf-word:not([data-wend="1"])`));
+    vhPageWords = await waitForPageWordsReady(targetPage);
     clearVhWordClasses();
 
+    const targetVKey = `${surahNum}:${ayahNum}`;
     const firstWordIdx = vhPageWords.findIndex((el) => el.dataset.vkey === targetVKey);
     if (firstWordIdx >= 0) {
-      const revealCount = Math.max(1, bestGlobal.matchEndToken);
-      for (let k = 0; k < revealCount && (firstWordIdx + k) < vhPageWords.length; k++) {
+      let adv = 0;
+      for (let k = 0; k < spokenWords.length && (firstWordIdx + k) < vhPageWords.length; k++) {
+        const el = vhPageWords[firstWordIdx + k];
+        if (quranWordSimilarity(spokenWords[k], el.dataset.wtext || "") >= 0.68) {
+          el.classList.add("vh-correct");
+          vhSessionStats.correctWords++;
+          adv++;
+        } else {
+          break;
+        }
+      }
+      const revealCount = Math.max(adv, Math.min(fallbackCount, spokenWords.length));
+      for (let k = adv; k < revealCount && (firstWordIdx + k) < vhPageWords.length; k++) {
         vhPageWords[firstWordIdx + k].classList.add("vh-correct");
         vhSessionStats.correctWords++;
       }
-      vhCursorIdx = Math.min(vhPageWords.length, firstWordIdx + revealCount);
+      vhCursorIdx = Math.min(vhPageWords.length, firstWordIdx + Math.max(1, revealCount));
     } else {
       vhCursorIdx = 0;
     }
 
     vhUtteranceStartCursor = vhCursorIdx;
+    vhTransitioningPage = false;
+    vhLastActivityTs = Date.now();
     updateCursorHighlight();
-    return true;
+    if (vhActive && !vhListening) startSpeechEngine();
+    if (vhCursorIdx >= vhPageWords.length) handlePageCompleted();
   }
 
-  // ================= 9. MATCHING, VOICE COMMANDS, 3-LIVES & AUTO-DRILL =================
+  // ================= 9. LEVEL-MAX INSTANT ACCURACY & BULLETPROOF AUTO PAGE TURN =================
   function recordMistakeToMushafBank(wordEl) {
     if (!wordEl) return;
     try {
@@ -1457,137 +1181,80 @@ const MUQATTAAT_PATTERNS = [
     } catch {}
   }
 
-  async function handleSegmentOrPageCompleted() {
-    const appEl = document.getElementById("mushafApp");
-
-    if (vhConfig.autoDrillMistakes && vhDrillErrorVerses.size > 0) {
-      vhDrillRound++;
-      const errorKeys = new Set(vhDrillErrorVerses);
-      vhDrillErrorVerses.clear();
-
-      clearVhWordClasses();
-      appEl.classList.add("vh-drill-only");
-
-      const allPageSpans = Array.from(document.querySelectorAll(`#mpage_${currentPage} .qcf-word:not([data-wend="1"])`));
-      const drillWords = [];
-      allPageSpans.forEach((el) => {
-        if (errorKeys.has(el.dataset.vkey)) {
-          el.classList.add("vh-drill-target");
-          drillWords.push(el);
-        }
-      });
-
-      if (drillWords.length > 0) {
-        vhPageWords = drillWords;
-        vhCursorIdx = 0;
-        vhConsecutiveMismatches = 0;
-        playVhTone("locate");
-        showToast(`🔁 جولة إتقان الأخطاء (${errorKeys.size} آيات) — أعد قراءتها الآن`);
-        updateCursorHighlight();
-        return;
-      }
-    }
-
-    appEl.classList.remove("vh-drill-only");
-    vhDrillRound = 0;
+  async function handlePageCompleted() {
+    if (vhTransitioningPage || !vhActive) return;
     playVhTone("page_done");
 
-    if (vhConfig.startMode === "range") {
-      showToast("ما شاء الله! أتقنت النطاق المحدد بالكامل ✓");
-      finishVoiceHifzSession(true);
-      return;
-    }
-
     if (vhConfig.autoTurnPage && currentPage < 604 && typeof openMushafAtPage === "function") {
-      showToast(`أتممت صفحة ${currentPage} — جاري الانتقال لصفحة ${currentPage + 1} ✓`);
+      vhTransitioningPage = true;
       const nextP = currentPage + 1;
+      syncDockHeaderUI();
+      showToast(`أحسنت! أتممت صفحة ${currentPage} — جاري الانتقال لصفحة ${nextP} ✓`);
+
+      stopSpeechEngine();
       await openMushafAtPage(nextP);
-      await new Promise((r) => setTimeout(r, 150));
+
+      vhPageWords = await waitForPageWordsReady(nextP);
       clearVhWordClasses();
-      vhPageWords = collectCurrentPageWords();
       vhCursorIdx = 0;
-      vhLivesRemaining = 3;
+      vhUtteranceStartCursor = 0;
       vhConsecutiveMismatches = 0;
+      vhLastAlertedWid = "";
+      vhTransitioningPage = false;
+      vhLastActivityTs = Date.now();
+
       updateCursorHighlight();
+      if (vhActive) startSpeechEngine();
     } else {
-      showToast(`أحسنت! أتممت الصفحة ${currentPage} بالكامل ✓`);
+      showToast(`ما شاء الله! أتممت الصفحة ${currentPage} بالكامل ✓`);
       finishVoiceHifzSession(true);
     }
   }
 
-  function triggerMistakeAlert(wordEl, heardPhrase) {
-    if (!wordEl) return;
+  // تنبيه فوري بدون نافذة معطّلة: صوت عالٍ + اهتزاز ثلاثي + علامة حمراء + استكمال تلقائي فور التصحيح
+  function triggerInstantMistakeAlert(wordEl, heardPhrase) {
+    if (!wordEl || vhTransitioningPage) return;
+    const now = Date.now();
+    const wid = wordEl.dataset.wid || "";
+    if (wid === vhLastAlertedWid && (now - vhLastAlertTs) < 1400) return;
+    vhLastAlertedWid = wid;
+    vhLastAlertTs = now;
+
     const expectedText = wordEl.dataset.wtext || "";
     const vkey = wordEl.dataset.vkey || "1:1";
     const [sNum, aNum] = vkey.split(":").map(Number);
     const sObj = SURAHS.find((s) => s.n === sNum);
 
     playVhTone("error");
-    if (navigator.vibrate) navigator.vibrate([70, 45, 90]);
-
     wordEl.classList.remove("vh-cursor");
     wordEl.classList.add("vh-error");
     vhLiveDock.classList.add("is-error-flash");
-    setTimeout(() => vhLiveDock.classList.remove("is-error-flash"), 900);
+    setTimeout(() => vhLiveDock.classList.remove("is-error-flash"), 950);
 
-    vhDrillErrorVerses.add(vkey);
+    const stripEl = document.getElementById("vhTranscriptStrip");
+    if (stripEl) {
+      stripEl.textContent = `✕ خطأ: ${heardPhrase || "أعد الكلمة"} — أعد القراءة أو قل «تلميح»`;
+    }
 
     const mistakeObj = {
-      wid: wordEl.dataset.wid,
-      vkey,
-      surah: sNum,
-      surahName: sObj ? sObj.name : String(sNum),
-      ayah: aNum,
-      page: currentPage,
-      expectedWord: expectedText,
-      heardWord: heardPhrase || "—"
+      wid, vkey, surah: sNum, surahName: sObj ? sObj.name : String(sNum),
+      ayah: aNum, page: currentPage, expectedWord: expectedText, heardWord: heardPhrase || "—"
     };
-    if (!vhSessionStats.mistakes.some((m) => m.wid === mistakeObj.wid)) {
+    if (!vhSessionStats.mistakes.some((m) => m.wid === wid)) {
       vhSessionStats.mistakes.push(mistakeObj);
     }
     recordMistakeToMushafBank(wordEl);
 
-    if (vhConfig.threeLivesMode) {
-      vhLivesRemaining = Math.max(0, vhLivesRemaining - 1);
-      syncDockHeaderUI();
-      if (vhLivesRemaining === 0) {
-        showToast("❤️ انتهت المحاولات الثلاث — أعد الوجه من بدايته لرفع الإتقان!");
-        setTimeout(() => {
-          if (!vhActive) return;
-          clearVhWordClasses();
-          vhDrillErrorVerses.clear();
-          vhPageWords = collectCurrentPageWords();
-          vhCursorIdx = 0;
-          vhLivesRemaining = 3;
-          vhConsecutiveMismatches = 0;
-          updateCursorHighlight();
-        }, 900);
-        return;
-      }
-    } else {
-      syncDockHeaderUI();
-    }
-
-    if (vhConfig.onErrorAction === "ask") {
-      vhPendingMistake = { wordEl, ...mistakeObj };
-      vhPausedForPrompt = true;
-      stopSpeechEngine();
-
-      document.getElementById("vhMistakeMeta").textContent =
-        `سورة ${mistakeObj.surahName} • الآية ${aNum} • صفحة ${currentPage}`;
-      document.getElementById("vhMistakeHeard").textContent = heardPhrase || "غير واضح";
-      const expEl = document.getElementById("vhMistakeExpected");
-      expEl.textContent = expectedText;
-      expEl.classList.add("blurred");
-
-      vhMistakeModal.classList.remove("hidden");
-    } else {
-      wordEl.classList.add("vh-error-shown");
-      vhCursorIdx++;
-      vhConsecutiveMismatches = 0;
-      if (vhCursorIdx >= vhPageWords.length) handleSegmentOrPageCompleted();
-      else updateCursorHighlight();
-    }
+    vhPausedForAudio = true;
+    stopSpeechEngine();
+    setTimeout(() => {
+      if (!vhActive || vhTransitioningPage) return;
+      vhPausedForAudio = false;
+      vhUtteranceStartCursor = vhCursorIdx;
+      vhLastActivityTs = Date.now();
+      updateCursorHighlight();
+      startSpeechEngine();
+    }, 600);
   }
 
   function checkAndRunVoiceCommand(normPhrase, expectedWordNorm) {
@@ -1596,34 +1263,25 @@ const MUQATTAAT_PATTERNS = [
 
     if (normPhrase === "تلميح" || normPhrase === "افتح الكلمه" || normPhrase === "الكلمه التاليه") {
       const cur = vhPageWords[vhCursorIdx];
-      if (cur && !vhLocatingMode) {
-        revealHintWord(cur, vhConfig.silenceWhisper);
-        showToast("🗣️ أمر صوتي: تلميح");
-      }
+      if (cur && !vhLocatingMode) revealHintWord(cur, vhConfig.silenceWhisper);
       return true;
     }
     if (normPhrase === "اعد الايه" || normPhrase === "اسمع الايه" || normPhrase === "اقرا الايه") {
       const cur = vhPageWords[vhCursorIdx] || vhPageWords[Math.max(0, vhCursorIdx - 1)];
-      if (cur?.dataset.vkey) {
-        showToast("🗣️ أمر صوتي: سماع الآية");
-        playGuideAyahForKey(cur.dataset.vkey, true);
-      }
+      if (cur?.dataset.vkey) playGuideAyahForKey(cur.dataset.vkey, true);
       return true;
     }
     if (normPhrase === "توقف" || normPhrase === "ايقاف" || normPhrase === "خلاص" || normPhrase === "انهاء") {
-      showToast("🗣️ أمر صوتي: إنهاء الجلسة");
       finishVoiceHifzSession(true);
       return true;
     }
     return false;
   }
 
-function stripAlreadyMatchedPrefix(finalNormTokens) {
+  function stripAlreadyMatchedPrefix(finalNormTokens) {
     if (vhCursorIdx <= vhUtteranceStartCursor || !finalNormTokens.length) return finalNormTokens;
     const matchedWindow = vhPageWords.slice(vhUtteranceStartCursor, vhCursorIdx);
-    let tIdx = 0;
-    let wIdx = 0;
-    let lastConsumedT = -1;
+    let tIdx = 0, wIdx = 0, lastConsumedT = -1;
 
     while (tIdx < finalNormTokens.length && wIdx < matchedWindow.length) {
       const tok = finalNormTokens[tIdx];
@@ -1634,31 +1292,57 @@ function stripAlreadyMatchedPrefix(finalNormTokens) {
           break;
         }
       }
-      if (foundW >= 0) {
-        lastConsumedT = tIdx;
-        wIdx = foundW + 1;
-        tIdx++;
-        continue;
-      }
+      if (foundW >= 0) { lastConsumedT = tIdx; wIdx = foundW + 1; tIdx++; continue; }
       if (tIdx + 1 < finalNormTokens.length &&
         quranWordSimilarity(tok + finalNormTokens[tIdx + 1], matchedWindow[wIdx].dataset.wtext || "") >= 0.65) {
-        lastConsumedT = tIdx + 1;
-        wIdx++;
-        tIdx += 2;
-        continue;
+        lastConsumedT = tIdx + 1; wIdx++; tIdx += 2; continue;
       }
       tIdx++;
     }
+    return lastConsumedT >= 0 ? finalNormTokens.slice(lastConsumedT + 1) : finalNormTokens;
+  }
 
-    if (lastConsumedT >= 0) return finalNormTokens.slice(lastConsumedT + 1);
-    return finalNormTokens;
+  function pickBestTranscriptAlternative(res) {
+    const primary = (res[0]?.transcript || "").trim();
+    if (!res || res.length <= 1 || vhLocatingMode || !vhPageWords.length) return primary;
+
+    const upcoming = vhPageWords.slice(vhCursorIdx, vhCursorIdx + 7).map((el) => el.dataset.wtext || "");
+    if (!upcoming.length) return primary;
+
+    let bestText = primary;
+    let bestScore = -1;
+    const altCount = Math.min(5, res.length);
+
+    for (let a = 0; a < altCount; a++) {
+      const cand = (res[a]?.transcript || "").trim();
+      const toks = normalizeQuranic(cand).split(" ").filter(Boolean);
+      if (!toks.length) continue;
+
+      let score = 0;
+      let wPtr = 0;
+      for (let t = 0; t < toks.length; t++) {
+        for (let look = wPtr; look < Math.min(upcoming.length, wPtr + 3); look++) {
+          const sc = quranWordSimilarity(toks[t], upcoming[look]);
+          if (sc >= 0.72) {
+            score += sc;
+            wPtr = look + 1;
+            break;
+          }
+        }
+      }
+      score -= a * 0.015;
+      if (score > bestScore) {
+        bestScore = score;
+        bestText = cand;
+      }
+    }
+    return bestText;
   }
 
   function processSpokenTokens(rawWords, isFinal) {
-    if (!vhActive || vhPausedForPrompt || !rawWords.length) return;
+    if (!vhActive || vhPausedForAudio || vhTransitioningPage || !rawWords.length) return;
     vhLastActivityTs = Date.now();
 
-    // توحيد الجملة كاملة أولاً قبل التقسيم حتى تعمل الحروف المقطعة متعددة الكلمات (يا سين -> يس، الف لام ميم -> الم)
     const normalizedPhrase = normalizeQuranic(rawWords.join(" "));
     let normWords = normalizedPhrase ? normalizedPhrase.split(" ").filter(Boolean) : [];
     if (!normWords.length) return;
@@ -1684,7 +1368,6 @@ function stripAlreadyMatchedPrefix(finalNormTokens) {
       if (!vhPageWords.length) return;
     }
 
-    // تجاهل الاستعاذة والبسملة تلقائياً عند بدء السورة إذا لم تكن الكلمة المطلوبة هي «بسم»
     const firstExpNorm = normalizeQuranic(vhPageWords[vhCursorIdx]?.dataset.wtext || "");
     if (firstExpNorm !== "بسم") {
       const withoutIntro = stripSpokenIntro(normWords.join(" "));
@@ -1723,10 +1406,10 @@ function stripAlreadyMatchedPrefix(finalNormTokens) {
         }
       }
 
-      if (vhConfig.sensitivity !== "strict" && vhCursorIdx + 1 < vhPageWords.length) {
+      if (vhCursorIdx + 1 < vhPageWords.length) {
         const expNorm = normalizeQuranic(expText);
         const nextEl = vhPageWords[vhCursorIdx + 1];
-        if (SMALL_PARTICLES.has(expNorm) && quranWordSimilarity(spk, nextEl.dataset.wtext || "") >= 0.82) {
+        if (SMALL_PARTICLES.has(expNorm) && quranWordSimilarity(spk, nextEl.dataset.wtext || "") >= 0.84) {
           markCursorWordCorrect(curEl);
           markCursorWordCorrect(nextEl);
           i++;
@@ -1734,8 +1417,7 @@ function stripAlreadyMatchedPrefix(finalNormTokens) {
         }
       }
 
-      // السماح بتكرار آخر كلمة أو كلمتين بشكل طبيعي عند أخذ النفس دون احتساب خطأ
-      if (isFinal && vhCursorIdx > 0) {
+      if (vhCursorIdx > 0) {
         let isBreathRepeat = false;
         for (let back = 1; back <= Math.min(2, vhCursorIdx); back++) {
           if (quranWordSimilarity(spk, vhPageWords[vhCursorIdx - back].dataset.wtext || "") >= 0.72) {
@@ -1749,25 +1431,34 @@ function stripAlreadyMatchedPrefix(finalNormTokens) {
         }
       }
 
-      if (isFinal) {
-        vhConsecutiveMismatches++;
-        const strongNextMatch = vhCursorIdx + 1 < vhPageWords.length &&
+      // الكشف الفوري للأخطاء (Level MAX): يحكم فوراً على أي كلمة استقرت وتلتها كلمة أخرى دون انتظار السكتة
+      const isStabilizedWord = isFinal || (i < normWords.length - 1);
+      if (isStabilizedWord) {
+        const skippedToNext = vhCursorIdx + 1 < vhPageWords.length &&
           quranWordSimilarity(spk, vhPageWords[vhCursorIdx + 1].dataset.wtext || "") >= 0.82;
 
-        if (strongNextMatch || spk.length >= 3 || vhConsecutiveMismatches >= 2) {
-          const heardSlice = strongNextMatch
-            ? `تخطّيت الكلمة (نطقت: ${spk})`
-            : normWords.slice(Math.max(0, i), i + 2).join(" ");
+        if (skippedToNext) {
           vhConsecutiveMismatches = 0;
-          triggerMistakeAlert(curEl, heardSlice);
+          triggerInstantMistakeAlert(curEl, `تخطّيت كلمة (نطقت: ${spk})`);
+          return;
+        }
+
+        vhConsecutiveMismatches++;
+        const clearWrongWord = isFinal
+          ? (spk.length >= 3 || vhConsecutiveMismatches >= 2)
+          : (spk.length >= 3 && (i + 1 < normWords.length) && normWords[i + 1].length >= 2);
+        if (clearWrongWord) {
+          vhConsecutiveMismatches = 0;
+          triggerInstantMistakeAlert(curEl, spk);
           return;
         }
       }
+
       i++;
     }
 
     if (vhCursorIdx >= vhPageWords.length && vhPageWords.length > 0) {
-      handleSegmentOrPageCompleted();
+      handlePageCompleted();
     }
   }
 
@@ -1781,9 +1472,9 @@ function stripAlreadyMatchedPrefix(finalNormTokens) {
     updateCursorHighlight();
   }
 
-  // ================= 10. WEB SPEECH RECOGNITION ENGINE =================
+  // ================= 10. WEB SPEECH RECOGNITION ENGINE (5-ALTERNATIVES LEVEL MAX) =================
   function startSpeechEngine() {
-    if (!SpeechRecClass || !vhActive || vhPausedForPrompt) return;
+    if (!SpeechRecClass || !vhActive || vhPausedForAudio || vhTransitioningPage) return;
     stopSpeechEngine();
 
     try {
@@ -1791,7 +1482,7 @@ function stripAlreadyMatchedPrefix(finalNormTokens) {
       rec.lang = vhConfig.lang || "ar-SA";
       rec.continuous = true;
       rec.interimResults = true;
-      rec.maxAlternatives = 2;
+      rec.maxAlternatives = 5;
 
       vhRecognition = rec;
       vhProcessedFinalCount = 0;
@@ -1805,16 +1496,16 @@ function stripAlreadyMatchedPrefix(finalNormTokens) {
       };
 
       rec.onresult = (event) => {
-        if (!vhActive || vhPausedForPrompt) return;
+        if (!vhActive || vhPausedForAudio || vhTransitioningPage) return;
         vhLastActivityTs = Date.now();
         let allFinalText = "";
         let interimText = "";
 
         for (let r = 0; r < event.results.length; r++) {
           const res = event.results[r];
-          const txt = (res[0]?.transcript || "").trim();
-          if (res.isFinal) allFinalText += (allFinalText ? " " : "") + txt;
-          else interimText += (interimText ? " " : "") + txt;
+          const bestTxt = pickBestTranscriptAlternative(res);
+          if (res.isFinal) allFinalText += (allFinalText ? " " : "") + bestTxt;
+          else interimText += (interimText ? " " : "") + bestTxt;
         }
 
         const displayTranscript = (allFinalText + " " + interimText).trim();
@@ -1824,7 +1515,6 @@ function stripAlreadyMatchedPrefix(finalNormTokens) {
           stripEl.textContent = `« ${lastWords} »`;
         }
 
-        // 1) عند التوقف لأخذ النفس واستقرار الجملة (isFinal): نستبعد كل الكلمات التي ظهرت بالفعل أثناء interim
         const finalTokens = allFinalText ? allFinalText.split(/\s+/).filter(Boolean) : [];
         if (finalTokens.length > vhProcessedFinalCount) {
           const newFinals = finalTokens.slice(vhProcessedFinalCount);
@@ -1843,9 +1533,12 @@ function stripAlreadyMatchedPrefix(finalNormTokens) {
           }
         }
 
-        // 2) الكشف الفوري للكلمات الصحيحة أثناء القراءة (interim)
-        if (interimText && !vhPausedForPrompt) {
-          processSpokenTokens(interimText.split(/\s+/).filter(Boolean), false);
+        if (interimText && !vhPausedForAudio && !vhTransitioningPage) {
+          const normInterim = normalizeQuranic(interimText).split(" ").filter(Boolean);
+          const freshInterim = vhLocatingMode ? normInterim : stripAlreadyMatchedPrefix(normInterim);
+          if (freshInterim.length > 0) {
+            processSpokenTokens(freshInterim, false);
+          }
         }
       };
 
@@ -1861,11 +1554,11 @@ function stripAlreadyMatchedPrefix(finalNormTokens) {
       rec.onend = () => {
         vhListening = false;
         syncDockHeaderUI();
-        if (vhActive && !vhPausedForPrompt && vhRecognition === rec) {
+        if (vhActive && !vhPausedForAudio && !vhTransitioningPage && vhRecognition === rec) {
           clearTimeout(vhRestartTimer);
           vhRestartTimer = setTimeout(() => {
-            if (vhActive && !vhPausedForPrompt) startSpeechEngine();
-          }, 260);
+            if (vhActive && !vhPausedForAudio && !vhTransitioningPage) startSpeechEngine();
+          }, 220);
         }
       };
 
@@ -1888,24 +1581,16 @@ function stripAlreadyMatchedPrefix(finalNormTokens) {
     syncDockHeaderUI();
   }
 
-  // ================= 11. START / FINISH SESSION =================
+  // ================= 11 & 12. ONE-TAP START, FINISH, REPORT & SWIPE SUPPORT =================
   function startVoiceHifzSession() {
-    unlockVhAudioAndHaptics();
-    vhConfig.soundAlert = Boolean(document.getElementById("vhSoundAlertChk")?.checked);
-    vhConfig.autoTurnPage = Boolean(document.getElementById("vhAutoPageChk")?.checked);
-    vhConfig.silenceAutoHint = Boolean(document.getElementById("vhSilenceHintChk")?.checked);
-    vhConfig.autoDrillMistakes = Boolean(document.getElementById("vhAutoDrillChk")?.checked);
-    vhConfig.threeLivesMode = Boolean(document.getElementById("vhThreeLivesChk")?.checked);
-    vhConfig.voiceCommands = Boolean(document.getElementById("vhVoiceCmdChk")?.checked);
-    vhConfig.lang = document.getElementById("vhLangSelect")?.value || "ar-SA";
-
-    if (vhConfig.startMode === "range") {
-      vhConfig.rangeStart = Number(document.getElementById("vhRangeStartSel")?.value || 1);
-      vhConfig.rangeEnd = Number(document.getElementById("vhRangeEndSel")?.value || vhConfig.rangeStart);
+    if (!SpeechRecClass) {
+      if (typeof showToast === "function") {
+        showToast("متصفحك الحالي لا يدعم التعرف الصوتي — افتح التطبيق على Chrome أو Edge أو Safari.");
+      }
+      return;
     }
 
-    vhSetupModal.classList.add("hidden");
-    vhQuickPopover?.classList.add("hidden");
+    unlockVhAudioAndHaptics();
 
     if (typeof stopAudio === "function") stopAudio();
     if (typeof hifzActive !== "undefined" && hifzActive && typeof setHifzModeActive === "function") {
@@ -1913,13 +1598,12 @@ function stripAlreadyMatchedPrefix(finalNormTokens) {
     }
 
     vhActive = true;
-    vhPausedForPrompt = false;
-    vhLocatingMode = vhConfig.startMode === "auto_locate";
+    vhPausedForAudio = false;
+    vhTransitioningPage = false;
+    vhLocatingMode = true;
     vhLocateBuffer = [];
     vhConsecutiveMismatches = 0;
-    vhLivesRemaining = 3;
-    vhDrillRound = 0;
-    vhDrillErrorVerses.clear();
+    vhLastAlertedWid = "";
 
     vhSessionStats = {
       startedAt: Date.now(),
@@ -1929,30 +1613,20 @@ function stripAlreadyMatchedPrefix(finalNormTokens) {
     };
 
     const appEl = document.getElementById("mushafApp");
-    appEl.classList.remove("vh-drill-only");
-    appEl.classList.add("vh-active");
-    appEl.classList.toggle("vh-keep-first", vhConfig.hideMode === "first");
-    appEl.classList.add("controls-hidden");
+    appEl.classList.remove("vh-drill-only", "vh-keep-first");
+    appEl.classList.add("vh-active", "controls-hidden");
 
     clearVhWordClasses();
     vhPageWords = collectCurrentPageWords();
     vhCursorIdx = 0;
+    vhUtteranceStartCursor = 0;
 
-    if (vhConfig.startMode === "range") {
-      appEl.classList.add("vh-drill-only");
-      vhPageWords.forEach((w) => w.classList.add("vh-drill-target"));
-    }
-
-    if (vhConfig.startMode === "auto_locate" && typeof ensureFullSearchIndex === "function") {
-      ensureFullSearchIndex();
-    }
+    if (typeof ensureFullSearchIndex === "function") ensureFullSearchIndex();
 
     vhLiveDock.classList.remove("hidden");
-    document.getElementById("vhTranscriptStrip").textContent = vhLocatingMode
-      ? "اقرأ 3 كلمات من أي آية..."
-      : "ابدأ التلاوة بصوت واضح...";
+    document.getElementById("vhTranscriptStrip").textContent = "اقرأ من أي آية في المصحف...";
 
-    updateCursorHighlight();
+    syncDockHeaderUI();
     startSpeechEngine();
     if (vhConfig.silenceAutoHint) startSilenceMonitor();
   }
@@ -1960,7 +1634,8 @@ function stripAlreadyMatchedPrefix(finalNormTokens) {
   function finishVoiceHifzSession(showReport = true) {
     const hadSession = vhActive;
     vhActive = false;
-    vhPausedForPrompt = false;
+    vhPausedForAudio = false;
+    vhTransitioningPage = false;
     vhLocatingMode = false;
     stopSilenceMonitor();
     stopSpeechEngine();
@@ -1969,8 +1644,6 @@ function stripAlreadyMatchedPrefix(finalNormTokens) {
     const appEl = document.getElementById("mushafApp");
     appEl.classList.remove("vh-active", "vh-keep-first", "vh-drill-only", "controls-hidden");
     vhLiveDock.classList.add("hidden");
-    vhQuickPopover?.classList.add("hidden");
-    vhMistakeModal.classList.add("hidden");
     clearVhWordClasses();
     syncDockHeaderUI();
 
@@ -2021,50 +1694,6 @@ function stripAlreadyMatchedPrefix(finalNormTokens) {
     vhReportModal.classList.remove("hidden");
   }
 
-  // ================= 12. CAPSULE, POPOVER & GESTURE LISTENERS =================
-  document.getElementById("vhStartSessionBtn")?.addEventListener("click", startVoiceHifzSession);
-document.getElementById("vhTestAlertBtn")?.addEventListener("click", () => {
-    unlockVhAudioAndHaptics();
-    vhConfig.soundAlert = true;
-    playVhTone("error");
-    if (typeof showToast === "function") showToast("🔔 تم تشغيل صوت التنبيه والاهتزاز");
-  });
-  document.getElementById("vhMicToggleBtn")?.addEventListener("click", () => {
-    if (!vhActive) return;
-    if (vhListening) {
-      vhPausedForPrompt = true;
-      stopSilenceMonitor();
-      stopSpeechEngine();
-    } else {
-      vhPausedForPrompt = false;
-      startSpeechEngine();
-      if (vhConfig.silenceAutoHint) startSilenceMonitor();
-    }
-  });
-
-  document.getElementById("vhMoreMenuBtn")?.addEventListener("click", (e) => {
-    e.stopPropagation();
-    vhQuickPopover?.classList.toggle("hidden");
-  });
-
-  document.addEventListener("pointerdown", (e) => {
-    if (vhQuickPopover && !vhQuickPopover.classList.contains("hidden")) {
-      if (!e.target.closest("#vhQuickPopover") && !e.target.closest("#vhMoreMenuBtn")) {
-        vhQuickPopover.classList.add("hidden");
-      }
-    }
-  });
-
-  document.getElementById("vhHintBtn")?.addEventListener("click", () => {
-    vhQuickPopover?.classList.add("hidden");
-    if (!vhActive || vhLocatingMode) return;
-    const cur = vhPageWords[vhCursorIdx];
-    if (cur) {
-      vhLastActivityTs = Date.now();
-      revealHintWord(cur, vhConfig.silenceWhisper);
-    }
-  });
-
   function playGuideAyahForKey(vkey, resumeAfter = true) {
     if (!vkey || typeof getAyahAudioUrl !== "function") return;
     const [s, a] = vkey.split(":").map(Number);
@@ -2074,96 +1703,43 @@ document.getElementById("vhTestAlertBtn")?.addEventListener("click", () => {
     const url = getAyahAudioUrl(recKey, s, a);
     if (!url) return showToast("الصوت غير متاح حالياً.");
 
-    const wasListening = vhListening;
-    vhPausedForPrompt = true;
+    vhPausedForAudio = true;
     stopSilenceMonitor();
     stopSpeechEngine();
     vhGuideAudio.pause();
     vhGuideAudio.src = url;
     vhGuideAudio.onended = () => {
-      if (resumeAfter && vhActive && wasListening && vhMistakeModal.classList.contains("hidden")) {
-        vhPausedForPrompt = false;
+      if (resumeAfter && vhActive && !vhTransitioningPage) {
+        vhPausedForAudio = false;
         vhLastActivityTs = Date.now();
         startSpeechEngine();
         if (vhConfig.silenceAutoHint) startSilenceMonitor();
       }
     };
-    vhGuideAudio.play().catch(() => showToast("تعذر تشغيل صوت الآية."));
+    vhGuideAudio.play().catch(() => {});
   }
 
-  document.getElementById("vhHearAyahBtn")?.addEventListener("click", () => {
-    vhQuickPopover?.classList.add("hidden");
-    const cur = vhPageWords[vhCursorIdx] || vhPageWords[Math.max(0, vhCursorIdx - 1)];
-    if (cur?.dataset.vkey) playGuideAyahForKey(cur.dataset.vkey, true);
-  });
-
-  document.getElementById("vhLocateBtn")?.addEventListener("click", () => {
-    vhQuickPopover?.classList.add("hidden");
-    vhLocatingMode = !vhLocatingMode;
-    vhLocateBuffer = [];
-    if (vhLocatingMode) {
-      if (typeof ensureFullSearchIndex === "function") ensureFullSearchIndex();
-      document.getElementById("vhTranscriptStrip").textContent = "اقرأ 3 كلمات من أي آية...";
+  document.getElementById("vhMicToggleBtn")?.addEventListener("click", () => {
+    if (!vhActive) return;
+    if (vhListening) {
+      vhPausedForAudio = true;
+      stopSilenceMonitor();
+      stopSpeechEngine();
     } else {
-      vhPageWords = collectCurrentPageWords();
-      updateCursorHighlight();
-    }
-    syncDockHeaderUI();
-  });
-
-  document.getElementById("vhFinishBtn")?.addEventListener("click", () => finishVoiceHifzSession(true));
-
-  document.getElementById("vhMistakeExpected")?.addEventListener("click", (e) => {
-    e.target.classList.toggle("blurred");
-  });
-
-  document.getElementById("vhErrRetryBtn")?.addEventListener("click", () => {
-    vhGuideAudio.pause();
-    vhMistakeModal.classList.add("hidden");
-    if (vhPendingMistake?.wordEl) vhPendingMistake.wordEl.classList.remove("vh-error");
-    vhPendingMistake = null;
-    vhPausedForPrompt = false;
-    vhConsecutiveMismatches = 0;
-    vhLastActivityTs = Date.now();
-    updateCursorHighlight();
-    startSpeechEngine();
-    if (vhConfig.silenceAutoHint) startSilenceMonitor();
-  });
-
-  document.getElementById("vhErrRevealContinueBtn")?.addEventListener("click", () => {
-    vhGuideAudio.pause();
-    vhMistakeModal.classList.add("hidden");
-    if (vhPendingMistake?.wordEl) vhPendingMistake.wordEl.classList.add("vh-error-shown");
-    vhPendingMistake = null;
-    vhPausedForPrompt = false;
-    vhConsecutiveMismatches = 0;
-    vhLastActivityTs = Date.now();
-    vhCursorIdx++;
-    if (vhCursorIdx >= vhPageWords.length) {
-      handleSegmentOrPageCompleted();
-    } else {
-      updateCursorHighlight();
+      vhPausedForAudio = false;
+      vhLastActivityTs = Date.now();
       startSpeechEngine();
       if (vhConfig.silenceAutoHint) startSilenceMonitor();
     }
   });
 
-  document.getElementById("vhErrListenSheikhBtn")?.addEventListener("click", () => {
-    if (vhPendingMistake?.vkey) playGuideAyahForKey(vhPendingMistake.vkey, false);
-  });
-
-  document.getElementById("vhErrStopSessionBtn")?.addEventListener("click", () => {
-    vhMistakeModal.classList.add("hidden");
-    vhPendingMistake = null;
-    finishVoiceHifzSession(true);
-  });
-
+  document.getElementById("vhFinishBtn")?.addEventListener("click", () => finishVoiceHifzSession(true));
   document.getElementById("closeVhReportBtn")?.addEventListener("click", () => vhReportModal.classList.add("hidden"));
   document.getElementById("vhCloseReportDoneBtn")?.addEventListener("click", () => vhReportModal.classList.add("hidden"));
   vhReportModal?.addEventListener("click", (e) => { if (e.target === vhReportModal) vhReportModal.classList.add("hidden"); });
   document.getElementById("vhRestartAgainBtn")?.addEventListener("click", () => {
     vhReportModal.classList.add("hidden");
-    openVhSetupModal();
+    startVoiceHifzSession();
   });
 
   const sliderEl = document.getElementById("mushafSlider");
@@ -2187,6 +1763,7 @@ document.getElementById("vhTestAlertBtn")?.addEventListener("click", () => {
         if (idx >= 0) {
           vhLocatingMode = false;
           vhCursorIdx = idx;
+          vhUtteranceStartCursor = idx;
           vhConsecutiveMismatches = 0;
           vhLastActivityTs = Date.now();
           updateCursorHighlight();
@@ -2197,14 +1774,14 @@ document.getElementById("vhTestAlertBtn")?.addEventListener("click", () => {
 
     let vhScrollTimer = null;
     sliderEl.addEventListener("scroll", () => {
-      if (!vhActive || vhLocatingMode || vhConfig.startMode === "range") return;
+      if (!vhActive || vhTransitioningPage) return;
       clearTimeout(vhScrollTimer);
       vhScrollTimer = setTimeout(() => {
         const freshWords = collectCurrentPageWords();
         if (freshWords.length && freshWords[0] !== vhPageWords[0]) {
           vhPageWords = freshWords;
           vhCursorIdx = 0;
-          vhLivesRemaining = 3;
+          vhUtteranceStartCursor = 0;
           vhConsecutiveMismatches = 0;
           vhLastActivityTs = Date.now();
           updateCursorHighlight();
