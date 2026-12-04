@@ -1289,6 +1289,84 @@
       background: radial-gradient(circle at 50% 25%, rgba(255,255,255,0.08), rgba(0,0,0,0.24));
       box-shadow: 0 0 42px rgba(224, 190, 116, 0.16), inset 0 0 30px rgba(0,0,0,0.25);
     }
+    /* ===== القالب 6: الكارت الزجاجي الملكي (glass_cards) ===== */
+    .tv-stage[data-layout="glass_cards"] .tv-ayahs-view,
+    .tv-stage[data-layout="glass_cards"] .tv-bismillah-view {
+      background: linear-gradient(155deg, rgba(255,255,255,0.10), rgba(0,0,0,0.32));
+      border: 1.5px solid var(--banner-border);
+      border-radius: 28px;
+      padding: clamp(22px, 4vh, 48px) clamp(26px, 5vw, 64px);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 24px 65px rgba(0,0,0,0.45), 0 0 36px rgba(224,190,116,0.16);
+    }
+
+    /* ===== القالب 7: بانوراما الحرم (haram_wide) ===== */
+    .tv-stage[data-layout="haram_wide"] .tv-center-stage { padding-inline: 0; }
+    .tv-stage[data-layout="haram_wide"] .tv-ayahs-view,
+    .tv-stage[data-layout="haram_wide"] .tv-bismillah-view {
+      max-width: 100%;
+      width: 100%;
+      padding: clamp(20px, 3.6vh, 42px) clamp(24px, 7vw, 110px);
+      background: linear-gradient(90deg, rgba(0,0,0,0.18), rgba(0,0,0,0.46) 20%, rgba(0,0,0,0.46) 80%, rgba(0,0,0,0.18));
+      border-top: 2px solid var(--banner-border);
+      border-bottom: 2px solid var(--banner-border);
+      box-shadow: 0 0 40px rgba(0,0,0,0.35);
+    }
+
+    /* ===== القالب 8: المخطوطة الأندلسية (royal_scroll) ===== */
+    .tv-stage[data-layout="royal_scroll"] .tv-ayahs-view,
+    .tv-stage[data-layout="royal_scroll"] .tv-bismillah-view {
+      position: relative;
+      padding: clamp(26px, 4.4vh, 52px) clamp(26px, 5vw, 68px);
+      background: rgba(8, 18, 14, 0.36);
+      border-top: 6px double var(--banner-border);
+      border-bottom: 6px double var(--banner-border);
+      border-left: 1px solid var(--bar-border);
+      border-right: 1px solid var(--bar-border);
+    }
+
+    /* ===== القالب 9: شاشة 4K العائمة (floating_tv) ===== */
+    .tv-stage[data-layout="floating_tv"] .tv-lower-third {
+      padding: 0 clamp(14px, 3vw, 36px) 12px;
+      gap: 6px;
+    }
+    .tv-stage[data-layout="floating_tv"] .tv-meta-and-meaning-wrap { padding: 0; }
+    .tv-stage[data-layout="floating_tv"] .tv-ticker-wrap {
+      border-radius: 12px;
+      border: 1.5px solid var(--banner-border) !important;
+      overflow: hidden;
+    }
+    .tv-stage[data-layout="floating_tv"] .tv-pill {
+      clip-path: none !important;
+      border-radius: 10px !important;
+    }
+    .tv-bg-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: var(--bg-vid-opacity, 0.34);
+      pointer-events: none;
+      transition: opacity 0.6s ease;
+    }
+
+    .tv-quran-submeta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 2px 14px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--bar-border);
+      color: var(--banner-text);
+      font-size: clamp(10px, 0.92vw, 13px);
+      font-weight: 600;
+      opacity: 0.92;
+      backdrop-filter: blur(6px);
+    }
+    .tv-quran-submeta .sep { color: var(--banner-border); opacity: 0.7; }
   </style>
 </head>
 <body>
@@ -1297,6 +1375,7 @@
     <div class="tv-bg-layers">
       <!-- صورة خلفية مخصصة يرفعها المشرف -->
       <img id="tvCustomBgImg" class="tv-custom-bg-img hidden" alt="" />
+      <video id="tvBgVideo" class="tv-bg-video hidden" autoplay muted loop playsinline crossorigin="anonymous"></video>
 
       <!-- خطوط الأمواج التلفزيونية والزخرفة الهندسية -->
       <svg class="tv-waves-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
@@ -1393,6 +1472,7 @@
       </div>
 
 <div class="tv-surah-banner" id="tvSurahBanner">
+    <div class="tv-quran-submeta hidden" id="tvQuranSubmeta"></div>
         <svg class="svg-banner-bg" viewBox="0 0 600 68" preserveAspectRatio="none" aria-hidden="true">
           <path d="M28 4 L572 4 L596 34 L572 64 L28 64 L4 34 Z" fill="var(--banner-bg)" fill-opacity="0.92" stroke="var(--banner-border)" stroke-width="1.8" />
           <path d="M36 10 L564 10 L585 34 L564 58 L36 58 L15 34 Z" fill="none" stroke="var(--banner-border)" stroke-width="0.9" stroke-dasharray="5 3" opacity="0.72" />
@@ -1525,6 +1605,8 @@
       subscribeChannelConfig,
       subscribeAuth,
       isAdminUser,
+      CHANNEL_BG_VIDEOS,
+      getScheduledReciterForNow,
       getSurahInfo,
       getAyahAudioUrl,
       fetchSurahBundle,
@@ -1626,6 +1708,7 @@ const SVG_AYAH_ROSETTE = `<svg viewBox="0 0 40 40" fill="none" aria-hidden="true
     async function refreshPrayers() {
       prayerInfo = await fetchPrayerAndDateInfo(config.prayerCity || "Cairo", config.prayerCountry || "Egypt");
       rebuildTickerContent();
+      window.TilawatBroadcastPro?.updatePrayerInfo(prayerInfo);
     }
     setInterval(refreshPrayers, 15 * 60 * 1000);
 
@@ -1658,6 +1741,30 @@ const SVG_AYAH_ROSETTE = `<svg viewBox="0 0 40 40" fill="none" aria-hidden="true
       r.setProperty("--ayah-scale", String(Math.max(0.7, Math.min(1.4, Number(config.ayahFontScale || 1)))));
 tvStage.dataset.layout = config.layoutId || "classic_tv";
       window.TilawatChannelFx?.setConfig(config.ambientFx || "fireflies", config.fxIntensity ?? 0.7, th.bannerBorder);
+      // خلفية الفيديو الحية (أولوية للفيديو إن اختاره المشرف)
+      const bgVid = document.getElementById("tvBgVideo");
+      const vidId = config.bgVideoId || "none";
+      const vidUrl = vidId === "custom"
+        ? (config.customBgVideoUrl || "").trim()
+        : (CHANNEL_BG_VIDEOS[vidId]?.url || "");
+
+      r.setProperty("--bg-vid-opacity", String(Math.max(0.08, Math.min(0.75, Number(config.bgVideoOpacity ?? 0.34)))));
+      if (bgVid && vidUrl) {
+        if (bgVid.dataset.loadedSrc !== vidUrl) {
+          bgVid.dataset.loadedSrc = vidUrl;
+          bgVid.src = vidUrl;
+          bgVid.load();
+        }
+        bgVid.classList.remove("hidden");
+        bgVid.play().catch(() => {});
+        bgImg.classList.add("hidden");
+        mosqueArt.classList.add("hidden");
+      } else if (bgVid) {
+        bgVid.pause();
+        bgVid.classList.add("hidden");
+      }
+
+      window.TilawatBroadcastPro?.updateConfig(config);
       const bgImg = document.getElementById("tvCustomBgImg");
       const mosqueArt = document.getElementById("tvMosqueArt");
       if (config.customBgUrl && config.customBgUrl.trim()) {
@@ -1675,8 +1782,9 @@ tvStage.dataset.layout = config.layoutId || "classic_tv";
       document.getElementById("tvLiveDot").classList.toggle("hidden", !config.showLiveDot || personalMode);
       document.getElementById("tvSurahBanner").classList.toggle("hidden", !config.showSurahBanner);
       document.getElementById("tvMetaPills").classList.toggle("hidden", !config.showMetaStrip);
-      document.getElementById("tvMeaningBar").classList.toggle("hidden", !config.showBottomMeaningBar);
-      document.getElementById("tvQrCard").classList.toggle("hidden", !config.showQrBox);
+const isFullSurahRec = CHANNEL_RECITERS[activeReciterKey]?.mode === "surah";
+      document.getElementById("tvMeaningBar").classList.toggle("hidden", isFullSurahRec || !config.showBottomMeaningBar);
+            document.getElementById("tvQrCard").classList.toggle("hidden", !config.showQrBox);
       document.getElementById("tvTickerWrap").classList.toggle("hidden", !config.showTicker);
       document.getElementById("tvClockBox").classList.toggle("hidden", !config.showClock);
       document.getElementById("hudPersonalBtn").classList.toggle("hidden", !config.allowViewerPersonalMode);
@@ -1752,12 +1860,59 @@ tvStage.dataset.layout = config.layoutId || "classic_tv";
       document.getElementById("tvBumperView").classList.toggle("hidden", which !== "bumper");
       document.getElementById("tvFullSurahView").classList.toggle("hidden", which !== "full_surah");
     }
-
-    function updateMetaStrip(surahInfo, reciterKey, juzNum) {
+function updateQuranSubmeta(surahInfo, ayahNum = null, pageNum = null) {
+      const el = document.getElementById("tvQuranSubmeta");
+      if (!el) return;
+      const parts = [];
+      if (config.showRiwayah !== false) {
+        parts.push(config.riwayahLabel || "برواية حفص عن عاصم");
+      }
+      if (config.showPageAndAyahCounter !== false) {
+        if (pageNum) parts.push(`صفحة ${toArabicDigits(pageNum)}`);
+        if (ayahNum && CHANNEL_RECITERS[activeReciterKey]?.mode === "ayah") {
+          parts.push(`آية ${toArabicDigits(ayahNum)} من ${toArabicDigits(surahInfo.ayat)}`);
+        } else {
+          parts.push(`${toArabicDigits(surahInfo.ayat)} آية`);
+        }
+      }
+      if (parts.length) {
+        el.innerHTML = parts.join(`<span class="sep">•</span>`);
+        el.classList.remove("hidden");
+      } else {
+        el.classList.add("hidden");
+      }
+    }
+    function updateQuranSubmeta(surahInfo, ayahNum = null, pageNum = null) {
+      const el = document.getElementById("tvQuranSubmeta");
+      if (!el) return;
+      const parts = [];
+      if (config.showRiwayah !== false) {
+        parts.push(config.riwayahLabel || "برواية حفص عن عاصم");
+      }
+      if (config.showPageAndAyahCounter !== false) {
+        if (pageNum) parts.push(`صفحة ${toArabicDigits(pageNum)}`);
+        if (ayahNum && CHANNEL_RECITERS[activeReciterKey]?.mode === "ayah") {
+          parts.push(`آية ${toArabicDigits(ayahNum)} من ${toArabicDigits(surahInfo.ayat)}`);
+        } else {
+          parts.push(`${toArabicDigits(surahInfo.ayat)} آية`);
+        }
+      }
+      if (parts.length) {
+        el.innerHTML = parts.join(`<span class="sep">•</span>`);
+        el.classList.remove("hidden");
+      } else {
+        el.classList.add("hidden");
+      }
+    }
+function updateMetaStrip(surahInfo, reciterKey, juzNum) {
       document.getElementById("tvSurahTitle").innerHTML = buildSurahTitleHtml(surahInfo);
       document.getElementById("tvJuzPill").textContent = `الجزء ${toArabicDigits(juzNum || surahInfo.juz)}`;
-document.getElementById("tvReciterPill").innerHTML = `${SVG_PILL_STAR}<span>${CHANNEL_RECITERS[reciterKey]?.name || ""}</span>${SVG_PILL_STAR}`;
+      document.getElementById("tvReciterPill").innerHTML = `${SVG_PILL_STAR}<span>${CHANNEL_RECITERS[reciterKey]?.name || ""}</span>${SVG_PILL_STAR}`;
       document.getElementById("tvTypePill").textContent = surahInfo.type;
+
+      // تحديث شريط الرواية والصفحة هنا
+      updateQuranSubmeta(surahInfo, null, null);
+
       const fsTitle = document.getElementById("fsSurahCallig");
       if (fsTitle) fsTitle.innerHTML = buildSurahTitleHtml(surahInfo);
     }
@@ -1766,6 +1921,10 @@ let lastRenderedSlideKey = "";
     let slideFadeTimer = null;
 
     function updateMeaningBox(slideAyahs, activeAyahNumber) {
+        if (CHANNEL_RECITERS[activeReciterKey]?.mode === "surah") {
+        document.getElementById("tvMeaningBar").classList.add("hidden");
+        return;
+      }
       const mBar = document.getElementById("tvMeaningBar");
       const mHead = document.getElementById("tvMeaningHeader");
       const mBody = document.getElementById("tvMeaningBody");
@@ -1799,7 +1958,7 @@ let lastRenderedSlideKey = "";
       }
     }
 
-    function renderSlideOnScreen(slideAyahs, activeAyahNumber) {
+function renderSlideOnScreen(slideAyahs, activeAyahNumber) {
       if (!Array.isArray(slideAyahs) || !slideAyahs.length) return;
       const view = document.getElementById("tvAyahsView");
       const flow = document.getElementById("tvAyahsFlow");
@@ -1816,10 +1975,19 @@ let lastRenderedSlideKey = "";
         }
         updateMeaningBox(slideAyahs, activeAyahNumber);
         updateMetaStrip(getSurahInfo(activeSurahNum), activeReciterKey, curObj?.juz);
+
+        // الاستدعاء المطلوب من الصورة الثانية:
+        const sInf = getSurahInfo(activeSurahNum);
+        updateQuranSubmeta(sInf, activeAyahNumber, curObj?.page);
+        const { nextSurah, nextReciter } = pickNextSurahAndReciter();
+        window.TilawatBroadcastPro?.onAyahProgress(activeSurahNum, activeAyahNumber, sInf.ayat, {
+          surahName: getSurahInfo(nextSurah).name,
+          reciterName: CHANNEL_RECITERS[nextReciter]?.name || ""
+        });
+
         updateMediaSession(getSurahInfo(activeSurahNum), activeReciterKey, activeAyahNumber);
       };
 
-      // 1) نفس الشريحة؟ فقط ننقل التظليل بدون مسح DOM (صفر رعشة!)
       if (slideKey === lastRenderedSlideKey && flow.children.length) {
         flow.querySelectorAll(".tv-ayah-span").forEach((sp) => {
           sp.classList.toggle("is-active", Number(sp.dataset.ayah) === activeAyahNumber);
@@ -1828,7 +1996,6 @@ let lastRenderedSlideKey = "";
         return;
       }
 
-      // 2) شريحة جديدة: تلاشي ناعم للخارج ثم تبديل ثم دخول سلس
       const commitNewSlide = () => {
         lastRenderedSlideKey = slideKey;
         const totalChars = slideAyahs.reduce((s, a) => s + a.text.length, 0);
@@ -1877,10 +2044,12 @@ let lastRenderedSlideKey = "";
 
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-    function pickNextSurahAndReciter() {
+function pickNextSurahAndReciter() {
       const nextSurah = activeSurahNum >= 114 ? 1 : activeSurahNum + 1;
       let nextReciter = activeReciterKey;
-      if (config.autoRotateReciters && Array.isArray(config.rotationReciters) && config.rotationReciters.length > 1) {
+      if (!personalMode && config.dailyScheduleEnabled) {
+        nextReciter = getScheduledReciterForNow(config);
+      } else if (config.autoRotateReciters && Array.isArray(config.rotationReciters) && config.rotationReciters.length > 1) {
         const idx = config.rotationReciters.indexOf(activeReciterKey);
         nextReciter = config.rotationReciters[(idx + 1) % config.rotationReciters.length];
         if (!CHANNEL_RECITERS[nextReciter]) nextReciter = config.rotationReciters[0] || "husary";
@@ -1889,6 +2058,7 @@ let lastRenderedSlideKey = "";
     }
 
     async function advanceToNextSurah() {
+      if (window.TilawatBroadcastPro?.checkSleepAtSurahEnd?.()) return;
       const { nextSurah, nextReciter } = pickNextSurahAndReciter();
       await startSurahBroadcast(nextSurah, nextReciter, 1, config.showBumpers !== false);
     }
@@ -1977,8 +2147,15 @@ async function playFullSurahSequence(myToken) {
       const rec = CHANNEL_RECITERS[activeReciterKey];
       const sInfo = getSurahInfo(activeSurahNum);
 
-      // إخفاء شريط التفسير غير المتزامن والتحويل لوضع السورة الكاملة التلفزيوني
+      // الاستدعاء المطلوب في بداية الدالة:
+      updateQuranSubmeta(sInfo, null, null);
+
+      currentBundle = null;
+      currentSlides = [];
+      lastRenderedSlideKey = "";
+      document.getElementById("tvMeaningBody").textContent = "";
       document.getElementById("tvMeaningBar").classList.add("hidden");
+
       document.getElementById("fsSurahCallig").innerHTML = buildSurahTitleHtml(sInfo);
       document.getElementById("fsSurahMeta").textContent = `${sInfo.type}  •  ${toArabicDigits(sInfo.ayat)} آية  •  الجزء ${toArabicDigits(sInfo.juz)}`;
       document.getElementById("fsReciterName").textContent = `بصوت ${rec.name}`;
@@ -2001,6 +2178,14 @@ async function playFullSurahSequence(myToken) {
         if (dur > 0) {
           document.getElementById("fsTimeTot").textContent = fmtClockSec(dur);
           document.getElementById("fsProgFill").style.width = `${Math.min(100, (cur / dur) * 100).toFixed(1)}%`;
+
+          // الاستدعاء المطلوب تحت fsProgFill.style.width:
+          const pct = Math.min(100, (cur / dur) * 100);
+          const { nextSurah, nextReciter } = pickNextSurahAndReciter();
+          window.TilawatBroadcastPro?.onFullSurahProgress(pct, {
+            surahName: getSurahInfo(nextSurah).name,
+            reciterName: CHANNEL_RECITERS[nextReciter]?.name || ""
+          });
         }
       };
 
@@ -2173,24 +2358,63 @@ const finalUrl = window.TilawatChannelOffline ? await window.TilawatChannelOffli
 
     applyThemeAndLayout();
     refreshPrayers();
-    window.TilawatChannelBridge = {
-    isStarted: () => started,
-    getActiveReciterKey: () => activeReciterKey,
-    getActiveSurahNum: () => activeSurahNum,
-    togglePlay: () => togglePlayPause(),
-    nextSurah: () => advanceToNextSurah(),
-    prevSurah: () => startSurahBroadcast(activeSurahNum <= 1 ? 114 : activeSurahNum - 1, activeReciterKey, 1, false),
-    notify: (m) => showToast(m),
-    fetchBundleForOffline: (s) => fetchSurahBundle(s, config.tafsirEdition || "ar.muyassar", Boolean(config.showEnTrans)),
-    getSurahAudioUrls: async (recKey, sNum, ayahCount) => {
-      const r = CHANNEL_RECITERS[recKey];
-      if (!r) return [];
-      if (r.mode === "surah") return [await r.fullUrl(sNum)];
-      return Array.from({ length: ayahCount }, (_, i) => getAyahAudioUrl(recKey, sNum, i + 1)).filter(Boolean);
-    }
-  };
+window.TilawatChannelBridge = {
+      isStarted: () => started,
+      getActiveReciterKey: () => activeReciterKey,
+      getActiveSurahNum: () => activeSurahNum,
+      getReciterName: (k) => CHANNEL_RECITERS[k]?.name || k,
+      getReciterMode: (k) => CHANNEL_RECITERS[k]?.mode || "ayah",
+      getSurahName: (n) => getSurahInfo(n).name,
+      togglePlay: () => togglePlayPause(),
+      nextSurah: () => advanceToNextSurah(),
+      prevSurah: () => startSurahBroadcast(activeSurahNum <= 1 ? 114 : activeSurahNum - 1, activeReciterKey, 1, false),
+      notify: (m) => showToast(m),
+      fetchBundleForOffline: (s) => fetchSurahBundle(s, config.tafsirEdition || "ar.muyassar", Boolean(config.showEnTrans)),
+      getSurahAudioUrls: async (recKey, sNum, ayahCount) => {
+        const r = CHANNEL_RECITERS[recKey];
+        if (!r) return [];
+        if (r.mode === "surah") return [await r.fullUrl(sNum)];
+        return Array.from({ length: ayahCount }, (_, i) => getAyahAudioUrl(recKey, sNum, i + 1)).filter(Boolean);
+      },
+      playOfflineSurah: (sNum, recKey) => {
+        personalMode = true;
+        document.getElementById("hudBackLiveBtn").classList.remove("hidden");
+        if (!started) {
+          started = true;
+          document.getElementById("startOverlay").classList.add("hidden");
+          requestWakeLock();
+        }
+        applyThemeAndLayout();
+        startSurahBroadcast(sNum, recKey, 1, false);
+        showToast(`📥 تشغيل أوفلاين: سورة ${getSurahInfo(sNum).name} — ${CHANNEL_RECITERS[recKey]?.name || ""}`);
+      },
+      identifyAudioUrl: (url) => {
+        const dec = decodeURIComponent(String(url || ""));
+        for (const [k, r] of Object.entries(CHANNEL_RECITERS)) {
+          if (r.everyAyah && dec.includes(r.everyAyah)) {
+            const m = dec.match(/(\d{3})\d{3}\.mp3/i);
+            const s = m ? Number(m[1]) : 0;
+            return { reciterKey: k, reciterName: r.name, mode: "ayah", surahNum: s, surahName: s ? getSurahInfo(s).name : "" };
+          }
+        }
+        if (dec.includes("z02402xxxxxxxxxxx")) {
+          const m = dec.match(/(\d{3})/);
+          const s = m ? Number(m[1]) : 0;
+          return { reciterKey: "obada", reciterName: CHANNEL_RECITERS.obada.name, mode: "surah", surahNum: s, surahName: s ? getSurahInfo(s).name : "" };
+        }
+        const m3 = dec.match(/(\d{3})\.mp3/i);
+        const s3 = m3 ? Number(m3[1]) : 0;
+        const folderMap = { jleel: "/jleel/", islam: "/islam/", abkr: "/abkr/", hazza: "/hazza/", nufais: "/nufais/", raad: "/kurdi/", badr: "/bader/", wadee: "/wdee3/", qarafi: "/a_alqrafi/" };
+        for (const [k, frag] of Object.entries(folderMap)) {
+          if (dec.includes(frag)) return { reciterKey: k, reciterName: CHANNEL_RECITERS[k].name, mode: "surah", surahNum: s3, surahName: s3 ? getSurahInfo(s3).name : "" };
+        }
+        return null;
+      }
+    };
   </script>
   <script src="channel-offline.js"></script>
   <script src="channel-fx.js"></script>
+  <script src="channel-audio-boost.js"></script>
+  <script src="channel-broadcast-pro.js"></script>
 </body>
 </html>

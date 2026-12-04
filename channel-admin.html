@@ -493,6 +493,14 @@
             <label class="toggle-row"><span>🔄 تبديل القارئ تلقائياً مع كل سورة جديدة</span><input type="checkbox" id="cfgAutoRotate" /></label>
             <label class="toggle-row"><span>✨ فواصل فضائية بين السور (التلاوة القادمة)</span><input type="checkbox" id="cfgShowBumpers" /></label>
             <label class="toggle-row"><span>🎛️ السماح للمشاهد بفتح «وضع خاص» على جهازه</span><input type="checkbox" id="cfgAllowPersonal" /></label>
+            <label class="toggle-row"><span>📜 إظهار الرواية (حفص عن عاصم)</span><input type="checkbox" id="cfgShowRiwayah" /></label>
+            <label class="toggle-row"><span>📄 رقم الصفحة وعداد الآيات</span><input type="checkbox" id="cfgShowPageCounter" /></label>
+            <label class="toggle-row"><span>⏳ بطاقة العد التنازلي للصلاة (تحت اللوجو)</span><input type="checkbox" id="cfgShowPrayerCountdown" /></label>
+            <label class="toggle-row"><span>۩ تنبيه آيات السجدة الـ 15 تلقائياً</span><input type="checkbox" id="cfgShowSajdahAlert" /></label>
+            <label class="toggle-row"><span>⏭️ شارة «بعد قليل» قبل نهاية السورة</span><input type="checkbox" id="cfgShowUpNextBadge" /></label>
+            <label class="toggle-row"><span>📏 شريط تقدم السورة الذهبي الرقيق</span><input type="checkbox" id="cfgShowSurahProgress" /></label>
+            <label class="toggle-row"><span>☀️ بطاقة أذكار الصباح والمساء الدورية</span><input type="checkbox" id="cfgShowAdhkarCard" /></label>
+            <label class="toggle-row"><span>✨ بطاقة التذكيرات والأدعية العائمة</span><input type="checkbox" id="cfgShowHadithCard" /></label>
           </div>
 
           <div class="field">
@@ -522,6 +530,16 @@
           </div>
 
           <div class="grid-2" style="margin-top:4px;">
+            <div class="grid-2">
+            <div class="field">
+              <label>نص الرواية أسفل البانر:</label>
+              <input type="text" id="cfgRiwayahLabel" class="inp" value="برواية حفص عن عاصم" maxlength="36" />
+            </div>
+            <div class="field">
+              <label>ظهور البطاقة العائمة كل (ثانية):</label>
+              <input type="number" id="cfgCardsInterval" class="inp" min="25" max="600" value="75" />
+            </div>
+          </div>
             <div class="field">
               <label>محتوى شريط المعاني والتفسير:</label>
               <select id="cfgMeaningMode" class="sel">
@@ -613,8 +631,75 @@
               <input type="text" id="cfgQrLabel" class="inp" maxlength="28" />
             </div>
           </div>
-        </section>
+          <!-- خلفيات الفيديو الحية (الـ 10 فيديوهات الجاهزة أو رفع فيديو مخصص) -->
+          <div class="field" style="padding:10px; border-radius:12px; background:rgba(16,185,129,0.08); border:1px dashed rgba(16,185,129,0.4);">
+            <label><span>🎬 خلفية فيديو حية متحركة (تعمل بتكرار هادئ خلف الآيات):</span><span id="bgVidOpVal">34%</span></label>
+            <div class="grid-2" style="align-items:center;">
+              <select id="cfgBgVideoId" class="sel"></select>
+              <input type="range" id="cfgBgVidOpacity" min="0.08" max="0.75" step="0.02" value="0.34" style="accent-color:var(--emerald);" />
+            </div>
+            <div id="customBgVideoWrap" class="hidden" style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
+              <input type="file" id="bgVideoFileInp" accept="video/mp4,video/webm,video/quicktime" class="hidden" />
+              <button type="button" class="btn gold" id="btnUploadBgVid">☁️ رفع فيديو خلفية (Cloudinary)</button>
+              <input type="url" id="cfgCustomBgVideoUrl" class="inp" placeholder="أو الصق رابط MP4 مباشر هنا..." style="flex:1; min-width:190px; direction:ltr; font-size:11.5px;" />
+            </div>
+          </div>
 
+          <!-- شارة المناسبات والمواسم الإسلامية -->
+          <div class="grid-2">
+            <div class="field">
+              <label>🌙 شارة المناسبات والمواسم (تحت اللوجو):</label>
+              <select id="cfgSeasonalBadge" class="sel"></select>
+            </div>
+            <div class="field">
+              <label>نص المناسبة المخصص (عند اختيار نص مخصص):</label>
+              <input type="text" id="cfgSeasonalCustomText" class="inp hidden" maxlength="45" placeholder="مثال: ليلة مباركة — أكثروا من الدعاء 🤍" />
+            </div>
+          </div>
+        </section>
+<!-- 5) الأذان التلقائي + جدول القراء اليومي + تذكيرات البطاقة العائمة -->
+        <section class="card">
+          <div class="card-head">
+            <h2>🕌 5. الأذان التلقائي وجدول القراء اليومي</h2>
+            <button type="button" class="btn gold" id="btnTestAdhanNow" style="padding:5px 12px; font-size:11.5px;">🔔 تجربة الأذان الآن</button>
+          </div>
+
+          <label class="toggle-row">
+            <span>🔊 قطع البث تلقائياً لرفع الأذان عند دخول وقت الصلاة ثم العودة للتلاوة</span>
+            <input type="checkbox" id="cfgAutoAdhan" />
+          </label>
+
+          <div class="grid-2">
+            <div class="field">
+              <label>صوت المؤذن:</label>
+              <select id="cfgAdhanMuezzin" class="sel"></select>
+            </div>
+            <div class="field">
+              <label>رابط صوت أذان مخصص (اختياري MP3):</label>
+              <input type="url" id="cfgCustomAdhanUrl" class="inp" placeholder="اتركه فارغاً لاستخدام المؤذن المختار" style="direction:ltr; font-size:11.5px;" />
+            </div>
+          </div>
+
+          <hr style="border:none; border-top:1px solid rgba(255,255,255,0.08); margin:2px 0;" />
+
+          <label class="toggle-row">
+            <span>🗓️ تفعيل جدول القراء اليومي التلقائي (يتبدل القارئ حسب فترة اليوم)</span>
+            <input type="checkbox" id="cfgDailyScheduleEnabled" />
+          </label>
+
+          <div class="grid-3">
+            <div class="field"><label>🌅 فترة الفجر والصباح:</label><select id="cfgSchedFajr" class="sel"></select></div>
+            <div class="field"><label>☀️ فترة الظهر:</label><select id="cfgSchedDhuhr" class="sel"></select></div>
+            <div class="field"><label>🌤️ فترة العصر:</label><select id="cfgSchedAsr" class="sel"></select></div>
+            <div class="field"><label>🌇 فترة المغرب:</label><select id="cfgSchedMaghrib" class="sel"></select></div>
+            <div class="field"><label>🌙 فترة العشاء والليل:</label><select id="cfgSchedIsha" class="sel"></select></div>
+          </div>
+
+          <div class="field">
+            <label>✨ عبارات إضافية تظهر في البطاقة العائمة (كل عبارة في سطر — اختياري):</label>
+            <textarea id="cfgCustomCardNotes" class="txt" rows="2" placeholder="مثال: اللهم ارحم موتانا وموتى المسلمين 🤍"></textarea>
+          </div>
+        </section>
         <!-- 4) إدارة الشريط السفلي ومواقيت الصلاة -->
         <section class="card">
           <div class="card-head">
@@ -693,6 +778,10 @@
       CHANNEL_THEMES,
       DEFAULT_CHANNEL_CONFIG,
       subscribeAuth,
+      CHANNEL_BG_VIDEOS,
+      ADHAN_MUEZZINS,
+      SEASONAL_BADGE_OPTIONS,
+      uploadChannelMediaToCloudinary,
       isAdminUser,
       loginWithGoogle,
       loginWithEmail,
@@ -724,6 +813,72 @@ function renderLayoutChips() {
     renderLayoutChips();
   }));
 }
+const bgVidSel = document.getElementById("cfgBgVideoId");
+    bgVidSel.innerHTML = Object.entries(CHANNEL_BG_VIDEOS)
+      .map(([k, v]) => `<option value="${k}">${v.label}</option>`).join("");
+
+    const muezzinSel = document.getElementById("cfgAdhanMuezzin");
+    muezzinSel.innerHTML = Object.entries(ADHAN_MUEZZINS)
+      .map(([k, lbl]) => `<option value="${k}">${lbl}</option>`).join("");
+
+    const seasonalSel = document.getElementById("cfgSeasonalBadge");
+    seasonalSel.innerHTML = Object.entries(SEASONAL_BADGE_OPTIONS)
+      .map(([k, lbl]) => `<option value="${k}">${lbl}</option>`).join("");
+
+    const reciterOptsHtml = Object.entries(CHANNEL_RECITERS)
+      .map(([k, r]) => `<option value="${k}">${r.name}</option>`).join("");
+    ["cfgSchedFajr", "cfgSchedDhuhr", "cfgSchedAsr", "cfgSchedMaghrib", "cfgSchedIsha"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = reciterOptsHtml;
+    });
+
+    function syncProFieldsVisibility() {
+      document.getElementById("customBgVideoWrap")?.classList.toggle("hidden", bgVidSel.value !== "custom");
+      document.getElementById("cfgSeasonalCustomText")?.classList.toggle("hidden", seasonalSel.value !== "custom");
+    }
+    bgVidSel.addEventListener("change", syncProFieldsVisibility);
+    seasonalSel.addEventListener("change", syncProFieldsVisibility);
+
+    document.getElementById("cfgBgVidOpacity").addEventListener("input", (e) => {
+      document.getElementById("bgVidOpVal").textContent = `${Math.round(Number(e.target.value) * 100)}%`;
+    });
+
+    document.getElementById("btnUploadBgVid").addEventListener("click", () => document.getElementById("bgVideoFileInp").click());
+    document.getElementById("bgVideoFileInp").addEventListener("change", async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const btn = document.getElementById("btnUploadBgVid");
+      btn.disabled = true;
+      btn.textContent = "⏳ جاري رفع الفيديو 0%...";
+      try {
+        const url = await uploadChannelMediaToCloudinary(f, (p) => { btn.textContent = `⏳ جاري الرفع ${p}%...`; });
+        document.getElementById("cfgCustomBgVideoUrl").value = url;
+        bgVidSel.value = "custom";
+        syncProFieldsVisibility();
+        showToast("🎬 تم رفع فيديو الخلفية بنجاح — اضغط «نشر التعديلات» لتشغيله!");
+      } catch (err) {
+        showToast("❌ فشل رفع الفيديو: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "☁️ رفع فيديو خلفية (Cloudinary)";
+      }
+    });
+
+    document.getElementById("btnTestAdhanNow").addEventListener("click", async () => {
+      const btn = document.getElementById("btnTestAdhanNow");
+      btn.disabled = true;
+      try {
+        const payload = readFormPayload();
+        payload.testAdhanTrigger = Date.now();
+        await saveChannelConfig(payload);
+        showToast("🕌 تم إرسال إشارة تجربة الأذان فوراً لشاشة المراقبة والبث!");
+      } catch {
+        showToast("❌ تعذر إرسال إشارة الأذان.");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
     let selectedRotation = new Set(currentConfig.rotationReciters);
 
     let toastT = null;
@@ -847,7 +1002,40 @@ function renderLayoutChips() {
       document.getElementById("cfgPrayerCity").value = currentConfig.prayerCity || "Cairo";
       document.getElementById("cfgPrayerCountry").value = currentConfig.prayerCountry || "Egypt";
       document.getElementById("cfgTickerMessages").value = (currentConfig.tickerMessages || []).join("\n");
+document.getElementById("cfgShowRiwayah").checked = currentConfig.showRiwayah !== false;
+      document.getElementById("cfgShowPageCounter").checked = currentConfig.showPageAndAyahCounter !== false;
+      document.getElementById("cfgShowPrayerCountdown").checked = currentConfig.showPrayerCountdown !== false;
+      document.getElementById("cfgShowSajdahAlert").checked = currentConfig.showSajdahAlert !== false;
+      document.getElementById("cfgShowUpNextBadge").checked = currentConfig.showUpNextBadge !== false;
+      document.getElementById("cfgShowSurahProgress").checked = currentConfig.showSurahProgress !== false;
+      document.getElementById("cfgShowAdhkarCard").checked = currentConfig.showAdhkarCard !== false;
+      document.getElementById("cfgShowHadithCard").checked = currentConfig.showHadithCard !== false;
 
+      document.getElementById("cfgRiwayahLabel").value = currentConfig.riwayahLabel || "برواية حفص عن عاصم";
+      document.getElementById("cfgCardsInterval").value = String(currentConfig.cardsIntervalSec || 75);
+
+      bgVidSel.value = currentConfig.bgVideoId || "none";
+      document.getElementById("cfgCustomBgVideoUrl").value = currentConfig.customBgVideoUrl || "";
+      const vop = Number(currentConfig.bgVideoOpacity ?? 0.34);
+      document.getElementById("cfgBgVidOpacity").value = String(vop);
+      document.getElementById("bgVidOpVal").textContent = `${Math.round(vop * 100)}%`;
+
+      seasonalSel.value = currentConfig.seasonalBadge || "auto_friday";
+      document.getElementById("cfgSeasonalCustomText").value = currentConfig.seasonalCustomText || "";
+
+      document.getElementById("cfgAutoAdhan").checked = currentConfig.autoAdhanEnabled !== false;
+      muezzinSel.value = currentConfig.adhanMuezzin || "makkah";
+      document.getElementById("cfgCustomAdhanUrl").value = currentConfig.customAdhanUrl || "";
+
+      document.getElementById("cfgDailyScheduleEnabled").checked = Boolean(currentConfig.dailyScheduleEnabled);
+      const sch = currentConfig.dailySchedule || DEFAULT_CHANNEL_CONFIG.dailySchedule;
+      document.getElementById("cfgSchedFajr").value = sch.fajr || "husary";
+      document.getElementById("cfgSchedDhuhr").value = sch.dhuhr || "minsh";
+      document.getElementById("cfgSchedAsr").value = sch.asr || "basit";
+      document.getElementById("cfgSchedMaghrib").value = sch.maghrib || "afs";
+      document.getElementById("cfgSchedIsha").value = sch.isha || "dosr";
+      document.getElementById("cfgCustomCardNotes").value = (currentConfig.customCardNotes || []).join("\n");
+      syncProFieldsVisibility();
       renderThemeChips();
       renderRotationChips();
     }
@@ -899,7 +1087,39 @@ function renderLayoutChips() {
         prayerCityLabel: document.getElementById("cfgPrayerCityLabel").value.trim() || "القاهرة",
         prayerCity: document.getElementById("cfgPrayerCity").value.trim() || "Cairo",
         prayerCountry: document.getElementById("cfgPrayerCountry").value.trim() || "Egypt",
-        tickerMessages: msgs
+        tickerMessages: msgs,
+        showRiwayah: document.getElementById("cfgShowRiwayah").checked,
+        riwayahLabel: document.getElementById("cfgRiwayahLabel").value.trim() || "برواية حفص عن عاصم",
+        showPageAndAyahCounter: document.getElementById("cfgShowPageCounter").checked,
+        showPrayerCountdown: document.getElementById("cfgShowPrayerCountdown").checked,
+        showSajdahAlert: document.getElementById("cfgShowSajdahAlert").checked,
+        showUpNextBadge: document.getElementById("cfgShowUpNextBadge").checked,
+        showSurahProgress: document.getElementById("cfgShowSurahProgress").checked,
+        showAdhkarCard: document.getElementById("cfgShowAdhkarCard").checked,
+        showHadithCard: document.getElementById("cfgShowHadithCard").checked,
+        cardsIntervalSec: Math.max(25, Number(document.getElementById("cfgCardsInterval").value) || 75),
+
+        bgVideoId: bgVidSel.value,
+        customBgVideoUrl: document.getElementById("cfgCustomBgVideoUrl").value.trim(),
+        bgVideoOpacity: Number(document.getElementById("cfgBgVidOpacity").value || 0.34),
+
+        seasonalBadge: seasonalSel.value,
+        seasonalCustomText: document.getElementById("cfgSeasonalCustomText").value.trim(),
+
+        autoAdhanEnabled: document.getElementById("cfgAutoAdhan").checked,
+        adhanMuezzin: muezzinSel.value,
+        customAdhanUrl: document.getElementById("cfgCustomAdhanUrl").value.trim(),
+
+        dailyScheduleEnabled: document.getElementById("cfgDailyScheduleEnabled").checked,
+        dailySchedule: {
+          fajr: document.getElementById("cfgSchedFajr").value,
+          dhuhr: document.getElementById("cfgSchedDhuhr").value,
+          asr: document.getElementById("cfgSchedAsr").value,
+          maghrib: document.getElementById("cfgSchedMaghrib").value,
+          isha: document.getElementById("cfgSchedIsha").value
+        },
+        customCardNotes: document.getElementById("cfgCustomCardNotes").value
+          .split("\n").map((x) => x.trim()).filter(Boolean)
       };
       
     }

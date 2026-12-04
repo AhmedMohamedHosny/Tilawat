@@ -240,6 +240,41 @@ export const DEFAULT_CHANNEL_CONFIG = {
   layoutId: "classic_tv",  // "classic_tv" | "mushaf_frame" | "cinema_minimal" | "split_studio" | "mihrab_arch"
   ambientFx: "fireflies",  // "none" | "fireflies" | "stars_meteors" | "doves" | "crescents" | "lanterns" | "petals" | "rain_soft" | "mandala_bg"
   fxIntensity: 0.7,
+  // خلفيات الفيديو الحية (من الـ 10 فيديوهات الجاهزة أو رابط فيديو مخصص)
+  bgVideoId: "none",          // "none" | "v1".."v10" | "custom"
+  customBgVideoUrl: "",
+  bgVideoOpacity: 0.34,
+
+  // البيانات القرآنية الإضافية (الرواية + رقم الصفحة + عداد الآيات)
+  showRiwayah: true,
+  riwayahLabel: "برواية حفص عن عاصم",
+  showPageAndAyahCounter: true,
+
+  // جدول القراء اليومي التلقائي حسب فترات اليوم
+  dailyScheduleEnabled: false,
+  dailySchedule: {
+    fajr: "husary",
+    dhuhr: "minsh",
+    asr: "basit",
+    maghrib: "afs",
+    isha: "dosr"
+  },
+
+  // إعدادات حزمة البث الفضائي (channel-broadcast-pro.js)
+  showPrayerCountdown: true,
+  autoAdhanEnabled: true,
+  adhanMuezzin: "makkah",     // "makkah" | "madinah" | "afasy" | "egypt" | "aqsa"
+  customAdhanUrl: "",
+  testAdhanTrigger: 0,
+  showAdhkarCard: true,
+  showHadithCard: true,
+  cardsIntervalSec: 75,
+  customCardNotes: [],
+  seasonalBadge: "auto_friday",
+  seasonalCustomText: "",
+  showSajdahAlert: true,
+  showUpNextBadge: true,
+  showSurahProgress: true,
   customBgUrl: "",         // صورة خلفية مخصصة يرفعها المشرف (تظهر بشفافية ناعمة كصورة المسجد)
   bgImageOpacity: 0.24,    // شفافية صورة المسجد / الخلفية (0 إلى 0.65)
   showMosqueArt: true,     // إظهار خلفية المئذنة والقبة والزخارف الافتراضية لو مفيش صورة مخصصة
@@ -286,19 +321,29 @@ export const CHANNEL_LAYOUTS = {
   mushaf_frame:   { name: "📜 إطار المصحف المذهّب", sub: "برواز مصحف مزدوج بزوايا إسلامية" },
   cinema_minimal: { name: "🕊️ السينمائي الهادئ", sub: "مساحة واسعة وخط ضخم وتفسير زجاجي عائم" },
   split_studio:   { name: "🎬 الاستوديو المقسوم", sub: "التفسير والقارئ يمين والآيات عملاقة يسار" },
-  mihrab_arch:    { name: "🕌 المحراب الملكي", sub: "قوس محراب مضيء يحتضن الآيات" }
+  mihrab_arch:    { name: "🕌 المحراب الملكي", sub: "قوس محراب مضيء يحتضن الآيات" },
+  glass_cards:    { name: "🪟 الكارت الزجاجي الملكي", sub: "بطاقة زجاجية عائمة بحواف مضيئة متوهجة" },
+  haram_wide:     { name: "🕋 بانوراما الحرم", sub: "شريط آيات عريض من الحافة للحافة بحدود ذهبية" },
+  royal_scroll:   { name: "🏛️ المخطوطة الأندلسية", sub: "شريطان ذهبيان علوي وسفلي بإحساس تراثي فاخر" },
+  floating_tv:    { name: "✨ شاشة 4K العائمة", sub: "أشرطة عائمة بحواف مستديرة (ستايل Apple TV)" }
 };
 
 export const CHANNEL_FX_OPTIONS = {
-  none:          "بدون مؤثرات طائرة",
-  fireflies:     "✨ يراع وذرات نورانية صاعدة",
-  stars_meteors: "☄️ نجوم متلألئة وشهب خاطفة",
-  doves:         "🕊️ طيور سلام نورانية تحلّق",
-  crescents:     "🌙 أهلة ونجوم إسلامية طائرة",
-  lanterns:      "🏮 فوانيس رمضانية متأرجحة",
-  petals:        "🌸 بتلات نور متساقطة",
-  rain_soft:     "🌧️ مطر نوراني هادئ",
-  mandala_bg:    "☸️ زخرفة ماندالا دوّارة بالخلفية"
+  none:           "بدون مؤثرات طائرة",
+  fireflies:      "✨ يراع وذرات نورانية صاعدة",
+  stars_meteors:  "☄️ نجوم متلألئة وشهب خاطفة",
+  doves:          "🕊️ طيور سلام نورانية تحلّق",
+  butterflies:    "🦋 فراشات نورانية ترفرف",
+  god_rays:       "☀️ أشعة نور سماوية متحركة",
+  aurora_ribbons: "🌌 أمواج الشفق القطبي الهادئة",
+  golden_dust:    "🌟 غبار ذهبي سابح بهدوء",
+  snow_peace:     "❄️ ثلج السكينة الهادئ",
+  floating_dhikr: "📿 أذكار وبركات نورانية عائمة",
+  crescents:      "🌙 أهلة ونجوم إسلامية طائرة",
+  lanterns:       "🏮 فوانيس رمضانية متأرجحة",
+  petals:         "🌸 بتلات نور متساقطة",
+  rain_soft:      "🌧️ مطر نوراني هادئ",
+  mandala_bg:     "☸️ زخرفة ماندالا دوّارة بالخلفية"
 };
 export function mergeChannelConfig(raw) {
   if (!raw || typeof raw !== "object") return { ...DEFAULT_CHANNEL_CONFIG };
@@ -309,6 +354,8 @@ export function mergeChannelConfig(raw) {
       ? raw.rotationReciters
       : DEFAULT_CHANNEL_CONFIG.rotationReciters,
     tickerMessages: Array.isArray(raw.tickerMessages)
+    dailySchedule: { ...DEFAULT_CHANNEL_CONFIG.dailySchedule, ...(raw.dailySchedule || {}) },
+    customCardNotes: Array.isArray(raw.customCardNotes) ? raw.customCardNotes : [],
       ? raw.tickerMessages
       : DEFAULT_CHANNEL_CONFIG.tickerMessages
   };
@@ -582,4 +629,80 @@ export function groupAyahsIntoSlides(ayahs, maxCharsPerSlide = 175) {
   }
   if (cur.length) slides.push(cur);
   return slides;
+}
+// ================= 9. خلفيات الفيديو الحية (الـ 10 فيديوهات الجاهزة) + المؤذنون + الجدول اليومي =================
+export const CHANNEL_BG_VIDEOS = {
+  none: { label: "بدون فيديو (استخدام الثيم أو الصورة)", url: "" },
+  v1:   { label: "🎬 1. شلال ومياه جارية", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373831/j1yxlwgs70cclte8mqmz.mp4" },
+  v2:   { label: "🎬 2. بحر وغروب هادئ",   url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373835/xykpkyjv2tkduxp5viby.mp4" },
+  v3:   { label: "🎬 3. مطر حقيقي وسكينة", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373842/uuy6mmuwdhuyhe6ttcex.mp4" },
+  v4:   { label: "🎬 4. سحاب وسماء صافية", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373848/yfjt2ns2vavnkgcbgexq.mp4" },
+  v5:   { label: "🎬 5. غابة وأشجار",      url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373852/ohcknmg9ety7fugvemv1.mp4" },
+  v6:   { label: "🎬 6. ليل ونجوم",        url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373861/y0nhmdlp9wdiumtebzmc.mp4" },
+  v7:   { label: "🎬 7. جبال وضباب",       url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373870/allr5u8dkxvfmcbaja25.mp4" },
+  v8:   { label: "🎬 8. صحراء وغسق",       url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373875/a5kwkcpxcukcb6olvcnc.mp4" },
+  v9:   { label: "🎬 9. خريف وأوراق",      url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373881/m9ydy4qrschjv5p66nfo.mp4" },
+  v10:  { label: "🎬 10. أجواء هادئة",     url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373887/s2pqng8kz2gwsgvc3ax4.mp4" },
+  custom: { label: "☁️ فيديو مخصص يرفعه المشرف", url: "" }
+};
+
+export const ADHAN_MUEZZINS = {
+  makkah:  "أذان المسجد الحرام (مكة المكرمة)",
+  madinah: "أذان المسجد النبوي (المدينة المنورة)",
+  afasy:   "أذان الشيخ مشاري العفاسي",
+  egypt:   "الأذان المصري الخاشع",
+  aqsa:    "أذان المسجد الأقصى المبارك"
+};
+
+export const SEASONAL_BADGE_OPTIONS = {
+  auto_friday: "تلقائي (جمعة مباركة كل يوم جمعة)",
+  none:        "مخفي",
+  "رمضان كريم 🌙 • تقبّل الله طاعتكم": "رمضان كريم 🌙",
+  "عشر ذي الحجة ✨ • أكثروا من التكبير": "عشر ذي الحجة ✨",
+  "عيد مبارك 🤍 • كل عام وأنتم بخير": "عيد مبارك 🤍",
+  "ليلة القدر خير من ألف شهر ✨": "العشر الأواخر ✨",
+  custom:      "نص مخصص يكتبه المشرف"
+};
+
+export function getScheduledReciterForNow(cfg) {
+  const sched = cfg?.dailySchedule || DEFAULT_CHANNEL_CONFIG.dailySchedule;
+  const h = new Date().getHours();
+  let slot = "isha";
+  if (h >= 3 && h < 12) slot = "fajr";
+  else if (h >= 12 && h < 15) slot = "dhuhr";
+  else if (h >= 15 && h < 18) slot = "asr";
+  else if (h >= 18 && h < 21) slot = "maghrib";
+  const picked = sched[slot];
+  return CHANNEL_RECITERS[picked] ? picked : (cfg?.reciterKey || "husary");
+}
+
+export function uploadChannelMediaToCloudinary(file, onProgress = () => {}) {
+  return new Promise((resolve, reject) => {
+    const isVideo = file.type.startsWith("video/");
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`);
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
+    };
+    xhr.onload = () => {
+      let res = null;
+      try { res = JSON.parse(xhr.responseText); } catch {}
+      if (xhr.status >= 200 && xhr.status < 300 && res?.secure_url) {
+        let url = res.secure_url;
+        if (isVideo) {
+          url = url
+            .replace("/video/upload/", "/video/upload/w_720,q_auto:eco,ac_none,f_mp4/")
+            .replace(/\.(mov|webm|mkv|avi)$/i, ".mp4");
+        }
+        resolve(url);
+      } else {
+        reject(new Error(res?.error?.message || `HTTP ${xhr.status}`));
+      }
+    };
+    xhr.onerror = () => reject(new Error("تعذر الاتصال بـ Cloudinary"));
+    xhr.send(fd);
+  });
 }

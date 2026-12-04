@@ -1,9 +1,9 @@
-// channel-offline.js — محرك البث الأوفلاين (IndexedDB) + دعم ريموت التلفزيون لقناة منصة تلاوات
+// channel-offline.js — محرك البث الأوفلاين التفصيلي (قائمة السور والقراء والأحجام + تشغيل فوري + حذف منفرد) + ريموت التلفزيون
 (function () {
   "use strict";
 
   const DB_NAME = "TilawatTVOfflineDB";
-  const DB_VER = 1;
+  const DB_VER = 2;
   let dbPromise = null;
 
   function openDB() {
@@ -15,6 +15,7 @@
         const db = req.result;
         if (!db.objectStoreNames.contains("audio")) db.createObjectStore("audio");
         if (!db.objectStoreNames.contains("bundles")) db.createObjectStore("bundles");
+        if (!db.objectStoreNames.contains("records")) db.createObjectStore("records");
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => resolve(null);
@@ -43,20 +44,37 @@
     });
   }
 
-  async function dbKeys(store) {
+  async function dbDel(store, key) {
+    const db = await openDB();
+    if (!db) return;
+    return new Promise((res) => {
+      const tx = db.transaction(store, "readwrite");
+      tx.objectStore(store).delete(key);
+      tx.oncomplete = () => res();
+      tx.onerror = () => res();
+    });
+  }
+
+  async function dbGetAllEntries(store) {
     const db = await openDB();
     if (!db) return [];
     return new Promise((res) => {
-      const req = db.transaction(store, "readonly").objectStore(store).getAllKeys();
-      req.onsuccess = () => res(req.result || []);
-      req.onerror = () => res([]);
+      const out = [];
+      const tx = db.transaction(store, "readonly");
+      const req = tx.objectStore(store).openCursor();
+      req.onsuccess = () => {
+        const cur = req.result;
+        if (cur) { out.push({ key: cur.key, val: cur.value }); cur.continue(); }
+        else res(out);
+      };
+      req.onerror = () => res(out);
     });
   }
 
   async function dbClearAll() {
     const db = await openDB();
     if (!db) return;
-    await Promise.all(["audio", "bundles"].map((st) => new Promise((res) => {
+    await Promise.all(["audio", "bundles", "records"].map((st) => new Promise((res) => {
       const tx = db.transaction(st, "readwrite");
       tx.objectStore(st).clear();
       tx.oncomplete = () => res();
@@ -85,6 +103,50 @@
     return await dbGet("bundles", `surah_${surahNum}`);
   }
 
+  async function rebuildLegacyRecordsIfMissing() {
+    const bridge = window.TilawatChannelBridge;
+    const recEntries = await dbGetAllEntries("records");
+    const audioEntries = await dbGetAllEntries("audio");
+    const knownUrls = new Set();
+    recEntries.forEach((e) => (e.val?.urls || []).forEach((u) => knownUrls.add(u)));
+
+    const orphanGroups = new Map();
+    for (const { key: url, val: blob } of audioEntries) {
+      if (knownUrls.has(url)) continue;
+      const info = bridge?.identifyAudioUrl ? bridge.identifyAudioUrl(String(url)) : null;
+      const recKey = info?.reciterKey || "unknown";
+      const sNum = info?.surahNum || 0;
+      const gKey = `${recKey}_${sNum}`;
+      if (!orphanGroups.has(gKey)) {
+        orphanGroups.set(gKey, {
+          id: gKey,
+          surahNum: sNum,
+          surahName: info?.surahName || (sNum ? `سورة ${sNum}` : "تلاوة محفوظة"),
+          reciterKey: recKey,
+          reciterName: info?.reciterName || "قارئ محفوظ",
+          mode: info?.mode || "ayah",
+          urls: [],
+          bytes: 0,
+          savedAt: Date.now()
+        });
+      }
+      const g = orphanGroups.get(gKey);
+      g.urls.push(url);
+      g.bytes += (blob instanceof Blob ? blob.size : 0);
+    }
+
+    for (const [k, rec] of orphanGroups.entries()) {
+      await dbPut("records", k, rec);
+    }
+  }
+
+  function fmtSize(bytes) {
+    if (!bytes || bytes < 1024) return "أقل من 1 KB";
+    const mb = bytes / (1024 * 1024);
+    if (mb >= 1) return `${mb.toFixed(1)} MB`;
+    return `${Math.round(bytes / 1024)} KB`;
+  }
+
   function mountOfflineUI() {
     const hud = document.getElementById("viewerHud");
     if (!hud || document.getElementById("hudOfflineBtn")) return;
@@ -93,7 +155,7 @@
     btn.type = "button";
     btn.id = "hudOfflineBtn";
     btn.className = "hud-btn";
-    btn.title = "حفظ سور للبث بدون إنترنت";
+    btn.title = "مكتبة البث الأوفلاين (بدون إنترنت)";
     btn.innerHTML = `<svg class="hud-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>أوفلاين</span>`;
     hud.appendChild(btn);
 
@@ -101,22 +163,28 @@
     modal.id = "tvOfflineModal";
     modal.className = "personal-modal hidden";
     modal.innerHTML = `
-      <div class="personal-card" style="max-width:460px;">
+      <div class="personal-card" style="max-width:520px; max-height:88vh; overflow-y:auto;">
         <div style="display:flex; justify-content:space-between; align-items:center;">
-          <h3>📥 البث الأوفلاين (بدون إنترنت)</h3>
+          <h3>📥 مكتبة البث الأوفلاين (بدون إنترنت)</h3>
           <button type="button" class="hud-btn" id="closeTvOfflineBtn">✕</button>
         </div>
-        <p style="font-size:12px; color:rgba(247,243,232,0.75); line-height:1.6;">
-          احفظ باقة سور مع نصوصها وتفسيرها وصوت القارئ الحالي داخل جهازك؛ وبمجرد انقطاع النت ستستمر القناة في البث تلقائياً بدون توقف!
-        </p>
-        <div id="tvOfflineStats" style="font-size:12px; color:#6ee7b7; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.35); padding:8px 10px; border-radius:10px;">
+
+        <div id="tvOfflineStats" style="font-size:12px; color:#6ee7b7; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.35); padding:9px 11px; border-radius:11px; line-height:1.55;">
           جاري فحص السور المحفوظة...
         </div>
-        <div style="display:flex; flex-direction:column; gap:7px;">
-          <button type="button" class="start-play-btn" id="dlCurrentSurahBtn" style="padding:10px; font-size:13.5px;">⬇️ حفظ السورة الحالية فقط</button>
-          <button type="button" class="hud-btn" id="dlJuzAmmaBtn" style="justify-content:center; padding:10px; border-color:#e0be74; color:#f3d27a;">⬇️ حفظ جزء عمّ كاملاً (٣٧ سورة • خفيف ~35MB)</button>
-          <button type="button" class="hud-btn" id="dlFavSurahsBtn" style="justify-content:center; padding:10px;">⬇️ حفظ السور المختارة (الكهف + يس + الملك + الواقعة + الرحمن)</button>
+
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <div style="font-size:12px; color:#e0be74; font-weight:700;">📂 السور المحفوظة على جهازك حالياً (اضغط تشغيل للاستماع بدون نت):</div>
+          <div id="tvOfflineItemsList" style="display:flex; flex-direction:column; gap:6px; max-height:210px; overflow-y:auto; padding:4px; border-radius:11px; background:rgba(0,0,0,0.28); border:1px solid rgba(255,255,255,0.08);"></div>
         </div>
+
+        <div style="display:flex; flex-direction:column; gap:7px; border-top:1px solid rgba(255,255,255,0.1); padding-top:10px;">
+          <div id="tvOfflineCurrentHint" style="font-size:11.5px; color:rgba(247,243,232,0.75);">سيتم الحفظ بصوت القارئ الحالي على الشاشة:</div>
+          <button type="button" class="start-play-btn" id="dlCurrentSurahBtn" style="padding:10px; font-size:13.5px;">⬇️ حفظ السورة الحالية فقط</button>
+          <button type="button" class="hud-btn" id="dlJuzAmmaBtn" style="justify-content:center; padding:9px; border-color:#e0be74; color:#f3d27a;">⬇️ حفظ جزء عمّ كاملاً (٣٧ سورة)</button>
+          <button type="button" class="hud-btn" id="dlFavSurahsBtn" style="justify-content:center; padding:9px;">⬇️ حفظ السور المختارة (الكهف + يس + الملك + الواقعة + الرحمن)</button>
+        </div>
+
         <div id="tvOfflineProgWrap" class="hidden" style="display:flex; flex-direction:column; gap:6px;">
           <div style="display:flex; justify-content:space-between; font-size:11.5px; color:#f3d27a;">
             <span id="tvOfflineProgTxt">جاري الحفظ...</span>
@@ -127,25 +195,87 @@
           </div>
           <button type="button" class="hud-btn" id="cancelTvOfflineDlBtn" style="justify-content:center; color:#fca5a5; border-color:#ef4444;">⛔ إيقاف التحميل</button>
         </div>
-        <button type="button" class="hud-btn" id="clearTvOfflineBtn" style="justify-content:center; color:#fca5a5; border-color:rgba(248,113,113,0.4);">🗑️ مسح الملفات المحفوظة لتوفير المساحة</button>
+
+        <button type="button" class="hud-btn" id="clearTvOfflineBtn" style="justify-content:center; color:#fca5a5; border-color:rgba(248,113,113,0.4);">🗑️ مسح كل الملفات المحفوظة لتوفير المساحة</button>
       </div>
     `;
     document.body.appendChild(modal);
 
-    const refreshStats = async () => {
-      const aKeys = await dbKeys("audio");
-      const bKeys = await dbKeys("bundles");
-      document.getElementById("tvOfflineStats").textContent =
-        `المحفوظ حالياً: ${bKeys.length} سورة (نصوص وتفسير) • ${aKeys.length} مقطع صوتي جاهز للبث أوفلاين.`;
+    const refreshStatsAndList = async () => {
+      await rebuildLegacyRecordsIfMissing();
+      const recEntries = await dbGetAllEntries("records");
+      const records = recEntries.map((e) => ({ ...e.val, id: e.key })).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+      const totalBytes = records.reduce((s, r) => s + (r.bytes || 0), 0);
+      const totalClips = records.reduce((s, r) => s + (r.urls?.length || 0), 0);
+
+      const bridge = window.TilawatChannelBridge;
+      if (bridge) {
+        const curRecName = bridge.getReciterName?.(bridge.getActiveReciterKey()) || "";
+        const curSurName = bridge.getSurahName?.(bridge.getActiveSurahNum()) || "";
+        document.getElementById("tvOfflineCurrentHint").textContent =
+          `الحفظ الحالي: سورة ${curSurName} — بصوت ${curRecName}`;
+      }
+
+      document.getElementById("tvOfflineStats").innerHTML = records.length
+        ? `✅ المحفوظ أوفلاين: <strong>${records.length}</strong> تلاوة محفوظة (${totalClips} مقطع صوتي) • المساحة: <strong>${fmtSize(totalBytes)}</strong>`
+        : `لا توجد سور محفوظة بالصوت بعد — اختر سورة أو باقة من الأسفل لحفظها وتشغيلها بدون إنترنت.`;
+
+      const listEl = document.getElementById("tvOfflineItemsList");
+      if (!records.length) {
+        listEl.innerHTML = `<div style="text-align:center; padding:16px; font-size:12px; color:rgba(247,243,232,0.55);">القائمة فارغة حالياً</div>`;
+        return;
+      }
+
+      listEl.innerHTML = records.map((r) => `
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border-radius:9px; background:rgba(255,255,255,0.05); border:1px solid rgba(224,190,116,0.22);">
+          <div style="min-width:0; flex:1;">
+            <div style="font-size:13px; font-weight:800; color:#f3d27a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+              سورة ${r.surahName} ${r.surahNum ? `(${r.surahNum})` : ""}
+            </div>
+            <div style="font-size:11px; color:rgba(247,243,232,0.75); margin-top:2px;">
+              🎙️ ${r.reciterName} • ${r.mode === "surah" ? "سورة كاملة" : `${r.urls?.length || 0} آية`} • ${fmtSize(r.bytes)}
+            </div>
+          </div>
+          <div style="display:flex; gap:5px; flex-shrink:0;">
+            ${r.surahNum && r.reciterKey !== "unknown"
+              ? `<button type="button" class="hud-btn gold" data-play-off-s="${r.surahNum}" data-play-off-r="${r.reciterKey}" style="padding:5px 10px; font-size:11.5px;">▶ تشغيل</button>`
+              : ""}
+            <button type="button" class="hud-btn" data-del-off="${r.id}" style="padding:5px 8px; color:#fca5a5; border-color:rgba(248,113,113,0.4);" title="حذف هذه السورة فقط">🗑️</button>
+          </div>
+        </div>
+      `).join("");
+
+      listEl.querySelectorAll("[data-play-off-s]").forEach((pBtn) => {
+        pBtn.addEventListener("click", () => {
+          const s = Number(pBtn.dataset.playOffS);
+          const rk = pBtn.dataset.playOffR;
+          modal.classList.add("hidden");
+          window.TilawatChannelBridge?.playOfflineSurah?.(s, rk);
+        });
+      });
+
+      listEl.querySelectorAll("[data-del-off]").forEach((dBtn) => {
+        dBtn.addEventListener("click", async () => {
+          const id = dBtn.dataset.delOff;
+          const rec = await dbGet("records", id);
+          if (rec?.urls) {
+            for (const u of rec.urls) await dbDel("audio", u);
+          }
+          await dbDel("records", id);
+          await refreshStatsAndList();
+          window.TilawatChannelBridge?.notify("🗑️ تم حذف التلاوة من الأوفلاين");
+        });
+      });
     };
 
-    btn.addEventListener("click", () => { refreshStats(); modal.classList.remove("hidden"); });
+    btn.addEventListener("click", () => { refreshStatsAndList(); modal.classList.remove("hidden"); });
     document.getElementById("closeTvOfflineBtn").addEventListener("click", () => modal.classList.add("hidden"));
+    modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.add("hidden"); });
     document.getElementById("cancelTvOfflineDlBtn").addEventListener("click", () => { cancelDl = true; });
     document.getElementById("clearTvOfflineBtn").addEventListener("click", async () => {
       if (!confirm("هل تريد مسح جميع التلاوات المحفوظة أوفلاين للقناة؟")) return;
       await dbClearAll();
-      await refreshStats();
+      await refreshStatsAndList();
     });
 
     async function downloadSurahList(surahNums) {
@@ -159,35 +289,62 @@
       wrap.classList.remove("hidden");
 
       const recKey = bridge.getActiveReciterKey();
+      const recName = bridge.getReciterName?.(recKey) || recKey;
+      const recMode = bridge.getReciterMode?.(recKey) || "ayah";
       let doneSurahs = 0;
 
       for (const sNum of surahNums) {
         if (cancelDl) break;
-        txt.textContent = `جاري حفظ سورة رقم ${sNum} (${doneSurahs + 1}/${surahNums.length})...`;
+        const sName = bridge.getSurahName?.(sNum) || `${sNum}`;
+        txt.textContent = `جاري حفظ سورة ${sName} (${doneSurahs + 1}/${surahNums.length})...`;
         try {
           const bundle = await bridge.fetchBundleForOffline(sNum);
           if (bundle) await saveBundle(sNum, bundle);
 
           const urls = await bridge.getSurahAudioUrls(recKey, sNum, bundle?.ayahs?.length || 1);
+          let totalBytes = 0;
+          const savedUrls = [];
+
           for (let i = 0; i < urls.length; i++) {
             if (cancelDl) break;
             const u = urls[i];
-            const exists = await dbGet("audio", u);
-            if (!exists) {
+            let blob = await dbGet("audio", u);
+            if (!(blob instanceof Blob)) {
               const r = await fetch(u);
-              if (r.ok) await dbPut("audio", u, await r.blob());
+              if (r.ok) {
+                blob = await r.blob();
+                await dbPut("audio", u, blob);
+              }
             }
-            const subPct = ((doneSurahs + (i + 1) / urls.length) / surahNums.length) * 100;
+            if (blob instanceof Blob) {
+              totalBytes += blob.size;
+              savedUrls.push(u);
+            }
+            const subPct = ((doneSurahs + (i + 1) / Math.max(1, urls.length)) / surahNums.length) * 100;
             pctEl.textContent = `${Math.round(subPct)}%`;
             fill.style.width = `${Math.round(subPct)}%`;
+          }
+
+          if (savedUrls.length) {
+            await dbPut("records", `${recKey}_${sNum}`, {
+              id: `${recKey}_${sNum}`,
+              surahNum: sNum,
+              surahName: sName,
+              reciterKey: recKey,
+              reciterName: recName,
+              mode: recMode,
+              urls: savedUrls,
+              bytes: totalBytes,
+              savedAt: Date.now()
+            });
           }
         } catch {}
         doneSurahs++;
       }
 
       wrap.classList.add("hidden");
-      await refreshStats();
-      bridge.notify(cancelDl ? "تم إيقاف التحميل." : `✅ تم حفظ ${doneSurahs} سورة بنجاح للبث بدون إنترنت!`);
+      await refreshStatsAndList();
+      bridge.notify(cancelDl ? "تم إيقاف التحميل." : `✅ تم حفظ ${doneSurahs} سورة بصوت ${recName} للبث بدون إنترنت!`);
     }
 
     document.getElementById("dlCurrentSurahBtn").addEventListener("click", () => {
@@ -201,7 +358,6 @@
     });
   }
 
-  // دعم أزرار ريموت التلفزيون (OK / Space / القناة التالية والسابقة / كتم / ملء الشاشة)
   function bindTvRemoteControls() {
     window.addEventListener("keydown", (e) => {
       const tag = document.activeElement?.tagName;
