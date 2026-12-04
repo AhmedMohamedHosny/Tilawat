@@ -354,10 +354,10 @@ export function mergeChannelConfig(raw) {
       ? raw.rotationReciters
       : DEFAULT_CHANNEL_CONFIG.rotationReciters,
     tickerMessages: Array.isArray(raw.tickerMessages)
-    dailySchedule: { ...DEFAULT_CHANNEL_CONFIG.dailySchedule, ...(raw.dailySchedule || {}) },
-    customCardNotes: Array.isArray(raw.customCardNotes) ? raw.customCardNotes : [],
       ? raw.tickerMessages
-      : DEFAULT_CHANNEL_CONFIG.tickerMessages
+      : DEFAULT_CHANNEL_CONFIG.tickerMessages,
+    dailySchedule: { ...DEFAULT_CHANNEL_CONFIG.dailySchedule, ...(raw.dailySchedule || {}) },
+    customCardNotes: Array.isArray(raw.customCardNotes) ? raw.customCardNotes : []
   };
 }
 

@@ -1472,7 +1472,6 @@
       </div>
 
 <div class="tv-surah-banner" id="tvSurahBanner">
-    <div class="tv-quran-submeta hidden" id="tvQuranSubmeta"></div>
         <svg class="svg-banner-bg" viewBox="0 0 600 68" preserveAspectRatio="none" aria-hidden="true">
           <path d="M28 4 L572 4 L596 34 L572 64 L28 64 L4 34 Z" fill="var(--banner-bg)" fill-opacity="0.92" stroke="var(--banner-border)" stroke-width="1.8" />
           <path d="M36 10 L564 10 L585 34 L564 58 L36 58 L15 34 Z" fill="none" stroke="var(--banner-border)" stroke-width="0.9" stroke-dasharray="5 3" opacity="0.72" />
@@ -1483,6 +1482,7 @@
         </svg>
         <span class="tv-surah-title" id="tvSurahTitle">سورة النصر (١١٠)</span>
       </div>
+      <div class="tv-quran-submeta hidden" id="tvQuranSubmeta"></div>
     </header>
 
     <!-- قلب الشاشة: البسملة / الآيات / فاصل السورة -->
@@ -1882,28 +1882,7 @@ function updateQuranSubmeta(surahInfo, ayahNum = null, pageNum = null) {
         el.classList.add("hidden");
       }
     }
-    function updateQuranSubmeta(surahInfo, ayahNum = null, pageNum = null) {
-      const el = document.getElementById("tvQuranSubmeta");
-      if (!el) return;
-      const parts = [];
-      if (config.showRiwayah !== false) {
-        parts.push(config.riwayahLabel || "برواية حفص عن عاصم");
-      }
-      if (config.showPageAndAyahCounter !== false) {
-        if (pageNum) parts.push(`صفحة ${toArabicDigits(pageNum)}`);
-        if (ayahNum && CHANNEL_RECITERS[activeReciterKey]?.mode === "ayah") {
-          parts.push(`آية ${toArabicDigits(ayahNum)} من ${toArabicDigits(surahInfo.ayat)}`);
-        } else {
-          parts.push(`${toArabicDigits(surahInfo.ayat)} آية`);
-        }
-      }
-      if (parts.length) {
-        el.innerHTML = parts.join(`<span class="sep">•</span>`);
-        el.classList.remove("hidden");
-      } else {
-        el.classList.add("hidden");
-      }
-    }
+
 function updateMetaStrip(surahInfo, reciterKey, juzNum) {
       document.getElementById("tvSurahTitle").innerHTML = buildSurahTitleHtml(surahInfo);
       document.getElementById("tvJuzPill").textContent = `الجزء ${toArabicDigits(juzNum || surahInfo.juz)}`;
