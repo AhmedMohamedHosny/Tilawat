@@ -1,57 +1,67 @@
 {
+  "id": "/",
   "name": "منصة تلاوات | القرآن الكريم",
   "short_name": "تلاوات",
-  "description": "المصحف المرتل الكامل والتلاوات الخاشعة",
-  "start_url": "./index.html",
-  "scope": "./",
-  "display": "fullscreen",
-  "orientation": "portrait",
-  "background_color": "#07120e",
-  "theme_color": "#0f4c3a",
-  "dir": "rtl",
+  "description": "المصحف المرتل الكامل، التلاوات الخاشعة، التسميع الصوتي الذكي، واستوديو الريلز",
   "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/index.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#071510",
+  "theme_color": "#0b241c",
+  "categories": ["books", "education", "lifestyle"],
   "icons": [
     {
-      "src": "ahm.jpg",
+      "src": "/icon-192.png",
       "sizes": "192x192",
-      "type": "image/jpeg",
-      "purpose": "any maskable"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "ahm.jpg",
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon-512.png",
       "sizes": "512x512",
-      "type": "image/jpeg",
-      "purpose": "any maskable"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
   "shortcuts": [
     {
       "name": "المصحف الشريف",
       "short_name": "المصحف",
-      "description": "قراءة وتدبر المصحف الشريف 604 صفحة",
-      "url": "./mushaf.html",
-      "icons": [{ "src": "ahm.jpg", "sizes": "192x192", "type": "image/jpeg" }]
+      "url": "/mushaf.html",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     },
     {
-      "name": "أذكار الصباح والمساء",
-      "short_name": "الأذكار",
-      "description": "أذكار اليوم والمسبحة الإلكترونية",
-      "url": "./index.html?tab=adhkar",
-      "icons": [{ "src": "ahm.jpg", "sizes": "192x192", "type": "image/jpeg" }]
-    },
-    {
-      "name": "جدول الطاعة اليومي",
-      "short_name": "جدولي",
-      "description": "متابعة الصلوات والسنن والمهام",
-      "url": "./index.html?tab=schedule",
-      "icons": [{ "src": "ahm.jpg", "sizes": "192x192", "type": "image/jpeg" }]
-    },
-    {
-      "name": "اتجاه القبلة",
-      "short_name": "القبلة",
-      "description": "تحديد اتجاه الكعبة المشرفة بالبوصلة",
-      "url": "./index.html?tab=islamic&sub=qibla",
-      "icons": [{ "src": "ahm.jpg", "sizes": "192x192", "type": "image/jpeg" }]
+      "name": "اختبار الحفظ",
+      "short_name": "الاختبار",
+      "url": "/hifz-test.html",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }
