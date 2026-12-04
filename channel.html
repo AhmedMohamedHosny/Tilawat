@@ -992,6 +992,123 @@
       background: linear-gradient(90deg, var(--banner-border), #ffffff);
       transition: width 0.25s linear;
     }
+    /* ================= FULL ISLAMIC BROADCAST SVG UPGRADE ================= */
+    .hud-ic { width: 14px; height: 14px; flex-shrink: 0; color: currentColor; }
+
+    /* 1) بانر السورة العلوي داخل خرطوشة SVG إسلامية مدببة */
+    .tv-surah-banner {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      position: relative;
+      padding: clamp(7px, 1vh, 12px) clamp(38px, 6vw, 82px) !important;
+      min-width: min(470px, 74vw) !important;
+      filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.35));
+    }
+    .svg-banner-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .tv-surah-banner > *:not(.svg-banner-bg) { position: relative; z-index: 2; }
+
+    /* 2) وردة رقم الآية بـ SVG مثمّن أصلي بدل الدائرة العادية */
+    .tv-ayah-num {
+      position: relative;
+      border: none !important;
+      background: transparent !important;
+      width: 1.55em;
+      height: 1.55em;
+      min-width: 1.55em;
+      padding: 0 !important;
+      margin: 0 5px;
+    }
+    .tv-ayah-num svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      color: var(--banner-border);
+      pointer-events: none;
+    }
+    .tv-ayah-num b {
+      position: relative;
+      z-index: 2;
+      font-size: 0.72em;
+      color: var(--ayah-active);
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    /* 3) بطاقات (الجزء / الشيخ / مكية) بقصة معيّنة مدببة SVG مثل القنوات الفضائية */
+    .tv-pill {
+      position: relative;
+      border-radius: 0 !important;
+      background: var(--pill-bg) !important;
+      clip-path: polygon(14px 0%, calc(100% - 14px) 0%, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0% 50%);
+      padding: clamp(5px, 0.7vh, 8px) clamp(20px, 2.4vw, 34px) !important;
+      border: none !important;
+      filter: drop-shadow(0 5px 14px rgba(0, 0, 0, 0.35));
+    }
+    .tv-pill.reciter-pill {
+      clip-path: polygon(22px 0%, calc(100% - 22px) 0%, 100% 50%, calc(100% - 22px) 100%, 22px 100%, 0% 50%);
+      padding: clamp(5px, 0.75vh, 9px) clamp(30px, 3.6vw, 48px) !important;
+    }
+    .pill-star-svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      opacity: 0.9;
+    }
+
+    /* 4) شريط التفسير والمعاني بنقش هندسي SVG خفيف وحواف مشطوفة */
+    .tv-meaning-bar {
+      position: relative;
+      border-radius: 0 !important;
+      clip-path: polygon(12px 0%, calc(100% - 12px) 0%, 100% 100%, 0% 100%);
+      padding: clamp(6px, 0.85vh, 10px) clamp(18px, 2.5vw, 32px) !important;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cpath d='M32 6 L38 26 L58 32 L38 38 L32 58 L26 38 L6 32 L26 26 Z' fill='none' stroke='rgba(255,255,255,0.06)' stroke-width='1'/%3E%3C/svg%3E");
+    }
+
+    /* 5) الشريط السفلي والساعة بقصة فضائية مائلة + فواصل نجمة SVG */
+    .tv-ticker-wrap {
+      border-top: none !important;
+      position: relative;
+      box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.32);
+    }
+    .tv-ticker-wrap::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2.5px;
+      background: linear-gradient(90deg, transparent, var(--banner-border) 15%, var(--banner-border) 85%, transparent);
+      z-index: 5;
+    }
+    .tv-clock-box {
+      padding: 0 clamp(16px, 2vw, 28px) 0 clamp(22px, 2.6vw, 36px) !important;
+      clip-path: polygon(16px 0%, 100% 0%, 100% 100%, 0% 100%);
+      gap: 7px;
+    }
+    .ticker-svg-sep {
+      width: 15px;
+      height: 15px;
+      margin: 0 18px;
+      vertical-align: middle;
+      color: var(--clock-bg);
+      flex-shrink: 0;
+    }
+
+    /* تمييز واضح لأزرار التحكم عند التنقل بريموت التلفزيون */
+    .hud-btn:focus-visible, .start-play-btn:focus-visible {
+      outline: 2.5px solid #fde047;
+      outline-offset: 2px;
+      transform: scale(1.06);
+    }
   </style>
 </head>
 <body>
@@ -1044,17 +1161,42 @@
       <div class="tv-geo-frame"></div>
     </div>
 
-    <!-- شريط التحكم العائم للمشاهد (يختفي تلقائياً بعد 3.5 ثوانٍ) -->
-    <nav class="viewer-hud" id="viewerHud" aria-label="أدوات المشاهد">
-      <a href="index.html" class="hud-btn" title="العودة للمنصة">🏠 الرئيسية</a>
-      <button type="button" class="hud-btn gold" id="hudPlayPauseBtn">⏸ إيقاف</button>
-      <button type="button" class="hud-btn" id="hudMuteBtn">🔊</button>
-      <button type="button" class="hud-btn" id="hudFullscreenBtn" title="وضع التلفزيون بملء الشاشة">⛶ ملء الشاشة</button>
-      <button type="button" class="hud-btn" id="hudPersonalBtn" title="اختر سورة أو قارئاً خاصاً بك">🎛️ وضع خاص</button>
-      <button type="button" class="hud-btn hidden" id="hudBackLiveBtn" style="background:rgba(239,68,68,0.22); border-color:#ef4444; color:#fecaca;">🔴 العودة للبث الموحد</button>
-      <button type="button" class="hud-btn" id="hudOpenMushafBtn" title="افتح الآية الحالية في المصحف">📖 بالمصحف</button>
-      <button type="button" class="hud-btn" id="hudMakeReelBtn" title="اصنع ريلز من هذه الآية">🎬 ريلز</button>
-      <a href="channel-admin.html" class="hud-btn hidden" id="hudAdminBtn" style="border-color:#10b981; color:#6ee7b7;">⚙️ غرفة المشرف</a>
+<nav class="viewer-hud" id="viewerHud" aria-label="أدوات المشاهد">
+      <a href="index.html" class="hud-btn" title="العودة للمنصة">
+        <svg class="hud-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+        <span>الرئيسية</span>
+      </a>
+      <button type="button" class="hud-btn gold" id="hudPlayPauseBtn">
+        <svg class="hud-ic" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+        <span>إيقاف</span>
+      </button>
+      <button type="button" class="hud-btn" id="hudMuteBtn" title="كتم/تشغيل الصوت">
+        <svg class="hud-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg>
+      </button>
+      <button type="button" class="hud-btn" id="hudFullscreenBtn" title="ملء الشاشة">
+        <svg class="hud-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+        <span>ملء الشاشة</span>
+      </button>
+      <button type="button" class="hud-btn" id="hudPersonalBtn" title="وضع خاص">
+        <svg class="hud-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+        <span>وضع خاص</span>
+      </button>
+      <button type="button" class="hud-btn hidden" id="hudBackLiveBtn" style="background:rgba(239,68,68,0.22); border-color:#ef4444; color:#fecaca;">
+        <svg class="hud-ic" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6"/></svg>
+        <span>البث الموحد</span>
+      </button>
+      <button type="button" class="hud-btn" id="hudOpenMushafBtn" title="افتح بالمصحف">
+        <svg class="hud-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        <span>بالمصحف</span>
+      </button>
+      <button type="button" class="hud-btn" id="hudMakeReelBtn" title="اصنع ريلز">
+        <svg class="hud-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor"/></svg>
+        <span>ريلز</span>
+      </button>
+      <a href="channel-admin.html" class="hud-btn hidden" id="hudAdminBtn" style="border-color:#10b981; color:#6ee7b7;">
+        <svg class="hud-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>غرفة المشرف</span>
+      </a>
     </nav>
 
     <!-- الجزء العلوي: لوجو القناة + بانر السورة -->
@@ -1070,10 +1212,16 @@
         </div>
       </div>
 
-      <div class="tv-surah-banner" id="tvSurahBanner">
-        <span class="banner-ornament">❖</span>
+<div class="tv-surah-banner" id="tvSurahBanner">
+        <svg class="svg-banner-bg" viewBox="0 0 600 68" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M28 4 L572 4 L596 34 L572 64 L28 64 L4 34 Z" fill="var(--banner-bg)" fill-opacity="0.92" stroke="var(--banner-border)" stroke-width="1.8" />
+          <path d="M36 10 L564 10 L585 34 L564 58 L36 58 L15 34 Z" fill="none" stroke="var(--banner-border)" stroke-width="0.9" stroke-dasharray="5 3" opacity="0.72" />
+          <polygon points="34,34 46,22 58,34 46,46" fill="var(--banner-border)" fill-opacity="0.22" stroke="var(--banner-border)" stroke-width="1.2" />
+          <circle cx="46" cy="34" r="2.8" fill="var(--banner-border)" />
+          <polygon points="542,34 554,22 566,34 554,46" fill="var(--banner-border)" fill-opacity="0.22" stroke="var(--banner-border)" stroke-width="1.2" />
+          <circle cx="554" cy="34" r="2.8" fill="var(--banner-border)" />
+        </svg>
         <span class="tv-surah-title" id="tvSurahTitle">سورة النصر (١١٠)</span>
-        <span class="banner-ornament">❖</span>
       </div>
     </header>
 
@@ -1212,7 +1360,9 @@
 
     const audioEl = document.getElementById("tvAudio");
     const tvStage = document.getElementById("tvStage");
-
+const SVG_AYAH_ROSETTE = `<svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect x="7" y="7" width="26" height="26" rx="4" fill="rgba(0,0,0,0.18)" stroke="currentColor" stroke-width="1.8"/><rect x="7" y="7" width="26" height="26" rx="4" transform="rotate(45 20 20)" fill="rgba(0,0,0,0.14)" stroke="currentColor" stroke-width="1.8"/></svg>`;
+    const SVG_STAR_SEP = `<svg class="ticker-svg-sep" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z"/></svg>`;
+    const SVG_PILL_STAR = `<svg class="pill-star-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/><rect x="6" y="6" width="12" height="12" rx="1.5" transform="rotate(45 12 12)"/></svg>`;
     let config = { ...DEFAULT_CHANNEL_CONFIG };
     let started = false;
     let isMuted = false;
@@ -1287,7 +1437,7 @@
       }
 
       const track = document.getElementById("tvTickerTrack");
-      const html = segments.map((s) => `<span>${s.replace(/</g, "&lt;")}</span>`).join(`<span class="ticker-dot">❖</span>`);
+      const html = segments.map((s) => `<span>${s.replace(/</g, "&lt;")}</span>`).join(`${SVG_STAR_SEP}`);
       track.innerHTML = html;
 
       const totalChars = segments.join(" ").length;
@@ -1427,7 +1577,7 @@
     function updateMetaStrip(surahInfo, reciterKey, juzNum) {
       document.getElementById("tvSurahTitle").innerHTML = buildSurahTitleHtml(surahInfo);
       document.getElementById("tvJuzPill").textContent = `الجزء ${toArabicDigits(juzNum || surahInfo.juz)}`;
-      document.getElementById("tvReciterPill").textContent = `✦ ${CHANNEL_RECITERS[reciterKey]?.name || ""} ✦`;
+document.getElementById("tvReciterPill").innerHTML = `${SVG_PILL_STAR}<span>${CHANNEL_RECITERS[reciterKey]?.name || ""}</span>${SVG_PILL_STAR}`;
       document.getElementById("tvTypePill").textContent = surahInfo.type;
       const fsTitle = document.getElementById("fsSurahCallig");
       if (fsTitle) fsTitle.innerHTML = buildSurahTitleHtml(surahInfo);
@@ -1461,7 +1611,7 @@
         const parts = a.text.trim().split(/\s+/);
         const lastW = parts.pop() || "";
         const head = parts.join(" ");
-        const tail = `<span class="tv-ayah-tail-lock">${lastW}\u00A0<span class="tv-ayah-num">${toArabicDigits(a.ayah)}</span></span>`;
+const tail = `<span class="tv-ayah-tail-lock">${lastW}\u00A0<span class="tv-ayah-num">${SVG_AYAH_ROSETTE}<b>${toArabicDigits(a.ayah)}</b></span></span>`;
         return `<span class="${cls}" data-ayah="${a.ayah}">${head ? head + " " : ""}${tail}</span>`;
       }).join(" ");
 
@@ -1552,8 +1702,13 @@ if (rec.mode === "surah") {
         await playFullSurahSequence(myToken);
         return;
       }
-      const bundle = await fetchSurahBundle(activeSurahNum, config.tafsirEdition || "ar.muyassar", Boolean(config.showEnTrans));
-      if (myToken !== playToken) return;
+let bundle = await fetchSurahBundle(activeSurahNum, config.tafsirEdition || "ar.muyassar", Boolean(config.showEnTrans)).catch(() => null);
+    if ((!bundle || !bundle.ayahs?.length) && window.TilawatChannelOffline) {
+      bundle = await window.TilawatChannelOffline.getBundle(activeSurahNum);
+    }
+    if (!bundle || !bundle.ayahs?.length) return;
+    window.TilawatChannelOffline?.saveBundle(activeSurahNum, bundle).catch(() => {});
+          if (myToken !== playToken) return;
       currentBundle = bundle;
       currentSlides = groupAyahsIntoSlides(bundle.ayahs, 175);
 
@@ -1638,7 +1793,7 @@ async function playFullSurahSequence(myToken) {
     }
 
     function playSingleUrlUntilEnd(url, myToken) {
-      return new Promise((resolve) => {
+      return new Promise(async (resolve) => {
         if (!url || myToken !== playToken) return resolve(false);
         const cleanup = () => {
           audioEl.onended = null;
@@ -1647,8 +1802,9 @@ async function playFullSurahSequence(myToken) {
         audioEl.onended = () => { cleanup(); resolve(true); };
         audioEl.onerror = () => { cleanup(); resolve(false); };
         audioEl.muted = isMuted;
-        audioEl.src = url;
-        audioEl.play().then(() => {
+const finalUrl = window.TilawatChannelOffline ? await window.TilawatChannelOffline.resolveAudioUrl(url) : url;
+      audioEl.src = finalUrl;
+              audioEl.play().then(() => {
           isPaused = false;
           document.getElementById("hudPlayPauseBtn").textContent = "⏸ إيقاف";
         }).catch(() => {
@@ -1796,6 +1952,23 @@ async function playFullSurahSequence(myToken) {
 
     applyThemeAndLayout();
     refreshPrayers();
+    window.TilawatChannelBridge = {
+    isStarted: () => started,
+    getActiveReciterKey: () => activeReciterKey,
+    getActiveSurahNum: () => activeSurahNum,
+    togglePlay: () => togglePlayPause(),
+    nextSurah: () => advanceToNextSurah(),
+    prevSurah: () => startSurahBroadcast(activeSurahNum <= 1 ? 114 : activeSurahNum - 1, activeReciterKey, 1, false),
+    notify: (m) => showToast(m),
+    fetchBundleForOffline: (s) => fetchSurahBundle(s, config.tafsirEdition || "ar.muyassar", Boolean(config.showEnTrans)),
+    getSurahAudioUrls: async (recKey, sNum, ayahCount) => {
+      const r = CHANNEL_RECITERS[recKey];
+      if (!r) return [];
+      if (r.mode === "surah") return [await r.fullUrl(sNum)];
+      return Array.from({ length: ayahCount }, (_, i) => getAyahAudioUrl(recKey, sNum, i + 1)).filter(Boolean);
+    }
+  };
   </script>
+  <script src="channel-offline.js"></script>
 </body>
 </html>
