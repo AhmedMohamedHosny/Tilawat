@@ -643,6 +643,49 @@
       padding: 4px 6px;
       font-size: 10.5px;
     }
+    /* ================= CIRCULAR AUDIO DOWNLOAD RING ================= */
+    .audio-dl-ring-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(16,185,129,0.14), rgba(224,190,116,0.09));
+      border: 1.5px solid rgba(224,190,116,0.45);
+    }
+    .dl-ring-wrap {
+      position: relative;
+      width: 54px;
+      height: 54px;
+      flex-shrink: 0;
+    }
+    .dl-ring-wrap svg {
+      width: 54px;
+      height: 54px;
+      transform: rotate(-90deg);
+    }
+    .dl-ring-bg {
+      fill: none;
+      stroke: rgba(255,255,255,0.12);
+      stroke-width: 5;
+    }
+    .dl-ring-fg {
+      fill: none;
+      stroke: var(--gold);
+      stroke-width: 5;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.16s linear;
+    }
+    .dl-ring-pct {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-family: monospace;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--gold);
+    }
   </style>
 </head>
 <body>
@@ -730,17 +773,31 @@
           <div class="grid-2">
             <div class="field">
               <label>مصدر التلاوة:</label>
-              <select id="audioSourceSelect" class="sel">
-                <option value="obada">الشيخ محمد عبادة (سورة كاملة)</option>
-                <option value="jleel">الشيخ خالد الجليل (سورة كاملة)</option>
-                <option value="abkr">الشيخ إدريس أبكر (سورة كاملة)</option>
-                <option value="islam">القارئ إسلام صبحي (سورة كاملة)</option>
-                <option value="hazza">الشيخ هزاع البلوشي (سورة كاملة)</option>
-                <option value="nufais">الشيخ أحمد النفيس (سورة كاملة ✨)</option>
-                <option value="raad">الشيخ رعد محمد الكردي (سورة كاملة ✨)</option>
-                <option value="badr">الشيخ بدر التركي (سورة كاملة ✨)</option>
-                <option value="wadee">الشيخ وديع اليمني (سورة كاملة ✨)</option>
-                <option value="qarafi">الشيخ عبد الله القرافي (سورة كاملة)</option>
+<select id="audioSourceSelect" class="sel">
+                <optgroup label="⚡ قراء فوريون (الآية والصوت في ثانية بدون انتظار)">
+                  <option value="minsh" selected>⚡ الشيخ محمد صديق المنشاوي (فوري آية بآية)</option>
+                  <option value="minsh_m">⚡ الشيخ المنشاوي — المجود (فوري آية بآية)</option>
+                  <option value="husary">⚡ الشيخ محمود خليل الحصري (فوري آية بآية)</option>
+                  <option value="basit">⚡ الشيخ عبد الباسط عبد الصمد (فوري آية بآية)</option>
+                  <option value="dosr">⚡ الشيخ ياسر الدوسري (فوري آية بآية)</option>
+                  <option value="afs">⚡ الشيخ مشاري راشد العفاسي (فوري آية بآية)</option>
+                  <option value="maher">⚡ الشيخ ماهر المعيقلي (فوري آية بآية)</option>
+                  <option value="qatami">⚡ الشيخ ناصر القطامي (فوري آية بآية)</option>
+                  <option value="sudais">⚡ الشيخ عبد الرحمن السديس (فوري آية بآية)</option>
+                  <option value="frs_a">⚡ الشيخ فارس عباد (فوري آية بآية)</option>
+                </optgroup>
+                <optgroup label="📥 قراء السور الكاملة (تحميل اختياري مع دايرة نسبة)">
+                  <option value="obada">📥 الشيخ محمد عبادة (سورة كاملة)</option>
+                  <option value="jleel">📥 الشيخ خالد الجليل (سورة كاملة)</option>
+                  <option value="abkr">📥 الشيخ إدريس أبكر (سورة كاملة)</option>
+                  <option value="islam">📥 القارئ إسلام صبحي (سورة كاملة)</option>
+                  <option value="hazza">📥 الشيخ هزاع البلوشي (سورة كاملة)</option>
+                  <option value="nufais">📥 الشيخ أحمد النفيس (سورة كاملة ✨)</option>
+                  <option value="raad">📥 الشيخ رعد محمد الكردي (سورة كاملة ✨)</option>
+                  <option value="badr">📥 الشيخ بدر التركي (سورة كاملة ✨)</option>
+                  <option value="wadee">📥 الشيخ وديع اليمني (سورة كاملة ✨)</option>
+                  <option value="qarafi">📥 الشيخ عبد الله القرافي (سورة كاملة)</option>
+                </optgroup>
                 <option value="custom_file">📁 ملف صوت / فيديو من الاستوديو عندي</option>
               </select>
             </div>
@@ -767,7 +824,21 @@
             <button type="button" class="btn green" id="btnSmartJumpAyahs" title="تحديد موضع الآيات تلقائياً بالذكاء والسكوت">🎯 قفز ذكي للآيات</button>
             <button type="button" class="btn" id="btnToggleCustomTextMode">✍️ تعديل النص</button>
           </div>
-
+<!-- دايرة نسبة تحميل الصوت المباشرة + زر الإلغاء -->
+          <div id="audioDlRingBox" class="audio-dl-ring-box hidden">
+            <div class="dl-ring-wrap">
+              <svg viewBox="0 0 54 54">
+                <circle class="dl-ring-bg" cx="27" cy="27" r="22"></circle>
+                <circle class="dl-ring-fg" id="audioDlRingCircle" cx="27" cy="27" r="22" stroke-dasharray="138.2" stroke-dashoffset="138.2"></circle>
+              </svg>
+              <span class="dl-ring-pct" id="audioDlRingPct">0%</span>
+            </div>
+            <div style="flex:1; min-width:0;">
+              <div id="audioDlRingTitle" style="font-size:12.5px; font-weight:700; color:var(--gold);">جاري التحميل...</div>
+              <div id="audioDlRingSub" style="font-size:11px; color:var(--muted); margin-top:2px;">—</div>
+            </div>
+            <button type="button" class="btn red" id="btnCancelAudioDl" style="padding:7px 11px;">✕ إلغاء</button>
+          </div>
           <div id="customTextEditorWrap" class="hidden" style="display:flex; flex-direction:column; gap:6px;">
             <label style="font-size:11.5px; color:var(--gold);">عدّل أو اكتب كل آية في سطر منفصل:</label>
             <textarea id="customAyatTextarea" class="txt" rows="3" placeholder="اكتب كل آية في سطر مستقل..."></textarea>
@@ -1255,17 +1326,29 @@
       [109,"الكافرون",6],[110,"النصر",3],[111,"المسد",5],[112,"الإخلاص",4],[113,"الفلق",5],[114,"الناس",6]
     ].map(([n, name, ayat]) => ({ n, name, ayat }));
 
-    const FULL_RECITERS = {
+const FULL_RECITERS = {
+      // ===== 1. قراء فوريون (آية بآية — كل آية في نص ثانية!) =====
+      minsh:  { name: "الشيخ محمد صديق المنشاوي", initials: "مم", avatar: "https://tse4.mm.bing.net/th/id/OIP.Iu6LMMs4batNfDLmigF0JQHaFj?r=0&pid=Api&h=220&P=0", everyAyah: "Minshawy_Murattal_128kbps" },
+      minsh_m:{ name: "الشيخ المنشاوي (المجود)", initials: "مم", avatar: "https://tse4.mm.bing.net/th/id/OIP.Iu6LMMs4batNfDLmigF0JQHaFj?r=0&pid=Api&h=220&P=0", everyAyah: "Minshawy_Mujawwad_192kbps" },
+      husary: { name: "الشيخ محمود خليل الحصري", initials: "مح", avatar: "https://tse4.mm.bing.net/th/id/OIP.oud0gZ0LluLq32YlAN8vMwHaE7?r=0&pid=Api&h=220&P=0", everyAyah: "Husary_128kbps" },
+      basit:  { name: "الشيخ عبد الباسط عبد الصمد", initials: "عب", avatar: "https://mediaaws-live.almasryalyoum.com/AMAYLivePictures/portalimages/news/original/2021/05/06/1529648_0.jpeg", everyAyah: "Abdul_Basit_Murattal_192kbps" },
+      dosr:   { name: "الشيخ ياسر الدوسري", initials: "يد", avatar: "https://tse3.mm.bing.net/th/id/OIP.hsjmlz7iiMdSEgTmKeyVRwHaHa?r=0&pid=Api&h=220&P=0", everyAyah: "Yasser_Ad-Dussary_128kbps" },
+      afs:    { name: "الشيخ مشاري راشد العفاسي", initials: "مع", avatar: "https://up.yimg.com/ib/th/id/OIP.mVWphpdzpULtkIidYC2wsQHaEK?pid=Api&rs=1&c=1&qlt=95&w=194&h=109", everyAyah: "Alafasy_128kbps" },
+      maher:  { name: "الشيخ ماهر المعيقلي", initials: "مم", avatar: "https://tse4.mm.bing.net/th/id/OIP.jvX_YFM8GE02C3arfM_1OgHaHa?r=0&pid=Api&h=220&P=0", everyAyah: "MaherAlMuaiqly128kbps" },
+      qatami: { name: "الشيخ ناصر القطامي", initials: "نق", avatar: "https://up.yimg.com/ib/th/id/OIP.rO3sFC5t5isXYK9oEpt_FgHaHa?pid=Api&rs=1&c=1&qlt=95&w=108&h=108", everyAyah: "Nasser_Alqatami_128kbps" },
+      sudais: { name: "الشيخ عبد الرحمن السديس", initials: "عس", avatar: "https://tse4.mm.bing.net/th/id/OIP.L-9JvDzIP9wsMbzccOflwwHaIM?r=0&pid=Api&h=220&P=0", everyAyah: "Abdurrahmaan_As-Sudais_192kbps" },
+      frs_a:  { name: "الشيخ فارس عباد", initials: "فع", avatar: "https://tse2.mm.bing.net/th/id/OIP.XdZVl_m3CSBuqhDsQn62PwHaH4?r=0&pid=Api&h=220&P=0", everyAyah: "Fares_Abbad_64kbps" },
+
+      // ===== 2. قراء السور الكاملة =====
       obada:  { name: "الشيخ محمد عبادة", initials: "مع", avatar: "https://tse2.mm.bing.net/th/id/OIP.-xjNBJnR2TWA9GJej91FhwHaHa?r=0&pid=Api&h=220&P=0", getUrl: (s) => getObadaSurahUrl(s) },
       jleel:  { name: "الشيخ خالد الجليل", initials: "خج", avatar: "https://up.yimg.com/ib/th/id/OIP.aAh5zYHvO2u6ChqRo_YqNAAAAA?pid=Api&rs=1&c=1&qlt=95&w=103&h=103", getUrl: async (s) => `https://server10.mp3quran.net/jleel/${pad3(s)}.mp3` },
       abkr:   { name: "الشيخ إدريس أبكر", initials: "إأ", avatar: "https://tse2.mm.bing.net/th/id/OIP.7ID7s2_gm1q-R91RKACdCQHaHa?r=0&pid=Api&h=220&P=0", getUrl: async (s) => `https://server6.mp3quran.net/abkr/${pad3(s)}.mp3` },
       islam:  { name: "القارئ إسلام صبحي", initials: "إص", avatar: "https://tse4.mm.bing.net/th/id/OIP.hCuiPx0UfNpsNEoNA826pQAAAA?r=0&pid=Api&h=220&P=0", getUrl: async (s) => `https://server14.mp3quran.net/islam/Rewayat-Hafs-A-n-Assem/${pad3(s)}.mp3` },
       hazza:  { name: "الشيخ هزاع البلوشي", initials: "هب", avatar: "https://tse3.mm.bing.net/th/id/OIP.nJFLpDE9XBH0kCx4-NGORgHaHa?r=0&pid=Api&h=220&P=0", getUrl: async (s) => `https://server11.mp3quran.net/hazza/${pad3(s)}.mp3` },
-     nufais: { name: "الشيخ أحمد النفيس", initials: "أن", avatar: "", getUrl: async (s) => `https://server16.mp3quran.net/nufais/Rewayat-Hafs-A-n-Assem/${pad3(s)}.mp3` },
+      nufais: { name: "الشيخ أحمد النفيس", initials: "أن", avatar: "", getUrl: async (s) => `https://server16.mp3quran.net/nufais/Rewayat-Hafs-A-n-Assem/${pad3(s)}.mp3` },
       raad:   { name: "الشيخ رعد محمد الكردي", initials: "رك", avatar: "", getUrl: async (s) => `https://server6.mp3quran.net/kurdi/${pad3(s)}.mp3` },
       badr:   { name: "الشيخ بدر التركي", initials: "بت", avatar: "", getUrl: async (s) => `https://server10.mp3quran.net/bader/Rewayat-Hafs-A-n-Assem/${pad3(s)}.mp3` },
       wadee:  { name: "الشيخ وديع اليمني", initials: "وي", avatar: "", getUrl: async (s) => `https://server6.mp3quran.net/wdee3/${pad3(s)}.mp3` },
-     
       qarafi: { name: "الشيخ عبد الله القرافي", initials: "عق", avatar: "", getUrl: async (s) => `https://server16.mp3quran.net/download/a_alqrafi/Rewayat-Hafs-A-n-Assem/${pad3(s)}.mp3` },
       custom_file: { name: "قارئ من الاستوديو", initials: "ق", avatar: "", getUrl: async () => null }
     };
@@ -1805,11 +1888,18 @@ const TAFSIR_LABELS = {
       "ar.qurtubi": "تفسير القرطبي"
     };
 
-    const READY_VIDEOS = Array.from({ length: 10 }, (_, i) => ({
-      id: i + 1,
-      label: `فيديو ${i + 1}`,
-      url: `./videos/${i + 1}.mp4`
-    }));
+const READY_VIDEOS = [
+      { id: 1, label: "شلال", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373831/j1yxlwgs70cclte8mqmz.mp4" },
+      { id: 2, label: "بحر وغروب", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373835/xykpkyjv2tkduxp5viby.mp4" },
+      { id: 3, label: "مطر حقيقي", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373842/uuy6mmuwdhuyhe6ttcex.mp4" },
+      { id: 4, label: "سحاب وسماء", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373848/yfjt2ns2vavnkgcbgexq.mp4" },
+      { id: 5, label: "غابة وأشجار", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373852/ohcknmg9ety7fugvemv1.mp4" },
+      { id: 6, label: "ليل ونجوم", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373861/y0nhmdlp9wdiumtebzmc.mp4" },
+      { id: 7, label: "جبال وضباب", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373870/allr5u8dkxvfmcbaja25.mp4" },
+      { id: 8, label: "صحراء وغسق", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373875/a5kwkcpxcukcb6olvcnc.mp4" },
+      { id: 9, label: "خريف وورق", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373881/m9ydy4qrschjv5p66nfo.mp4" },
+      { id: 10, label: "أجواء هادئة", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373887/s2pqng8kz2gwsgvc3ax4.mp4" }
+    ];
     const videoCacheMap = new Map();
     let mediaPool = []; // [{ name, type: "video"|"image", el, url }]
     let bgMode = "video"; // "video" | "image"
@@ -1925,7 +2015,7 @@ const TAFSIR_LABELS = {
       return new Promise((resolve, reject) => {
         const v = document.createElement("video");
         v.crossOrigin = "anonymous"; v.muted = true; v.loop = true; v.playsInline = true; v.preload = "auto";
-        const tm = setTimeout(() => reject(new Error("timeout")), 10000);
+        const tm = setTimeout(() => reject(new Error("timeout")), 25000);
         v.onloadeddata = () => { clearTimeout(tm); videoCacheMap.set(url, v); resolve(v); };
         v.onerror = () => { clearTimeout(tm); reject(new Error("err")); };
         v.src = url; v.load();
@@ -2045,10 +2135,113 @@ const TAFSIR_LABELS = {
       ctx.restore();
     }
 
+let audioFetchAbort = null;
+    let loadedAudioSig = "";
+
+    function setAudioRingProgress(pct, title, sub) {
+      const box = document.getElementById("audioDlRingBox");
+      const circle = document.getElementById("audioDlRingCircle");
+      const pctEl = document.getElementById("audioDlRingPct");
+      const titleEl = document.getElementById("audioDlRingTitle");
+      const subEl = document.getElementById("audioDlRingSub");
+      if (!box) return;
+      box.classList.remove("hidden");
+      const safePct = Math.max(0, Math.min(100, Math.round(pct)));
+      const circ = 2 * Math.PI * 22;
+      if (circle) {
+        circle.style.strokeDasharray = `${circ.toFixed(1)}`;
+        circle.style.strokeDashoffset = `${(circ * (1 - safePct / 100)).toFixed(1)}`;
+      }
+      if (pctEl) pctEl.textContent = `${safePct}%`;
+      if (titleEl && title) titleEl.textContent = title;
+      if (subEl && sub !== undefined) subEl.textContent = sub;
+    }
+
+    function hideAudioRingProgress() {
+      document.getElementById("audioDlRingBox")?.classList.add("hidden");
+    }
+
+    function updateLoadBtnLabel() {
+      const btn = document.getElementById("btnLoadAudioAndVerses");
+      const srcKey = document.getElementById("audioSourceSelect")?.value;
+      const rec = FULL_RECITERS[srcKey];
+      if (!btn) return;
+      if (rec?.everyAyah) {
+        btn.textContent = "⚡ جلب صوت الآيات فوراً (ثانية واحدة)";
+      } else if (srcKey === "custom_file") {
+        btn.textContent = "⚡ تحميل الصوت من ملفك";
+      } else {
+        btn.textContent = `📥 تحميل صوت ${rec?.name?.replace("الشيخ ", "") || "القارئ"} الآن`;
+      }
+    }
+
+    function resetLoadedAudioState() {
+      if (audioFetchAbort) {
+        try { audioFetchAbort.abort(); } catch {}
+        audioFetchAbort = null;
+      }
+      stopAllPlayback();
+      loadedPcm = null;
+      loadedAudioSig = "";
+      clipStartSec = 0;
+      clipEndSec = 0;
+      waveCursorSec = 0;
+      hideAudioRingProgress();
+      const badge = document.getElementById("audioLoadedBadge");
+      if (badge) { badge.textContent = "اختر واضغط تحميل"; badge.classList.remove("ok"); }
+      syncClipInputsUI();
+      drawWaveform();
+      updateLoadBtnLabel();
+    }
+
+    async function loadVersesTextOnly() {
+      const surahNum = Number(document.getElementById("surahSelect").value || 1);
+      const startA = Number(document.getElementById("startAyahSelect").value || 1);
+      const endA = Math.max(startA, Number(document.getElementById("endAyahSelect").value || startA));
+      const ayatArr = await fetchVersesAndTafsir(surahNum, startA, endA);
+      projectAyat = ayatArr;
+      document.getElementById("customAyatTextarea").value = projectAyat.map((a) => a.text).join("\n");
+      if (loadedPcm && clipEndSec > clipStartSec + 0.3) {
+        if (!tryRestoreProjectTimings()) distributeAyatInsideClip(true);
+      } else {
+        projectAyat.forEach((a) => autoDistributeWordsForAyah(a));
+        renderAyatListUI();
+        populateWbwAyahSelector();
+      }
+      renderStaticPreview();
+    }
+
+    async function fetchArrayBufferWithProgress(url, signal, onProgress) {
+      const res = await fetch(url, { signal });
+      if (!res.ok) throw new Error("تعذر تحميل الملف الصوتي.");
+      const total = Number(res.headers.get("content-length") || 0);
+      if (!res.body) {
+        const ab = await res.arrayBuffer();
+        onProgress(100, ab.byteLength, ab.byteLength);
+        return ab;
+      }
+      const reader = res.body.getReader();
+      const chunks = [];
+      let received = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        received += value.byteLength;
+        const pct = total > 0 ? Math.min(95, (received / total) * 95) : Math.min(88, 12 + (received / 1048576) * 8);
+        onProgress(pct, received, total);
+      }
+      const out = new Uint8Array(received);
+      let pos = 0;
+      for (const ch of chunks) { out.set(ch, pos); pos += ch.length; }
+      return out.buffer;
+    }
+
     async function loadCurrentAudioAndVerses() {
       const btn = document.getElementById("btnLoadAudioAndVerses");
       const badge = document.getElementById("audioLoadedBadge");
       const srcKey = document.getElementById("audioSourceSelect").value;
+      const rec = FULL_RECITERS[srcKey];
       const surahNum = Number(document.getElementById("surahSelect").value || 1);
       const startA = Number(document.getElementById("startAyahSelect").value || 1);
       const endA = Math.max(startA, Number(document.getElementById("endAyahSelect").value || startA));
@@ -2057,32 +2250,109 @@ const TAFSIR_LABELS = {
         return showToast("اختر ملف الصوت أو الفيديو من جهازك أولاً 📁");
       }
 
+      // إلغاء أي تحميل سابق فوراً وتنظيف الصوت القديم عشان ما يختلطش صوت قارئين أبداً
+      if (audioFetchAbort) { try { audioFetchAbort.abort(); } catch {} }
+      const myAbort = new AbortController();
+      audioFetchAbort = myAbort;
+
       stopAllPlayback();
+      loadedPcm = null;
       btn.disabled = true;
-      btn.textContent = "⏳ جاري جلب الآيات وفك تشفير الصوت...";
       badge.textContent = "جاري التحميل...";
       badge.classList.remove("ok");
 
       try {
-        const [ayatArr, arrayBuf] = await Promise.all([
-          fetchVersesAndTafsir(surahNum, startA, endA),
-          (async () => {
-            if (srcKey === "custom_file") return customAudioFileBuffer.slice(0);
-            const rec = FULL_RECITERS[srcKey];
-            const url = await rec.getUrl(surahNum);
-            const res = await fetch(url);
-            if (!res.ok) throw new Error("تعذر تحميل ملف السورة.");
-            return await res.arrayBuffer();
-          })()
-        ]);
+        setAudioRingProgress(5, `جاري تجهيز آيات سورة ${SURAHS[surahNum - 1]?.name || surahNum}...`, "الرجاء الانتظار لحظات");
+        const ayatArr = await fetchVersesAndTafsir(surahNum, startA, endA);
+        if (myAbort.signal.aborted) return;
 
+        // ===== 1) المسار الفوري: قراء آية بآية (بدون تحميل السورة كاملة!) =====
+        if (rec?.everyAyah) {
+          const decodedList = [];
+          const totalCount = ayatArr.length;
+          for (let i = 0; i < totalCount; i++) {
+            if (myAbort.signal.aborted) return;
+            const aNum = ayatArr[i].ayah;
+            const pct = Math.round(10 + (i / totalCount) * 80);
+            setAudioRingProgress(pct, `⚡ جلب الآية ${aNum} (${i + 1} من ${totalCount})`, `${rec.name} • فوري بدون سورة كاملة`);
+            const url = `https://everyayah.com/data/${rec.everyAyah}/${pad3(surahNum)}${pad3(aNum)}.mp3`;
+            const res = await fetch(url, { signal: myAbort.signal });
+            if (!res.ok) throw new Error(`تعذر جلب صوت الآية ${aNum}`);
+            const ab = await res.arrayBuffer();
+            const dec = await actx.decodeAudioData(ab);
+            decodedList.push(dec);
+          }
+          if (myAbort.signal.aborted) return;
+
+          setAudioRingProgress(95, "جاري دمج الآيات في الموجة...", "ثانية واحدة");
+          const sr = decodedList[0].sampleRate;
+          const maxCh = Math.max(...decodedList.map((b) => b.numberOfChannels));
+          const totalLen = decodedList.reduce((sum, b) => sum + b.length, 0);
+          const mergedChannels = Array.from({ length: maxCh }, () => new Float32Array(totalLen));
+
+          let offsetSamples = 0;
+          decodedList.forEach((buf, idx) => {
+            const startS = offsetSamples / sr;
+            for (let c = 0; c < maxCh; c++) {
+              const srcCh = buf.getChannelData(Math.min(c, buf.numberOfChannels - 1));
+              mergedChannels[c].set(srcCh, offsetSamples);
+            }
+            offsetSamples += buf.length;
+            const endS = offsetSamples / sr;
+            ayatArr[idx].startSec = Number(startS.toFixed(2));
+            ayatArr[idx].endSec = Number(endS.toFixed(2));
+            autoDistributeWordsForAyah(ayatArr[idx]);
+          });
+
+          loadedPcm = { sampleRate: sr, length: totalLen, duration: totalLen / sr, channels: mergedChannels };
+          buildPeaks(loadedPcm, 40);
+          projectAyat = ayatArr;
+          document.getElementById("customAyatTextarea").value = projectAyat.map((a) => a.text).join("\n");
+          clipStartSec = 0;
+          clipEndSec = Number(loadedPcm.duration.toFixed(2));
+          loadedAudioSig = `${srcKey}_${surahNum}_${startA}_${endA}`;
+          waveCursorSec = 0;
+          activeFocusAyahIdx = 0;
+
+          syncClipInputsUI();
+          renderAyatListUI();
+          populateWbwAyahSelector();
+          renderStaticPreview();
+          hideAudioRingProgress();
+          badge.textContent = `⚡ جاهز فوراً (${fmtTime(loadedPcm.duration)}) ✓`;
+          badge.classList.add("ok");
+          showToast(`⚡ تم جلب ${totalCount} آيات بصوت ${rec.name} مضبوطة بالمللي بدون قص!`);
+          return;
+        }
+
+        // ===== 2) المسار الثاني: قراء السور الكاملة أو ملف من الاستوديو (مع دايرة نسبة حية) =====
+        let arrayBuf;
+        if (srcKey === "custom_file") {
+          setAudioRingProgress(60, "جاري فك تشفير ملفك الصوتي...", "");
+          arrayBuf = customAudioFileBuffer.slice(0);
+        } else {
+          const url = await rec.getUrl(surahNum);
+          arrayBuf = await fetchArrayBufferWithProgress(url, myAbort.signal, (pct, recBytes, totBytes) => {
+            const mbRec = (recBytes / 1048576).toFixed(1);
+            const sub = totBytes > 0
+              ? `${mbRec} MB من ${(totBytes / 1048576).toFixed(1)} MB • متبقي ${Math.max(0, 100 - Math.round(pct))}%`
+              : `تم تحميل ${mbRec} MB...`;
+            setAudioRingProgress(pct, `📥 تحميل سورة ${SURAHS[surahNum - 1]?.name || surahNum} — ${rec.name}`, sub);
+          });
+        }
+        if (myAbort.signal.aborted) return;
+
+        setAudioRingProgress(97, "جاري رسم الموجة الصوتية...", "لحظة واحدة");
         const decoded = await actx.decodeAudioData(arrayBuf);
+        if (myAbort.signal.aborted) return;
+
         const channels = [];
         for (let c = 0; c < decoded.numberOfChannels; c++) {
           channels.push(new Float32Array(decoded.getChannelData(c)));
         }
         loadedPcm = { sampleRate: decoded.sampleRate, length: decoded.length, duration: decoded.duration, channels };
         buildPeaks(loadedPcm, 40);
+        loadedAudioSig = `${srcKey}_${surahNum}`;
 
         projectAyat = ayatArr;
         document.getElementById("customAyatTextarea").value = projectAyat.map((a) => a.text).join("\n");
@@ -2093,7 +2363,6 @@ const TAFSIR_LABELS = {
             clipStartSec = 0;
             clipEndSec = Math.min(loadedPcm.duration, Math.max(6, loadedPcm.duration));
           } else {
-            // تقدير مبدئي ذكي لنقطة بداية ونهاية النطاق جوه السورة (والمستخدم يضبطها من الموجة فوراً)
             const sObj = SURAHS.find((x) => x.n === surahNum);
             const totA = sObj ? sObj.ayat : endA;
             clipStartSec = Math.max(0, ((startA - 1) / totA) * loadedPcm.duration);
@@ -2103,21 +2372,30 @@ const TAFSIR_LABELS = {
         }
 
         waveCursorSec = clipStartSec;
+        activeFocusAyahIdx = 0;
         syncClipInputsUI();
         renderAyatListUI();
         populateWbwAyahSelector();
         renderStaticPreview();
+        hideAudioRingProgress();
 
         badge.textContent = `جاهز (${fmtTime(loadedPcm.duration)}) ✓`;
         badge.classList.add("ok");
-        showToast("✅ تم تحميل الصوت والموجة والآيات — اسحب الموجة وحدد البداية والنهاية!");
+        showToast(`✅ تم تحميل صوت ${rec?.name || "الملف"} — اضغط «🎯 قفز ذكي» أو اسحب الموجة!`);
       } catch (err) {
-        console.error(err);
-        badge.textContent = "فشل التحميل";
-        showToast("تعذر تحميل الصوت، تأكد من الإنترنت أو جرّب ملفاً من جهازك.");
+        hideAudioRingProgress();
+        if (err?.name === "AbortError") {
+          badge.textContent = "تم الإلغاء";
+          showToast("تم إلغاء التحميل.");
+        } else {
+          console.error(err);
+          badge.textContent = "فشل التحميل";
+          showToast("تعذر تحميل الصوت، تأكد من الإنترنت أو جرّب قارئاً فورياً (آية بآية).");
+        }
       } finally {
+        if (audioFetchAbort === myAbort) audioFetchAbort = null;
         btn.disabled = false;
-        btn.textContent = "⚡ تحميل الصوت والآيات في الموجة";
+        updateLoadBtnLabel();
       }
     }
 
@@ -3157,28 +3435,48 @@ function switchStep(stepName) {
 
 surahSel.addEventListener("change", () => {
       populateAyahDropdowns(surahSel.value, 1, 2);
-      loadCurrentAudioAndVerses();
-    });
-    startSel.addEventListener("change", () => {
-      if (Number(endSel.value) < Number(startSel.value)) endSel.value = startSel.value;
-      loadCurrentAudioAndVerses();
-    });
-    endSel.addEventListener("change", () => {
-      if (Number(endSel.value) < Number(startSel.value)) startSel.value = endSel.value;
-      loadCurrentAudioAndVerses();
+      resetLoadedAudioState();
+      const rec = FULL_RECITERS[audioSourceSel.value];
+      if (rec?.everyAyah) loadCurrentAudioAndVerses(); // فوري في ثانية
+      else loadVersesTextOnly(); // نص الآية فوراً وتحميل السورة الكاملة اختياري
     });
 
-    // تغيير مصدر الصوت (قارئ أو ملف من الجهاز)
+    startSel.addEventListener("change", () => {
+      if (Number(endSel.value) < Number(startSel.value)) endSel.value = startSel.value;
+      const rec = FULL_RECITERS[audioSourceSel.value];
+      if (rec?.everyAyah) loadCurrentAudioAndVerses();
+      else loadVersesTextOnly();
+    });
+
+    endSel.addEventListener("change", () => {
+      if (Number(endSel.value) < Number(startSel.value)) startSel.value = endSel.value;
+      const rec = FULL_RECITERS[audioSourceSel.value];
+      if (rec?.everyAyah) loadCurrentAudioAndVerses();
+      else loadVersesTextOnly();
+    });
+
+    // تغيير مصدر الصوت (يمسح الصوت القديم ويلغي أي تحميل شغال فوراً!)
     const audioSourceSel = document.getElementById("audioSourceSelect");
     audioSourceSel.addEventListener("change", () => {
       const key = audioSourceSel.value;
       const isCustom = key === "custom_file";
       document.getElementById("customAudioUploadWrap").classList.toggle("hidden", !isCustom);
+      resetLoadedAudioState();
+
       if (!isCustom && FULL_RECITERS[key]) {
         document.getElementById("reciterDisplayName").value = FULL_RECITERS[key].name;
         loadAvatarImage(FULL_RECITERS[key].avatar, false);
+        if (FULL_RECITERS[key].everyAyah) {
+          loadCurrentAudioAndVerses(); // القراء الفوريون يتحملوا علطول في ثانية
+        } else {
+          showToast(`تم اختيار ${FULL_RECITERS[key].name} — اضغط «📥 تحميل الصوت» عند رغبتك.`);
+        }
       }
       renderStaticPreview();
+    });
+
+    document.getElementById("btnCancelAudioDl")?.addEventListener("click", () => {
+      if (audioFetchAbort) { try { audioFetchAbort.abort(); } catch {} }
     });
 
     document.getElementById("btnPickCustomAudio").addEventListener("click", () => document.getElementById("customAudioFileInput").click());
@@ -3667,14 +3965,24 @@ document.getElementById("btnWaveSlowToggle")?.addEventListener("click", (e) => {
 
       surahSel.value = String(s);
       populateAyahDropdowns(s, a1, a2);
-      if (rec && FULL_RECITERS[rec]) {
+if (rec && FULL_RECITERS[rec]) {
         audioSourceSel.value = rec;
-        document.getElementById("reciterDisplayName").value = FULL_RECITERS[rec].name;
       }
-      loadAvatarImage(FULL_RECITERS[audioSourceSel.value]?.avatar || "", false);
-drawWaveform();
+      const initRec = FULL_RECITERS[audioSourceSel.value];
+      if (initRec) {
+        document.getElementById("reciterDisplayName").value = initRec.name;
+        loadAvatarImage(initRec.avatar || "", false);
+      }
+      updateLoadBtnLabel();
+      drawWaveform();
       document.fonts?.ready.then(renderStaticPreview);
-      loadCurrentAudioAndVerses();
+
+      // لو قارئ فوري (آية بآية) يحمّل الآية والصوت علطول في ثانية؛ لو سورة كاملة يجيب النص بس والتحميل اختياري!
+      if (initRec?.everyAyah) {
+        loadCurrentAudioAndVerses();
+      } else {
+        loadVersesTextOnly();
+      }
     })();
     window.addEventListener("resize", () => {
       clearTimeout(window._rT);

@@ -9087,19 +9087,18 @@ let lastRandomHue = -100;
       });
     }
 // ================= محرك الفيديوهات الجاهزة (10 فيديوهات MP4 + المعرض) بدون أي API =================
-    const REAL_LOCAL_VIDEOS = [
-      { id: "v1",  label: "🎬 1. شلال",        url: "./videos/1.mp4" },
-      { id: "v2",  label: "🎬 2. بحر وغروب",   url: "./videos/2.mp4" },
-      { id: "v3",  label: "🎬 3. مطر حقيقي",   url: "./videos/3.mp4" },
-      { id: "v4",  label: "🎬 4. سحاب وسماء",  url: "./videos/4.mp4" },
-      { id: "v5",  label: "🎬 5. غابة وأشجار", url: "./videos/5.mp4" },
-      { id: "v6",  label: "🎬 6. ليل ونجوم",   url: "./videos/6.mp4" },
-      { id: "v7",  label: "🎬 7. جبال وضباب",  url: "./videos/7.mp4" },
-      { id: "v8",  label: "🎬 8. صحراء وغسق",  url: "./videos/8.mp4" },
-      { id: "v9",  label: "🎬 9. خريف وورق",   url: "./videos/9.mp4" },
-      { id: "v10", label: "🎬 10. أجواء هادئة", url: "./videos/10.mp4" }
+const REAL_LOCAL_VIDEOS = [
+      { id: "v1",  label: "🎬 1. شلال",        url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373831/j1yxlwgs70cclte8mqmz.mp4" },
+      { id: "v2",  label: "🎬 2. بحر وغروب",   url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373835/xykpkyjv2tkduxp5viby.mp4" },
+      { id: "v3",  label: "🎬 3. مطر حقيقي",   url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373842/uuy6mmuwdhuyhe6ttcex.mp4" },
+      { id: "v4",  label: "🎬 4. سحاب وسماء",  url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373848/yfjt2ns2vavnkgcbgexq.mp4" },
+      { id: "v5",  label: "🎬 5. غابة وأشجار", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373852/ohcknmg9ety7fugvemv1.mp4" },
+      { id: "v6",  label: "🎬 6. ليل ونجوم",   url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373861/y0nhmdlp9wdiumtebzmc.mp4" },
+      { id: "v7",  label: "🎬 7. جبال وضباب",  url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373870/allr5u8dkxvfmcbaja25.mp4" },
+      { id: "v8",  label: "🎬 8. صحراء وغسق",  url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373875/a5kwkcpxcukcb6olvcnc.mp4" },
+      { id: "v9",  label: "🎬 9. خريف وورق",   url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373881/m9ydy4qrschjv5p66nfo.mp4" },
+      { id: "v10", label: "🎬 10. أجواء هادئة", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373887/s2pqng8kz2gwsgvc3ax4.mp4" }
     ];
-
     const realVideoElCache = new Map();
     let studioMultiMediaPool = []; // [{ name, type: "image"|"video", el, url }]
     const studioPerAyahOverrides = new Map();
