@@ -3876,7 +3876,17 @@ const req = indexedDB.open("TilawatMushafDB", 5);
           fullSearchIndex = cached;
           return fullSearchIndex;
         }
-
+try {
+          const localIdxRes = await fetch("./offline-bundle/search-index.json");
+          if (localIdxRes.ok) {
+            const localList = await localIdxRes.json();
+            if (Array.isArray(localList) && localList.length >= 6000) {
+              fullSearchIndex = localList;
+              await dbPut("meta", "full_quran_search_v1", localList);
+              return fullSearchIndex;
+            }
+          }
+        } catch {}
         // المصدر الأول: AlQuran.cloud (يحتوي أرقام الصفحات الدقيقة)
         try {
           const res = await fetchWithTimeout("https://api.alquran.cloud/v1/quran/quran-simple-clean", 12000);
@@ -4067,7 +4077,23 @@ el.innerHTML = `<span class="surah-callig-name"><span>surah</span><span>${sid}</
 async function loadQcfPageFont(pageNum) {
       if (loadedQcfFonts.has(pageNum)) return true;
       const fontName = `QCF_V2_P${pageNum}`;
+      const localBundledUrl = `./offline-bundle/fonts/p${pageNum}.woff2`;
       const fontUrl = `https://verses.quran.foundation/fonts/quran/hafs/v2/woff2/p${pageNum}.woff2`;
+
+      try {
+        const localRes = await fetch(localBundledUrl);
+        if (localRes.ok) {
+          const buf = await localRes.arrayBuffer();
+          if (buf.byteLength > 1000) {
+            const localFont = new FontFace(fontName, buf);
+            await localFont.load();
+            document.fonts.add(localFont);
+            loadedQcfFonts.add(pageNum);
+            return true;
+          }
+        }
+      } catch {}
+
       try {
         let fontRes = null;
         if (window.isSecureContext && "caches" in window) {
@@ -4137,7 +4163,16 @@ const rawApiPageCache = new Map();
         Array.isArray(cached.verses) && cached.verses.length > 0 &&
         cached.verses.some((v) => (v.words || []).some((w) => w.code_v2));
       if (hasValidQcf) return cached;
-
+try {
+        const localPageRes = await fetch(`./offline-bundle/pages/p${safeP}.json`);
+        if (localPageRes.ok) {
+          const localPayload = await localPageRes.json();
+          if (localPayload && Array.isArray(localPayload.verses) && localPayload.verses.length > 0) {
+            await dbPut("pages", `page_${safeP}`, localPayload);
+            return localPayload;
+          }
+        }
+      } catch {}
       // تجميع كل الآيات التي تنتمي فعلياً لـ v2_page === safeP حتى لو أرجعها الـ API في الصفحة السابقة أو التالية
       try {
         const candidates = [safeP];

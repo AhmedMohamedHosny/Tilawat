@@ -1,0 +1,199 @@
+name: Build Full Offline Quran APK (~65MB)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Prepare web directory and bundle 604 Mushaf pages + fonts
+        run: |
+          mkdir -p www
+          cp -f *.html *.js *.css *.json *.jpg *.png www/ 2>/dev/null || true
+
+          cat << 'EOF' > build-bundle.js
+          const fs = require("fs");
+          const path = require("path");
+
+          const OUT_DIR = path.join(__dirname, "www", "offline-bundle");
+          const FONTS_DIR = path.join(OUT_DIR, "fonts");
+          const PAGES_DIR = path.join(OUT_DIR, "pages");
+
+          fs.mkdirSync(FONTS_DIR, { recursive: true });
+          fs.mkdirSync(PAGES_DIR, { recursive: true });
+
+          function normalizeArabic(text = "") {
+            return String(text || "")
+              .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "")
+              .replace(/[أإآٱ]/g, "ا")
+              .replace(/ى/g, "ي")
+              .replace(/ة/g, "ه")
+              .replace(/ؤ/g, "و")
+              .replace(/ئ/g, "ي")
+              .replace(/\s+/g, " ")
+              .trim()
+              .toLowerCase();
+          }
+
+          async function fetchRetry(url, isBinary = false, retries = 4) {
+            for (let i = 0; i < retries; i++) {
+              try {
+                const res = await fetch(url);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                return isBinary ? Buffer.from(await res.arrayBuffer()) : await res.json();
+              } catch (err) {
+                if (i === retries - 1) throw err;
+                await new Promise((r) => setTimeout(r, 600 * (i + 1)));
+              }
+            }
+          }
+
+          async function main() {
+            console.log("Downloading 604 QCF V2 fonts...");
+            for (let start = 1; start <= 604; start += 25) {
+              const batch = [];
+              for (let p = start; p < Math.min(605, start + 25); p++) {
+                batch.push(
+                  fetchRetry(`https://verses.quran.foundation/fonts/quran/hafs/v2/woff2/p${p}.woff2`, true)
+                    .then((buf) => fs.writeFileSync(path.join(FONTS_DIR, `p${p}.woff2`), buf))
+                );
+              }
+              await Promise.all(batch);
+            }
+
+            console.log("Downloading 114 Surahs (604 Mushaf pages)...");
+            const pagesMap = Array.from({ length: 605 }, () => []);
+            for (let start = 1; start <= 114; start += 12) {
+              const batch = [];
+              for (let ch = start; ch < Math.min(115, start + 12); ch++) {
+                const url = `https://api.quran.com/api/v4/verses/by_chapter/${ch}?mushaf=1&words=true&word_fields=code_v2,line_number,page_number,v2_page,text_uthmani&fields=chapter_id,juz_number,rub_el_hizb_number&per_page=300`;
+                batch.push(
+                  fetchRetry(url, false).then((json) => {
+                    for (const v of (json.verses || [])) {
+                      const pageSet = new Set();
+                      for (const w of (v.words || [])) {
+                        const vp = Number(w.v2_page || w.page_number || 0);
+                        if (vp >= 1 && vp <= 604) pageSet.add(vp);
+                      }
+                      for (const vp of pageSet) pagesMap[vp].push(v);
+                    }
+                  })
+                );
+              }
+              await Promise.all(batch);
+            }
+
+            for (let p = 1; p <= 604; p++) {
+              pagesMap[p].sort((a, b) => {
+                const [s1, a1] = a.verse_key.split(":").map(Number);
+                const [s2, a2] = b.verse_key.split(":").map(Number);
+                return (s1 - s2) || (a1 - a2);
+              });
+              fs.writeFileSync(
+                path.join(PAGES_DIR, `p${p}.json`),
+                JSON.stringify({ verses: pagesMap[p], _v2Complete: true })
+              );
+            }
+
+            console.log("Building 6,236-ayah offline search index...");
+            const searchJson = await fetchRetry("https://api.alquran.cloud/v1/quran/quran-simple-clean", false);
+            const searchList = [];
+            for (const s of (searchJson.data?.surahs || [])) {
+              for (const a of (s.ayahs || [])) {
+                searchList.push({
+                  s: s.number,
+                  a: a.numberInSurah,
+                  p: Math.max(1, Number(a.page) || 1),
+                  t: a.text || "",
+                  n: normalizeArabic(a.text || "")
+                });
+              }
+            }
+            searchList.sort((x, y) => (x.s - y.s) || (x.a - y.a));
+            fs.writeFileSync(path.join(OUT_DIR, "search-index.json"), JSON.stringify(searchList));
+            console.log("Bundle complete! Total size:", (fs.readdirSync(FONTS_DIR).length), "fonts");
+          }
+
+          main().catch((e) => { console.error(e); process.exit(1); });
+          EOF
+
+          node build-bundle.js
+
+      - name: Initialize Capacitor Android & Fullscreen Mode
+        run: |
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init "منصة تلاوات" "app.tilawat.quran" --web-dir www
+          npx cap add android
+
+          # إخفاء شريط الشاحن والساعة العلوي بالكامل (Fullscreen) وإبقاء الشاشة مضيئة
+          cat << 'EOF' > android/app/src/main/java/app/tilawat/quran/MainActivity.java
+          package app.tilawat.quran;
+
+          import android.os.Bundle;
+          import android.view.WindowManager;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                  WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+                  WindowInsetsControllerCompat controller = new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
+                  controller.hide(WindowInsetsCompat.Type.statusBars());
+                  controller.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+              }
+          }
+          EOF
+
+          # وضع أيقونة التطبيق الحقيقية على الأندرويد
+          if [ -f "icon-512.png" ]; then
+            for dir in android/app/src/main/res/mipmap-*; do
+              [ -d "$dir" ] && cp -f icon-512.png "$dir/ic_launcher.png" && cp -f icon-512.png "$dir/ic_launcher_round.png" && cp -f icon-512.png "$dir/ic_launcher_foreground.png"
+            done
+          fi
+
+          npx cap sync android
+
+      - name: Build and Sign Release APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          cd ..
+
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)
+          "$BUILD_TOOLS/zipalign" -v -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk tilawat-aligned.apk
+          keytool -genkey -v -keystore tilawat.keystore -alias tilawat -keyalg RSA -keysize 2048 -validity 10000 -storepass tilawat123 -keypass tilawat123 -dname "CN=Tilawat, OU=Quran, O=Tilawat, L=Cairo, S=Cairo, C=EG"
+          "$BUILD_TOOLS/apksigner" sign --ks tilawat.keystore --ks-pass pass:tilawat123 --key-pass pass:tilawat123 --out tilawat-offline.apk tilawat-aligned.apk
+          ls -lh tilawat-offline.apk
+
+      - name: Publish Offline APK to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v2.0-offline
+          name: تطبيق منصة تلاوات (نسخة المصحف الكامل أوفلاين)
+          body: يحتوي على المصحف الشريف كاملاً (604 صفحة بالخط العثماني وفهرس البحث) مدمجاً داخل التطبيق للعمل بدون إنترنت نهائياً وبوضع ملء الشاشة.
+          files: tilawat-offline.apk
