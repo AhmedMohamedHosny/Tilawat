@@ -7,7 +7,7 @@
   "dir": "rtl",
   "start_url": "/index.html",
   "scope": "/",
-  "display": "standalone",
+"display": "fullscreen",
   "orientation": "portrait",
   "background_color": "#071510",
   "theme_color": "#0b241c",
