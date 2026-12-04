@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#07261d" />
+  <title>قناة منصة تلاوات المباشرة | Tilawat Quran TV</title>
+  <link rel="icon" type="image/jpeg" href="ahm.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg1: #0c4232;
+      --bg2: #07261d;
+      --bg3: #04140f;
+      --wave-color: rgba(224, 190, 116, 0.12);
+      --banner-bg: #062c20;
+      --banner-border: #e0be74;
+      --banner-text: #fcf8ee;
+      --pill-bg: linear-gradient(135deg, #e0be74, #c59843);
+      --pill-text: #061b14;
+      --ayah-color: #fefbf2;
+      --ayah-active: #f5d78e;
+      --ayah-shadow: rgba(0, 0, 0, 0.45);
+      --bismillah-color: #f7e3b0;
+      --bar-bg: rgba(4, 24, 18, 0.90);
+      --bar-border: rgba(224, 190, 116, 0.38);
+      --word-key: #f3d27a;
+      --word-val: #f4f1e6;
+      --ticker-bg: #eceae2;
+      --ticker-text: #0b241c;
+      --clock-bg: #083024;
+      --clock-text: #f3d27a;
+      --silhouette: #02100b;
+      --bg-img-opacity: 0.24;
+      --ayah-scale: 1;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "IBM Plex Sans Arabic", "Amiri", sans-serif;
+      background: var(--bg3);
+      color: var(--ayah-color);
+      user-select: none;
+    }
+
+    .hidden { display: none !important; }
+
+    /* ================= TV BROADCAST STAGE ================= */
+    .tv-stage {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: radial-gradient(ellipse at 50% 35%, var(--bg1) 0%, var(--bg2) 55%, var(--bg3) 100%);
+      overflow: hidden;
+      transition: background 0.7s ease;
+    }
+
+    /* طبقات الخلفية الفنية (الخطوط التموجية + الزخرفة الهندسية + صورة المسجد/الخلفية المخصصة) */
+    .tv-bg-layers {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .tv-custom-bg-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: var(--bg-img-opacity);
+      filter: saturate(0.88) contrast(1.04);
+      transform: scale(1.04);
+      animation: tvSlowPan 38s ease-in-out infinite alternate;
+      transition: opacity 0.6s ease;
+    }
+
+    @keyframes tvSlowPan {
+      0% { transform: scale(1.04) translate3d(0, 0, 0); }
+      100% { transform: scale(1.11) translate3d(-1.5%, -1%, 0); }
+    }
+
+    .tv-waves-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.9;
+    }
+
+    .tv-mosque-silhouette {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: var(--bg-img-opacity);
+      transition: opacity 0.5s ease;
+    }
+
+    .tv-geo-frame {
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at 12% 20%, rgba(255,255,255,0.06) 0, transparent 42%),
+        radial-gradient(circle at 88% 75%, rgba(255,255,255,0.05) 0, transparent 40%);
+    }
+
+    /* ================= TOP HEADER (LOGO + SURAH BANNER) ================= */
+    .tv-top-area {
+      position: relative;
+      z-index: 10;
+      padding: calc(14px + env(safe-area-inset-top, 0px)) clamp(14px, 3vw, 34px) 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tv-logo-badge {
+      position: absolute;
+      top: calc(14px + env(safe-area-inset-top, 0px));
+      right: clamp(14px, 3vw, 34px);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: var(--banner-bg);
+      border: 1.5px solid var(--banner-border);
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(8px);
+    }
+
+    .tv-logo-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--banner-border);
+      flex-shrink: 0;
+    }
+
+    .tv-logo-texts {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .tv-logo-title {
+      font-family: "Amiri", serif;
+      font-size: clamp(15px, 1.7vw, 22px);
+      font-weight: 700;
+      color: var(--banner-text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tv-logo-sub {
+      font-size: clamp(8.5px, 0.8vw, 11px);
+      letter-spacing: 1.4px;
+      color: var(--banner-border);
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+      box-shadow: 0 0 10px #ef4444;
+      animation: livePulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+
+    /* بانر اسم السورة المزخرف في أعلى المنتصف */
+    .tv-surah-banner {
+      margin-top: clamp(4px, 1.2vh, 14px);
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(12px, 2vw, 26px);
+      padding: clamp(7px, 1.1vh, 12px) clamp(26px, 5vw, 72px);
+      min-width: min(560px, 72vw);
+      background: linear-gradient(90deg, transparent 0%, var(--banner-bg) 14%, var(--banner-bg) 86%, transparent 100%);
+      border-top: 1.5px solid var(--banner-border);
+      border-bottom: 1.5px solid var(--banner-border);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+    }
+
+    .banner-ornament {
+      color: var(--banner-border);
+      font-size: clamp(14px, 1.8vw, 22px);
+      opacity: 0.9;
+    }
+
+    .tv-surah-title {
+      font-family: "Amiri", serif;
+      font-size: clamp(19px, 2.5vw, 34px);
+      font-weight: 700;
+      color: var(--banner-text);
+      letter-spacing: 0.3px;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.4);
+    }
+
+    /* ================= CENTER STAGE (BISMILLAH / AYAH SLIDES / BUMPER) ================= */
+    .tv-center-stage {
+      position: relative;
+      z-index: 8;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(10px, 2vh, 26px) clamp(18px, 6vw, 90px);
+      text-align: center;
+      min-height: 0;
+    }
+
+    /* شاشة البسملة الافتتاحية */
+    .tv-bismillah-view {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      animation: fadeSlideIn 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .tv-bismillah-text {
+      font-family: "Amiri Quran", "Amiri", serif;
+      font-size: clamp(38px, 6.8vw, 92px);
+      line-height: 1.65;
+      color: var(--bismillah-color);
+      text-shadow: 0 6px 28px var(--ayah-shadow);
+    }
+
+    /* شريحة الآيات */
+    .tv-ayahs-view {
+      width: 100%;
+      max-width: 1180px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(10px, 2vh, 22px);
+      animation: fadeSlideIn 0.55s ease;
+    }
+
+    .tv-ayahs-flow {
+      font-family: "Amiri Quran", "Amiri", serif;
+      font-size: calc(clamp(26px, 4.1vw, 60px) * var(--ayah-scale));
+      line-height: 2.05;
+      color: var(--ayah-color);
+      text-shadow: 0 4px 20px var(--ayah-shadow);
+      word-spacing: 3px;
+      transition: font-size 0.25s ease;
+    }
+
+    .tv-ayah-span {
+      display: inline;
+      padding: 2px 6px;
+      border-radius: 12px;
+      transition: color 0.35s ease, background 0.35s ease, text-shadow 0.35s ease;
+      opacity: 0.78;
+    }
+
+    .tv-ayah-span.is-active {
+      opacity: 1;
+      color: var(--ayah-active);
+      background: rgba(255, 255, 255, 0.08);
+      text-shadow: 0 0 24px rgba(245, 215, 142, 0.42), 0 4px 18px var(--ayah-shadow);
+    }
+
+    .tv-ayah-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 1.25em;
+      height: 1.25em;
+      margin: 0 6px;
+      padding: 0 4px;
+      border-radius: 50%;
+      border: 1.8px solid var(--banner-border);
+      font-family: "Amiri", serif;
+      font-size: 0.52em;
+      font-weight: 700;
+      vertical-align: middle;
+      color: var(--banner-border);
+      background: rgba(0, 0, 0, 0.16);
+    }
+
+    .tv-en-trans {
+      max-width: 920px;
+      direction: ltr;
+      font-family: Georgia, serif;
+      font-style: italic;
+      font-size: clamp(13px, 1.45vw, 22px);
+      line-height: 1.55;
+      color: rgba(255, 255, 255, 0.88);
+      background: rgba(0, 0, 0, 0.22);
+      padding: 8px 18px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    /* شاشة الفاصل التلفزيوني بين السور (Bumper) */
+    .tv-bumper-view {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 24px 36px;
+      border-radius: 22px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1.5px solid var(--banner-border);
+      backdrop-filter: blur(10px);
+      animation: fadeSlideIn 0.6s ease;
+    }
+
+    .tv-bumper-tag {
+      font-size: clamp(12px, 1.2vw, 17px);
+      font-weight: 700;
+      color: var(--banner-border);
+      padding: 4px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--banner-border);
+      background: rgba(255,255,255,0.06);
+    }
+
+    .tv-bumper-surah {
+      font-family: "Amiri", serif;
+      font-size: clamp(28px, 4vw, 54px);
+      font-weight: 700;
+      color: var(--ayah-color);
+    }
+
+    .tv-bumper-reciter {
+      font-size: clamp(16px, 1.9vw, 26px);
+      color: var(--banner-border);
+      font-weight: 600;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ================= LOWER THIRD (META PILLS + GHARIB/TAFSIR BAR + QR + TICKER) ================= */
+    .tv-lower-third {
+      position: relative;
+      z-index: 12;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .tv-meta-and-meaning-wrap {
+      position: relative;
+      padding: 0 clamp(14px, 3vw, 38px) 8px;
+      display: flex;
+      align-items: flex-end;
+      gap: 14px;
+    }
+
+    .tv-info-stack {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    /* شريط البطاقات الثلاثة (الجزء - القارئ - مكية/مدنية) */
+    .tv-meta-pills {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: nowrap;
+    }
+
+    .tv-pill {
+      background: var(--pill-bg);
+      color: var(--pill-text);
+      font-weight: 800;
+      font-size: clamp(12px, 1.35vw, 20px);
+      padding: clamp(4px, 0.7vh, 8px) clamp(12px, 2vw, 28px);
+      border-radius: 6px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tv-pill.reciter-pill {
+      flex: 1;
+      max-width: 540px;
+      justify-content: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* شريط معاني الكلمات الغريبة أو التفسير المختصر */
+    .tv-meaning-bar {
+      background: var(--bar-bg);
+      border: 1px solid var(--bar-border);
+      border-radius: 8px;
+      padding: clamp(7px, 1vh, 11px) 16px;
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
+    }
+
+    .meaning-item {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+      font-size: clamp(12px, 1.25vw, 18px);
+      line-height: 1.5;
+    }
+
+    .meaning-key {
+      color: var(--word-key);
+      font-weight: 800;
+    }
+
+    .meaning-val {
+      color: var(--word-val);
+      font-weight: 500;
+    }
+
+    .meaning-sep {
+      color: var(--banner-border);
+      opacity: 0.5;
+    }
+
+    /* مربع QR Code أسفل اليسار */
+    .tv-qr-card {
+      flex-shrink: 0;
+      background: #ffffff;
+      border: 2px solid var(--banner-border);
+      border-radius: 10px;
+      padding: 5px;
+      width: clamp(78px, 7.6vw, 114px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      text-decoration: none;
+    }
+
+    .tv-qr-label {
+      font-size: clamp(8.5px, 0.78vw, 11px);
+      font-weight: 800;
+      color: #08241b;
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    .tv-qr-card img {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      display: block;
+      border-radius: 4px;
+    }
+
+    /* ================= BOTTOM TICKER + LIVE CLOCK ================= */
+    .tv-ticker-wrap {
+      width: 100%;
+      height: clamp(34px, 4.6vh, 46px);
+      background: var(--ticker-bg);
+      color: var(--ticker-text);
+      display: flex;
+      align-items: stretch;
+      border-top: 2px solid var(--banner-border);
+      overflow: hidden;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .tv-clock-box {
+      background: var(--clock-bg);
+      color: var(--clock-text);
+      padding: 0 clamp(12px, 1.8vw, 24px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: monospace;
+      font-size: clamp(14px, 1.5vw, 21px);
+      font-weight: 800;
+      letter-spacing: 1px;
+      flex-shrink: 0;
+      z-index: 2;
+      box-shadow: -4px 0 14px rgba(0,0,0,0.28);
+    }
+
+    .tv-ticker-viewport {
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .tv-ticker-track {
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+      font-size: clamp(13px, 1.3vw, 18.5px);
+      font-weight: 700;
+      will-change: transform;
+      animation: tickerRtlScroll 42s linear infinite;
+    }
+
+    .tv-ticker-track:hover { animation-play-state: paused; }
+
+    @keyframes tickerRtlScroll {
+      0%   { transform: translateX(-100%); }
+      100% { transform: translateX(100vw); }
+    }
+
+    .ticker-dot {
+      display: inline-block;
+      margin: 0 22px;
+      color: var(--clock-bg);
+      font-size: 1.1em;
+    }
+
+    /* ================= AUTO-HIDING FLOATING VIEWER HUD ================= */
+    .viewer-hud {
+      position: fixed;
+      top: calc(14px + env(safe-area-inset-top, 0px));
+      left: clamp(12px, 2.5vw, 28px);
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      background: rgba(5, 20, 15, 0.84);
+      border: 1px solid rgba(224, 190, 116, 0.4);
+      padding: 6px 8px;
+      border-radius: 999px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .tv-stage.hud-hidden .viewer-hud {
+      opacity: 0;
+      transform: translateY(-18px);
+      pointer-events: none;
+    }
+
+    .hud-btn {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f7f3e8;
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      text-decoration: none;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .hud-btn:hover { background: rgba(224, 190, 116, 0.22); border-color: #e0be74; color: #f5d78e; }
+    .hud-btn.gold { background: linear-gradient(135deg, #eccd82, #c19442); color: #071510; border-color: transparent; }
+
+    /* نافذة بدء البث */
+    .start-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: radial-gradient(circle at center, rgba(7, 38, 29, 0.82), rgba(3, 12, 9, 0.94));
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .start-card {
+      width: min(440px, 94vw);
+      background: linear-gradient(160deg, rgba(14, 48, 36, 0.96), rgba(6, 22, 17, 0.98));
+      border: 1.5px solid #e0be74;
+      border-radius: 24px;
+      padding: 26px 22px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .start-card img {
+      width: 72px;
+      height: 72px;
+      border-radius: 18px;
+      border: 2px solid #e0be74;
+      object-fit: cover;
+    }
+
+    .start-card h1 {
+      font-family: "Amiri", serif;
+      font-size: 26px;
+      color: #f3d27a;
+    }
+
+    .start-card p {
+      font-size: 13.5px;
+      color: rgba(247, 243, 232, 0.78);
+      line-height: 1.7;
+    }
+
+    .start-play-btn {
+      width: 100%;
+      padding: 14px 18px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #eccd82, #c19442);
+      color: #071510;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(224, 190, 116, 0.35);
+    }
+
+    /* نافذة الوضع الشخصي للمشاهد */
+    .personal-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(3, 12, 9, 0.75);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .personal-card {
+      width: min(440px, 94vw);
+      background: #0a2018;
+      border: 1.5px solid #e0be74;
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    .personal-card h3 {
+      font-family: "Amiri", serif;
+      color: #f3d27a;
+      font-size: 20px;
+    }
+
+    .p-sel {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.38);
+      border: 1px solid rgba(224, 190, 116, 0.35);
+      color: #f7f3e8;
+      border-radius: 11px;
+      padding: 9px 11px;
+      font-family: inherit;
+      font-size: 13.5px;
+      outline: none;
+    }
+    .p-sel option { background: #0a2018; color: #f7f3e8; }
+
+    .tv-toast {
+      position: fixed;
+      bottom: 62px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 95;
+      background: rgba(6, 26, 20, 0.94);
+      border: 1px solid #e0be74;
+      color: #f3d27a;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+
+    /* استجابة الموبايل والشاشات الصغيرة */
+    @media (max-width: 720px) {
+      .tv-logo-badge {
+        position: static;
+        align-self: flex-start;
+        padding: 5px 10px;
+      }
+      .tv-top-area { gap: 6px; padding-top: calc(8px + env(safe-area-inset-top, 0px)); }
+      .tv-surah-banner { min-width: 90%; padding: 6px 18px; }
+      .tv-meta-and-meaning-wrap { padding: 0 10px 6px; gap: 8px; }
+      .tv-qr-card { width: 64px; padding: 3px; }
+      .tv-meta-pills { gap: 5px; }
+      .tv-pill { font-size: 11px; padding: 4px 8px; }
+      .tv-meaning-bar { padding: 6px 10px; gap: 8px; min-height: 32px; }
+      .meaning-item { font-size: 11.5px; }
+      .viewer-hud { top: auto; bottom: 54px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 95vw; justify-content: center; }
+      .tv-stage.hud-hidden .viewer-hud { transform: translateX(-50%) translateY(20px); }
+    }
+  </style>
+</head>
+<body>
+  <main class="tv-stage" id="tvStage">
+    <!-- طبقات الخلفية الفنية -->
+    <div class="tv-bg-layers">
+      <!-- صورة خلفية مخصصة يرفعها المشرف -->
+      <img id="tvCustomBgImg" class="tv-custom-bg-img hidden" alt="" />
+
+      <!-- خطوط الأمواج التلفزيونية والزخرفة الهندسية -->
+      <svg class="tv-waves-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <pattern id="islamicGeo" width="120" height="120" patternUnits="userSpaceOnUse">
+            <path d="M60 8 L74 46 L112 60 L74 74 L60 112 L46 74 L8 60 L46 46 Z" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1.2"/>
+            <circle cx="60" cy="60" r="18" fill="none" stroke="rgba(255,255,255,0.045)" stroke-width="1"/>
+          </pattern>
+        </defs>
+        <rect width="1600" height="900" fill="url(#islamicGeo)" />
+        <g fill="none" stroke="var(--wave-color)" stroke-width="2">
+          <path d="M-80 260 Q 380 80, 820 340 T 1680 240" />
+          <path d="M-80 300 Q 390 120, 830 380 T 1680 280" />
+          <path d="M-80 340 Q 400 160, 840 420 T 1680 320" />
+          <path d="M-80 380 Q 410 200, 850 460 T 1680 360" />
+          <path d="M-80 420 Q 420 240, 860 500 T 1680 400" />
+          <path d="M-80 460 Q 430 280, 870 540 T 1680 440" />
+          <path d="M-80 500 Q 440 320, 880 580 T 1680 480" />
+          <path d="M-80 540 Q 450 360, 890 620 T 1680 520" />
+          <path d="M-80 580 Q 460 400, 900 660 T 1680 560" />
+        </g>
+      </svg>
+
+      <!-- خلفية المئذنة والقبة الإسلامية الظلية -->
+      <svg id="tvMosqueArt" class="tv-mosque-silhouette" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <g fill="var(--silhouette)">
+          <rect x="752" y="250" width="96" height="650" rx="6" />
+          <rect x="738" y="340" width="124" height="20" rx="4" />
+          <rect x="742" y="470" width="116" height="22" rx="4" />
+          <path d="M760 250 Q800 130 840 250 Z" />
+          <rect x="797" y="105" width="6" height="58" />
+          <circle cx="800" cy="112" r="9" />
+          <path d="M980 900 L980 650 Q1160 440 1340 650 L1340 900 Z" opacity="0.72" />
+          <rect x="1157" y="495" width="6" height="45" opacity="0.72" />
+          <rect x="260" y="420" width="44" height="480" opacity="0.65" />
+          <path d="M262 420 Q282 340 302 420 Z" opacity="0.65" />
+          <rect x="252" y="510" width="60" height="12" opacity="0.65" />
+          <path d="M350 900 L350 740 Q460 610 570 740 L570 900 Z" opacity="0.58" />
+        </g>
+      </svg>
+
+      <div class="tv-geo-frame"></div>
+    </div>
+
+    <!-- شريط التحكم العائم للمشاهد (يختفي تلقائياً بعد 3.5 ثوانٍ) -->
+    <nav class="viewer-hud" id="viewerHud" aria-label="أدوات المشاهد">
+      <a href="index.html" class="hud-btn" title="العودة للمنصة">🏠 الرئيسية</a>
+      <button type="button" class="hud-btn gold" id="hudPlayPauseBtn">⏸ إيقاف</button>
+      <button type="button" class="hud-btn" id="hudMuteBtn">🔊</button>
+      <button type="button" class="hud-btn" id="hudFullscreenBtn" title="وضع التلفزيون بملء الشاشة">⛶ ملء الشاشة</button>
+      <button type="button" class="hud-btn" id="hudPersonalBtn" title="اختر سورة أو قارئاً خاصاً بك">🎛️ وضع خاص</button>
+      <button type="button" class="hud-btn hidden" id="hudBackLiveBtn" style="background:rgba(239,68,68,0.22); border-color:#ef4444; color:#fecaca;">🔴 العودة للبث الموحد</button>
+      <button type="button" class="hud-btn" id="hudOpenMushafBtn" title="افتح الآية الحالية في المصحف">📖 بالمصحف</button>
+      <button type="button" class="hud-btn" id="hudMakeReelBtn" title="اصنع ريلز من هذه الآية">🎬 ريلز</button>
+      <a href="channel-admin.html" class="hud-btn hidden" id="hudAdminBtn" style="border-color:#10b981; color:#6ee7b7;">⚙️ غرفة المشرف</a>
+    </nav>
+
+    <!-- الجزء العلوي: لوجو القناة + بانر السورة -->
+    <header class="tv-top-area">
+      <div class="tv-logo-badge" id="tvLogoBadge">
+        <img src="ahm.jpg" alt="شعار منصة تلاوات" class="tv-logo-icon" />
+        <div class="tv-logo-texts">
+          <div class="tv-logo-title">
+            <span id="tvChannelName">منصة تلاوات</span>
+            <span class="live-dot" id="tvLiveDot" title="بث مباشر"></span>
+          </div>
+          <div class="tv-logo-sub" id="tvChannelSub">TILAWAT QURAN TV</div>
+        </div>
+      </div>
+
+      <div class="tv-surah-banner" id="tvSurahBanner">
+        <span class="banner-ornament">❖</span>
+        <span class="tv-surah-title" id="tvSurahTitle">سورة النصر (١١٠)</span>
+        <span class="banner-ornament">❖</span>
+      </div>
+    </header>
+
+    <!-- قلب الشاشة: البسملة / الآيات / فاصل السورة -->
+    <section class="tv-center-stage">
+      <!-- 1) شاشة البسملة -->
+      <div class="tv-bismillah-view hidden" id="tvBismillahView">
+        <div class="tv-bismillah-text">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+      </div>
+
+      <!-- 2) شاشة الآيات المتزامنة -->
+      <div class="tv-ayahs-view hidden" id="tvAyahsView">
+        <div class="tv-ayahs-flow" id="tvAyahsFlow"></div>
+        <div class="tv-en-trans hidden" id="tvEnTrans"></div>
+      </div>
+
+      <!-- 3) فاصل تلفزيوني ناعم بين السور -->
+      <div class="tv-bumper-view hidden" id="tvBumperView">
+        <span class="tv-bumper-tag" id="tvBumperTag">التلاوة القادمة • بث مباشر</span>
+        <div class="tv-bumper-surah" id="tvBumperSurah">سورة الإخلاص</div>
+        <div class="tv-bumper-reciter" id="tvBumperReciter">بصوت الشيخ محمود خليل الحصري</div>
+      </div>
+    </section>
+
+    <!-- الثلث السفلي: بطاقات البيانات + شريط المعاني/التفسير + الـ QR + الشريط الإخباري والساعة -->
+    <footer class="tv-lower-third">
+      <div class="tv-meta-and-meaning-wrap">
+        <div class="tv-info-stack">
+          <div class="tv-meta-pills" id="tvMetaPills">
+            <div class="tv-pill" id="tvJuzPill">الجزء ٣٠</div>
+            <div class="tv-pill reciter-pill" id="tvReciterPill">✦ الشيخ محمود خليل الحصري ✦</div>
+            <div class="tv-pill" id="tvTypePill">مدنية</div>
+          </div>
+
+          <div class="tv-meaning-bar" id="tvMeaningBar">
+            <span class="meaning-item">
+              <span class="meaning-key">منصة تلاوات:</span>
+              <span class="meaning-val">جاري تجهيز البث المباشر...</span>
+            </span>
+          </div>
+        </div>
+
+        <a class="tv-qr-card" id="tvQrCard" href="https://tilawat-quran-eight.vercel.app/" target="_blank" rel="noopener">
+          <div class="tv-qr-label" id="tvQrLabel">تطبيق منصة تلاوات</div>
+          <img id="tvQrImg" alt="QR منصة تلاوات" />
+        </a>
+      </div>
+
+      <div class="tv-ticker-wrap" id="tvTickerWrap">
+        <div class="tv-clock-box" id="tvClockBox">00:00</div>
+        <div class="tv-ticker-viewport">
+          <div class="tv-ticker-track" id="tvTickerTrack">
+            مرحباً بكم في قناة منصة تلاوات المباشرة للقرآن الكريم
+          </div>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- شاشة بدء البث -->
+  <div class="start-overlay" id="startOverlay">
+    <div class="start-card">
+      <img src="ahm.jpg" alt="منصة تلاوات" />
+      <h1>قناة منصة تلاوات المباشرة</h1>
+      <p id="startLiveSummary">بث قرآني مباشر 24 ساعة مع الآيات المتزامنة ومعاني غريب القرآن ومواقيت الصلاة — جاهز للعرض على التلفزيون والكمبيوتر والهاتف.</p>
+      <button type="button" class="start-play-btn" id="btnStartBroadcast">▶ بدء المشاهدة والاستماع الآن</button>
+      <a href="index.html" style="color:rgba(247,243,232,0.65); font-size:12.5px; text-decoration:none;">← العودة للصفحة الرئيسية</a>
+    </div>
+  </div>
+
+  <!-- نافذة الوضع الشخصي للمشاهد -->
+  <div class="personal-modal hidden" id="personalModal">
+    <div class="personal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3>🎛️ اختيار تلاوة خاصة بك</h3>
+        <button type="button" class="hud-btn" id="closePersonalBtn">✕</button>
+      </div>
+      <p style="font-size:12px; color:rgba(247,243,232,0.7);">يمكنك اختيار أي قارئ أو سورة لمشاهدتها على جهازك دون تغيير البث العام، والعودة للبث الموحد في أي لحظة.</p>
+      <div>
+        <label style="font-size:12px; color:#e0be74; display:block; margin-bottom:4px;">القارئ:</label>
+        <select id="personalReciterSel" class="p-sel"></select>
+      </div>
+      <div>
+        <label style="font-size:12px; color:#e0be74; display:block; margin-bottom:4px;">السورة:</label>
+        <select id="personalSurahSel" class="p-sel"></select>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="start-play-btn" id="applyPersonalBtn" style="flex:1; padding:10px; font-size:14px;">▶ تشغيل الآن</button>
+        <button type="button" class="hud-btn" id="returnLiveFromModalBtn" style="padding:10px 14px;">🔴 البث الموحد</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tv-toast hidden" id="tvToast"></div>
+  <audio id="tvAudio" preload="auto" crossorigin="anonymous"></audio>
+
+  <script type="module">
+    import {
+      SURAHS,
+      CHANNEL_RECITERS,
+      CHANNEL_THEMES,
+      DEFAULT_CHANNEL_CONFIG,
+      subscribeChannelConfig,
+      subscribeAuth,
+      isAdminUser,
+      getSurahInfo,
+      getAyahAudioUrl,
+      fetchSurahBundle,
+      buildMeaningBarItems,
+      fetchPrayerAndDateInfo,
+      formatPrayerTickerSegment,
+      buildQrImageUrl,
+      groupAyahsIntoSlides,
+      toArabicDigits
+    } from "./channel-core.js";
+
+    const audioEl = document.getElementById("tvAudio");
+    const tvStage = document.getElementById("tvStage");
+
+    let config = { ...DEFAULT_CHANNEL_CONFIG };
+    let started = false;
+    let isMuted = false;
+    let isPaused = false;
+    let personalMode = false;
+
+    let activeReciterKey = config.reciterKey;
+    let activeSurahNum = config.surahNum;
+    let currentBundle = null;
+    let currentSlides = [];
+    let currentSlideIdx = 0;
+    let currentAyahNum = 1;
+    let playToken = 0;
+    let lastLiveBroadcastSig = "";
+    let prayerInfo = null;
+    let wakeLockObj = null;
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("tvToast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 2800);
+    }
+
+    async function requestWakeLock() {
+      try {
+        if ("wakeLock" in navigator && !wakeLockObj) {
+          wakeLockObj = await navigator.wakeLock.request("screen");
+          wakeLockObj.addEventListener("release", () => { wakeLockObj = null; });
+        }
+      } catch {}
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && started) requestWakeLock();
+    });
+
+    let hudTimer = null;
+    function showHudTemporarily() {
+      tvStage.classList.remove("hud-hidden");
+      clearTimeout(hudTimer);
+      if (started && !isPaused) {
+        hudTimer = setTimeout(() => tvStage.classList.add("hud-hidden"), 3500);
+      }
+    }
+    ["mousemove", "pointerdown", "keydown", "touchstart"].forEach((ev) => {
+      window.addEventListener(ev, showHudTemporarily, { passive: true });
+    });
+
+    function updateClock() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      document.getElementById("tvClockBox").textContent = `${hh}:${mm}`;
+    }
+    updateClock();
+    setInterval(updateClock, 10000);
+
+    function rebuildTickerContent() {
+      const segments = [];
+      const recName = CHANNEL_RECITERS[activeReciterKey]?.name || "";
+      const sInfo = getSurahInfo(activeSurahNum);
+      segments.push(`تلاوة الآن: سورة ${sInfo.name} بصوت ${recName}`);
+
+      if (config.showPrayerTimes && prayerInfo) {
+        segments.push(...formatPrayerTickerSegment(prayerInfo, config.prayerCityLabel || "القاهرة"));
+      }
+      if (Array.isArray(config.tickerMessages)) {
+        config.tickerMessages.map((m) => String(m || "").trim()).filter(Boolean).forEach((m) => segments.push(m));
+      }
+
+      const track = document.getElementById("tvTickerTrack");
+      const html = segments.map((s) => `<span>${s.replace(/</g, "&lt;")}</span>`).join(`<span class="ticker-dot">❖</span>`);
+      track.innerHTML = html;
+
+      const totalChars = segments.join(" ").length;
+      const durSec = Math.max(24, Math.min(95, Math.round(totalChars * 0.22)));
+      track.style.animationDuration = `${durSec}s`;
+    }
+
+    async function refreshPrayers() {
+      prayerInfo = await fetchPrayerAndDateInfo(config.prayerCity || "Cairo", config.prayerCountry || "Egypt");
+      rebuildTickerContent();
+    }
+    setInterval(refreshPrayers, 15 * 60 * 1000);
+
+    function applyThemeAndLayout() {
+      const th = CHANNEL_THEMES[config.themeId] || CHANNEL_THEMES.tilawat_emerald;
+      const r = document.documentElement.style;
+      r.setProperty("--bg1", th.bg1);
+      r.setProperty("--bg2", th.bg2);
+      r.setProperty("--bg3", th.bg3);
+      r.setProperty("--wave-color", th.waveColor);
+      r.setProperty("--banner-bg", th.bannerBg);
+      r.setProperty("--banner-border", th.bannerBorder);
+      r.setProperty("--banner-text", th.bannerText);
+      r.setProperty("--pill-bg", th.pillBg);
+      r.setProperty("--pill-text", th.pillText);
+      r.setProperty("--ayah-color", th.ayahColor);
+      r.setProperty("--ayah-active", th.ayahActive);
+      r.setProperty("--ayah-shadow", th.ayahShadow);
+      r.setProperty("--bismillah-color", th.bismillahColor);
+      r.setProperty("--bar-bg", th.barBg);
+      r.setProperty("--bar-border", th.barBorder);
+      r.setProperty("--word-key", th.wordKeyColor);
+      r.setProperty("--word-val", th.wordValColor);
+      r.setProperty("--ticker-bg", th.tickerBg);
+      r.setProperty("--ticker-text", th.tickerText);
+      r.setProperty("--clock-bg", th.clockBg);
+      r.setProperty("--clock-text", th.clockText);
+      r.setProperty("--silhouette", th.silhouetteColor);
+      r.setProperty("--bg-img-opacity", String(Math.max(0, Math.min(0.75, Number(config.bgImageOpacity ?? 0.24)))));
+      r.setProperty("--ayah-scale", String(Math.max(0.7, Math.min(1.4, Number(config.ayahFontScale || 1)))));
+
+      const bgImg = document.getElementById("tvCustomBgImg");
+      const mosqueArt = document.getElementById("tvMosqueArt");
+      if (config.customBgUrl && config.customBgUrl.trim()) {
+        if (bgImg.src !== config.customBgUrl.trim()) bgImg.src = config.customBgUrl.trim();
+        bgImg.classList.remove("hidden");
+        mosqueArt.classList.add("hidden");
+      } else {
+        bgImg.classList.add("hidden");
+        mosqueArt.classList.toggle("hidden", config.showMosqueArt === false);
+      }
+
+      document.getElementById("tvChannelName").textContent = config.channelName || "منصة تلاوات";
+      document.getElementById("tvChannelSub").textContent = config.channelSub || "TILAWAT QURAN TV";
+      document.getElementById("tvLogoBadge").classList.toggle("hidden", !config.showLogo);
+      document.getElementById("tvLiveDot").classList.toggle("hidden", !config.showLiveDot || personalMode);
+      document.getElementById("tvSurahBanner").classList.toggle("hidden", !config.showSurahBanner);
+      document.getElementById("tvMetaPills").classList.toggle("hidden", !config.showMetaStrip);
+      document.getElementById("tvMeaningBar").classList.toggle("hidden", !config.showBottomMeaningBar);
+      document.getElementById("tvQrCard").classList.toggle("hidden", !config.showQrBox);
+      document.getElementById("tvTickerWrap").classList.toggle("hidden", !config.showTicker);
+      document.getElementById("tvClockBox").classList.toggle("hidden", !config.showClock);
+      document.getElementById("hudPersonalBtn").classList.toggle("hidden", !config.allowViewerPersonalMode);
+
+      const qrCard = document.getElementById("tvQrCard");
+      const qrImg = document.getElementById("tvQrImg");
+      const targetQr = (config.qrUrl || "https://tilawat-quran-eight.vercel.app/").trim();
+      qrCard.href = targetQr;
+      document.getElementById("tvQrLabel").textContent = config.qrLabel || "تطبيق منصة تلاوات";
+      const nextQrSrc = buildQrImageUrl(targetQr, 180);
+      if (qrImg.dataset.url !== nextQrSrc) {
+        qrImg.src = nextQrSrc;
+        qrImg.dataset.url = nextQrSrc;
+      }
+
+      const sInfo = getSurahInfo(activeSurahNum);
+      const rName = CHANNEL_RECITERS[activeReciterKey]?.name || "";
+      document.getElementById("startLiveSummary").textContent =
+        `يُذاع الآن: سورة ${sInfo.name} — بصوت ${rName} • اضغط لبدء المشاهدة والاستماع المباشر.`;
+
+      if (currentSlides[currentSlideIdx]) {
+        renderSlideOnScreen(currentSlides[currentSlideIdx], currentAyahNum);
+      }
+      rebuildTickerContent();
+    }
+
+    function setCenterView(which) {
+      document.getElementById("tvBismillahView").classList.toggle("hidden", which !== "bismillah");
+      document.getElementById("tvAyahsView").classList.toggle("hidden", which !== "ayahs");
+      document.getElementById("tvBumperView").classList.toggle("hidden", which !== "bumper");
+    }
+
+    function updateMetaStrip(surahInfo, reciterKey, juzNum) {
+      document.getElementById("tvSurahTitle").textContent = `سورة ${surahInfo.name} (${toArabicDigits(surahInfo.n)})`;
+      document.getElementById("tvJuzPill").textContent = `الجزء ${toArabicDigits(juzNum || surahInfo.juz)}`;
+      document.getElementById("tvReciterPill").textContent = `✦ ${CHANNEL_RECITERS[reciterKey]?.name || ""} ✦`;
+      document.getElementById("tvTypePill").textContent = surahInfo.type;
+    }
+
+    function renderSlideOnScreen(slideAyahs, activeAyahNumber) {
+      if (!Array.isArray(slideAyahs) || !slideAyahs.length) return;
+      const flow = document.getElementById("tvAyahsFlow");
+      const totalChars = slideAyahs.reduce((s, a) => s + a.text.length, 0);
+
+      let sizeRatio = 1;
+      if (totalChars > 240) sizeRatio = 0.72;
+      else if (totalChars > 170) sizeRatio = 0.84;
+      else if (totalChars < 65) sizeRatio = 1.15;
+      flow.style.fontSize = `calc(clamp(26px, 4.1vw, 60px) * var(--ayah-scale) * ${sizeRatio})`;
+
+      flow.innerHTML = slideAyahs.map((a) => {
+        const cls = a.ayah === activeAyahNumber ? "tv-ayah-span is-active" : "tv-ayah-span";
+        return `<span class="${cls}" data-ayah="${a.ayah}">${a.text}<span class="tv-ayah-num">${toArabicDigits(a.ayah)}</span></span>`;
+      }).join(" ");
+
+      const enEl = document.getElementById("tvEnTrans");
+      const curObj = slideAyahs.find((a) => a.ayah === activeAyahNumber) || slideAyahs[0];
+      if (config.showEnTrans && curObj?.en) {
+        enEl.textContent = curObj.en;
+        enEl.classList.remove("hidden");
+      } else {
+        enEl.classList.add("hidden");
+      }
+
+      const mBar = document.getElementById("tvMeaningBar");
+      if (config.showBottomMeaningBar) {
+        const items = buildMeaningBarItems(slideAyahs, config.meaningBarMode || "gharib", config.tafsirEdition || "ar.muyassar");
+        if (items.length) {
+          mBar.classList.remove("hidden");
+          mBar.innerHTML = items.slice(0, 4).map((it) => `
+            <span class="meaning-item">
+              <span class="meaning-key">${it.key}:</span>
+              <span class="meaning-val">${it.val}</span>
+            </span>
+          `).join(`<span class="meaning-sep">❖</span>`);
+        } else {
+          mBar.classList.add("hidden");
+        }
+      }
+
+      updateMetaStrip(getSurahInfo(activeSurahNum), activeReciterKey, curObj?.juz);
+      updateMediaSession(getSurahInfo(activeSurahNum), activeReciterKey, activeAyahNumber);
+    }
+
+    function updateMediaSession(surahInfo, reciterKey, ayahNum) {
+      if (!("mediaSession" in navigator)) return;
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: `سورة ${surahInfo.name} — الآية ${ayahNum}`,
+          artist: CHANNEL_RECITERS[reciterKey]?.name || "منصة تلاوات",
+          album: config.channelName || "قناة منصة تلاوات المباشرة",
+          artwork: [{ src: "ahm.jpg", sizes: "512x512", type: "image/jpeg" }]
+        });
+        navigator.mediaSession.setActionHandler("play", () => togglePlayPause(true));
+        navigator.mediaSession.setActionHandler("pause", () => togglePlayPause(false));
+        navigator.mediaSession.setActionHandler("nexttrack", () => advanceToNextSurah());
+      } catch {}
+    }
+
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    function pickNextSurahAndReciter() {
+      const nextSurah = activeSurahNum >= 114 ? 1 : activeSurahNum + 1;
+      let nextReciter = activeReciterKey;
+      if (config.autoRotateReciters && Array.isArray(config.rotationReciters) && config.rotationReciters.length > 1) {
+        const idx = config.rotationReciters.indexOf(activeReciterKey);
+        nextReciter = config.rotationReciters[(idx + 1) % config.rotationReciters.length];
+        if (!CHANNEL_RECITERS[nextReciter]) nextReciter = config.rotationReciters[0] || "husary";
+      }
+      return { nextSurah, nextReciter };
+    }
+
+    async function advanceToNextSurah() {
+      const { nextSurah, nextReciter } = pickNextSurahAndReciter();
+      await startSurahBroadcast(nextSurah, nextReciter, 1, config.showBumpers !== false);
+    }
+
+    async function startSurahBroadcast(surahNum, reciterKey, startAyah = 1, showBumperFirst = false) {
+      const myToken = ++playToken;
+      audioEl.pause();
+      audioEl.removeAttribute("src");
+
+      activeSurahNum = Math.max(1, Math.min(114, Number(surahNum) || 1));
+      activeReciterKey = CHANNEL_RECITERS[reciterKey] ? reciterKey : "husary";
+      const sInfo = getSurahInfo(activeSurahNum);
+      const rec = CHANNEL_RECITERS[activeReciterKey];
+
+      updateMetaStrip(sInfo, activeReciterKey, sInfo.juz);
+      rebuildTickerContent();
+
+      if (showBumperFirst) {
+        document.getElementById("tvBumperTag").textContent = personalMode ? "التلاوة المختارة" : "التلاوة القادمة • بث مباشر";
+        document.getElementById("tvBumperSurah").textContent = `سورة ${sInfo.name}`;
+        document.getElementById("tvBumperReciter").textContent = `بصوت ${rec.name}`;
+        setCenterView("bumper");
+        await sleep(3800);
+        if (myToken !== playToken) return;
+      }
+
+      const bundle = await fetchSurahBundle(activeSurahNum, config.tafsirEdition || "ar.muyassar", Boolean(config.showEnTrans));
+      if (myToken !== playToken) return;
+      currentBundle = bundle;
+      currentSlides = groupAyahsIntoSlides(bundle.ayahs, 175);
+
+      if (startAyah === 1 && activeSurahNum !== 9) {
+        setCenterView("bismillah");
+        if (rec.mode === "ayah") {
+          await sleep(2400);
+          if (myToken !== playToken) return;
+        }
+      }
+
+      setCenterView("ayahs");
+      if (rec.mode === "ayah") {
+        await playAyahByAyahSequence(myToken, Math.max(1, Math.min(bundle.ayahs.length, startAyah)));
+      } else {
+        await playFullSurahSequence(myToken);
+      }
+    }
+
+    async function playAyahByAyahSequence(myToken, fromAyah) {
+      const ayahs = currentBundle?.ayahs || [];
+      for (let i = fromAyah - 1; i < ayahs.length; i++) {
+        if (myToken !== playToken) return;
+        const ayahObj = ayahs[i];
+        currentAyahNum = ayahObj.ayah;
+
+        const sIdx = currentSlides.findIndex((sl) => sl.some((a) => a.ayah === ayahObj.ayah));
+        currentSlideIdx = sIdx >= 0 ? sIdx : 0;
+        renderSlideOnScreen(currentSlides[currentSlideIdx], currentAyahNum);
+
+        if (!started) return;
+
+        const url = getAyahAudioUrl(activeReciterKey, activeSurahNum, ayahObj.ayah);
+        const ok = await playSingleUrlUntilEnd(url, myToken);
+        if (myToken !== playToken) return;
+        if (!ok) await sleep(2200);
+      }
+
+      if (myToken === playToken && started) {
+        await advanceToNextSurah();
+      }
+    }
+
+    async function playFullSurahSequence(myToken) {
+      const rec = CHANNEL_RECITERS[activeReciterKey];
+      const ayahs = currentBundle?.ayahs || [];
+      if (!ayahs.length) return;
+
+      currentSlideIdx = 0;
+      currentAyahNum = ayahs[0].ayah;
+      renderSlideOnScreen(currentSlides[0], currentAyahNum);
+      if (!started) return;
+
+      const url = await rec.fullUrl(activeSurahNum);
+      if (myToken !== playToken) return;
+
+      const totalChars = ayahs.reduce((s, a) => s + a.text.length, 0) || 1;
+      const cumRatios = [];
+      let acc = 0;
+      ayahs.forEach((a) => { acc += a.text.length; cumRatios.push(acc / totalChars); });
+
+      const onTimeUpdate = () => {
+        if (myToken !== playToken || !audioEl.duration) return;
+        const p = Math.min(0.999, audioEl.currentTime / audioEl.duration);
+        const idx = Math.max(0, cumRatios.findIndex((r) => r >= p));
+        const aObj = ayahs[idx] || ayahs[ayahs.length - 1];
+        if (aObj && aObj.ayah !== currentAyahNum) {
+          currentAyahNum = aObj.ayah;
+          const sIdx = currentSlides.findIndex((sl) => sl.some((x) => x.ayah === currentAyahNum));
+          if (sIdx >= 0) currentSlideIdx = sIdx;
+          renderSlideOnScreen(currentSlides[currentSlideIdx], currentAyahNum);
+        }
+      };
+
+      audioEl.addEventListener("timeupdate", onTimeUpdate);
+      await playSingleUrlUntilEnd(url, myToken);
+      audioEl.removeEventListener("timeupdate", onTimeUpdate);
+
+      if (myToken === playToken && started) {
+        await advanceToNextSurah();
+      }
+    }
+
+    function playSingleUrlUntilEnd(url, myToken) {
+      return new Promise((resolve) => {
+        if (!url || myToken !== playToken) return resolve(false);
+        const cleanup = () => {
+          audioEl.onended = null;
+          audioEl.onerror = null;
+        };
+        audioEl.onended = () => { cleanup(); resolve(true); };
+        audioEl.onerror = () => { cleanup(); resolve(false); };
+        audioEl.muted = isMuted;
+        audioEl.src = url;
+        audioEl.play().then(() => {
+          isPaused = false;
+          document.getElementById("hudPlayPauseBtn").textContent = "⏸ إيقاف";
+        }).catch(() => {
+          cleanup();
+          resolve(false);
+        });
+      });
+    }
+
+    function togglePlayPause(forcePlay = null) {
+      if (!started) {
+        beginWatching();
+        return;
+      }
+      const shouldPlay = forcePlay !== null ? forcePlay : audioEl.paused;
+      if (shouldPlay) {
+        audioEl.play().catch(() => {});
+        isPaused = false;
+        document.getElementById("hudPlayPauseBtn").textContent = "⏸ إيقاف";
+      } else {
+        audioEl.pause();
+        isPaused = true;
+        document.getElementById("hudPlayPauseBtn").textContent = "▶ تشغيل";
+      }
+      showHudTemporarily();
+    }
+
+    async function beginWatching() {
+      started = true;
+      document.getElementById("startOverlay").classList.add("hidden");
+      requestWakeLock();
+      showHudTemporarily();
+      await startSurahBroadcast(activeSurahNum, activeReciterKey, config.startAyah || 1, false);
+    }
+
+    // الاستماع اللحظي لغرفة إخراج المشرف (Firestore)
+    subscribeChannelConfig((nextCfg) => {
+      const prevCity = config.prayerCity;
+      const prevTafsir = config.tafsirEdition;
+      const prevEn = config.showEnTrans;
+      config = nextCfg;
+
+      const liveSig = `${config.reciterKey}_${config.surahNum}_${config.startAyah}_${config.updatedAtMs}`;
+      const broadcastChangedByAdmin =
+        !personalMode &&
+        (activeReciterKey !== config.reciterKey || activeSurahNum !== config.surahNum) &&
+        liveSig !== lastLiveBroadcastSig;
+
+      lastLiveBroadcastSig = liveSig;
+
+      if (!personalMode && !started) {
+        activeReciterKey = config.reciterKey;
+        activeSurahNum = config.surahNum;
+      }
+
+      applyThemeAndLayout();
+
+      if (!prayerInfo || prevCity !== config.prayerCity) {
+        refreshPrayers();
+      }
+
+      if (broadcastChangedByAdmin && started) {
+        showToast(`📡 قام المشرف بتحويل البث إلى سورة ${getSurahInfo(config.surahNum).name}`);
+        startSurahBroadcast(config.surahNum, config.reciterKey, config.startAyah || 1, config.showBumpers !== false);
+      } else if (started && (prevTafsir !== config.tafsirEdition || prevEn !== config.showEnTrans)) {
+        fetchSurahBundle(activeSurahNum, config.tafsirEdition, Boolean(config.showEnTrans)).then((b) => {
+          currentBundle = b;
+          currentSlides = groupAyahsIntoSlides(b.ayahs, 175);
+          const sIdx = currentSlides.findIndex((sl) => sl.some((a) => a.ayah === currentAyahNum));
+          currentSlideIdx = sIdx >= 0 ? sIdx : 0;
+          renderSlideOnScreen(currentSlides[currentSlideIdx], currentAyahNum);
+        });
+      }
+    });
+
+    subscribeAuth((user) => {
+      document.getElementById("hudAdminBtn").classList.toggle("hidden", !isAdminUser(user));
+    });
+
+    document.getElementById("btnStartBroadcast").addEventListener("click", beginWatching);
+    document.getElementById("hudPlayPauseBtn").addEventListener("click", () => togglePlayPause());
+    document.getElementById("hudMuteBtn").addEventListener("click", (e) => {
+      isMuted = !isMuted;
+      audioEl.muted = isMuted;
+      e.currentTarget.textContent = isMuted ? "🔇" : "🔊";
+    });
+
+    document.getElementById("hudFullscreenBtn").addEventListener("click", () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    });
+
+    document.getElementById("hudOpenMushafBtn").addEventListener("click", () => {
+      window.open(`mushaf.html?surah=${activeSurahNum}&ayah=${currentAyahNum}`, "_blank");
+    });
+
+    document.getElementById("hudMakeReelBtn").addEventListener("click", () => {
+      window.open(`reels-pro-studio.html?surah=${activeSurahNum}&start=${currentAyahNum}&end=${currentAyahNum}`, "_blank");
+    });
+
+    const pRecSel = document.getElementById("personalReciterSel");
+    const pSurSel = document.getElementById("personalSurahSel");
+    pRecSel.innerHTML = Object.entries(CHANNEL_RECITERS)
+      .map(([k, r]) => `<option value="${k}">${r.name}${r.mode === "surah" ? " (سورة كاملة)" : ""}</option>`)
+      .join("");
+    pSurSel.innerHTML = SURAHS.map((s) => `<option value="${s.n}">${s.n}. سورة ${s.name} (${s.ayat} آية)</option>`).join("");
+
+    document.getElementById("hudPersonalBtn").addEventListener("click", () => {
+      pRecSel.value = activeReciterKey;
+      pSurSel.value = String(activeSurahNum);
+      document.getElementById("personalModal").classList.remove("hidden");
+    });
+    document.getElementById("closePersonalBtn").addEventListener("click", () => {
+      document.getElementById("personalModal").classList.add("hidden");
+    });
+
+    document.getElementById("applyPersonalBtn").addEventListener("click", () => {
+      personalMode = true;
+      document.getElementById("personalModal").classList.add("hidden");
+      document.getElementById("hudBackLiveBtn").classList.remove("hidden");
+      applyThemeAndLayout();
+      if (!started) {
+        started = true;
+        document.getElementById("startOverlay").classList.add("hidden");
+        requestWakeLock();
+      }
+      startSurahBroadcast(Number(pSurSel.value), pRecSel.value, 1, false);
+      showToast("🎛️ تم التحويل للوضع الخاص بك");
+    });
+
+    function returnToUnifiedLive() {
+      personalMode = false;
+      document.getElementById("personalModal").classList.add("hidden");
+      document.getElementById("hudBackLiveBtn").classList.add("hidden");
+      applyThemeAndLayout();
+      startSurahBroadcast(config.surahNum, config.reciterKey, config.startAyah || 1, false);
+      showToast("🔴 تمت العودة للبث الموحد لقناة تلاوات");
+    }
+    document.getElementById("hudBackLiveBtn").addEventListener("click", returnToUnifiedLive);
+    document.getElementById("returnLiveFromModalBtn").addEventListener("click", returnToUnifiedLive);
+
+    applyThemeAndLayout();
+    refreshPrayers();
+  </script>
+</body>
+</html>

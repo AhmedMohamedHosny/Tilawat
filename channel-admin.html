@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#061913" />
+  <title>غرفة إخراج قناة تلاوات | لوحة المشرف</title>
+  <link rel="icon" type="image/jpeg" href="ahm.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #04110d;
+      --panel: linear-gradient(155deg, rgba(13, 39, 30, 0.94), rgba(6, 20, 15, 0.98));
+      --border: rgba(224, 190, 116, 0.28);
+      --gold: #e0be74;
+      --gold-2: #c19442;
+      --emerald: #10b981;
+      --text: #f7f3e8;
+      --muted: rgba(247, 243, 232, 0.66);
+      --danger: #f87171;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { scrollbar-width: thin; scrollbar-color: rgba(224,190,116,0.35) transparent; }
+
+    html, body {
+      min-height: 100%;
+      font-family: "IBM Plex Sans Arabic", sans-serif;
+      background: radial-gradient(circle at top right, #0d2e22 0%, #04110d 55%, #020806 100%);
+      color: var(--text);
+    }
+
+    .hidden { display: none !important; }
+
+    /* ================= AUTH GATE ================= */
+    .auth-gate {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .auth-card {
+      width: min(420px, 95vw);
+      background: var(--panel);
+      border: 1.5px solid var(--gold);
+      border-radius: 22px;
+      padding: 26px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      text-align: center;
+      box-shadow: 0 22px 55px rgba(0,0,0,0.65);
+    }
+
+    .auth-card img {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      border: 2px solid var(--gold);
+      margin: 0 auto;
+      object-fit: cover;
+    }
+
+    .auth-card h1 {
+      font-family: "Amiri", serif;
+      font-size: 24px;
+      color: var(--gold);
+    }
+
+    .auth-card p {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    /* ================= TOPBAR ================= */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: rgba(6, 20, 15, 0.94);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;
+    }
+
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand img {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1.5px solid var(--gold);
+      object-fit: cover;
+    }
+
+    .brand h1 {
+      font-family: "Amiri", serif;
+      font-size: 20px;
+      color: var(--gold);
+      line-height: 1.2;
+    }
+
+    .brand small {
+      font-size: 11px;
+      color: var(--muted);
+      display: block;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    /* ================= LAYOUT ================= */
+    .admin-grid {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 16px 14px 48px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .admin-grid { grid-template-columns: 1fr; }
+    }
+
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .preview-col {
+      position: sticky;
+      top: 76px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    @media (max-width: 980px) {
+      .preview-col { position: static; order: -1; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.36);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .card-head h2 {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+
+    /* ================= MONITOR PREVIEW ================= */
+    .tv-monitor-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px solid var(--gold);
+      background: #020a07;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.55);
+    }
+
+    .tv-monitor-frame iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+    }
+
+    /* ================= FORM CONTROLS ================= */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    @media (max-width: 540px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .inp, .sel, .txt {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.36);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 11px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .inp:focus, .sel:focus, .txt:focus { border-color: var(--gold); }
+    .sel option { background: #081e16; color: var(--text); }
+
+    .btn {
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      border-radius: 11px;
+      padding: 8px 12px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover { background: rgba(224,190,116,0.16); border-color: var(--gold); }
+    .btn:active { transform: scale(0.97); }
+    .btn.gold { background: linear-gradient(135deg, #eccd82, #c19442); color: #061811; border-color: transparent; }
+    .btn.green { background: linear-gradient(135deg, #10b981, #047857); color: #fff; border-color: transparent; box-shadow: 0 6px 20px rgba(16,185,129,0.32); }
+    .btn.red { background: rgba(248,113,113,0.16); border-color: rgba(248,113,113,0.48); color: #fca5a5; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    /* سويتشات الإظهار والإخفاء */
+    .switch-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    @media (max-width: 540px) {
+      .switch-grid { grid-template-columns: 1fr; }
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.14s ease;
+    }
+
+    .toggle-row:hover { border-color: rgba(224,190,116,0.42); }
+    .toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--emerald);
+      flex-shrink: 0;
+    }
+
+    /* كروت الثيمات التلفزيونية */
+    .themes-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    @media (max-width: 540px) {
+      .themes-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    .theme-chip {
+      padding: 9px 8px;
+      border-radius: 11px;
+      border: 2px solid rgba(255,255,255,0.14);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+
+    .theme-chip.active {
+      border-color: #fde047 !important;
+      box-shadow: 0 0 0 2px rgba(253,224,71,0.35);
+      transform: scale(0.98);
+    }
+
+    /* شرائح اختيار قراء التبديل التلقائي */
+    .reciter-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 140px;
+      overflow-y: auto;
+      padding: 6px;
+      border-radius: 11px;
+      background: rgba(0,0,0,0.28);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .r-chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.05);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .r-chip.active {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: #34d399;
+      color: #a7f3d0;
+    }
+
+    .bg-preview-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px;
+      border-radius: 11px;
+      background: rgba(0,0,0,0.3);
+      border: 1px dashed var(--border);
+    }
+
+    .bg-preview-strip img {
+      width: 74px;
+      height: 44px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--gold);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 999;
+      background: rgba(6, 26, 20, 0.96);
+      border: 1.5px solid var(--gold);
+      color: var(--gold);
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.55);
+      max-width: 92vw;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <!-- بوابة التحقق من صلاحية المشرف -->
+  <section class="auth-gate" id="authGate">
+    <div class="auth-card">
+      <img src="ahm.jpg" alt="منصة تلاوات" />
+      <h1>غرفة إخراج قناة تلاوات</h1>
+      <p id="authStatusMsg">سجّل الدخول بحساب المشرف للتحكم المباشر في البث والشريط والهوية.</p>
+
+      <div id="authLoginForms" style="display:flex; flex-direction:column; gap:9px;">
+        <button type="button" class="btn gold" id="btnGoogleLogin" style="padding:11px; font-size:14px;">🔐 تسجيل الدخول بحساب Google</button>
+        <div style="font-size:11px; color:var(--muted);">أو بالبريد الإلكتروني وكلمة المرور</div>
+        <input type="email" id="adminEmailInp" class="inp" placeholder="البريد الإلكتروني للمشرف" />
+        <input type="password" id="adminPassInp" class="inp" placeholder="كلمة المرور" />
+        <button type="button" class="btn green" id="btnEmailLogin" style="padding:10px;">دخول غرفة المشرف</button>
+      </div>
+
+      <div id="authDeniedBox" class="hidden" style="display:flex; flex-direction:column; gap:8px;">
+        <p style="color:#fca5a5; font-weight:700;">هذا الحساب لا يملك صلاحية الإشراف على القناة.</p>
+        <button type="button" class="btn red" id="btnSwitchAccount">تسجيل الخروج والتبديل لحساب المشرف</button>
+      </div>
+
+      <a href="channel.html" class="btn" style="margin-top:4px;">📺 الذهاب لمشاهدة القناة</a>
+    </div>
+  </section>
+
+  <!-- لوحة تحكم المشرف الكاملة -->
+  <div id="adminShell" class="hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <img src="ahm.jpg" alt="تلاوات" />
+          <div>
+            <h1>غرفة إخراج قناة تلاوات (TV Control)</h1>
+            <small id="adminEmailTag">متصل بـ Firebase • تحديث فوري لجميع المشاهدين</small>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button type="button" class="btn green" id="btnPublishTop" style="padding:9px 16px; font-size:13px;">📡 نشر التعديلات على البث فوراً</button>
+          <a href="channel.html" target="_blank" class="btn gold">📺 فتح القناة ↗</a>
+          <a href="index.html" class="btn">🏠 المنصة</a>
+          <button type="button" class="btn red" id="btnLogout">خروج</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="admin-grid">
+      <!-- العمود الأيمن: أدوات الإخراج الكاملة -->
+      <div class="col-stack">
+        <!-- 1) التحكم المباشر في البث -->
+        <section class="card">
+          <div class="card-head">
+            <h2>🎙️ 1. التحكم المباشر في البث والتلاوة</h2>
+            <span class="badge">Live Sync</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label>القارئ المذاع حالياً:</label>
+              <select id="cfgReciter" class="sel"></select>
+            </div>
+            <div class="field">
+              <label>السورة المذاعة حالياً:</label>
+              <select id="cfgSurah" class="sel"></select>
+            </div>
+          </div>
+
+          <div class="grid-2" style="align-items:end;">
+            <div class="field">
+              <label>ابدأ من الآية رقم:</label>
+              <input type="number" id="cfgStartAyah" class="inp" min="1" value="1" />
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn gold" id="btnPushNow" style="flex:1;">📡 بث هذه السورة الآن</button>
+              <button type="button" class="btn" id="btnNextSurahNow" title="الانتقال فوراً للسورة التالية">⏭️ التالية</button>
+            </div>
+          </div>
+
+          <div class="switch-grid">
+            <label class="toggle-row"><span>♾️ ختمة تلقائية 24/7 (ينتقل للسورة التالية)</span><input type="checkbox" id="cfgAutoPilot" /></label>
+            <label class="toggle-row"><span>🔄 تبديل القارئ تلقائياً مع كل سورة جديدة</span><input type="checkbox" id="cfgAutoRotate" /></label>
+            <label class="toggle-row"><span>✨ فواصل فضائية بين السور (التلاوة القادمة)</span><input type="checkbox" id="cfgShowBumpers" /></label>
+            <label class="toggle-row"><span>🎛️ السماح للمشاهد بفتح «وضع خاص» على جهازه</span><input type="checkbox" id="cfgAllowPersonal" /></label>
+          </div>
+
+          <div class="field">
+            <label><span>قراء التبديل التلقائي (اضغط لاختيار أو إلغاء أي قارئ):</span><span id="rotCountLbl">0 قراء</span></label>
+            <div class="reciter-chips" id="rotationRecitersWrap"></div>
+          </div>
+        </section>
+
+        <!-- 2) سويتشات الإظهار والإخفاء لكل عنصر -->
+        <section class="card">
+          <div class="card-head">
+            <h2>👁️ 2. إظهار وإخفاء عناصر الشاشة (حرية كاملة للمشرف)</h2>
+            <span class="badge">فوري</span>
+          </div>
+
+          <div class="switch-grid">
+            <label class="toggle-row"><span>🏷️ لوجو واسم القناة أعلى اليمين</span><input type="checkbox" id="cfgShowLogo" /></label>
+            <label class="toggle-row"><span>🔴 نقطة «بث مباشر» النابضة</span><input type="checkbox" id="cfgShowLiveDot" /></label>
+            <label class="toggle-row"><span>🕌 بانر اسم السورة بالأعلى</span><input type="checkbox" id="cfgShowSurahBanner" /></label>
+            <label class="toggle-row"><span>🪪 شريط (الجزء • القارئ • مكية/مدنية)</span><input type="checkbox" id="cfgShowMetaStrip" /></label>
+            <label class="toggle-row"><span>📖 شريط معاني الغريب / التفسير</span><input type="checkbox" id="cfgShowMeaningBar" /></label>
+            <label class="toggle-row"><span>🌍 الترجمة الإنجليزية أسفل الآية</span><input type="checkbox" id="cfgShowEnTrans" /></label>
+            <label class="toggle-row"><span>📱 مربع كود QR أسفل اليسار</span><input type="checkbox" id="cfgShowQrBox" /></label>
+            <label class="toggle-row"><span>📰 الشريط الإخباري السفلي (Ticker)</span><input type="checkbox" id="cfgShowTicker" /></label>
+            <label class="toggle-row"><span>🕒 الساعة الرقمية في الشريط السفلي</span><input type="checkbox" id="cfgShowClock" /></label>
+            <label class="toggle-row"><span>🕌 مواقيت الصلاة والعد التنازلي</span><input type="checkbox" id="cfgShowPrayers" /></label>
+          </div>
+
+          <div class="grid-2" style="margin-top:4px;">
+            <div class="field">
+              <label>محتوى شريط المعاني والتفسير:</label>
+              <select id="cfgMeaningMode" class="sel">
+                <option value="gharib">معاني الكلمات الغريبة أولاً (ثم الميسر)</option>
+                <option value="tafsir">التفسير المختصر لكل آية</option>
+                <option value="both">معاني الكلمات الغريبة + التفسير معاً</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>مصدر التفسير:</label>
+              <select id="cfgTafsirEdition" class="sel">
+                <option value="ar.muyassar">التفسير الميسر</option>
+                <option value="ar.jalalayn">تفسير الجلالين</option>
+                <option value="ar.waseet">التفسير الوسيط</option>
+                <option value="ar.baghawi">تفسير البغوي</option>
+                <option value="ar.qurtubi">تفسير القرطبي</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3) الهوية والثيم وصورة المسجد في الخلفية والـ QR -->
+        <section class="card">
+          <div class="card-head">
+            <h2>🎨 3. الهوية والثيم وصورة الخلفية والـ QR</h2>
+          </div>
+
+          <div class="field">
+            <label>ثيم ألوان القناة:</label>
+            <div class="themes-grid" id="themesGrid"></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label>اسم القناة (عربي):</label>
+              <input type="text" id="cfgChannelName" class="inp" maxlength="32" />
+            </div>
+            <div class="field">
+              <label>الاسم الإنجليزي أسفل اللوجو:</label>
+              <input type="text" id="cfgChannelSub" class="inp" maxlength="32" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label><span>🖼️ صورة الخلفية الشفافة (مثل صورة المسجد في الخلفية):</span><span id="bgOpVal">24%</span></label>
+            <div class="bg-preview-strip">
+              <img id="customBgThumb" class="hidden" alt="" />
+              <div style="flex:1; display:flex; gap:6px; flex-wrap:wrap;">
+                <input type="file" id="bgImageFileInp" accept="image/*" class="hidden" />
+                <button type="button" class="btn gold" id="btnUploadBgImg">☁️ رفع صورة خلفية (Cloudinary)</button>
+                <button type="button" class="btn red hidden" id="btnRemoveBgImg">✕ استخدام المئذنة الافتراضية</button>
+              </div>
+            </div>
+            <input type="text" id="cfgCustomBgUrl" class="inp" placeholder="أو الصق رابط صورة مباشرة هنا (اتركه فارغاً للمئذنة الافتراضية)..." style="margin-top:4px; font-size:12px;" />
+            <div class="grid-2" style="margin-top:6px; align-items:center;">
+              <div class="field">
+                <label><span>درجة وضوح صورة الخلفية:</span></label>
+                <input type="range" id="cfgBgOpacity" min="0" max="0.65" step="0.02" value="0.24" style="accent-color:var(--gold);" />
+              </div>
+              <label class="toggle-row"><span>🕌 إظهار المئذنة الافتراضية</span><input type="checkbox" id="cfgShowMosqueArt" /></label>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <label><span>حجم خط الآيات:</span><span id="fontScaleVal">100%</span></label>
+              <input type="range" id="cfgFontScale" min="0.75" max="1.35" step="0.05" value="1" style="accent-color:var(--gold); margin-top:8px;" />
+            </div>
+            <div class="field">
+              <label>رابط كود الـ QR:</label>
+              <input type="url" id="cfgQrUrl" class="inp" style="direction:ltr; font-size:11.5px;" />
+            </div>
+            <div class="field">
+              <label>النص فوق الـ QR:</label>
+              <input type="text" id="cfgQrLabel" class="inp" maxlength="28" />
+            </div>
+          </div>
+        </section>
+
+        <!-- 4) إدارة الشريط السفلي ومواقيت الصلاة -->
+        <section class="card">
+          <div class="card-head">
+            <h2>📰 4. الشريط الإخباري السفلي ومواقيت الصلاة</h2>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <label>مدينة سريعة:</label>
+              <select id="cityQuickSel" class="sel">
+                <option value="">— اختر مدينة —</option>
+                <option value="Cairo|Egypt|القاهرة">القاهرة — مصر</option>
+                <option value="Alexandria|Egypt|الإسكندرية">الإسكندرية — مصر</option>
+                <option value="Makkah|Saudi Arabia|مكة المكرمة">مكة المكرمة — السعودية</option>
+                <option value="Madinah|Saudi Arabia|المدينة المنورة">المدينة المنورة — السعودية</option>
+                <option value="Riyadh|Saudi Arabia|الرياض">الرياض — السعودية</option>
+                <option value="Dubai|United Arab Emirates|دبي">دبي — الإمارات</option>
+                <option value="Amman|Jordan|عمّان">عمّان — الأردن</option>
+                <option value="Kuwait|Kuwait|الكويت">الكويت</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>اسم المدينة (للعرض):</label>
+              <input type="text" id="cfgPrayerCityLabel" class="inp" value="القاهرة" />
+            </div>
+            <div class="field">
+              <label>المدينة بالإنجليزية (API):</label>
+              <input type="text" id="cfgPrayerCity" class="inp" value="Cairo" style="direction:ltr;" />
+            </div>
+          </div>
+          <input type="hidden" id="cfgPrayerCountry" value="Egypt" />
+
+          <div class="field">
+            <label><span>رسائل وأذكار وإعلانات الشريط السفلي (كل رسالة في سطر مستقل):</span></label>
+            <textarea id="cfgTickerMessages" class="txt" rows="4" placeholder="اكتب كل رسالة أو ذكر في سطر منفصل..."></textarea>
+          </div>
+
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn" data-add-msg="لا تنسَ قراءة سورة الكهف يوم الجمعة 🤍">+ تذكير الكهف</button>
+            <button type="button" class="btn" data-add-msg="اللهم صلِّ وسلم وبارك على نبينا محمد ﷺ">+ الصلاة على النبي</button>
+            <button type="button" class="btn" data-add-msg="سبحان الله وبحمده، سبحان الله العظيم 🌿">+ تسبيح</button>
+            <button type="button" class="btn" data-add-msg="شارك رابط منصة تلاوات كصدقة جارية لك ولمن تحب">+ صدقة جارية</button>
+          </div>
+
+          <div style="display:flex; gap:8px; margin-top:6px;">
+            <button type="button" class="btn green" id="btnPublishBottom" style="flex:1; padding:12px; font-size:14px;">📡 حفظ ونشر كل الإعدادات على البث المباشر الآن</button>
+            <button type="button" class="btn red" id="btnResetDefaults">↺ افتراضي</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- العمود الأيسر: شاشة مراقبة البث الحية -->
+      <aside class="preview-col">
+        <div class="card">
+          <div class="card-head">
+            <h2>📺 شاشة مراقبة البث (Live Monitor)</h2>
+            <button type="button" class="btn" id="btnReloadMonitor" style="padding:4px 10px; font-size:11px;">🔄 تحديث</button>
+          </div>
+          <div class="tv-monitor-frame">
+            <iframe id="monitorFrame" src="channel.html" title="معاينة قناة تلاوات"></iframe>
+          </div>
+          <div style="font-size:12px; color:var(--muted); line-height:1.65;">
+            أي تغيير تضغط له <strong>«نشر التعديلات»</strong> بيتحدّث لحظياً في شاشة المراقبة دي وعند كل المشاهدين المفتوحين على القناة في نفس الثانية بدون Refresh!
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script type="module">
+    import {
+      SURAHS,
+      CHANNEL_RECITERS,
+      CHANNEL_THEMES,
+      DEFAULT_CHANNEL_CONFIG,
+      subscribeAuth,
+      isAdminUser,
+      loginWithGoogle,
+      loginWithEmail,
+      logoutUser,
+      fetchChannelConfigOnce,
+      saveChannelConfig,
+      uploadChannelImageToCloudinary
+    } from "./channel-core.js";
+
+    let currentConfig = { ...DEFAULT_CHANNEL_CONFIG };
+    let selectedThemeId = currentConfig.themeId;
+    let selectedRotation = new Set(currentConfig.rotationReciters);
+
+    let toastT = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(toastT);
+      toastT = setTimeout(() => el.classList.add("hidden"), 3000);
+    }
+
+    const recSel = document.getElementById("cfgReciter");
+    const surSel = document.getElementById("cfgSurah");
+
+    recSel.innerHTML = Object.entries(CHANNEL_RECITERS)
+      .map(([k, r]) => `<option value="${k}">${r.name}${r.mode === "surah" ? " (سورة كاملة)" : " ⚡"}</option>`)
+      .join("");
+    surSel.innerHTML = SURAHS
+      .map((s) => `<option value="${s.n}">${s.n}. سورة ${s.name} (${s.ayat} آية • ${s.type})</option>`)
+      .join("");
+
+    function renderThemeChips() {
+      const grid = document.getElementById("themesGrid");
+      grid.innerHTML = Object.entries(CHANNEL_THEMES).map(([id, th]) => `
+        <button type="button" class="theme-chip ${id === selectedThemeId ? "active" : ""}" data-tid="${id}"
+          style="background:linear-gradient(135deg, ${th.bg1}, ${th.bg3}); color:${th.ayahColor}; border-color:${th.bannerBorder};">
+          ${th.name}
+        </button>
+      `).join("");
+
+      grid.querySelectorAll("[data-tid]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectedThemeId = btn.dataset.tid;
+          renderThemeChips();
+        });
+      });
+    }
+
+    function renderRotationChips() {
+      const wrap = document.getElementById("rotationRecitersWrap");
+      wrap.innerHTML = Object.entries(CHANNEL_RECITERS).map(([k, r]) => `
+        <button type="button" class="r-chip ${selectedRotation.has(k) ? "active" : ""}" data-rk="${k}">
+          ${selectedRotation.has(k) ? "✓ " : ""}${r.name.replace("الشيخ ", "")}
+        </button>
+      `).join("");
+      document.getElementById("rotCountLbl").textContent = `${selectedRotation.size} قراء`;
+
+      wrap.querySelectorAll("[data-rk]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const k = btn.dataset.rk;
+          if (selectedRotation.has(k) && selectedRotation.size > 1) selectedRotation.delete(k);
+          else selectedRotation.add(k);
+          renderRotationChips();
+        });
+      });
+    }
+
+    function syncBgThumbUI(url) {
+      const thumb = document.getElementById("customBgThumb");
+      const rmBtn = document.getElementById("btnRemoveBgImg");
+      if (url && url.trim()) {
+        thumb.src = url.trim();
+        thumb.classList.remove("hidden");
+        rmBtn.classList.remove("hidden");
+      } else {
+        thumb.classList.add("hidden");
+        rmBtn.classList.add("hidden");
+      }
+    }
+
+    function populateFormFromConfig(cfg) {
+      currentConfig = { ...DEFAULT_CHANNEL_CONFIG, ...cfg };
+      selectedThemeId = currentConfig.themeId || "tilawat_emerald";
+      selectedRotation = new Set(currentConfig.rotationReciters || DEFAULT_CHANNEL_CONFIG.rotationReciters);
+
+      recSel.value = CHANNEL_RECITERS[currentConfig.reciterKey] ? currentConfig.reciterKey : "husary";
+      surSel.value = String(currentConfig.surahNum || 110);
+      document.getElementById("cfgStartAyah").value = String(currentConfig.startAyah || 1);
+
+      document.getElementById("cfgAutoPilot").checked = currentConfig.autoPilotEnabled !== false;
+      document.getElementById("cfgAutoRotate").checked = currentConfig.autoRotateReciters !== false;
+      document.getElementById("cfgShowBumpers").checked = currentConfig.showBumpers !== false;
+      document.getElementById("cfgAllowPersonal").checked = currentConfig.allowViewerPersonalMode !== false;
+
+      document.getElementById("cfgShowLogo").checked = currentConfig.showLogo !== false;
+      document.getElementById("cfgShowLiveDot").checked = currentConfig.showLiveDot !== false;
+      document.getElementById("cfgShowSurahBanner").checked = currentConfig.showSurahBanner !== false;
+      document.getElementById("cfgShowMetaStrip").checked = currentConfig.showMetaStrip !== false;
+      document.getElementById("cfgShowMeaningBar").checked = currentConfig.showBottomMeaningBar !== false;
+      document.getElementById("cfgShowEnTrans").checked = Boolean(currentConfig.showEnTrans);
+      document.getElementById("cfgShowQrBox").checked = currentConfig.showQrBox !== false;
+      document.getElementById("cfgShowTicker").checked = currentConfig.showTicker !== false;
+      document.getElementById("cfgShowClock").checked = currentConfig.showClock !== false;
+      document.getElementById("cfgShowPrayers").checked = currentConfig.showPrayerTimes !== false;
+
+      document.getElementById("cfgMeaningMode").value = currentConfig.meaningBarMode || "gharib";
+      document.getElementById("cfgTafsirEdition").value = currentConfig.tafsirEdition || "ar.muyassar";
+      document.getElementById("cfgChannelName").value = currentConfig.channelName || "منصة تلاوات";
+      document.getElementById("cfgChannelSub").value = currentConfig.channelSub || "TILAWAT QURAN TV";
+      document.getElementById("cfgCustomBgUrl").value = currentConfig.customBgUrl || "";
+      syncBgThumbUI(currentConfig.customBgUrl || "");
+
+      const op = Number(currentConfig.bgImageOpacity ?? 0.24);
+      document.getElementById("cfgBgOpacity").value = String(op);
+      document.getElementById("bgOpVal").textContent = `${Math.round(op * 100)}%`;
+      document.getElementById("cfgShowMosqueArt").checked = currentConfig.showMosqueArt !== false;
+
+      const fs = Number(currentConfig.ayahFontScale || 1);
+      document.getElementById("cfgFontScale").value = String(fs);
+      document.getElementById("fontScaleVal").textContent = `${Math.round(fs * 100)}%`;
+
+      document.getElementById("cfgQrUrl").value = currentConfig.qrUrl || DEFAULT_CHANNEL_CONFIG.qrUrl;
+      document.getElementById("cfgQrLabel").value = currentConfig.qrLabel || "تطبيق منصة تلاوات";
+      document.getElementById("cfgPrayerCityLabel").value = currentConfig.prayerCityLabel || "القاهرة";
+      document.getElementById("cfgPrayerCity").value = currentConfig.prayerCity || "Cairo";
+      document.getElementById("cfgPrayerCountry").value = currentConfig.prayerCountry || "Egypt";
+      document.getElementById("cfgTickerMessages").value = (currentConfig.tickerMessages || []).join("\n");
+
+      renderThemeChips();
+      renderRotationChips();
+    }
+
+    function readFormPayload() {
+      const sNum = Number(surSel.value || 1);
+      const sObj = SURAHS.find((x) => x.n === sNum) || SURAHS[0];
+      const startA = Math.max(1, Math.min(sObj.ayat, Number(document.getElementById("cfgStartAyah").value) || 1));
+      const msgs = document.getElementById("cfgTickerMessages").value
+        .split("\n").map((x) => x.trim()).filter(Boolean);
+
+      return {
+        reciterKey: recSel.value,
+        surahNum: sNum,
+        startAyah: startA,
+        autoPilotEnabled: document.getElementById("cfgAutoPilot").checked,
+        autoRotateReciters: document.getElementById("cfgAutoRotate").checked,
+        rotationReciters: Array.from(selectedRotation),
+        showBumpers: document.getElementById("cfgShowBumpers").checked,
+        allowViewerPersonalMode: document.getElementById("cfgAllowPersonal").checked,
+
+        showLogo: document.getElementById("cfgShowLogo").checked,
+        showLiveDot: document.getElementById("cfgShowLiveDot").checked,
+        showSurahBanner: document.getElementById("cfgShowSurahBanner").checked,
+        showMetaStrip: document.getElementById("cfgShowMetaStrip").checked,
+        showBottomMeaningBar: document.getElementById("cfgShowMeaningBar").checked,
+        meaningBarMode: document.getElementById("cfgMeaningMode").value,
+        tafsirEdition: document.getElementById("cfgTafsirEdition").value,
+        showEnTrans: document.getElementById("cfgShowEnTrans").checked,
+        showQrBox: document.getElementById("cfgShowQrBox").checked,
+        showTicker: document.getElementById("cfgShowTicker").checked,
+        showClock: document.getElementById("cfgShowClock").checked,
+        showPrayerTimes: document.getElementById("cfgShowPrayers").checked,
+
+        themeId: selectedThemeId,
+        channelName: document.getElementById("cfgChannelName").value.trim() || "منصة تلاوات",
+        channelSub: document.getElementById("cfgChannelSub").value.trim() || "TILAWAT QURAN TV",
+        customBgUrl: document.getElementById("cfgCustomBgUrl").value.trim(),
+        bgImageOpacity: Number(document.getElementById("cfgBgOpacity").value || 0.24),
+        showMosqueArt: document.getElementById("cfgShowMosqueArt").checked,
+        ayahFontScale: Number(document.getElementById("cfgFontScale").value || 1),
+        qrUrl: document.getElementById("cfgQrUrl").value.trim() || DEFAULT_CHANNEL_CONFIG.qrUrl,
+        qrLabel: document.getElementById("cfgQrLabel").value.trim() || "تطبيق منصة تلاوات",
+
+        prayerCityLabel: document.getElementById("cfgPrayerCityLabel").value.trim() || "القاهرة",
+        prayerCity: document.getElementById("cfgPrayerCity").value.trim() || "Cairo",
+        prayerCountry: document.getElementById("cfgPrayerCountry").value.trim() || "Egypt",
+        tickerMessages: msgs
+      };
+    }
+
+    async function publishAllSettings(customMsg = "✅ تم نشر التعديلات على القناة المباشرة لكل المشاهدين!") {
+      const btnTop = document.getElementById("btnPublishTop");
+      const btnBot = document.getElementById("btnPublishBottom");
+      btnTop.disabled = btnBot.disabled = true;
+      try {
+        const payload = readFormPayload();
+        await saveChannelConfig(payload);
+        currentConfig = { ...currentConfig, ...payload };
+        showToast(customMsg);
+      } catch (err) {
+        console.error(err);
+        showToast("❌ تعذر الحفظ في Firebase — تأكد من قواعد Firestore وصلاحية الحساب.");
+      } finally {
+        btnTop.disabled = btnBot.disabled = false;
+      }
+    }
+
+    document.getElementById("btnPublishTop").addEventListener("click", () => publishAllSettings());
+    document.getElementById("btnPublishBottom").addEventListener("click", () => publishAllSettings());
+    document.getElementById("btnPushNow").addEventListener("click", () => {
+      const sName = SURAHS.find((x) => x.n === Number(surSel.value))?.name || "";
+      publishAllSettings(`📡 تم تحويل البث المباشر الآن إلى سورة ${sName}!`);
+    });
+
+    document.getElementById("btnNextSurahNow").addEventListener("click", () => {
+      const cur = Number(surSel.value || 1);
+      surSel.value = String(cur >= 114 ? 1 : cur + 1);
+      document.getElementById("cfgStartAyah").value = "1";
+      const sName = SURAHS.find((x) => x.n === Number(surSel.value))?.name || "";
+      publishAllSettings(`⏭️ تم الانتقال المباشر إلى سورة ${sName}!`);
+    });
+
+    document.getElementById("btnResetDefaults").addEventListener("click", async () => {
+      if (!confirm("هل تريد استعادة الإعدادات الافتراضية الرسمية لقناة تلاوات؟")) return;
+      populateFormFromConfig(DEFAULT_CHANNEL_CONFIG);
+      await publishAllSettings("↺ تمت استعادة الإعدادات الافتراضية ونشرها ✓");
+    });
+
+    document.getElementById("cfgBgOpacity").addEventListener("input", (e) => {
+      document.getElementById("bgOpVal").textContent = `${Math.round(Number(e.target.value) * 100)}%`;
+    });
+    document.getElementById("cfgFontScale").addEventListener("input", (e) => {
+      document.getElementById("fontScaleVal").textContent = `${Math.round(Number(e.target.value) * 100)}%`;
+    });
+    document.getElementById("cfgCustomBgUrl").addEventListener("input", (e) => syncBgThumbUI(e.target.value));
+
+    document.getElementById("btnUploadBgImg").addEventListener("click", () => document.getElementById("bgImageFileInp").click());
+    document.getElementById("bgImageFileInp").addEventListener("change", async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const btn = document.getElementById("btnUploadBgImg");
+      btn.disabled = true;
+      btn.textContent = "⏳ جاري الرفع 0%...";
+      try {
+        const url = await uploadChannelImageToCloudinary(f, (p) => { btn.textContent = `⏳ جاري الرفع ${p}%...`; });
+        document.getElementById("cfgCustomBgUrl").value = url;
+        syncBgThumbUI(url);
+        showToast("☁️ تم رفع صورة الخلفية بنجاح — اضغط «نشر التعديلات» لتطبيقها!");
+      } catch (err) {
+        showToast("❌ فشل الرفع: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "☁️ رفع صورة خلفية (Cloudinary)";
+      }
+    });
+
+    document.getElementById("btnRemoveBgImg").addEventListener("click", () => {
+      document.getElementById("cfgCustomBgUrl").value = "";
+      syncBgThumbUI("");
+    });
+
+    document.getElementById("cityQuickSel").addEventListener("change", (e) => {
+      if (!e.target.value) return;
+      const [city, country, label] = e.target.value.split("|");
+      document.getElementById("cfgPrayerCity").value = city;
+      document.getElementById("cfgPrayerCountry").value = country;
+      document.getElementById("cfgPrayerCityLabel").value = label;
+    });
+
+    document.querySelectorAll("[data-add-msg]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const ta = document.getElementById("cfgTickerMessages");
+        const cur = ta.value.trim();
+        ta.value = cur ? `${cur}\n${btn.dataset.addMsg}` : btn.dataset.addMsg;
+      });
+    });
+
+    document.getElementById("btnReloadMonitor").addEventListener("click", () => {
+      const f = document.getElementById("monitorFrame");
+      f.src = "channel.html?t=" + Date.now();
+    });
+
+    document.getElementById("btnGoogleLogin").addEventListener("click", async () => {
+      try { await loginWithGoogle(); } catch { showToast("تعذر تسجيل الدخول بـ Google."); }
+    });
+    document.getElementById("btnEmailLogin").addEventListener("click", async () => {
+      const em = document.getElementById("adminEmailInp").value.trim();
+      const pw = document.getElementById("adminPassInp").value;
+      if (!em || !pw) return showToast("أدخل البريد الإلكتروني وكلمة المرور.");
+      try { await loginWithEmail(em, pw); } catch { showToast("بيانات الدخول غير صحيحة."); }
+    });
+    document.getElementById("btnSwitchAccount").addEventListener("click", () => logoutUser());
+    document.getElementById("btnLogout").addEventListener("click", () => logoutUser());
+
+    let loadedOnce = false;
+    subscribeAuth(async (user) => {
+      const gate = document.getElementById("authGate");
+      const shell = document.getElementById("adminShell");
+      const forms = document.getElementById("authLoginForms");
+      const denied = document.getElementById("authDeniedBox");
+
+      if (!user) {
+        gate.classList.remove("hidden");
+        shell.classList.add("hidden");
+        forms.classList.remove("hidden");
+        denied.classList.add("hidden");
+        return;
+      }
+
+      if (!isAdminUser(user)) {
+        gate.classList.remove("hidden");
+        shell.classList.add("hidden");
+        forms.classList.add("hidden");
+        denied.classList.remove("hidden");
+        return;
+      }
+
+      gate.classList.add("hidden");
+      shell.classList.remove("hidden");
+      document.getElementById("adminEmailTag").textContent = `المشرف: ${user.email} • تحديث فوري للبث`;
+
+      if (!loadedOnce) {
+        loadedOnce = true;
+        const cfg = await fetchChannelConfigOnce();
+        populateFormFromConfig(cfg);
+      }
+    });
+  </script>
+</body>
+</html>
