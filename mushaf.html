@@ -1725,8 +1725,41 @@
       -webkit-overflow-scrolling: touch;
       overscroll-behavior: contain;
       gap: 10px !important;
+      
     }
-
+.studio-sheet > * {
+      flex-shrink: 0;
+    }
+    .studio-nav-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      padding: 4px;
+      border-radius: 13px;
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid rgba(224, 190, 116, 0.22);
+    }
+    .studio-nav-tab {
+      border: none;
+      border-radius: 9px;
+      padding: 8px 4px;
+      background: transparent;
+      color: var(--ui-muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+    .studio-nav-tab.active {
+      background: linear-gradient(135deg, #eccd82, #c19442);
+      color: #081913;
+      box-shadow: 0 3px 10px rgba(224, 190, 116, 0.28);
+    }
+    .studio-tab-hidden {
+      display: none !important;
+    }
     .studio-preview-stage {
       position: relative;
       display: flex;
@@ -2486,13 +2519,16 @@
       </div>
 
       <!-- زرار وقوالب تغيير شكل الفيديو بالكامل بضغطة واحدة -->
-      <div class="pills-row" id="studioQuickPresetsBar" style="padding:2px 0;">
-        <button type="button" class="pill-btn active" data-spreset="random" style="background:linear-gradient(135deg,#eccd82,#c19442); color:#081913; font-weight:700;">🎲 غيّر شكل الفيديو بالكامل</button>
-        <button type="button" class="pill-btn" data-spreset="royal">👑 ملكي ذهبي</button>
+<div class="pills-row" id="studioQuickPresetsBar" style="padding:2px 0;">
+        <button type="button" class="pill-btn active" data-spreset="calm_sage" style="background:linear-gradient(135deg,#a7f3d0,#34d399); color:#062319; font-weight:700;">🕊️ هادئ ناعم</button>
+        <button type="button" class="pill-btn" data-spreset="calm_sand">🤎 رملي دافئ</button>
+        <button type="button" class="pill-btn" data-spreset="calm_slate">🌫️ سكون رمادي</button>
+        <button type="button" class="pill-btn" data-spreset="calm_cream">🤍 عاجي بسيط</button>
+        <button type="button" class="pill-btn" data-spreset="calm_night">🌌 ليل هادئ</button>
+        <button type="button" class="pill-btn" data-spreset="royal">👑 ملكي</button>
         <button type="button" class="pill-btn" data-spreset="tiktok">🎬 سينمائي</button>
-        <button type="button" class="pill-btn" data-spreset="neon">⚡ نيون عصري</button>
-        <button type="button" class="pill-btn" data-spreset="mushaf">📜 مصحف تراثي</button>
-        <button type="button" class="pill-btn" data-spreset="rain">🌧️ سكينة ومطر</button>
+        <button type="button" class="pill-btn" data-spreset="mushaf">📜 مصحف</button>
+        <button type="button" class="pill-btn" data-spreset="random">🎲 عشوائي</button>
       </div>
 <!-- شريط حفظ قوالبي الخاصة (My Presets) -->
       <div style="display:flex; align-items:center; gap:6px; padding:6px 8px; border-radius:12px; background:rgba(224,190,116,0.08); border:1px dashed rgba(224,190,116,0.38);">
@@ -2628,8 +2664,8 @@
         </div>
 
         <!-- وضع الصور والخلفيات الثابتة (يختفي تلقائياً عند اختيار الفيديو) -->
-        <div class="studio-section-box hidden" id="studioImagesBgBox">
-          <div class="studio-label"><span>📐 المقاس وحجم الخط</span><span id="studioFontScaleVal">100%</span></div>
+<div class="studio-section-box" id="studioSizeFontBox">
+            <div class="studio-label"><span>📐 المقاس وحجم الخط</span><span id="studioFontScaleVal">100%</span></div>
           <div class="studio-ratio-grid" id="studioRatioRow">
             <button type="button" class="seg-tab-btn active" data-sratio="story" style="font-size:11.5px; padding:7px 4px; background:rgba(255,255,255,0.06);">ريلز / ستوري 9:16</button>
             <button type="button" class="seg-tab-btn" data-sratio="square" style="font-size:11.5px; padding:7px 4px; background:rgba(255,255,255,0.06);">بوست مربع 1:1</button>
@@ -2666,9 +2702,19 @@
           <input type="text" id="studioCustomBrandFooter" class="reciter-select" maxlength="45" placeholder="توقيعك أو اسم قناتك أسفل الفيديو (اتركه فارغاً لـ منصة تلاوات)..." style="max-width:100%; padding:7px 10px; font-size:12px;" />
         </div>
         <!-- الخلفيات والمشاهد الإسلامية + رفع فيديو أو صورة -->
-        <div class="studio-section-box">
-          <div class="studio-label"><span>🕌 الخلفية والمشهد (12 تصميم + فيديو/صورة من جهازك)</span></div>
+<div class="studio-section-box hidden" id="studioImagesBgBox">
+          <div class="studio-label"><span>🕊️ ثيمات هادية ومشاهد إسلامية (+ صورة/فيديو من جهازك)</span></div>
           <div class="studio-bg-grid" id="studioBgRow">
+            <button type="button" class="studio-bg-btn" data-sbg="calm_sage" style="background:linear-gradient(135deg,#1f2d27,#131d19); color:#cde3d5;">🌿 زيتوني هادئ</button>
+            <button type="button" class="studio-bg-btn" data-sbg="calm_sand" style="background:linear-gradient(135deg,#f5efe4,#e6dac6); color:#4a3b2c;">🏜️ رمل ناعم</button>
+            <button type="button" class="studio-bg-btn" data-sbg="calm_coffee" style="background:linear-gradient(135deg,#2b211b,#19130f); color:#e6d3be;">☕ كافيه دافئ</button>
+            <button type="button" class="studio-bg-btn" data-sbg="calm_slate" style="background:linear-gradient(135deg,#1e252e,#11161c); color:#cbd5e1;">🌫️ رمادي سحابي</button>
+            <button type="button" class="studio-bg-btn" data-sbg="calm_pearl" style="background:linear-gradient(135deg,#faf8f5,#ece7df); color:#2d2a26;">🤍 أبيض لؤلؤي</button>
+            <button type="button" class="studio-bg-btn" data-sbg="calm_mist" style="background:linear-gradient(135deg,#172530,#0c151c); color:#bae6fd;">💧 ضباب أزرق</button>
+            <button type="button" class="studio-bg-btn" data-sbg="calm_lavender" style="background:linear-gradient(135deg,#231d2e,#14101c); color:#ddd6fe;">🪻 لافندر هادئ</button>
+            <button type="button" class="studio-bg-btn" data-sbg="calm_blush" style="background:linear-gradient(135deg,#f7eded,#eadada); color:#523739;">🌸 وردي باستيل</button>
+            <button type="button" class="studio-bg-btn" data-sbg="calm_charcoal" style="background:linear-gradient(135deg,#1c1c1e,#101012); color:#e5e5ea;">🖤 فحمي مطفي</button>
+            <button type="button" class="studio-bg-btn" data-sbg="calm_mint" style="background:linear-gradient(135deg,#eef5f1,#dcebe3); color:#1e3a2f;">🍃 نعناعي فاتح</button>
             <button type="button" class="studio-bg-btn active" data-sbg="kaaba" style="background:linear-gradient(135deg,#181410,#070605); color:#f3d27a;">🕋 الكعبة المشرفة</button>
             <button type="button" class="studio-bg-btn" data-sbg="moving_star" style="background:linear-gradient(135deg,#09122c,#020617); color:#fde047;">🌠 نجمة متحركة ومجرة</button>
             <button type="button" class="studio-bg-btn" data-sbg="mihrab_gold" style="background:linear-gradient(135deg,#1a1207,#090603); color:#f5d076;">🕌 محراب وفانوس ذهبي</button>
@@ -6795,6 +6841,10 @@ const dimTop = Math.min(0.95, bgDimmer + 0.14);
           // top_center: تنزل النص تحتها بتناسق
           avatarBottomY = avY + avR + 26;
         }
+        if (window.ReelsAddons) {
+       const p = window.ReelsAddons.applyAvatarPos(avX, avY, avR, W, H);
+       avX = p.x; avY = p.y;
+     }
         drawReciterCircleAvatar(ctx, avX, avY, avR, accent, recObj, elapsedMs, avgEnergy, eqStyle, avShape);
       }
 
@@ -6868,7 +6918,7 @@ const cleanCaption = String(customCaption || "").trim();
 
       const totalBlockH = captionBadgeH + (ayahLines.length * ayahLineH) + surahRefH + reciterBadgeH + betweenGaps + (showTafsir ? tafsirBoxH : 0);
       let currentY = contentTop + Math.max(0, (maxAvailableH - totalBlockH) / 2);
-
+if (window.ReelsAddons) currentY += window.ReelsAddons.getTextOffsetY();
       // رسم الكلام / الدعاء المخصص في كبسولة أنيقة فوق الآية
       if (cleanCaption) {
         ctx.save();
@@ -7026,6 +7076,7 @@ ctx.fillText(String(customBrand || "").trim() || "منصة تلاوات • ال
         ctx.fillRect(0, 0, W, H);
         ctx.restore();
       }
+      window.ReelsAddons?.drawPreviewOverlay(ctx, W, H, accent, customBrand);
       // 9) حواف الفيديو المتآكلة / المقصوصة فنياً
       drawVideoEdgeMask(ctx, W, H, opts.videoEdgeMask, opts.edgeStrength, accent);
     }
@@ -7320,8 +7371,9 @@ const ayahMedia = await resolveMediaForAyah(a - startAyah, a, opts);
 
           if (cancelVideoRender) throw new Error("CANCELLED");
 
-          const totalVideoDurationSec = scheduledCursorSec;
-          studioCanvas.width = W;
+const outroDur = (partIdx === totalParts - 1 && window.ReelsAddons) ? window.ReelsAddons.getOutroDuration() : 0;
+     const totalVideoDurationSec = scheduledCursorSec + outroDur;
+               studioCanvas.width = W;
           studioCanvas.height = H;
           const ctx = studioCanvas.getContext("2d", { alpha: false, desynchronized: true }) || studioCanvas.getContext("2d");
 
@@ -7380,6 +7432,9 @@ if (opts.cinemaIntro && currentSec < 1.6 && partIdx === 0) {
               ctx.fillStyle = "#f7f3e8";
               ctx.font = `600 ${studioRatio === "story" ? 32 : 26}px 'IBM Plex Sans Arabic', sans-serif`;
               ctx.fillText(`🎙️ ${reciterName}`, logicalW / 2, logicalH * 0.55);
+              if (outroDur > 0 && currentSec >= scheduledCursorSec) {
+         window.ReelsAddons.drawOutroOverlay(ctx, logicalW, logicalH, (currentSec - scheduledCursorSec) / outroDur, activeAccent, opts.customBrand);
+       }
               ctx.restore();
             } else if (activeItem) {
               if (activeItem.media?.type === "video" && activeItem.media.el.paused) {
@@ -7928,6 +7983,16 @@ const needsLoop = Boolean(studioCustomVideo || theme.scene || opts.movingStar ||
     }
 
     const STUDIO_THEMES = {
+    calm_sage:     { bgTop: "#1f2d27", bgBot: "#121b17", frame: "#a7c4b5", frameInner: "rgba(167,196,181,0.35)", text: "#f2f6f3", accent: "#c8dfd1", tafsirBg: "rgba(255,255,255,0.06)", tafsirText: "rgba(242,246,243,0.86)", patternColor: "rgba(167,196,181,0.05)" },
+      calm_sand:     { bgTop: "#f6f0e6", bgBot: "#e7dbc8", frame: "#b3946c", frameInner: "rgba(179,148,108,0.38)", text: "#2e241b", accent: "#8c6940", tafsirBg: "rgba(140,105,64,0.08)", tafsirText: "#473729", patternColor: "rgba(179,148,108,0.06)" },
+      calm_coffee:   { bgTop: "#2b211b", bgBot: "#17110e", frame: "#d4b999", frameInner: "rgba(212,185,153,0.35)", text: "#f7f1e8", accent: "#e2cab0", tafsirBg: "rgba(255,255,255,0.06)", tafsirText: "rgba(247,241,232,0.85)", patternColor: "rgba(212,185,153,0.05)" },
+      calm_slate:    { bgTop: "#1e252e", bgBot: "#10151b", frame: "#94a3b8", frameInner: "rgba(148,163,184,0.35)", text: "#f1f5f9", accent: "#cbd5e1", tafsirBg: "rgba(255,255,255,0.06)", tafsirText: "rgba(241,245,249,0.84)", patternColor: "rgba(148,163,184,0.05)" },
+      calm_pearl:    { bgTop: "#faf8f5", bgBot: "#ede8df", frame: "#b8aea0", frameInner: "rgba(184,174,160,0.42)", text: "#26231f", accent: "#6e6559", tafsirBg: "rgba(0,0,0,0.04)", tafsirText: "#454038", patternColor: "rgba(0,0,0,0.03)" },
+      calm_mist:     { bgTop: "#172632", bgBot: "#0c151d", frame: "#93c5fd", frameInner: "rgba(147,197,253,0.32)", text: "#f0f7fc", accent: "#bae6fd", tafsirBg: "rgba(255,255,255,0.06)", tafsirText: "rgba(240,247,252,0.85)", patternColor: "rgba(147,197,253,0.05)" },
+      calm_lavender: { bgTop: "#231d2e", bgBot: "#130f1a", frame: "#c4b5fd", frameInner: "rgba(196,181,253,0.32)", text: "#f5f3ff", accent: "#ddd6fe", tafsirBg: "rgba(255,255,255,0.06)", tafsirText: "rgba(245,243,255,0.86)", patternColor: "rgba(196,181,253,0.05)" },
+      calm_blush:    { bgTop: "#f8efef", bgBot: "#ebdcdc", frame: "#c29498", frameInner: "rgba(194,148,152,0.4)", text: "#3b2427", accent: "#8c565b", tafsirBg: "rgba(140,86,91,0.07)", tafsirText: "#523739", patternColor: "rgba(194,148,152,0.05)" },
+      calm_charcoal: { bgTop: "#1c1c1e", bgBot: "#0f0f11", frame: "#a1a1aa", frameInner: "rgba(161,161,170,0.34)", text: "#f4f4f5", accent: "#d4d4d8", tafsirBg: "rgba(255,255,255,0.05)", tafsirText: "rgba(244,244,245,0.84)", patternColor: "rgba(255,255,255,0.03)" },
+      calm_mint:     { bgTop: "#eef6f2", bgBot: "#dcebe3", frame: "#6fa38c", frameInner: "rgba(111,163,140,0.4)", text: "#183026", accent: "#2d6a4f", tafsirBg: "rgba(45,106,79,0.07)", tafsirText: "#274739", patternColor: "rgba(111,163,140,0.05)" },
       kaaba: {
         scene: "kaaba",
         bgTop: "#1a140c", bgBot: "#050403",
@@ -8950,14 +9015,16 @@ document.getElementById("studioTafsirScale")?.addEventListener("input", (e) => {
     bindWaveformInteractions();
 
     // ربط القوالب الجاهزة للشكل
-    const STUDIO_QUICK_PRESETS = {
-      royal:  { bg: "kaaba", layout: "royal_arch", motion: "mandala", eq: "mirror", anim: "slide", accent: "#e0be74", font: "amiri_quran", karaoke: true, avatar: true },
-      tiktok: { bg: "night", layout: "minimal_quote", motion: "fireflies", eq: "wave", anim: "zoom", accent: "#f8fafc", font: "amiri", karaoke: true, avatar: true },
-      neon:   { bg: "aurora", layout: "neon_card", motion: "shooting_stars", eq: "halo", anim: "float_3d", accent: "#38bdf8", font: "modern", karaoke: true, avatar: true },
-      mushaf: { bg: "parchment", layout: "mushaf_page", motion: "none", eq: "bars", anim: "fade", accent: "auto", font: "amiri_quran", karaoke: false, avatar: false },
-      rain:   { bg: "rain_night", layout: "glass", motion: "rain_glow", eq: "dots", anim: "float_3d", accent: "#93c5fd", font: "amiri", karaoke: true, avatar: true }
+const STUDIO_QUICK_PRESETS = {
+      calm_sage:  { bg: "calm_sage", layout: "minimal_quote", motion: "none", eq: "wave", anim: "fade", accent: "auto", font: "amiri_quran", karaoke: true, avatar: false, calm: true },
+      calm_sand:  { bg: "calm_sand", layout: "classic", motion: "none", eq: "bars", anim: "fade", accent: "auto", font: "amiri_quran", karaoke: false, avatar: false, calm: true },
+      calm_slate: { bg: "calm_slate", layout: "glass", motion: "bokeh", eq: "wave", anim: "fade", accent: "auto", font: "amiri", karaoke: true, avatar: true, calm: true },
+      calm_cream: { bg: "calm_pearl", layout: "minimal_quote", motion: "none", eq: "bars", anim: "fade", accent: "auto", font: "amiri_quran", karaoke: false, avatar: false, calm: true },
+      calm_night: { bg: "calm_charcoal", layout: "cinema", motion: "none", eq: "dots", anim: "fade", accent: "#e0be74", font: "amiri_quran", karaoke: true, avatar: true, calm: true },
+      royal:      { bg: "kaaba", layout: "royal_arch", motion: "mandala", eq: "mirror", anim: "slide", accent: "#e0be74", font: "amiri_quran", karaoke: true, avatar: true },
+      tiktok:     { bg: "night", layout: "minimal_quote", motion: "fireflies", eq: "wave", anim: "zoom", accent: "#f8fafc", font: "amiri", karaoke: true, avatar: true },
+      mushaf:     { bg: "parchment", layout: "mushaf_page", motion: "none", eq: "bars", anim: "fade", accent: "auto", font: "amiri_quran", karaoke: false, avatar: false, calm: true }
     };
-
 let lastRandomHue = -100;
     let lastRandomScene = "";
     let lastRandomLayout = "";
@@ -9062,7 +9129,12 @@ let lastRandomHue = -100;
       if (p.roamerPath) setVal("studioRoamerPath", p.roamerPath);
       setChk("optKaraokeWords", p.karaoke);
       setChk("optShowAvatar", p.avatar);
-
+if (p.calm) {
+        setChk("optMovingStar", false);
+        setChk("studioParticlesToggle", false);
+        setChk("optTimedBadgeToggle", false);
+        if (typeof setStudioBgType === "function") setStudioBgType("image");
+      }
       studioAccentColor = p.accent;
       const colorInp = document.getElementById("studioCustomAccentPicker");
       if (colorInp && /^#[0-9a-f]{6}$/i.test(p.accent)) colorInp.value = p.accent;
@@ -9429,6 +9501,7 @@ const REAL_LOCAL_VIDEOS = [
           arr.splice(Number(btn.dataset.delMypreset), 1);
           saveMyStudioPresets(arr);
           renderMyPresetsBar();
+          
           showToast("تم حذف القالب.");
         });
       });
@@ -9452,6 +9525,57 @@ const REAL_LOCAL_VIDEOS = [
     });
 
     renderMyPresetsBar();
+    (function setupStudioCleanTabs() {
+      const grid = document.querySelector(".studio-controls-grid");
+      if (!grid || document.getElementById("studioNavTabsBar")) return;
+
+      const tabBar = document.createElement("div");
+      tabBar.id = "studioNavTabsBar";
+      tabBar.className = "studio-nav-tabs";
+      tabBar.innerHTML = `
+        <button type="button" class="studio-nav-tab active" data-stpanel="bg">🎬 الخلفية</button>
+        <button type="button" class="studio-nav-tab" data-stpanel="size">📐 المقاس والخط</button>
+        <button type="button" class="studio-nav-tab" data-stpanel="style">🎨 الاستايل</button>
+        <button type="button" class="studio-nav-tab" data-stpanel="extras">✨ إضافات</button>
+      `;
+
+      const bgSwitch = document.getElementById("studioBgTypeTabs");
+      if (bgSwitch) bgSwitch.before(tabBar);
+      else grid.prepend(tabBar);
+
+      const tagBox = (childId, panel) => {
+        const el = document.getElementById(childId)?.closest(".studio-section-box") || document.getElementById(childId);
+        if (el) el.dataset.stpanel = panel;
+      };
+
+      tagBox("studioBgTypeTabs", "bg");
+      tagBox("studioVideosBgBox", "bg");
+      tagBox("studioImagesBgBox", "bg");
+
+      tagBox("studioSizeFontBox", "size");
+      tagBox("studioCustomCaption", "size");
+      tagBox("studioShowTafsir", "size");
+
+      tagBox("studioLayoutSelect", "style");
+      tagBox("studioAmbientSoundSelect", "style");
+
+      tagBox("optShowFrame", "extras");
+      tagBox("optMovingStar", "extras");
+      tagBox("optTimedBadgeToggle", "extras");
+
+      window.setStudioPanelTab = (panel) => {
+        tabBar.querySelectorAll("[data-stpanel]").forEach((b) => b.classList.toggle("active", b.dataset.stpanel === panel));
+        grid.querySelectorAll("[data-stpanel]").forEach((el) => {
+          if (el.id === "studioNavTabsBar" || el.classList.contains("studio-nav-tab")) return;
+          el.classList.toggle("studio-tab-hidden", el.dataset.stpanel !== panel);
+        });
+      };
+
+      tabBar.querySelectorAll("[data-stpanel]").forEach((b) => {
+        b.addEventListener("click", () => window.setStudioPanelTab(b.dataset.stpanel));
+      });
+      window.setStudioPanelTab("bg");
+    })();
     document.getElementById("studioDownloadBtn")?.addEventListener("click", () => {
       if (!studioVerse || !studioCanvas) return;
       studioCanvas.toBlob((blob) => {
@@ -10546,5 +10670,6 @@ document.getElementById("mutashabihatModal")?.addEventListener("click", (e) => {
   <script src="mushaf-pro-addons.js"></script>
   <script src="mushaf-tadabbur.js"></script>
   <script src="mushaf-tajweed.js"></script>
+  <script src="reels-addons.js"></script>
 </body>
 </html>

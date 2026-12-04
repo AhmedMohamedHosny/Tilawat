@@ -2951,7 +2951,10 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
         else if (opts.avatarPos === "bottom_left") { avX = padX + avR; avY = H - (isStory ? 210 : 145) - avR; }
         else if (opts.avatarPos === "bottom_center") { avX = W / 2; avY = H - (isStory ? 210 : 145) - avR; }
         else { topY = avY + avR + 26; }
-
+if (window.ReelsAddons) {
+       const p = window.ReelsAddons.applyAvatarPos(avX, avY, avR, W, H);
+       avX = p.x; avY = p.y;
+     }
         const img = customAvatarImg || defaultAvatarImg;
         ctx.save();
         if (opts.eqStyle === "halo" && opts.avatarShape !== "free") {
@@ -3058,7 +3061,7 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
 
       const totalH = capH + wordLines.length * lineH + metaH + enH + tafsirBoxH + (tafsirBoxH ? 22 : 0);
       let curY = topY + Math.max(0, (availH - totalH) / 2);
-
+if (window.ReelsAddons) curY += window.ReelsAddons.getTextOffsetY();
       ctx.textAlign = "center"; ctx.direction = "rtl";
       if (opts.caption) {
         ctx.save();
@@ -3195,7 +3198,7 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
       ctx.font = `600 ${isStory ? 23 : 19}px 'IBM Plex Sans Arabic', sans-serif`;
       ctx.fillText(opts.brand, W / 2, footerY);
       ctx.globalAlpha = 1;
-
+window.ReelsAddons?.drawPreviewOverlay(ctx, W, H, accent, opts.brand);
       drawVideoEdgeMask(ctx, W, H, opts.videoEdgeMask, opts.edgeStrength, accent);
     }
 
@@ -3270,8 +3273,10 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
         previewCanvas.width = W; previewCanvas.height = H;
         const ctx = previewCanvas.getContext("2d", { alpha: false }) || previewCanvas.getContext("2d");
 
-        const totalDur = clipEndSec - clipStartSec;
-        const clipBuffer = slicePcmToAudioBuffer(loadedPcm, clipStartSec, clipEndSec);
+const speechDur = clipEndSec - clipStartSec;
+     const outroDur = window.ReelsAddons ? window.ReelsAddons.getOutroDuration() : 0;
+     const totalDur = speechDur + outroDur;
+             const clipBuffer = slicePcmToAudioBuffer(loadedPcm, clipStartSec, clipEndSec);
         const ambientBuf = opts.ambientSound !== "none" ? createAmbientNatureBuffer(actx, opts.ambientSound, totalDur + 0.5) : null;
         const fps = isEco ? 18 : 24;
         const vBitrate = isEco ? 1_450_000 : 2_500_000;
@@ -3285,6 +3290,9 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
           const lv = computeAudioLevelsAt(loadedPcm, absSec, 36);
           ctx.save(); ctx.scale(scaleX, scaleY);
           drawReelFrame(ctx, logicalW, logicalH, aObj, idx, localSec, relSec / totalDur, relSec * 1000, lv, relSec);
+          if (outroDur > 0 && relSec >= speechDur) {
+         window.ReelsAddons.drawOutroOverlay(ctx, logicalW, logicalH, (relSec - speechDur) / outroDur, accentColor !== "auto" ? accentColor : (THEMES[bgThemeId]?.accent || "#e0be74"), opts.brand);
+       }
           ctx.restore();
         };
 
@@ -3989,5 +3997,6 @@ if (rec && FULL_RECITERS[rec]) {
       window._rT = setTimeout(() => { drawWaveform(); renderStaticPreview(); }, 120);
     });
   </script>
+  <script src="reels-addons.js"></script>
 </body>
 </html>
