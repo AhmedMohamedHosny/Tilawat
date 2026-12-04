@@ -732,6 +732,266 @@
       .viewer-hud { top: auto; bottom: 54px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 95vw; justify-content: center; }
       .tv-stage.hud-hidden .viewer-hud { transform: translateX(-50%) translateY(20px); }
     }
+    /* ================= BROADCAST POLISH, COMPACT SCALE & ANIMATIONS ================= */
+    /* 1) تصغير متوازن لكل عناصر الإطار العلوي والسفلي */
+    .tv-top-area { padding: calc(10px + env(safe-area-inset-top, 0px)) clamp(12px, 2.5vw, 26px) 0; gap: 6px; }
+
+    .tv-logo-badge {
+      padding: 6px 11px;
+      border-radius: 9px;
+      overflow: hidden;
+    }
+    .tv-logo-icon { width: 28px; height: 28px; border-radius: 7px; }
+    .tv-logo-title { font-size: clamp(13.5px, 1.35vw, 18px); }
+    .tv-logo-sub { font-size: clamp(7.5px, 0.68vw, 9.5px); letter-spacing: 1.2px; }
+
+    .tv-surah-banner {
+      margin-top: 2px;
+      padding: clamp(5px, 0.8vh, 9px) clamp(22px, 4vw, 54px);
+      min-width: min(410px, 60vw);
+      overflow: hidden;
+    }
+    .tv-surah-title {
+      font-size: clamp(17px, 2vw, 26px);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* خط أسماء السور المزخرف الأصلي */
+    .surah-callig-name {
+      font-family: "SurahNamesV1", "Amiri Quran", serif !important;
+      font-size: clamp(26px, 3.1vw, 42px) !important;
+      font-weight: 400 !important;
+      line-height: 1 !important;
+      display: inline-flex !important;
+      direction: rtl !important;
+      align-items: center;
+      gap: 6px;
+      transform: translateY(2px);
+    }
+    .surah-num-tag {
+      font-family: "Amiri", serif;
+      font-size: 0.62em;
+      color: var(--banner-border);
+      opacity: 0.9;
+    }
+
+    /* 2) لمعة فضائية (Broadcast Sheen) تمر بهدوء على اللوجو والبانر واسم القارئ */
+    .tv-logo-badge::after,
+    .tv-surah-banner::after,
+    .tv-pill.reciter-pill::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.22) 50%, transparent 70%);
+      transform: translateX(130%);
+      animation: tvBroadcastSheen 9s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .tv-surah-banner::after { animation-delay: 2.5s; }
+    .tv-pill.reciter-pill::after { animation-delay: 5s; }
+
+    @keyframes tvBroadcastSheen {
+      0%, 72% { transform: translateX(130%); }
+      100%    { transform: translateX(-130%); }
+    }
+
+    /* 3) حركة موجية ناعمة للخلفية + تنفس للمئذنة */
+    .tv-waves-svg g {
+      animation: tvWaveDrift 16s ease-in-out infinite alternate;
+      transform-origin: center;
+    }
+    @keyframes tvWaveDrift {
+      0%   { transform: translateY(0) scale(1); opacity: 0.85; }
+      100% { transform: translateY(-16px) scale(1.03); opacity: 1; }
+    }
+
+    /* 4) تحسين خط الآيات ومنع نزول رقم الآية وحده في سطر جديد */
+    .tv-ayahs-flow {
+      font-size: calc(clamp(23px, 3.5vw, 50px) * var(--ayah-scale));
+      line-height: 2.02;
+    }
+    .tv-ayah-tail-lock { white-space: nowrap; }
+    .tv-ayah-span.is-active {
+      animation: activeAyahGlow 3.2s ease-in-out infinite alternate;
+    }
+    @keyframes activeAyahGlow {
+      0%   { text-shadow: 0 0 14px rgba(245, 215, 142, 0.28), 0 4px 16px var(--ayah-shadow); }
+      100% { text-shadow: 0 0 30px rgba(245, 215, 142, 0.55), 0 4px 18px var(--ayah-shadow); }
+    }
+    .tv-ayahs-view.slide-enter {
+      animation: ayahSlideEnter 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes ayahSlideEnter {
+      from { opacity: 0; transform: translateY(16px) scale(0.985); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* 5) تصغير وتجميل بطاقة الشيخ + خط Amiri الفخم + شريط التفسير الكامل بدون قطع */
+    .tv-meta-and-meaning-wrap { padding: 0 clamp(12px, 2.5vw, 30px) 6px; gap: 10px; }
+    .tv-info-stack { gap: 5px; }
+
+    .tv-pill {
+      position: relative;
+      overflow: hidden;
+      font-size: clamp(11px, 1.15vw, 16px);
+      padding: clamp(3px, 0.5vh, 6px) clamp(10px, 1.5vw, 20px);
+      border-radius: 7px;
+    }
+    .tv-pill.reciter-pill {
+      font-family: "Amiri", serif;
+      font-size: clamp(14px, 1.5vw, 22px);
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      max-width: 440px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .tv-meaning-bar {
+      padding: clamp(5px, 0.75vh, 9px) 14px;
+      min-height: 30px;
+      gap: 10px;
+      border-radius: 8px;
+      text-align: center;
+    }
+    .meaning-item {
+      font-size: clamp(11px, 1.05vw, 15px);
+      line-height: 1.58;
+      display: inline;
+    }
+
+    .tv-qr-card {
+      width: clamp(60px, 5.8vw, 88px);
+      padding: 4px;
+      border-radius: 8px;
+    }
+    .tv-qr-label { font-size: clamp(7.5px, 0.65vw, 9.5px); }
+
+    .tv-ticker-wrap { height: clamp(29px, 3.8vh, 38px); }
+    .tv-clock-box { font-size: clamp(12.5px, 1.25vw, 17px); padding: 0 16px; }
+    .tv-ticker-track { font-size: clamp(11.5px, 1.1vw, 15.5px); }
+
+    /* 6) شاشة التلاوة التلفزيونية الراقية لقراء السور الكاملة (مثل الشيخ محمد عبادة) */
+    .tv-fullsurah-view {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(10px, 1.8vh, 18px);
+      padding: clamp(18px, 3vh, 34px) clamp(24px, 5vw, 60px);
+      border-radius: 26px;
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid var(--bar-border);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.32);
+      max-width: min(680px, 90vw);
+      width: 100%;
+      animation: ayahSlideEnter 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .fs-mandala-wrap {
+      position: relative;
+      width: clamp(66px, 8vh, 92px);
+      height: clamp(66px, 8vh, 92px);
+      display: grid;
+      place-items: center;
+    }
+    .fs-mandala-svg {
+      width: 100%;
+      height: 100%;
+      color: var(--banner-border);
+      animation: spinSlow 24s linear infinite;
+      opacity: 0.85;
+    }
+    .fs-mandala-core {
+      position: absolute;
+      width: 44%;
+      height: 44%;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid var(--banner-border);
+      box-shadow: 0 0 18px rgba(224, 190, 116, 0.45);
+    }
+    @keyframes spinSlow { to { transform: rotate(360deg); } }
+
+    .fs-surah-callig {
+      color: var(--ayah-active);
+      text-shadow: 0 4px 24px var(--ayah-shadow);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .fs-surah-callig .surah-callig-name {
+      font-size: clamp(40px, 5.4vw, 72px) !important;
+    }
+    .fs-surah-meta {
+      font-size: clamp(12px, 1.2vw, 16px);
+      color: var(--banner-border);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 4px 16px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .fs-reciter-name {
+      font-family: "Amiri", serif;
+      font-size: clamp(20px, 2.5vw, 34px);
+      font-weight: 700;
+      color: var(--ayah-color);
+    }
+
+    /* موجات صوتية هادئة متحركة */
+    .fs-eq-bars {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 30px;
+    }
+    .fs-eq-bars span {
+      width: 3.5px;
+      height: 8px;
+      border-radius: 99px;
+      background: var(--banner-border);
+      opacity: 0.85;
+      animation: fsEqBounce 1.15s ease-in-out infinite alternate;
+    }
+    .tv-stage.is-paused .fs-eq-bars span {
+      animation-play-state: paused;
+      height: 6px !important;
+      opacity: 0.4;
+    }
+    @keyframes fsEqBounce {
+      0%   { height: 6px; opacity: 0.45; }
+      100% { height: 28px; opacity: 1; }
+    }
+
+    .fs-progress-wrap {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      direction: ltr;
+      font-family: monospace;
+      font-size: 12px;
+      color: var(--banner-border);
+    }
+    .fs-progress-track {
+      flex: 1;
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+    }
+    .fs-progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--banner-border), #ffffff);
+      transition: width 0.25s linear;
+    }
   </style>
 </head>
 <body>
@@ -835,6 +1095,26 @@
         <span class="tv-bumper-tag" id="tvBumperTag">التلاوة القادمة • بث مباشر</span>
         <div class="tv-bumper-surah" id="tvBumperSurah">سورة الإخلاص</div>
         <div class="tv-bumper-reciter" id="tvBumperReciter">بصوت الشيخ محمود خليل الحصري</div>
+      </div>
+      <!-- 4) شاشة التلاوة التلفزيونية الراقية لقراء السور الكاملة (بدون آيات غير متزامنة) -->
+      <div class="tv-fullsurah-view hidden" id="tvFullSurahView">
+        <div class="fs-mandala-wrap">
+          <svg class="fs-mandala-svg" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+            <rect x="20" y="20" width="60" height="60" rx="4" stroke="currentColor" stroke-width="2" />
+            <rect x="20" y="20" width="60" height="60" rx="4" transform="rotate(45 50 50)" stroke="currentColor" stroke-width="2" />
+            <circle cx="50" cy="50" r="38" stroke="currentColor" stroke-width="1" stroke-dasharray="4 4" />
+          </svg>
+          <img src="ahm.jpg" alt="" class="fs-mandala-core" />
+        </div>
+        <div class="fs-surah-callig" id="fsSurahCallig">سورة الكهف</div>
+        <div class="fs-surah-meta" id="fsSurahMeta">مكية • ١١٠ آية • الجزء ١٥</div>
+        <div class="fs-reciter-name" id="fsReciterName">بصوت الشيخ محمد عبادة</div>
+        <div class="fs-eq-bars" id="fsEqBars"></div>
+        <div class="fs-progress-wrap">
+          <span id="fsTimeCur">00:00</span>
+          <div class="fs-progress-track"><div class="fs-progress-fill" id="fsProgFill"></div></div>
+          <span id="fsTimeTot">--:--</span>
+        </div>
       </div>
     </section>
 
@@ -1094,33 +1374,95 @@
       rebuildTickerContent();
     }
 
+// تحميل خط أسماء السور المزخرف الأصلي
+    let surahNamesFontLoaded = false;
+    async function loadSurahNamesFont() {
+      if (surahNamesFontLoaded) return true;
+      const fontUrl = "https://verses.quran.foundation/fonts/quran/surah-names/v1/sura_names.woff2";
+      try {
+        const face = new FontFace("SurahNamesV1", `url(${fontUrl})`);
+        await Promise.race([face.load(), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 8000))]);
+        document.fonts.add(face);
+        surahNamesFontLoaded = true;
+        updateMetaStrip(getSurahInfo(activeSurahNum), activeReciterKey);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    loadSurahNamesFont();
+
+    // توليد أعمدة الموجات الصوتية مرة واحدة
+    const fsEqEl = document.getElementById("fsEqBars");
+    if (fsEqEl) {
+      fsEqEl.innerHTML = Array.from({ length: 22 }, (_, i) => {
+        const delay = ((i * 0.13) % 1.1).toFixed(2);
+        const dur = (0.75 + (i % 5) * 0.18).toFixed(2);
+        return `<span style="animation-delay:${delay}s; animation-duration:${dur}s;"></span>`;
+      }).join("");
+    }
+
+    function buildSurahTitleHtml(surahInfo) {
+      const n3 = String(surahInfo.n).padStart(3, "0");
+      if (surahNamesFontLoaded) {
+        return `<span class="surah-callig-name"><span>surah</span><span>${n3}</span></span><span class="surah-num-tag">(${toArabicDigits(surahInfo.n)})</span>`;
+      }
+      return `سورة ${surahInfo.name} (${toArabicDigits(surahInfo.n)})`;
+    }
+
+    function fmtClockSec(sec) {
+      if (!isFinite(sec) || sec < 0) return "00:00";
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
     function setCenterView(which) {
       document.getElementById("tvBismillahView").classList.toggle("hidden", which !== "bismillah");
       document.getElementById("tvAyahsView").classList.toggle("hidden", which !== "ayahs");
       document.getElementById("tvBumperView").classList.toggle("hidden", which !== "bumper");
+      document.getElementById("tvFullSurahView").classList.toggle("hidden", which !== "full_surah");
     }
 
     function updateMetaStrip(surahInfo, reciterKey, juzNum) {
-      document.getElementById("tvSurahTitle").textContent = `سورة ${surahInfo.name} (${toArabicDigits(surahInfo.n)})`;
+      document.getElementById("tvSurahTitle").innerHTML = buildSurahTitleHtml(surahInfo);
       document.getElementById("tvJuzPill").textContent = `الجزء ${toArabicDigits(juzNum || surahInfo.juz)}`;
       document.getElementById("tvReciterPill").textContent = `✦ ${CHANNEL_RECITERS[reciterKey]?.name || ""} ✦`;
       document.getElementById("tvTypePill").textContent = surahInfo.type;
+      const fsTitle = document.getElementById("fsSurahCallig");
+      if (fsTitle) fsTitle.innerHTML = buildSurahTitleHtml(surahInfo);
     }
 
+    let lastRenderedSlideKey = "";
     function renderSlideOnScreen(slideAyahs, activeAyahNumber) {
       if (!Array.isArray(slideAyahs) || !slideAyahs.length) return;
+      const view = document.getElementById("tvAyahsView");
       const flow = document.getElementById("tvAyahsFlow");
       const totalChars = slideAyahs.reduce((s, a) => s + a.text.length, 0);
+
+      // أنيميشن دخول سينمائي عند تغيّر الشريحة فقط
+      const slideKey = slideAyahs.map((a) => a.key).join(",");
+      if (slideKey !== lastRenderedSlideKey) {
+        lastRenderedSlideKey = slideKey;
+        view.classList.remove("slide-enter");
+        void view.offsetWidth;
+        view.classList.add("slide-enter");
+      }
 
       let sizeRatio = 1;
       if (totalChars > 240) sizeRatio = 0.72;
       else if (totalChars > 170) sizeRatio = 0.84;
-      else if (totalChars < 65) sizeRatio = 1.15;
-      flow.style.fontSize = `calc(clamp(26px, 4.1vw, 60px) * var(--ayah-scale) * ${sizeRatio})`;
+      else if (totalChars < 65) sizeRatio = 1.12;
+      flow.style.fontSize = `calc(clamp(23px, 3.5vw, 50px) * var(--ayah-scale) * ${sizeRatio})`;
 
+      // ربط آخر كلمة مع رقم الآية داخل span غير قابل للكسر حتى لا ينزل رقم الآية وحده في سطر
       flow.innerHTML = slideAyahs.map((a) => {
         const cls = a.ayah === activeAyahNumber ? "tv-ayah-span is-active" : "tv-ayah-span";
-        return `<span class="${cls}" data-ayah="${a.ayah}">${a.text}<span class="tv-ayah-num">${toArabicDigits(a.ayah)}</span></span>`;
+        const parts = a.text.trim().split(/\s+/);
+        const lastW = parts.pop() || "";
+        const head = parts.join(" ");
+        const tail = `<span class="tv-ayah-tail-lock">${lastW}\u00A0<span class="tv-ayah-num">${toArabicDigits(a.ayah)}</span></span>`;
+        return `<span class="${cls}" data-ayah="${a.ayah}">${head ? head + " " : ""}${tail}</span>`;
       }).join(" ");
 
       const enEl = document.getElementById("tvEnTrans");
@@ -1134,7 +1476,7 @@
 
       const mBar = document.getElementById("tvMeaningBar");
       if (config.showBottomMeaningBar) {
-        const items = buildMeaningBarItems(slideAyahs, config.meaningBarMode || "gharib", config.tafsirEdition || "ar.muyassar");
+        const items = buildMeaningBarItems(slideAyahs, config.meaningBarMode || "gharib", config.tafsirEdition || "ar.muyassar", activeAyahNumber);
         if (items.length) {
           mBar.classList.remove("hidden");
           mBar.innerHTML = items.slice(0, 4).map((it) => `
@@ -1200,13 +1542,16 @@
 
       if (showBumperFirst) {
         document.getElementById("tvBumperTag").textContent = personalMode ? "التلاوة المختارة" : "التلاوة القادمة • بث مباشر";
-        document.getElementById("tvBumperSurah").textContent = `سورة ${sInfo.name}`;
+document.getElementById("tvBumperSurah").innerHTML = buildSurahTitleHtml(sInfo);
         document.getElementById("tvBumperReciter").textContent = `بصوت ${rec.name}`;
         setCenterView("bumper");
         await sleep(3800);
         if (myToken !== playToken) return;
       }
-
+if (rec.mode === "surah") {
+        await playFullSurahSequence(myToken);
+        return;
+      }
       const bundle = await fetchSurahBundle(activeSurahNum, config.tafsirEdition || "ar.muyassar", Boolean(config.showEnTrans));
       if (myToken !== playToken) return;
       currentBundle = bundle;
@@ -1252,34 +1597,34 @@
       }
     }
 
-    async function playFullSurahSequence(myToken) {
+async function playFullSurahSequence(myToken) {
       const rec = CHANNEL_RECITERS[activeReciterKey];
-      const ayahs = currentBundle?.ayahs || [];
-      if (!ayahs.length) return;
+      const sInfo = getSurahInfo(activeSurahNum);
 
-      currentSlideIdx = 0;
-      currentAyahNum = ayahs[0].ayah;
-      renderSlideOnScreen(currentSlides[0], currentAyahNum);
+      // إخفاء شريط التفسير غير المتزامن والتحويل لوضع السورة الكاملة التلفزيوني
+      document.getElementById("tvMeaningBar").classList.add("hidden");
+      document.getElementById("fsSurahCallig").innerHTML = buildSurahTitleHtml(sInfo);
+      document.getElementById("fsSurahMeta").textContent = `${sInfo.type}  •  ${toArabicDigits(sInfo.ayat)} آية  •  الجزء ${toArabicDigits(sInfo.juz)}`;
+      document.getElementById("fsReciterName").textContent = `بصوت ${rec.name}`;
+      document.getElementById("fsProgFill").style.width = "0%";
+      document.getElementById("fsTimeCur").textContent = "00:00";
+      document.getElementById("fsTimeTot").textContent = "--:--";
+      setCenterView("full_surah");
+      updateMediaSession(sInfo, activeReciterKey, 1);
+
       if (!started) return;
 
       const url = await rec.fullUrl(activeSurahNum);
       if (myToken !== playToken) return;
 
-      const totalChars = ayahs.reduce((s, a) => s + a.text.length, 0) || 1;
-      const cumRatios = [];
-      let acc = 0;
-      ayahs.forEach((a) => { acc += a.text.length; cumRatios.push(acc / totalChars); });
-
       const onTimeUpdate = () => {
-        if (myToken !== playToken || !audioEl.duration) return;
-        const p = Math.min(0.999, audioEl.currentTime / audioEl.duration);
-        const idx = Math.max(0, cumRatios.findIndex((r) => r >= p));
-        const aObj = ayahs[idx] || ayahs[ayahs.length - 1];
-        if (aObj && aObj.ayah !== currentAyahNum) {
-          currentAyahNum = aObj.ayah;
-          const sIdx = currentSlides.findIndex((sl) => sl.some((x) => x.ayah === currentAyahNum));
-          if (sIdx >= 0) currentSlideIdx = sIdx;
-          renderSlideOnScreen(currentSlides[currentSlideIdx], currentAyahNum);
+        if (myToken !== playToken) return;
+        const dur = audioEl.duration || 0;
+        const cur = audioEl.currentTime || 0;
+        document.getElementById("fsTimeCur").textContent = fmtClockSec(cur);
+        if (dur > 0) {
+          document.getElementById("fsTimeTot").textContent = fmtClockSec(dur);
+          document.getElementById("fsProgFill").style.width = `${Math.min(100, (cur / dur) * 100).toFixed(1)}%`;
         }
       };
 
@@ -1314,6 +1659,7 @@
     }
 
     function togglePlayPause(forcePlay = null) {
+        tvStage.classList.toggle("is-paused", isPaused);
       if (!started) {
         beginWatching();
         return;

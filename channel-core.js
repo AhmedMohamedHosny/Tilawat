@@ -410,11 +410,15 @@ export async function fetchSurahBundle(surahNum, tafsirEdition = "ar.muyassar", 
 }
 
 // استخراج معاني الكلمات الغريبة أو التفسير المختصر لمجموعة الآيات الظاهرة على الشاشة حالياً
-export function buildMeaningBarItems(visibleAyahs, mode = "gharib", tafsirEdition = "ar.muyassar") {
+export function buildMeaningBarItems(visibleAyahs, mode = "gharib", tafsirEdition = "ar.muyassar", activeAyahNum = null) {
+  const activeObj = (activeAyahNum && visibleAyahs.find((a) => a.ayah === activeAyahNum)) || visibleAyahs[0];
   const items = [];
-  for (const a of visibleAyahs) {
-    if ((mode === "gharib" || mode === "both") && Array.isArray(a.gharib) && a.gharib.length) {
-      a.gharib.forEach(([word, meaning]) => items.push({ key: word, val: meaning }));
+
+  if (mode === "gharib" || mode === "both") {
+    for (const a of visibleAyahs) {
+      if (Array.isArray(a.gharib) && a.gharib.length) {
+        a.gharib.forEach(([word, meaning]) => items.push({ key: word, val: meaning }));
+      }
     }
   }
   if (items.length && mode === "gharib") return items;
@@ -427,11 +431,8 @@ export function buildMeaningBarItems(visibleAyahs, mode = "gharib", tafsirEditio
     "ar.qurtubi": "القرطبي"
   };
   const edName = labelMap[tafsirEdition] || "التفسير";
-  for (const a of visibleAyahs) {
-    if (a.tafsir) {
-      const shortT = a.tafsir.length > 155 ? a.tafsir.slice(0, 155) + "…" : a.tafsir;
-      items.push({ key: `آية ${toArabicDigits(a.ayah)} (${edName})`, val: shortT });
-    }
+  if (activeObj && activeObj.tafsir) {
+    items.push({ key: `آية ${toArabicDigits(activeObj.ayah)} (${edName})`, val: activeObj.tafsir });
   }
   return items;
 }
