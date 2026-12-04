@@ -24,8 +24,9 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
-      - name: Prepare web directory and bundle 604 Mushaf pages + fonts
+      - name: Bundle 604 Mushaf pages + QCF fonts + search index
         run: |
+          set -e
           mkdir -p www
           cp -f *.html *.js *.css *.json *.jpg *.png www/ 2>/dev/null || true
 
@@ -40,6 +41,11 @@ jobs:
           fs.mkdirSync(FONTS_DIR, { recursive: true });
           fs.mkdirSync(PAGES_DIR, { recursive: true });
 
+          const HEADERS = {
+            "User-Agent": "Mozilla/5.0 (compatible; TilawatOfflineBuilder/1.0)",
+            "Accept": "application/json,application/octet-stream,*/*"
+          };
+
           function normalizeArabic(text = "") {
             return String(text || "")
               .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "")
@@ -53,24 +59,26 @@ jobs:
               .toLowerCase();
           }
 
-          async function fetchRetry(url, isBinary = false, retries = 4) {
+          const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+          async function fetchRetry(url, isBinary = false, retries = 5) {
             for (let i = 0; i < retries; i++) {
               try {
-                const res = await fetch(url);
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const res = await fetch(url, { headers: HEADERS });
+                if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
                 return isBinary ? Buffer.from(await res.arrayBuffer()) : await res.json();
               } catch (err) {
                 if (i === retries - 1) throw err;
-                await new Promise((r) => setTimeout(r, 600 * (i + 1)));
+                await sleep(800 * (i + 1));
               }
             }
           }
 
           async function main() {
-            console.log("Downloading 604 QCF V2 fonts...");
-            for (let start = 1; start <= 604; start += 25) {
+            console.log("1/3 Downloading 604 QCF V2 fonts...");
+            for (let start = 1; start <= 604; start += 20) {
               const batch = [];
-              for (let p = start; p < Math.min(605, start + 25); p++) {
+              for (let p = start; p < Math.min(605, start + 20); p++) {
                 batch.push(
                   fetchRetry(`https://verses.quran.foundation/fonts/quran/hafs/v2/woff2/p${p}.woff2`, true)
                     .then((buf) => fs.writeFileSync(path.join(FONTS_DIR, `p${p}.woff2`), buf))
@@ -78,27 +86,32 @@ jobs:
               }
               await Promise.all(batch);
             }
+            console.log("604 fonts downloaded successfully.");
 
-            console.log("Downloading 114 Surahs (604 Mushaf pages)...");
+            console.log("2/3 Downloading 114 Surahs (all 6,236 verses with pagination)...");
             const pagesMap = Array.from({ length: 605 }, () => []);
-            for (let start = 1; start <= 114; start += 12) {
-              const batch = [];
-              for (let ch = start; ch < Math.min(115, start + 12); ch++) {
-                const url = `https://api.quran.com/api/v4/verses/by_chapter/${ch}?mushaf=1&words=true&word_fields=code_v2,line_number,page_number,v2_page,text_uthmani&fields=chapter_id,juz_number,rub_el_hizb_number&per_page=300`;
-                batch.push(
-                  fetchRetry(url, false).then((json) => {
-                    for (const v of (json.verses || [])) {
-                      const pageSet = new Set();
-                      for (const w of (v.words || [])) {
-                        const vp = Number(w.v2_page || w.page_number || 0);
-                        if (vp >= 1 && vp <= 604) pageSet.add(vp);
-                      }
-                      for (const vp of pageSet) pagesMap[vp].push(v);
-                    }
-                  })
-                );
+            for (let ch = 1; ch <= 114; ch++) {
+              let page = 1;
+              while (page <= 10) {
+                const url = `https://api.quran.com/api/v4/verses/by_chapter/${ch}?mushaf=1&words=true&word_fields=code_v2,line_number,page_number,v2_page,text_uthmani&fields=chapter_id,juz_number,rub_el_hizb_number&per_page=50&page=${page}`;
+                const json = await fetchRetry(url, false);
+                for (const v of (json.verses || [])) {
+                  const pageSet = new Set();
+                  for (const w of (v.words || [])) {
+                    const vp = Number(w.v2_page || w.page_number || 0);
+                    if (vp >= 1 && vp <= 604) pageSet.add(vp);
+                  }
+                  for (const vp of pageSet) {
+                    pagesMap[vp].push(v);
+                  }
+                }
+                if (!json.pagination?.next_page) break;
+                page = json.pagination.next_page;
               }
-              await Promise.all(batch);
+              if (ch % 15 === 0) {
+                console.log(`Processed ${ch}/114 surahs...`);
+                await sleep(250);
+              }
             }
 
             for (let p = 1; p <= 604; p++) {
@@ -112,8 +125,9 @@ jobs:
                 JSON.stringify({ verses: pagesMap[p], _v2Complete: true })
               );
             }
+            console.log("604 Mushaf page JSON files written.");
 
-            console.log("Building 6,236-ayah offline search index...");
+            console.log("3/3 Building 6,236-ayah offline search index...");
             const searchJson = await fetchRetry("https://api.alquran.cloud/v1/quran/quran-simple-clean", false);
             const searchList = [];
             for (const s of (searchJson.data?.surahs || [])) {
@@ -129,22 +143,45 @@ jobs:
             }
             searchList.sort((x, y) => (x.s - y.s) || (x.a - y.a));
             fs.writeFileSync(path.join(OUT_DIR, "search-index.json"), JSON.stringify(searchList));
-            console.log("Bundle complete! Total size:", (fs.readdirSync(FONTS_DIR).length), "fonts");
+            console.log("Offline bundle ready! Verses:", searchList.length);
           }
 
           main().catch((e) => { console.error(e); process.exit(1); });
           EOF
 
           node build-bundle.js
+          du -sh www/offline-bundle
 
-      - name: Initialize Capacitor Android & Fullscreen Mode
+      - name: Setup Capacitor Android Project (Fullscreen)
         run: |
+          set -e
+          rm -f package.json package-lock.json
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          npx cap init "منصة تلاوات" "app.tilawat.quran" --web-dir www
+
+          cat << 'EOF' > capacitor.config.json
+          {
+            "appId": "app.tilawat.quran",
+            "appName": "Tilawat",
+            "webDir": "www",
+            "server": {
+              "androidScheme": "https"
+            }
+          }
+          EOF
+
           npx cap add android
 
-          # إخفاء شريط الشاحن والساعة العلوي بالكامل (Fullscreen) وإبقاء الشاشة مضيئة
+          cat << 'EOF' > android/app/src/main/res/values/strings.xml
+          <?xml version='1.0' encoding='utf-8'?>
+          <resources>
+              <string name="app_name">منصة تلاوات</string>
+              <string name="title_activity_main">منصة تلاوات</string>
+              <string name="package_name">app.tilawat.quran</string>
+              <string name="custom_url_scheme">app.tilawat.quran</string>
+          </resources>
+          EOF
+
           cat << 'EOF' > android/app/src/main/java/app/tilawat/quran/MainActivity.java
           package app.tilawat.quran;
 
@@ -168,10 +205,14 @@ jobs:
           }
           EOF
 
-          # وضع أيقونة التطبيق الحقيقية على الأندرويد
           if [ -f "icon-512.png" ]; then
+            rm -rf android/app/src/main/res/mipmap-anydpi-v26
             for dir in android/app/src/main/res/mipmap-*; do
-              [ -d "$dir" ] && cp -f icon-512.png "$dir/ic_launcher.png" && cp -f icon-512.png "$dir/ic_launcher_round.png" && cp -f icon-512.png "$dir/ic_launcher_foreground.png"
+              if [ -d "$dir" ]; then
+                cp -f icon-512.png "$dir/ic_launcher.png"
+                cp -f icon-512.png "$dir/ic_launcher_round.png"
+                cp -f icon-512.png "$dir/ic_launcher_foreground.png"
+              fi
             done
           fi
 
@@ -179,16 +220,26 @@ jobs:
 
       - name: Build and Sign Release APK
         run: |
+          set -e
           cd android
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
           cd ..
 
+          UNSIGNED_APK=$(find android/app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          echo "Found APK: $UNSIGNED_APK"
+
           BUILD_TOOLS=$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)
-          "$BUILD_TOOLS/zipalign" -v -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk tilawat-aligned.apk
+          "$BUILD_TOOLS/zipalign" -v -p 4 "$UNSIGNED_APK" tilawat-aligned.apk
           keytool -genkey -v -keystore tilawat.keystore -alias tilawat -keyalg RSA -keysize 2048 -validity 10000 -storepass tilawat123 -keypass tilawat123 -dname "CN=Tilawat, OU=Quran, O=Tilawat, L=Cairo, S=Cairo, C=EG"
           "$BUILD_TOOLS/apksigner" sign --ks tilawat.keystore --ks-pass pass:tilawat123 --key-pass pass:tilawat123 --out tilawat-offline.apk tilawat-aligned.apk
           ls -lh tilawat-offline.apk
+
+      - name: Upload APK as Workflow Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tilawat-offline-apk
+          path: tilawat-offline.apk
 
       - name: Publish Offline APK to GitHub Releases
         uses: softprops/action-gh-release@v2
