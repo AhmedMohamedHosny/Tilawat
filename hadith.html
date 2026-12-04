@@ -1910,8 +1910,8 @@ if (!normalized && bookMeta.ahmedUrl) {
 
     // ================= 7. فتح الكتاب وعرض الأبواب والمواد =================
 function showView(viewId) {
-      ["homeView", "bookView", "favoritesView", "islamhouseView"].forEach((id) => {
-        document.getElementById(id)?.classList.toggle("hidden", id !== viewId);
+["homeView", "bookView", "favoritesView", "islamhouseView", "waqfeyaView"].forEach((id) => {
+  document.getElementById(id)?.classList.toggle("hidden", id !== viewId);
       });
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -2812,6 +2812,7 @@ let ihType = "books"; // "books" | "audios" | "fatwa" | "videos"
     const urlBook = urlParams.get("book");
     if (urlBook && LIBRARY_BOOKS.some((b) => b.id === urlBook)) openBook(urlBook);
   </script>
+  <script src="waqfeya-library.js"></script>
   <script src="protect.js"></script>
 </body>
 </html>
