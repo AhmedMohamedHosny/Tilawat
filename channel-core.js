@@ -100,16 +100,16 @@ export const CHANNEL_RECITERS = {
   qasim:           { name: "الشيخ عبد المحسن القاسم", everyAyah: "Muhsin_Al_Qasim_192kbps", mode: "ayah" },
 
   // قراء السور الكاملة (تُعرض السورة بتقليب هادئ متزامن مع نسبة التقدم)
-  obada:  { name: "الشيخ محمد عبادة", mode: "surah", fullUrl: (s) => getObadaSurahUrl(s) },
-  jleel:  { name: "الشيخ خالد الجليل", mode: "surah", fullUrl: async (s) => `https://server10.mp3quran.net/jleel/${pad3(s)}.mp3` },
-  islam:  { name: "القارئ إسلام صبحي", mode: "surah", fullUrl: async (s) => `https://server14.mp3quran.net/islam/Rewayat-Hafs-A-n-Assem/${pad3(s)}.mp3` },
-  abkr:   { name: "الشيخ إدريس أبكر", mode: "surah", fullUrl: async (s) => `https://server6.mp3quran.net/abkr/${pad3(s)}.mp3` },
-  hazza:  { name: "الشيخ هزاع البلوشي", mode: "surah", fullUrl: async (s) => `https://server11.mp3quran.net/hazza/${pad3(s)}.mp3` },
-  nufais: { name: "الشيخ أحمد النفيس", mode: "surah", fullUrl: async (s) => `https://server16.mp3quran.net/nufais/Rewayat-Hafs-A-n-Assem/${pad3(s)}.mp3` },
-  raad:   { name: "الشيخ رعد محمد الكردي", mode: "surah", fullUrl: async (s) => `https://server6.mp3quran.net/kurdi/${pad3(s)}.mp3` },
-  badr:   { name: "الشيخ بدر التركي", mode: "surah", fullUrl: async (s) => `https://server10.mp3quran.net/bader/Rewayat-Hafs-A-n-Assem/${pad3(s)}.mp3` },
-  wadee:  { name: "الشيخ وديع اليمني", mode: "surah", fullUrl: async (s) => `https://server6.mp3quran.net/wdee3/${pad3(s)}.mp3` },
-  qarafi: { name: "الشيخ عبد الله القرافي", mode: "surah", fullUrl: async (s) => `https://server16.mp3quran.net/download/a_alqrafi/Rewayat-Hafs-A-n-Assem/${pad3(s)}.mp3` }
+obada:  { name: "الشيخ محمد عبادة", mode: "surah", fullUrl: (s) => getObadaSurahUrl(s), fullUrls: (s) => getObadaSurahUrls(s) },
+  jleel:  { name: "الشيخ خالد الجليل", mode: "surah", fullUrl: (s) => getMp3QuranDynamicUrl(["خالد الجليل", "الجليل"], s, "https://server10.mp3quran.net/jleel/") },
+  islam:  { name: "القارئ إسلام صبحي", mode: "surah", fullUrl: (s) => getMp3QuranDynamicUrl(["إسلام صبحي", "صبحي"], s, "https://server14.mp3quran.net/islam/Rewayat-Hafs-A-n-Assem/") },
+  abkr:   { name: "الشيخ إدريس أبكر", mode: "surah", fullUrl: (s) => getMp3QuranDynamicUrl(["إدريس أبكر", "أبكر"], s, "https://server6.mp3quran.net/abkr/") },
+  hazza:  { name: "الشيخ هزاع البلوشي", mode: "surah", fullUrl: (s) => getMp3QuranDynamicUrl(["هزاع البلوشي", "البلوشي"], s, "https://server11.mp3quran.net/hazza/") },
+  nufais: { name: "الشيخ أحمد النفيس", mode: "surah", fullUrl: (s) => getMp3QuranDynamicUrl(["أحمد النفيس", "النفيس"], s, "https://server16.mp3quran.net/nufais/Rewayat-Hafs-A-n-Assem/") },
+  raad:   { name: "الشيخ رعد محمد الكردي", mode: "surah", fullUrl: (s) => getMp3QuranDynamicUrl(["رعد محمد الكردي", "الكردي"], s, "https://server6.mp3quran.net/kurdi/") },
+  badr:   { name: "الشيخ بدر التركي", mode: "surah", fullUrl: (s) => getMp3QuranDynamicUrl(["بدر التركي", "التركي"], s, "https://server10.mp3quran.net/bader/Rewayat-Hafs-A-n-Assem/") },
+  wadee:  { name: "الشيخ وديع اليمني", mode: "surah", fullUrl: (s) => getMp3QuranDynamicUrl(["وديع اليمني"], s, "https://server6.mp3quran.net/wdee3/") },
+  qarafi: { name: "الشيخ عبد الله القرافي", mode: "surah", fullUrl: (s) => getMp3QuranDynamicUrl(["عبدالله القرافي", "القرافي"], s, "https://server16.mp3quran.net/download/a_alqrafi/Rewayat-Hafs-A-n-Assem/") }
 };
 
 export function pad3(n) {
@@ -123,11 +123,48 @@ export function toArabicDigits(num) {
 let obadaMapCache = {};
 try { obadaMapCache = JSON.parse(localStorage.getItem("obada_surahs_map_v1") || "{}"); } catch {}
 
-export async function getObadaSurahUrl(surahId) {
+let mp3QuranDynCache = {};
+try { mp3QuranDynCache = JSON.parse(localStorage.getItem("tilawat_mp3q_dyn_servers_v1") || "{}"); } catch {}
+
+export async function getMp3QuranDynamicUrl(nameKeywords, surahId, fallbackBase) {
+  const n3 = pad3(surahId);
+  const cacheKey = nameKeywords[0];
+  if (!mp3QuranDynCache[cacheKey]) {
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 8000);
+      const res = await fetch("https://www.mp3quran.net/api/v3/reciters?language=ar", { signal: ctrl.signal });
+      clearTimeout(t);
+      if (res.ok) {
+        const json = await res.json();
+        const norm = (s) => String(s || "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
+        const found = (json.reciters || []).find((r) => {
+          const rn = norm(r.name);
+          return nameKeywords.some((kw) => rn.includes(norm(kw)));
+        });
+        const moshaf = found?.moshaf?.find((m) => norm(m.name).includes("حفص")) || found?.moshaf?.[0];
+        if (moshaf?.server) {
+          mp3QuranDynCache[cacheKey] = moshaf.server.endsWith("/") ? moshaf.server : moshaf.server + "/";
+          localStorage.setItem("tilawat_mp3q_dyn_servers_v1", JSON.stringify(mp3QuranDynCache));
+        }
+      }
+    } catch {}
+  }
+  const base = mp3QuranDynCache[cacheKey] || fallbackBase;
+  return `${base}${n3}.mp3`;
+}
+
+export async function getObadaSurahUrls(surahId) {
   const id = Number(surahId) || 1;
+  const n3 = pad3(id);
+  const s = getSurahInfo(id);
+
   if (!obadaMapCache[id]) {
     try {
-      const r = await fetch("https://archive.org/metadata/z02402xxxxxxxxxxx/files");
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 7000);
+      const r = await fetch("https://archive.org/metadata/z02402xxxxxxxxxxx/files", { signal: ctrl.signal });
+      clearTimeout(t);
       if (r.ok) {
         const j = await r.json();
         const files = (j.result || []).filter((f) => f.name && f.name.endsWith(".mp3"));
@@ -139,9 +176,19 @@ export async function getObadaSurahUrl(surahId) {
       }
     } catch {}
   }
-  if (obadaMapCache[id]) return `https://archive.org/download/z02402xxxxxxxxxxx/${encodeURIComponent(obadaMapCache[id])}`;
-  const s = getSurahInfo(id);
-  return `https://archive.org/download/z02402xxxxxxxxxxx/${encodeURIComponent(`تلاوة محمد عبادة سورة ${pad3(id)}  ${s.name}  mp3.mp3`)}`;
+
+  const urls = [];
+  if (obadaMapCache[id]) {
+    urls.push(`https://archive.org/download/z02402xxxxxxxxxxx/${encodeURIComponent(obadaMapCache[id])}`);
+  }
+  urls.push(`https://archive.org/download/z02402xxxxxxxxxxx/${encodeURIComponent(`تلاوة محمد عبادة سورة ${n3}  ${s.name}  mp3.mp3`)}`);
+  urls.push(`https://archive.org/download/z02402xxxxxxxxxxx/${n3}.mp3`);
+  return [...new Set(urls)];
+}
+
+export async function getObadaSurahUrl(surahId) {
+  const list = await getObadaSurahUrls(surahId);
+  return list[0];
 }
 
 export function getAyahAudioUrl(reciterKey, surahNum, ayahNum) {

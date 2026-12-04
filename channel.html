@@ -1594,8 +1594,7 @@
   </div>
 
   <div class="tv-toast hidden" id="tvToast"></div>
-  <audio id="tvAudio" preload="auto" crossorigin="anonymous"></audio>
-
+<audio id="tvAudio" preload="auto"></audio>
   <script type="module">
     import {
       SURAHS,
@@ -1742,6 +1741,8 @@ const SVG_AYAH_ROSETTE = `<svg viewBox="0 0 40 40" fill="none" aria-hidden="true
 tvStage.dataset.layout = config.layoutId || "classic_tv";
       window.TilawatChannelFx?.setConfig(config.ambientFx || "fireflies", config.fxIntensity ?? 0.7, th.bannerBorder);
       // خلفية الفيديو الحية (أولوية للفيديو إن اختاره المشرف)
+    const bgImg = document.getElementById("tvCustomBgImg");
+    const mosqueArt = document.getElementById("tvMosqueArt");
       const bgVid = document.getElementById("tvBgVideo");
       const vidId = config.bgVideoId || "none";
       const vidUrl = vidId === "custom"
@@ -1765,8 +1766,7 @@ tvStage.dataset.layout = config.layoutId || "classic_tv";
       }
 
       window.TilawatBroadcastPro?.updateConfig(config);
-      const bgImg = document.getElementById("tvCustomBgImg");
-      const mosqueArt = document.getElementById("tvMosqueArt");
+
       if (config.customBgUrl && config.customBgUrl.trim()) {
         if (bgImg.src !== config.customBgUrl.trim()) bgImg.src = config.customBgUrl.trim();
         bgImg.classList.remove("hidden");
@@ -1805,8 +1805,8 @@ const isFullSurahRec = CHANNEL_RECITERS[activeReciterKey]?.mode === "surah";
       document.getElementById("startLiveSummary").textContent =
         `يُذاع الآن: سورة ${sInfo.name} — بصوت ${rName} • اضغط لبدء المشاهدة والاستماع المباشر.`;
 
-      if (currentSlides[currentSlideIdx]) {
-        renderSlideOnScreen(currentSlides[currentSlideIdx], currentAyahNum);
+if (!isFullSurahRec && currentSlides[currentSlideIdx]) {
+          renderSlideOnScreen(currentSlides[currentSlideIdx], currentAyahNum);
       }
       rebuildTickerContent();
     }
@@ -2126,7 +2126,6 @@ async function playFullSurahSequence(myToken) {
       const rec = CHANNEL_RECITERS[activeReciterKey];
       const sInfo = getSurahInfo(activeSurahNum);
 
-      // الاستدعاء المطلوب في بداية الدالة:
       updateQuranSubmeta(sInfo, null, null);
 
       currentBundle = null;
@@ -2146,7 +2145,9 @@ async function playFullSurahSequence(myToken) {
 
       if (!started) return;
 
-      const url = await rec.fullUrl(activeSurahNum);
+      const candidateUrls = rec.fullUrls
+        ? await rec.fullUrls(activeSurahNum)
+        : [await rec.fullUrl(activeSurahNum)];
       if (myToken !== playToken) return;
 
       const onTimeUpdate = () => {
@@ -2156,10 +2157,8 @@ async function playFullSurahSequence(myToken) {
         document.getElementById("fsTimeCur").textContent = fmtClockSec(cur);
         if (dur > 0) {
           document.getElementById("fsTimeTot").textContent = fmtClockSec(dur);
-          document.getElementById("fsProgFill").style.width = `${Math.min(100, (cur / dur) * 100).toFixed(1)}%`;
-
-          // الاستدعاء المطلوب تحت fsProgFill.style.width:
           const pct = Math.min(100, (cur / dur) * 100);
+          document.getElementById("fsProgFill").style.width = `${pct.toFixed(1)}%`;
           const { nextSurah, nextReciter } = pickNextSurahAndReciter();
           window.TilawatBroadcastPro?.onFullSurahProgress(pct, {
             surahName: getSurahInfo(nextSurah).name,
@@ -2169,36 +2168,69 @@ async function playFullSurahSequence(myToken) {
       };
 
       audioEl.addEventListener("timeupdate", onTimeUpdate);
-      await playSingleUrlUntilEnd(url, myToken);
+      let playedOk = false;
+      for (const u of candidateUrls) {
+        if (myToken !== playToken) break;
+        if (!u) continue;
+        playedOk = await playSingleUrlUntilEnd(u, myToken);
+        if (playedOk) break;
+      }
       audioEl.removeEventListener("timeupdate", onTimeUpdate);
 
       if (myToken === playToken && started) {
+        if (!playedOk) {
+          showToast(`⚠️ تعذر الاتصال بسيرفر ${rec.name} حالياً — جاري الانتقال للتلاوة التالية`);
+          await sleep(1800);
+        }
         await advanceToNextSurah();
       }
     }
 
-    function playSingleUrlUntilEnd(url, myToken) {
+function playSingleUrlUntilEnd(url, myToken, allowCorsRetry = true) {
       return new Promise(async (resolve) => {
         if (!url || myToken !== playToken) return resolve(false);
-        const cleanup = () => {
-          audioEl.onended = null;
-          audioEl.onerror = null;
+
+        const finalUrl = window.TilawatChannelOffline
+          ? await window.TilawatChannelOffline.resolveAudioUrl(url)
+          : url;
+
+        const tryPlay = (useCors) => {
+          if (myToken !== playToken) return resolve(false);
+          const cleanup = () => {
+            audioEl.onended = null;
+            audioEl.onerror = null;
+          };
+
+          audioEl.pause();
+          if (useCors) audioEl.crossOrigin = "anonymous";
+          else audioEl.removeAttribute("crossorigin");
+
+          audioEl.onended = () => { cleanup(); resolve(true); };
+          audioEl.onerror = () => {
+            cleanup();
+            if (useCors && allowCorsRetry) tryPlay(false);
+            else resolve(false);
+          };
+
+          audioEl.muted = isMuted;
+          audioEl.src = finalUrl;
+          audioEl.load();
+          audioEl.play().then(() => {
+            isPaused = false;
+            tvStage.classList.remove("is-paused");
+            document.getElementById("hudPlayPauseBtn").textContent = "⏸ إيقاف";
+          }).catch(() => {
+            cleanup();
+            if (useCors && allowCorsRetry) tryPlay(false);
+            else resolve(false);
+          });
         };
-        audioEl.onended = () => { cleanup(); resolve(true); };
-        audioEl.onerror = () => { cleanup(); resolve(false); };
-        audioEl.muted = isMuted;
-const finalUrl = window.TilawatChannelOffline ? await window.TilawatChannelOffline.resolveAudioUrl(url) : url;
-      audioEl.src = finalUrl;
-              audioEl.play().then(() => {
-          isPaused = false;
-          document.getElementById("hudPlayPauseBtn").textContent = "⏸ إيقاف";
-        }).catch(() => {
-          cleanup();
-          resolve(false);
-        });
+
+        // نفعّل crossorigin مع السيرفرات الداعمة (everyayah والأوفلاين)، ونشيله مع mp3quran و archive.org حتى لا تُحظر
+        const prefersCors = finalUrl.startsWith("blob:") || finalUrl.includes("everyayah.com");
+        tryPlay(prefersCors);
       });
     }
-
     function togglePlayPause(forcePlay = null) {
         tvStage.classList.toggle("is-paused", isPaused);
       if (!started) {

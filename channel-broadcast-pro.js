@@ -245,67 +245,328 @@
         transition: width 0.5s linear;
       }
 
+/* ================= شاشة الأذان السينمائية (فيديو + أشعة نور + كلمات متزامنة) ================= */
       .tv-adhan-overlay {
         position: fixed;
         inset: 0;
         z-index: 85;
-        background: radial-gradient(circle at 50% 35%, rgba(12, 62, 46, 0.96), rgba(3, 15, 11, 0.98));
-        backdrop-filter: blur(16px);
+        background: #030e0a;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        text-align: center;
+        padding: clamp(18px, 3vh, 36px) clamp(18px, 4vw, 48px);
+        overflow: hidden;
+        animation: bpFadeIn 0.85s ease;
+      }
+      .adhan-bg-layer {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        overflow: hidden;
+        pointer-events: none;
+      }
+      .adhan-bg-vid {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0;
+        transform: scale(1.04);
+        transition: opacity 1.8s ease;
+        filter: saturate(1.1) contrast(1.06) brightness(0.68);
+      }
+      .adhan-bg-vid.is-active {
+        opacity: 0.82;
+        animation: adhanSlowZoom 28s ease-in-out infinite alternate;
+      }
+      @keyframes adhanSlowZoom {
+        from { transform: scale(1.03); }
+        to   { transform: scale(1.13); }
+      }
+      .adhan-vignette {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(ellipse at 50% 26%, rgba(224, 190, 116, 0.24) 0%, rgba(4, 20, 15, 0.56) 52%, rgba(2, 9, 7, 0.90) 100%);
+      }
+      .adhan-god-rays {
+        position: absolute;
+        top: -20%;
+        left: 50%;
+        width: 150vmax;
+        height: 120vmax;
+        transform: translateX(-50%);
+        background: repeating-conic-gradient(
+          from 0deg at 50% 0%,
+          rgba(245, 215, 142, 0.0) 0deg,
+          rgba(245, 215, 142, 0.12) 6deg,
+          rgba(245, 215, 142, 0.0) 14deg
+        );
+        filter: blur(18px);
+        opacity: 0.72;
+        animation: adhanRaysSway 14s ease-in-out infinite alternate;
+      }
+      @keyframes adhanRaysSway {
+        0%   { transform: translateX(-50%) rotate(-7deg); opacity: 0.55; }
+        100% { transform: translateX(-50%) rotate(7deg);  opacity: 0.88; }
+      }
+      .adhan-light-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .adhan-ornate-frame {
+        position: absolute;
+        inset: clamp(12px, 2vw, 24px);
+        border: 1.5px solid rgba(224, 190, 116, 0.44);
+        border-radius: 22px;
+        box-shadow: inset 0 0 60px rgba(224, 190, 116, 0.12);
+        pointer-events: none;
+        z-index: 1;
+      }
+      .adhan-ornate-frame::before {
+        content: "";
+        position: absolute;
+        inset: 8px;
+        border: 1px dashed rgba(224, 190, 116, 0.26);
+        border-radius: 16px;
+      }
+
+      .adhan-top-bar {
+        position: relative;
+        z-index: 3;
+        width: 100%;
+        max-width: 1060px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .adhan-pill-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 15px;
+        border-radius: 999px;
+        background: rgba(6, 28, 21, 0.74);
+        border: 1px solid rgba(224, 190, 116, 0.55);
+        color: #f5d78e;
+        font-size: clamp(11.5px, 1.1vw, 15px);
+        font-weight: 700;
+        backdrop-filter: blur(10px);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      }
+      .adhan-live-glow-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #fde047;
+        box-shadow: 0 0 14px #fde047;
+        animation: bpPulseSoon 1.2s ease-in-out infinite alternate;
+      }
+
+      .adhan-center-stage {
+        position: relative;
+        z-index: 3;
+        flex: 1;
+        width: 100%;
+        max-width: 1020px;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        text-align: center;
-        padding: 24px;
-        gap: 16px;
-        animation: bpFadeIn 0.7s ease;
+        gap: clamp(10px, 1.8vh, 20px);
       }
       .adhan-crescent-ring {
-        width: clamp(78px, 10vh, 110px);
-        height: clamp(78px, 10vh, 110px);
-        border-radius: 50%;
-        border: 2px solid #e0be74;
+        position: relative;
+        width: clamp(74px, 9.5vh, 108px);
+        height: clamp(74px, 9.5vh, 108px);
         display: grid;
         place-items: center;
-        color: #f5d78e;
-        box-shadow: 0 0 40px rgba(224, 190, 116, 0.35), inset 0 0 24px rgba(224, 190, 116, 0.2);
-        animation: bpPulseSoon 2.2s ease-in-out infinite alternate;
+        color: #fde68a;
+        filter: drop-shadow(0 0 28px rgba(245, 215, 142, 0.58));
       }
+      .adhan-ring-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        animation: adhanSpinSlow 26s linear infinite;
+      }
+      @keyframes adhanSpinSlow { to { transform: rotate(360deg); } }
+
       .adhan-title {
         font-family: "Amiri", serif;
-        font-size: clamp(32px, 5vw, 64px);
+        font-size: clamp(24px, 3.2vw, 44px);
         font-weight: 700;
         color: #f5d78e;
-        text-shadow: 0 4px 24px rgba(0, 0, 0, 0.55);
+        text-shadow: 0 4px 26px rgba(0, 0, 0, 0.72), 0 0 22px rgba(245, 215, 142, 0.32);
+        line-height: 1.25;
       }
       .adhan-sub {
-        font-size: clamp(15px, 1.8vw, 24px);
-        color: #f7f3e8;
+        font-size: clamp(13px, 1.3vw, 18px);
+        color: rgba(247, 243, 232, 0.9);
         font-weight: 600;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
       }
+
+      .adhan-phrase-card {
+        position: relative;
+        width: 100%;
+        max-width: 880px;
+        padding: clamp(18px, 3.2vh, 36px) clamp(20px, 4vw, 48px);
+        border-radius: 24px;
+        background: linear-gradient(155deg, rgba(8, 34, 25, 0.68), rgba(3, 14, 10, 0.80));
+        border: 1.5px solid rgba(224, 190, 116, 0.54);
+        backdrop-filter: blur(12px);
+        box-shadow: 0 22px 60px rgba(0, 0, 0, 0.52), 0 0 44px rgba(224, 190, 116, 0.20);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        overflow: hidden;
+      }
+      .adhan-phrase-card::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(110deg, transparent 28%, rgba(255, 244, 204, 0.14) 50%, transparent 72%);
+        transform: translateX(130%);
+        animation: adhanSheen 6s ease-in-out infinite;
+        pointer-events: none;
+      }
+      @keyframes adhanSheen {
+        0%, 62% { transform: translateX(130%); }
+        100%    { transform: translateX(-130%); }
+      }
+      .adhan-live-phrase {
+        font-family: "Amiri Quran", "Amiri", serif;
+        font-size: clamp(30px, 5vw, 70px);
+        line-height: 1.65;
+        color: #fffdf5;
+        text-shadow: 0 0 32px rgba(245, 215, 142, 0.62), 0 5px 22px rgba(0, 0, 0, 0.75);
+        min-height: 1.7em;
+        transition: opacity 0.3s ease, transform 0.3s ease;
+      }
+      .adhan-live-phrase.is-switching {
+        opacity: 0;
+        transform: translateY(10px) scale(0.97);
+      }
+      .adhan-phrase-word {
+        display: inline-block;
+        margin: 0 0.12em;
+        transition: color 0.35s ease, text-shadow 0.35s ease, opacity 0.35s ease;
+      }
+      .adhan-phrase-word.is-lit {
+        color: #fde68a;
+        text-shadow: 0 0 28px rgba(253, 224, 71, 0.88), 0 4px 16px rgba(0, 0, 0, 0.7);
+      }
+      .adhan-phrase-word.is-dim {
+        opacity: 0.42;
+      }
+      .adhan-echo-hint {
+        font-size: clamp(12px, 1.2vw, 16.5px);
+        color: #a7f3d0;
+        background: rgba(16, 185, 129, 0.14);
+        border: 1px solid rgba(52, 211, 153, 0.38);
+        padding: 4px 16px;
+        border-radius: 999px;
+        font-weight: 700;
+      }
+      .adhan-eq-wave {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        height: 24px;
+        margin-top: 2px;
+      }
+      .adhan-eq-wave span {
+        width: 3.5px;
+        height: 6px;
+        border-radius: 99px;
+        background: linear-gradient(180deg, #fde68a, #c59843);
+        animation: adhanEqPulse 1.1s ease-in-out infinite alternate;
+      }
+      @keyframes adhanEqPulse {
+        0%   { height: 5px;  opacity: 0.42; }
+        100% { height: 22px; opacity: 1; }
+      }
+
       .adhan-dua-box {
-        max-width: 740px;
+        max-width: 820px;
         font-family: "Amiri", serif;
-        font-size: clamp(20px, 2.3vw, 32px);
-        line-height: 1.9;
+        font-size: clamp(20px, 2.4vw, 34px);
+        line-height: 1.95;
         color: #fefbf2;
-        background: rgba(0, 0, 0, 0.32);
-        border: 1.5px solid rgba(224, 190, 116, 0.45);
-        border-radius: 18px;
-        padding: 18px 26px;
+        background: rgba(5, 22, 16, 0.78);
+        border: 1.5px solid rgba(224, 190, 116, 0.58);
+        border-radius: 20px;
+        padding: 20px 28px;
+        backdrop-filter: blur(12px);
+        box-shadow: 0 18px 46px rgba(0, 0, 0, 0.52);
+      }
+
+      .adhan-bottom-bar {
+        position: relative;
+        z-index: 3;
+        width: 100%;
+        max-width: 880px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+      .adhan-prog-row {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        direction: ltr;
+        font-family: monospace;
+        font-size: 12.5px;
+        color: #f5d78e;
+      }
+      .adhan-prog-track {
+        flex: 1;
+        height: 5px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.16);
+        overflow: hidden;
+      }
+      .adhan-prog-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #c59843, #fde68a, #ffffff);
+        box-shadow: 0 0 14px rgba(253, 230, 138, 0.8);
+        transition: width 0.25s linear;
+      }
+      .adhan-actions-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: center;
       }
       .adhan-skip-btn {
-        margin-top: 8px;
         border: 1px solid rgba(224, 190, 116, 0.55);
-        background: rgba(0, 0, 0, 0.35);
+        background: rgba(6, 26, 20, 0.72);
         color: #f5d78e;
-        padding: 8px 20px;
+        padding: 7px 18px;
         border-radius: 999px;
         font-family: inherit;
-        font-size: 13px;
+        font-size: 12.5px;
         font-weight: 700;
         cursor: pointer;
+        backdrop-filter: blur(8px);
+        transition: background 0.16s ease, transform 0.12s ease;
       }
+      .adhan-skip-btn:hover { background: rgba(224, 190, 116, 0.22); }
+      .adhan-skip-btn:active { transform: scale(0.96); }
 
       .tv-sleep-done-overlay {
         position: fixed;
@@ -389,23 +650,77 @@
       tvStage.appendChild(rail);
     }
 
-    if (!document.getElementById("tvAdhanOverlay")) {
+if (!document.getElementById("tvAdhanOverlay")) {
+      const eqSpans = Array.from({ length: 18 }, (_, i) => {
+        const d = ((i * 0.11) % 1.0).toFixed(2);
+        const dur = (0.72 + (i % 5) * 0.16).toFixed(2);
+        return `<span style="animation-delay:${d}s; animation-duration:${dur}s;"></span>`;
+      }).join("");
+
       const ov = document.createElement("div");
       ov.id = "tvAdhanOverlay";
       ov.className = "tv-adhan-overlay hidden";
       ov.innerHTML = `
-        <div class="adhan-crescent-ring">
-          <svg viewBox="0 0 24 24" width="46" height="46" fill="currentColor" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <div class="adhan-bg-layer">
+          <video id="adhanBgVidA" class="adhan-bg-vid" muted loop playsinline crossorigin="anonymous"></video>
+          <video id="adhanBgVidB" class="adhan-bg-vid" muted loop playsinline crossorigin="anonymous"></video>
+          <div class="adhan-vignette"></div>
+          <div class="adhan-god-rays"></div>
+          <canvas id="adhanLightCanvas" class="adhan-light-canvas"></canvas>
         </div>
-        <div class="adhan-title" id="adhanOverlayTitle">حان الآن موعد الأذان</div>
-        <div class="adhan-sub" id="adhanOverlaySub">حسب التوقيت المحلي</div>
-        <div class="adhan-dua-box hidden" id="adhanDuaBox">
-          ردّد مع المؤذن ثم صلِّ على النبي ﷺ وادعُ الله ما تشاء — الدعاء بين الأذان والإقامة لا يُردّ.
+        <div class="adhan-ornate-frame"></div>
+
+        <div class="adhan-top-bar">
+          <div class="adhan-pill-tag">
+            <span class="adhan-live-glow-dot"></span>
+            <span>منصة تلاوات • رفع الأذان المباشر</span>
+          </div>
+          <div class="adhan-pill-tag" id="adhanSceneTag">🎬 أجواء هادئة</div>
         </div>
-        <button type="button" class="adhan-skip-btn" id="btnSkipAdhan">تخطي والعودة للتلاوة ✕</button>
+
+        <div class="adhan-center-stage">
+          <div class="adhan-crescent-ring">
+            <svg class="adhan-ring-svg" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+              <rect x="20" y="20" width="60" height="60" rx="5" stroke="currentColor" stroke-width="1.8" opacity="0.85" />
+              <rect x="20" y="20" width="60" height="60" rx="5" transform="rotate(45 50 50)" stroke="currentColor" stroke-width="1.8" opacity="0.85" />
+              <circle cx="50" cy="50" r="44" stroke="currentColor" stroke-width="1" stroke-dasharray="4 4" opacity="0.55" />
+            </svg>
+            <svg viewBox="0 0 24 24" width="38" height="38" fill="currentColor" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+          </div>
+
+          <div>
+            <div class="adhan-title" id="adhanOverlayTitle">حان الآن موعد الأذان</div>
+            <div class="adhan-sub" id="adhanOverlaySub">حسب التوقيت المحلي</div>
+          </div>
+
+          <div class="adhan-phrase-card" id="adhanPhraseCard">
+            <div class="adhan-live-phrase" id="adhanLivePhrase">اللَّهُ أَكْبَرُ ، اللَّهُ أَكْبَرُ</div>
+            <div class="adhan-echo-hint" id="adhanEchoHint">ردِّد مع المؤذن</div>
+            <div class="adhan-eq-wave">${eqSpans}</div>
+          </div>
+
+          <div class="adhan-dua-box hidden" id="adhanDuaBox">
+            اللَّهُمَّ رَبَّ هَٰذِهِ الدَّعْوَةِ التَّامَّةِ، وَالصَّلَاةِ الْقَائِمَةِ، آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ، وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ.
+          </div>
+        </div>
+
+        <div class="adhan-bottom-bar">
+          <div class="adhan-prog-row">
+            <span id="adhanTimeCur">00:00</span>
+            <div class="adhan-prog-track"><div class="adhan-prog-fill" id="adhanProgFill"></div></div>
+            <span id="adhanTimeTot">--:--</span>
+          </div>
+          <div class="adhan-actions-row">
+            <button type="button" class="adhan-skip-btn" id="btnSwitchAdhanScene">🎬 تغيير مشهد الفيديو</button>
+            <button type="button" class="adhan-skip-btn" id="btnSkipAdhan">تخطي والعودة للتلاوة ✕</button>
+          </div>
+        </div>
       `;
       document.body.appendChild(ov);
       document.getElementById("btnSkipAdhan").addEventListener("click", stopAdhanAndResume);
+      document.getElementById("btnSwitchAdhanScene").addEventListener("click", () => nextAdhanScene());
     }
 
     if (!document.getElementById("tvSleepDoneOverlay")) {
@@ -605,8 +920,183 @@
   }
   setInterval(tickPrayerClockAndAdhan, 1000);
 
+// الـ 10 فيديوهات المرفوعة على Cloudinary لتشغيلها كخلفية سينمائية متبدلة أثناء الأذان
+  const ADHAN_VIDEOS = [
+    { label: "شلال ومياه جارية", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373831/j1yxlwgs70cclte8mqmz.mp4" },
+    { label: "بحر وغروب هادئ",   url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373835/xykpkyjv2tkduxp5viby.mp4" },
+    { label: "مطر حقيقي وسكينة", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373842/uuy6mmuwdhuyhe6ttcex.mp4" },
+    { label: "سحاب وسماء صافية", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373848/yfjt2ns2vavnkgcbgexq.mp4" },
+    { label: "غابة وأشجار",      url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373852/ohcknmg9ety7fugvemv1.mp4" },
+    { label: "ليل ونجوم",        url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373861/y0nhmdlp9wdiumtebzmc.mp4" },
+    { label: "جبال وضباب",       url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373870/allr5u8dkxvfmcbaja25.mp4" },
+    { label: "صحراء وغسق",       url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373875/a5kwkcpxcukcb6olvcnc.mp4" },
+    { label: "خريف وأوراق",      url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373881/m9ydy4qrschjv5p66nfo.mp4" },
+    { label: "أجواء هادئة",      url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373887/s2pqng8kz2gwsgvc3ax4.mp4" }
+  ];
+
+  function getAdhanVideoPlaylist(prayerName) {
+    const p = String(prayerName || "");
+    let order = [5, 2, 3, 6, 9, 1, 0, 7, 4, 8];
+    if (p.includes("الفجر"))       order = [3, 6, 0, 9, 5, 2, 4, 1, 7, 8];
+    else if (p.includes("الظهر"))  order = [0, 3, 4, 6, 9, 1, 8, 2, 7, 5];
+    else if (p.includes("العصر"))  order = [8, 6, 9, 1, 7, 0, 4, 3, 2, 5];
+    else if (p.includes("المغرب")) order = [1, 7, 8, 9, 5, 6, 3, 2, 0, 4];
+    else if (p.includes("العشاء")) order = [5, 2, 9, 7, 6, 1, 3, 0, 4, 8];
+    return order.map((idx) => ADHAN_VIDEOS[idx]);
+  }
+
+  function buildAdhanPhrases(isFajr) {
+    const list = [
+      { text: "اللَّهُ أَكْبَرُ ، اللَّهُ أَكْبَرُ", weight: 1.05, hint: "ردِّد مع المؤذن: الله أكبر ، الله أكبر" },
+      { text: "اللَّهُ أَكْبَرُ ، اللَّهُ أَكْبَرُ", weight: 1.05, hint: "ردِّد مع المؤذن: الله أكبر ، الله أكبر" },
+      { text: "أَشْهَدُ أَنْ لَا إِلَٰهَ إِلَّا اللَّهُ", weight: 1.35, hint: "ردِّد مع المؤذن: أشهد أن لا إله إلا الله" },
+      { text: "أَشْهَدُ أَنْ لَا إِلَٰهَ إِلَّا اللَّهُ", weight: 1.35, hint: "ردِّد مع المؤذن: أشهد أن لا إله إلا الله" },
+      { text: "أَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ اللَّهِ", weight: 1.45, hint: "ردِّد مع المؤذن: أشهد أن محمداً رسول الله" },
+      { text: "أَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ اللَّهِ", weight: 1.45, hint: "ردِّد مع المؤذن: أشهد أن محمداً رسول الله" },
+      { text: "حَيَّ عَلَى الصَّلَاةِ", weight: 1.30, hint: "السُّنَّة أن تقول: لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ" },
+      { text: "حَيَّ عَلَى الصَّلَاةِ", weight: 1.30, hint: "السُّنَّة أن تقول: لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ" },
+      { text: "حَيَّ عَلَى الْفَلَاحِ", weight: 1.30, hint: "السُّنَّة أن تقول: لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ" },
+      { text: "حَيَّ عَلَى الْفَلَاحِ", weight: 1.30, hint: "السُّنَّة أن تقول: لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ" }
+    ];
+    if (isFajr) {
+      list.push(
+        { text: "الصَّلَاةُ خَيْرٌ مِنَ النَّوْمِ", weight: 1.25, hint: "ردِّد مع المؤذن: الصلاة خير من النوم" },
+        { text: "الصَّلَاةُ خَيْرٌ مِنَ النَّوْمِ", weight: 1.25, hint: "ردِّد مع المؤذن: الصلاة خير من النوم" }
+      );
+    }
+    list.push(
+      { text: "اللَّهُ أَكْبَرُ ، اللَّهُ أَكْبَرُ", weight: 1.0, hint: "ردِّد مع المؤذن: الله أكبر ، الله أكبر" },
+      { text: "لَا إِلَٰهَ إِلَّا اللَّهُ", weight: 1.25, hint: "ردِّد مع المؤذن: لا إله إلا الله" }
+    );
+    const totalW = list.reduce((s, x) => s + x.weight, 0);
+    let acc = 0;
+    return list.map((item) => {
+      const start = acc / totalW;
+      acc += item.weight;
+      const end = acc / totalW;
+      return { ...item, start, end };
+    });
+  }
+
   let adhanDuaTimer = null;
+  let adhanVidCycleTimer = null;
+  let adhanSyncTimer = null;
+  let adhanLightRaf = null;
+  let adhanPlaylist = [];
+  let adhanVidIdx = 0;
+  let adhanActiveSlot = "A";
+  let adhanPhrases = [];
+  let lastAdhanPhraseIdx = -1;
+  let adhanStartWallMs = 0;
   let wasPlayingBeforeAdhan = false;
+
+  function fmtMS(sec) {
+    if (!isFinite(sec) || sec < 0) return "00:00";
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+
+  function startAdhanLightParticles() {
+    const cvs = document.getElementById("adhanLightCanvas");
+    if (!cvs) return;
+    const ctx = cvs.getContext("2d");
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    cvs.width = Math.max(320, Math.floor(window.innerWidth * dpr));
+    cvs.height = Math.max(240, Math.floor(window.innerHeight * dpr));
+
+    const motes = Array.from({ length: 42 }, (_, i) => ({
+      rx: ((i * 67 + 13) % 100) / 100,
+      ry: ((i * 43 + 19) % 100) / 100,
+      r: 1.8 + (i % 4) * 1.4,
+      sp: 0.3 + (i % 5) * 0.16,
+      ph: i * 1.2
+    }));
+
+    const loop = (now) => {
+      if (!isAdhanPlaying) { adhanLightRaf = null; return; }
+      adhanLightRaf = requestAnimationFrame(loop);
+      const W = cvs.width, H = cvs.height, t = now / 1000;
+      ctx.clearRect(0, 0, W, H);
+      for (const m of motes) {
+        const x = (W * m.rx + Math.sin(t * m.sp + m.ph) * 55 + W) % W;
+        const y = ((H * m.ry - t * (18 + m.sp * 26)) % H + H) % H;
+        const a = 0.22 + 0.68 * (0.5 + 0.5 * Math.sin(t * 2.4 + m.ph));
+        const rad = m.r * 4.5;
+        const g = ctx.createRadialGradient(x, y, 0.5, x, y, rad);
+        g.addColorStop(0, "rgba(253, 230, 138, 0.95)");
+        g.addColorStop(1, "rgba(253, 230, 138, 0)");
+        ctx.globalAlpha = a * 0.72;
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    };
+    cancelAnimationFrame(adhanLightRaf);
+    adhanLightRaf = requestAnimationFrame(loop);
+  }
+
+  function showAdhanVideoAt(idx) {
+    if (!adhanPlaylist.length) return;
+    adhanVidIdx = ((idx % adhanPlaylist.length) + adhanPlaylist.length) % adhanPlaylist.length;
+    const item = adhanPlaylist[adhanVidIdx];
+    const vidA = document.getElementById("adhanBgVidA");
+    const vidB = document.getElementById("adhanBgVidB");
+    if (!vidA || !vidB) return;
+
+    const nextSlot = adhanActiveSlot === "A" ? "B" : "A";
+    const incoming = nextSlot === "A" ? vidA : vidB;
+    const outgoing = nextSlot === "A" ? vidB : vidA;
+
+    incoming.src = item.url;
+    incoming.load();
+    incoming.play().then(() => {
+      incoming.classList.add("is-active");
+      outgoing.classList.remove("is-active");
+      adhanActiveSlot = nextSlot;
+      const lbl = document.getElementById("adhanSceneTag");
+      if (lbl) lbl.textContent = `🎬 ${item.label}`;
+    }).catch(() => {});
+  }
+
+  function nextAdhanScene() {
+    showAdhanVideoAt(adhanVidIdx + 1);
+  }
+
+  function renderAdhanPhraseByProgress(progress) {
+    if (!adhanPhrases.length) return;
+    const p = Math.max(0, Math.min(0.999, progress));
+    let idx = adhanPhrases.findIndex((item) => p >= item.start && p < item.end);
+    if (idx < 0) idx = adhanPhrases.length - 1;
+
+    const phraseObj = adhanPhrases[idx];
+    const phraseEl = document.getElementById("adhanLivePhrase");
+    const hintEl = document.getElementById("adhanEchoHint");
+    if (!phraseEl) return;
+
+    const localProg = Math.max(0, Math.min(1, (p - phraseObj.start) / Math.max(0.01, phraseObj.end - phraseObj.start)));
+    const words = phraseObj.text.split(/\s+/).filter(Boolean);
+    const activeW = Math.min(words.length - 1, Math.floor(localProg * words.length));
+
+    if (idx !== lastAdhanPhraseIdx) {
+      lastAdhanPhraseIdx = idx;
+      phraseEl.classList.add("is-switching");
+      setTimeout(() => {
+        if (!isAdhanPlaying) return;
+        phraseEl.innerHTML = words.map((w, wi) =>
+          `<span class="adhan-phrase-word ${wi <= activeW ? "is-lit" : "is-dim"}">${w}</span>`
+        ).join(" ");
+        if (hintEl) hintEl.textContent = phraseObj.hint;
+        phraseEl.classList.remove("is-switching");
+      }, 220);
+    } else {
+      const spans = phraseEl.querySelectorAll(".adhan-phrase-word");
+      spans.forEach((sp, wi) => {
+        sp.classList.toggle("is-lit", wi <= activeW);
+        sp.classList.toggle("is-dim", wi > activeW);
+      });
+    }
+  }
 
   async function triggerAdhanSequence(prayerName = "الصلاة") {
     if (isAdhanPlaying) return;
@@ -615,15 +1105,30 @@
     const ov = document.getElementById("tvAdhanOverlay");
     const title = document.getElementById("adhanOverlayTitle");
     const sub = document.getElementById("adhanOverlaySub");
+    const phraseCard = document.getElementById("adhanPhraseCard");
     const duaBox = document.getElementById("adhanDuaBox");
     const muezzinKey = cfg.adhanMuezzin || "makkah";
     const mInfo = ADHAN_PRESETS[muezzinKey] || ADHAN_PRESETS.makkah;
     const customAdhanUrl = String(cfg.customAdhanUrl || "").trim();
 
+    const isFajr = String(prayerName).includes("الفجر");
+    adhanPhrases = buildAdhanPhrases(isFajr);
+    lastAdhanPhraseIdx = -1;
+    adhanStartWallMs = Date.now();
+
     title.textContent = `حان الآن موعد أذان ${prayerName}`;
     sub.textContent = `بتوقيت ${cfg.prayerCityLabel || "القاهرة"} • ${customAdhanUrl ? "أذان مخصص" : mInfo.name}`;
-    duaBox.classList.add("hidden");
+    phraseCard?.classList.remove("hidden");
+    duaBox?.classList.add("hidden");
     ov.classList.remove("hidden");
+
+    adhanPlaylist = getAdhanVideoPlaylist(prayerName);
+    adhanVidIdx = 0;
+    showAdhanVideoAt(0);
+    clearInterval(adhanVidCycleTimer);
+    adhanVidCycleTimer = setInterval(() => showAdhanVideoAt(adhanVidIdx + 1), 24000);
+    startAdhanLightParticles();
+    renderAdhanPhraseByProgress(0);
 
     wasPlayingBeforeAdhan = !tvAudio.paused;
     const origVol = tvAudio.volume || 1;
@@ -651,13 +1156,31 @@
       } catch {}
     }
 
+    clearInterval(adhanSyncTimer);
+    adhanSyncTimer = setInterval(() => {
+      if (!isAdhanPlaying) return;
+      const cur = adhanAudio?.currentTime || ((Date.now() - adhanStartWallMs) / 1000);
+      const dur = (adhanAudio && isFinite(adhanAudio.duration) && adhanAudio.duration > 10) ? adhanAudio.duration : 165;
+      const prog = Math.max(0, Math.min(1, cur / dur));
+      renderAdhanPhraseByProgress(prog);
+
+      const fill = document.getElementById("adhanProgFill");
+      const curEl = document.getElementById("adhanTimeCur");
+      const totEl = document.getElementById("adhanTimeTot");
+      if (fill) fill.style.width = `${(prog * 100).toFixed(1)}%`;
+      if (curEl) curEl.textContent = fmtMS(cur);
+      if (totEl) totEl.textContent = isFinite(adhanAudio?.duration) && adhanAudio.duration > 10 ? fmtMS(adhanAudio.duration) : "--:--";
+    }, 200);
+
     const showDuaThenResume = () => {
       if (!isAdhanPlaying) return;
-      title.textContent = "ما بعد الأذان";
+      clearInterval(adhanSyncTimer);
+      title.textContent = "دعاء ما بعد الأذان";
       sub.textContent = "تقبّل الله طاعتكم";
-      duaBox.classList.remove("hidden");
+      phraseCard?.classList.add("hidden");
+      duaBox?.classList.remove("hidden");
       clearTimeout(adhanDuaTimer);
-      adhanDuaTimer = setTimeout(stopAdhanAndResume, 12000);
+      adhanDuaTimer = setTimeout(stopAdhanAndResume, 14000);
     };
 
     if (played) {
@@ -665,7 +1188,7 @@
       adhanAudio.onerror = showDuaThenResume;
     } else {
       clearTimeout(adhanDuaTimer);
-      adhanDuaTimer = setTimeout(showDuaThenResume, 9000);
+      adhanDuaTimer = setTimeout(showDuaThenResume, 14000);
     }
   }
 
@@ -673,6 +1196,16 @@
     if (!isAdhanPlaying) return;
     isAdhanPlaying = false;
     clearTimeout(adhanDuaTimer);
+    clearInterval(adhanVidCycleTimer);
+    clearInterval(adhanSyncTimer);
+    cancelAnimationFrame(adhanLightRaf);
+    adhanLightRaf = null;
+
+    ["adhanBgVidA", "adhanBgVidB"].forEach((id) => {
+      const v = document.getElementById(id);
+      if (v) { v.pause(); v.classList.remove("is-active"); v.removeAttribute("src"); }
+    });
+
     if (adhanAudio) {
       adhanAudio.onended = null;
       adhanAudio.onerror = null;

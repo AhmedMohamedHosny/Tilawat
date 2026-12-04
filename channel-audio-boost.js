@@ -109,6 +109,10 @@
 
   function applyAudioSettings(initIfNeeded = true) {
     const needsGraph = state.boost !== 1.0 || state.clarity || state.reverb;
+    // لا نوصل Web Audio API إلا إذا كان الرابط يدعم CORS حتى لا ينكتم صوت قراء mp3quran و archive.org
+    if (!graphReady && audioEl.crossOrigin !== "anonymous") {
+      initIfNeeded = false;
+    }
     if (needsGraph && initIfNeeded) ensureAudioGraph();
 
     if (graphReady && actx) {
