@@ -1,8 +1,0 @@
-[{
-      "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": {
-        "namespace": "android_app",
-        "package_name": "app.vercel.tilawat_quran_eight.twa",
-        "sha256_cert_fingerprints": ["42:E4:8E:0E:E3:59:0A:FB:F0:32:7C:72:62:89:B2:DA:33:35:47:38:DE:B1:A0:DD:34:2A:C7:76:0C:A8:EA:6D"]
-      }
-    }]
