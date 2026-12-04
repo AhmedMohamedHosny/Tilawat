@@ -1109,6 +1109,186 @@
       outline-offset: 2px;
       transform: scale(1.06);
     }
+    /* ================= FX CANVAS + NEW 2-TIER TAFSIR + ZERO FLICKER + 5 LAYOUTS ================= */
+    .tv-fx-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* انتقال سلس بدون رعشة بين الشرائح */
+    .tv-ayahs-view {
+      transition: opacity 0.28s ease, transform 0.28s ease;
+      will-change: opacity, transform;
+    }
+    .tv-ayahs-view.is-fading {
+      opacity: 0 !important;
+      transform: translateY(8px);
+    }
+    .tv-ayah-span {
+      transition: color 0.35s ease, background 0.35s ease, opacity 0.35s ease, text-shadow 0.35s ease;
+    }
+
+    /* التفسير الميسر في مستطيل بعنوان بارز فوقه تحت اسم الشيخ */
+    .tv-meaning-bar {
+      clip-path: none !important;
+      border-radius: 12px !important;
+      padding: 0 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      gap: 0 !important;
+      overflow: visible !important;
+      margin-top: 10px;
+      position: relative;
+      min-height: 54px;
+      transition: opacity 0.25s ease;
+    }
+    .tv-meaning-header {
+      margin-top: -12px;
+      background: var(--banner-bg);
+      color: var(--word-key);
+      border: 1.5px solid var(--banner-border);
+      padding: 2px 18px;
+      border-radius: 6px;
+      font-size: clamp(10.5px, 0.95vw, 13.5px);
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      z-index: 2;
+    }
+    .tv-meaning-body {
+      width: 100%;
+      padding: 7px 18px 9px;
+      text-align: center;
+      font-size: clamp(11.5px, 1.08vw, 15.5px);
+      line-height: 1.62;
+      color: var(--word-val);
+      font-weight: 500;
+    }
+    .tv-meaning-body .meaning-item { display: inline; }
+    .tv-meaning-body .meaning-key { color: var(--word-key); font-weight: 800; }
+
+    /* إصلاح وضوح شارة السورة الكاملة على الثيم الورقي الفاتح */
+    .fs-surah-meta {
+      background: var(--banner-bg) !important;
+      color: var(--banner-text) !important;
+      border: 1px solid var(--banner-border) !important;
+    }
+
+    /* ===== القالب 2: إطار المصحف المذهّب (mushaf_frame) ===== */
+    .tv-stage[data-layout="mushaf_frame"] .tv-center-stage {
+      padding: clamp(16px, 2.6vh, 30px) clamp(26px, 7vw, 110px);
+    }
+    .tv-stage[data-layout="mushaf_frame"] .tv-ayahs-view,
+    .tv-stage[data-layout="mushaf_frame"] .tv-bismillah-view {
+      border: 2px solid var(--banner-border);
+      outline: 1px solid var(--bar-border);
+      outline-offset: -10px;
+      border-radius: 22px;
+      padding: clamp(22px, 4vh, 46px) clamp(24px, 4vw, 56px);
+      background: rgba(0, 0, 0, 0.20);
+      backdrop-filter: blur(8px);
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.22), 0 18px 45px rgba(0, 0, 0, 0.35);
+    }
+
+    /* ===== القالب 3: السينمائي الهادئ (cinema_minimal) ===== */
+    .tv-stage[data-layout="cinema_minimal"] .tv-mosque-silhouette,
+    .tv-stage[data-layout="cinema_minimal"] .tv-waves-svg {
+      opacity: 0.25 !important;
+    }
+    .tv-stage[data-layout="cinema_minimal"] .tv-ayahs-flow {
+      font-size: calc(clamp(28px, 4.3vw, 62px) * var(--ayah-scale)) !important;
+    }
+    .tv-stage[data-layout="cinema_minimal"] .tv-meaning-bar {
+      max-width: 780px;
+      margin-inline: auto;
+      background: rgba(0, 0, 0, 0.34);
+      backdrop-filter: blur(12px);
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+    .tv-stage[data-layout="cinema_minimal"] .tv-pill {
+      clip-path: none !important;
+      border-radius: 999px !important;
+      opacity: 0.92;
+    }
+
+    /* ===== القالب 4: الاستوديو المقسوم عمودين (split_studio) ===== */
+    @media (min-width: 820px) {
+      .tv-stage[data-layout="split_studio"] .tv-center-stage {
+        position: absolute;
+        inset: 74px 31% 46px 28px;
+        padding: 18px 28px;
+        border-radius: 22px;
+        background: rgba(0, 0, 0, 0.18);
+        border: 1px solid var(--bar-border);
+      }
+      .tv-stage[data-layout="split_studio"] .tv-lower-third {
+        position: static;
+      }
+      .tv-stage[data-layout="split_studio"] .tv-meta-and-meaning-wrap {
+        position: absolute;
+        top: 74px;
+        right: 22px;
+        bottom: 48px;
+        width: calc(31% - 36px);
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: space-between;
+        padding: 14px;
+        border-radius: 22px;
+        background: var(--bar-bg);
+        border: 1.5px solid var(--banner-border);
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.38);
+      }
+      .tv-stage[data-layout="split_studio"] .tv-meta-pills {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 7px;
+      }
+      .tv-stage[data-layout="split_studio"] .tv-pill {
+        justify-content: center;
+        max-width: 100%;
+      }
+      .tv-stage[data-layout="split_studio"] .tv-meaning-bar {
+        flex: 1;
+        margin-top: 14px;
+        background: rgba(255, 255, 255, 0.04);
+      }
+      .tv-stage[data-layout="split_studio"] .tv-meaning-body {
+        overflow-y: auto;
+        max-height: 36vh;
+      }
+      .tv-stage[data-layout="split_studio"] .tv-qr-card {
+        align-self: center;
+        width: 88px;
+      }
+      .tv-stage[data-layout="split_studio"] .tv-ticker-wrap {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 20;
+      }
+    }
+
+    /* ===== القالب 5: قوس المحراب الملكي (mihrab_arch) ===== */
+    .tv-stage[data-layout="mihrab_arch"] .tv-ayahs-view,
+    .tv-stage[data-layout="mihrab_arch"] .tv-bismillah-view {
+      max-width: 960px;
+      padding: clamp(28px, 5vh, 56px) clamp(28px, 5vw, 68px) clamp(20px, 3vh, 34px);
+      border: 2px solid var(--banner-border);
+      border-radius: 48% 48% 18px 18px / 34% 34% 18px 18px;
+      background: radial-gradient(circle at 50% 25%, rgba(255,255,255,0.08), rgba(0,0,0,0.24));
+      box-shadow: 0 0 42px rgba(224, 190, 116, 0.16), inset 0 0 30px rgba(0,0,0,0.25);
+    }
   </style>
 </head>
 <body>
@@ -1157,7 +1337,7 @@
           <path d="M350 900 L350 740 Q460 610 570 740 L570 900 Z" opacity="0.58" />
         </g>
       </svg>
-
+<canvas id="tvFxCanvas" class="tv-fx-canvas"></canvas>
       <div class="tv-geo-frame"></div>
     </div>
 
@@ -1276,11 +1456,9 @@
             <div class="tv-pill" id="tvTypePill">مدنية</div>
           </div>
 
-          <div class="tv-meaning-bar" id="tvMeaningBar">
-            <span class="meaning-item">
-              <span class="meaning-key">منصة تلاوات:</span>
-              <span class="meaning-val">جاري تجهيز البث المباشر...</span>
-            </span>
+<div class="tv-meaning-bar" id="tvMeaningBar">
+            <div class="tv-meaning-header" id="tvMeaningHeader">التفسير الميسر</div>
+            <div class="tv-meaning-body" id="tvMeaningBody">جاري تجهيز البث المباشر...</div>
           </div>
         </div>
 
@@ -1478,7 +1656,8 @@ const SVG_AYAH_ROSETTE = `<svg viewBox="0 0 40 40" fill="none" aria-hidden="true
       r.setProperty("--silhouette", th.silhouetteColor);
       r.setProperty("--bg-img-opacity", String(Math.max(0, Math.min(0.75, Number(config.bgImageOpacity ?? 0.24)))));
       r.setProperty("--ayah-scale", String(Math.max(0.7, Math.min(1.4, Number(config.ayahFontScale || 1)))));
-
+tvStage.dataset.layout = config.layoutId || "classic_tv";
+      window.TilawatChannelFx?.setConfig(config.ambientFx || "fireflies", config.fxIntensity ?? 0.7, th.bannerBorder);
       const bgImg = document.getElementById("tvCustomBgImg");
       const mosqueArt = document.getElementById("tvMosqueArt");
       if (config.customBgUrl && config.customBgUrl.trim()) {
@@ -1583,65 +1762,102 @@ document.getElementById("tvReciterPill").innerHTML = `${SVG_PILL_STAR}<span>${CH
       if (fsTitle) fsTitle.innerHTML = buildSurahTitleHtml(surahInfo);
     }
 
-    let lastRenderedSlideKey = "";
+let lastRenderedSlideKey = "";
+    let slideFadeTimer = null;
+
+    function updateMeaningBox(slideAyahs, activeAyahNumber) {
+      const mBar = document.getElementById("tvMeaningBar");
+      const mHead = document.getElementById("tvMeaningHeader");
+      const mBody = document.getElementById("tvMeaningBody");
+      if (!config.showBottomMeaningBar) { mBar.classList.add("hidden"); return; }
+
+      const mode = config.meaningBarMode || "gharib";
+      const ed = config.tafsirEdition || "ar.muyassar";
+      const edLabels = {
+        "ar.muyassar": "التفسير الميسر",
+        "ar.jalalayn": "تفسير الجلالين",
+        "ar.waseet": "التفسير الوسيط",
+        "ar.baghawi": "تفسير البغوي",
+        "ar.qurtubi": "تفسير القرطبي"
+      };
+      const items = buildMeaningBarItems(slideAyahs, mode, ed, activeAyahNumber);
+      if (!items.length) { mBar.classList.add("hidden"); return; }
+
+      mBar.classList.remove("hidden");
+      const isSingleTafsir = items.length === 1 && items[0].key.startsWith("آية ");
+      if (isSingleTafsir) {
+        mHead.textContent = `${edLabels[ed] || "التفسير"} • الآية ${toArabicDigits(activeAyahNumber)}`;
+        mBody.textContent = items[0].val;
+      } else {
+        mHead.textContent = mode === "both" ? `معاني الغريب و${edLabels[ed] || "التفسير"}` : "معاني غريب القرآن";
+        mBody.innerHTML = items.slice(0, 4).map((it) => `
+          <span class="meaning-item">
+            <span class="meaning-key">${it.key}:</span>
+            <span class="meaning-val">${it.val}</span>
+          </span>
+        `).join(`<span class="meaning-sep"> ❖ </span>`);
+      }
+    }
+
     function renderSlideOnScreen(slideAyahs, activeAyahNumber) {
       if (!Array.isArray(slideAyahs) || !slideAyahs.length) return;
       const view = document.getElementById("tvAyahsView");
       const flow = document.getElementById("tvAyahsFlow");
-      const totalChars = slideAyahs.reduce((s, a) => s + a.text.length, 0);
-
-      // أنيميشن دخول سينمائي عند تغيّر الشريحة فقط
-      const slideKey = slideAyahs.map((a) => a.key).join(",");
-      if (slideKey !== lastRenderedSlideKey) {
-        lastRenderedSlideKey = slideKey;
-        view.classList.remove("slide-enter");
-        void view.offsetWidth;
-        view.classList.add("slide-enter");
-      }
-
-      let sizeRatio = 1;
-      if (totalChars > 240) sizeRatio = 0.72;
-      else if (totalChars > 170) sizeRatio = 0.84;
-      else if (totalChars < 65) sizeRatio = 1.12;
-      flow.style.fontSize = `calc(clamp(23px, 3.5vw, 50px) * var(--ayah-scale) * ${sizeRatio})`;
-
-      // ربط آخر كلمة مع رقم الآية داخل span غير قابل للكسر حتى لا ينزل رقم الآية وحده في سطر
-      flow.innerHTML = slideAyahs.map((a) => {
-        const cls = a.ayah === activeAyahNumber ? "tv-ayah-span is-active" : "tv-ayah-span";
-        const parts = a.text.trim().split(/\s+/);
-        const lastW = parts.pop() || "";
-        const head = parts.join(" ");
-const tail = `<span class="tv-ayah-tail-lock">${lastW}\u00A0<span class="tv-ayah-num">${SVG_AYAH_ROSETTE}<b>${toArabicDigits(a.ayah)}</b></span></span>`;
-        return `<span class="${cls}" data-ayah="${a.ayah}">${head ? head + " " : ""}${tail}</span>`;
-      }).join(" ");
-
       const enEl = document.getElementById("tvEnTrans");
       const curObj = slideAyahs.find((a) => a.ayah === activeAyahNumber) || slideAyahs[0];
-      if (config.showEnTrans && curObj?.en) {
-        enEl.textContent = curObj.en;
-        enEl.classList.remove("hidden");
-      } else {
-        enEl.classList.add("hidden");
-      }
+      const slideKey = slideAyahs.map((a) => a.key).join(",");
 
-      const mBar = document.getElementById("tvMeaningBar");
-      if (config.showBottomMeaningBar) {
-        const items = buildMeaningBarItems(slideAyahs, config.meaningBarMode || "gharib", config.tafsirEdition || "ar.muyassar", activeAyahNumber);
-        if (items.length) {
-          mBar.classList.remove("hidden");
-          mBar.innerHTML = items.slice(0, 4).map((it) => `
-            <span class="meaning-item">
-              <span class="meaning-key">${it.key}:</span>
-              <span class="meaning-val">${it.val}</span>
-            </span>
-          `).join(`<span class="meaning-sep">❖</span>`);
+      const applyEnAndMeta = () => {
+        if (config.showEnTrans && curObj?.en) {
+          enEl.textContent = curObj.en;
+          enEl.classList.remove("hidden");
         } else {
-          mBar.classList.add("hidden");
+          enEl.classList.add("hidden");
         }
+        updateMeaningBox(slideAyahs, activeAyahNumber);
+        updateMetaStrip(getSurahInfo(activeSurahNum), activeReciterKey, curObj?.juz);
+        updateMediaSession(getSurahInfo(activeSurahNum), activeReciterKey, activeAyahNumber);
+      };
+
+      // 1) نفس الشريحة؟ فقط ننقل التظليل بدون مسح DOM (صفر رعشة!)
+      if (slideKey === lastRenderedSlideKey && flow.children.length) {
+        flow.querySelectorAll(".tv-ayah-span").forEach((sp) => {
+          sp.classList.toggle("is-active", Number(sp.dataset.ayah) === activeAyahNumber);
+        });
+        applyEnAndMeta();
+        return;
       }
 
-      updateMetaStrip(getSurahInfo(activeSurahNum), activeReciterKey, curObj?.juz);
-      updateMediaSession(getSurahInfo(activeSurahNum), activeReciterKey, activeAyahNumber);
+      // 2) شريحة جديدة: تلاشي ناعم للخارج ثم تبديل ثم دخول سلس
+      const commitNewSlide = () => {
+        lastRenderedSlideKey = slideKey;
+        const totalChars = slideAyahs.reduce((s, a) => s + a.text.length, 0);
+        let sizeRatio = 1;
+        if (totalChars > 240) sizeRatio = 0.74;
+        else if (totalChars > 170) sizeRatio = 0.85;
+        else if (totalChars < 65) sizeRatio = 1.12;
+        flow.style.fontSize = `calc(clamp(23px, 3.5vw, 50px) * var(--ayah-scale) * ${sizeRatio})`;
+
+        flow.innerHTML = slideAyahs.map((a) => {
+          const cls = a.ayah === activeAyahNumber ? "tv-ayah-span is-active" : "tv-ayah-span";
+          const parts = a.text.trim().split(/\s+/);
+          const lastW = parts.pop() || "";
+          const head = parts.join(" ");
+          const tail = `<span class="tv-ayah-tail-lock">${lastW}\u00A0<span class="tv-ayah-num">${SVG_AYAH_ROSETTE}<b>${toArabicDigits(a.ayah)}</b></span></span>`;
+          return `<span class="${cls}" data-ayah="${a.ayah}">${head ? head + " " : ""}${tail}</span>`;
+        }).join(" ");
+
+        applyEnAndMeta();
+        requestAnimationFrame(() => view.classList.remove("is-fading"));
+      };
+
+      clearTimeout(slideFadeTimer);
+      if (!lastRenderedSlideKey) {
+        commitNewSlide();
+      } else {
+        view.classList.add("is-fading");
+        slideFadeTimer = setTimeout(commitNewSlide, 220);
+      }
     }
 
     function updateMediaSession(surahInfo, reciterKey, ayahNum) {
@@ -1742,6 +1958,11 @@ let bundle = await fetchSurahBundle(activeSurahNum, config.tafsirEdition || "ar.
         if (!started) return;
 
         const url = getAyahAudioUrl(activeReciterKey, activeSurahNum, ayahObj.ayah);
+        if (i + 1 < ayahs.length) {
+          const pre = new Audio();
+          pre.preload = "auto";
+          pre.src = getAyahAudioUrl(activeReciterKey, activeSurahNum, ayahs[i + 1].ayah);
+        }
         const ok = await playSingleUrlUntilEnd(url, myToken);
         if (myToken !== playToken) return;
         if (!ok) await sleep(2200);
@@ -1970,5 +2191,6 @@ const finalUrl = window.TilawatChannelOffline ? await window.TilawatChannelOffli
   };
   </script>
   <script src="channel-offline.js"></script>
+  <script src="channel-fx.js"></script>
 </body>
 </html>

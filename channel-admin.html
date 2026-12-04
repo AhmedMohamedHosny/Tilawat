@@ -548,7 +548,21 @@
           <div class="card-head">
             <h2>🎨 3. الهوية والثيم وصورة الخلفية والـ QR</h2>
           </div>
+<div class="field">
+            <label>🏛️ شكل وتخطيط القناة بالكامل (5 قوالب مختلفة):</label>
+            <div class="themes-grid" id="layoutsGrid"></div>
+          </div>
 
+          <div class="grid-2" style="align-items:center;">
+            <div class="field">
+              <label>✨ مؤثرات وحاجات طائرة متحركة على الشاشة:</label>
+              <select id="cfgAmbientFx" class="sel"></select>
+            </div>
+            <div class="field">
+              <label><span>كثافة وقوة الحركة:</span><span id="fxIntVal">70%</span></label>
+              <input type="range" id="cfgFxIntensity" min="0.1" max="1" step="0.1" value="0.7" style="accent-color:var(--gold); margin-top:8px;" />
+            </div>
+          </div>
           <div class="field">
             <label>ثيم ألوان القناة:</label>
             <div class="themes-grid" id="themesGrid"></div>
@@ -682,6 +696,8 @@
       isAdminUser,
       loginWithGoogle,
       loginWithEmail,
+      CHANNEL_LAYOUTS,
+       CHANNEL_FX_OPTIONS,
       logoutUser,
       fetchChannelConfigOnce,
       saveChannelConfig,
@@ -690,6 +706,24 @@
 
     let currentConfig = { ...DEFAULT_CHANNEL_CONFIG };
     let selectedThemeId = currentConfig.themeId;
+    let selectedLayoutId = currentConfig.layoutId || "classic_tv";
+const fxSel = document.getElementById("cfgAmbientFx");
+fxSel.innerHTML = Object.entries(CHANNEL_FX_OPTIONS).map(([k, lbl]) => `<option value="${k}">${lbl}</option>`).join("");
+
+function renderLayoutChips() {
+  const grid = document.getElementById("layoutsGrid");
+  grid.innerHTML = Object.entries(CHANNEL_LAYOUTS).map(([id, item]) => `
+    <button type="button" class="theme-chip ${id === selectedLayoutId ? "active" : ""}" data-lid="${id}"
+      style="background:rgba(255,255,255,0.06); color:#f7f3e8; border-color:${id === selectedLayoutId ? "#fde047" : "rgba(224,190,116,0.28)"};">
+      <div>${item.name}</div>
+      <div style="font-size:10px; opacity:0.7; font-weight:400; margin-top:2px;">${item.sub}</div>
+    </button>
+  `).join("");
+  grid.querySelectorAll("[data-lid]").forEach((b) => b.addEventListener("click", () => {
+    selectedLayoutId = b.dataset.lid;
+    renderLayoutChips();
+  }));
+}
     let selectedRotation = new Set(currentConfig.rotationReciters);
 
     let toastT = null;
@@ -761,6 +795,12 @@
     }
 
     function populateFormFromConfig(cfg) {
+        selectedLayoutId = currentConfig.layoutId || "classic_tv";
+ fxSel.value = currentConfig.ambientFx || "fireflies";
+ const fxInt = Number(currentConfig.fxIntensity ?? 0.7);
+ document.getElementById("cfgFxIntensity").value = String(fxInt);
+ document.getElementById("fxIntVal").textContent = `${Math.round(fxInt * 100)}%`;
+ renderLayoutChips();
       currentConfig = { ...DEFAULT_CHANNEL_CONFIG, ...cfg };
       selectedThemeId = currentConfig.themeId || "tilawat_emerald";
       selectedRotation = new Set(currentConfig.rotationReciters || DEFAULT_CHANNEL_CONFIG.rotationReciters);
@@ -813,6 +853,7 @@
     }
 
     function readFormPayload() {
+        
       const sNum = Number(surSel.value || 1);
       const sObj = SURAHS.find((x) => x.n === sNum) || SURAHS[0];
       const startA = Math.max(1, Math.min(sObj.ayat, Number(document.getElementById("cfgStartAyah").value) || 1));
@@ -842,6 +883,9 @@
         showClock: document.getElementById("cfgShowClock").checked,
         showPrayerTimes: document.getElementById("cfgShowPrayers").checked,
 
+        layoutId: selectedLayoutId,
+   ambientFx: fxSel.value,
+   fxIntensity: Number(document.getElementById("cfgFxIntensity").value || 0.7),
         themeId: selectedThemeId,
         channelName: document.getElementById("cfgChannelName").value.trim() || "منصة تلاوات",
         channelSub: document.getElementById("cfgChannelSub").value.trim() || "TILAWAT QURAN TV",
@@ -857,6 +901,7 @@
         prayerCountry: document.getElementById("cfgPrayerCountry").value.trim() || "Egypt",
         tickerMessages: msgs
       };
+      
     }
 
     async function publishAllSettings(customMsg = "✅ تم نشر التعديلات على القناة المباشرة لكل المشاهدين!") {
@@ -903,6 +948,9 @@
     document.getElementById("cfgFontScale").addEventListener("input", (e) => {
       document.getElementById("fontScaleVal").textContent = `${Math.round(Number(e.target.value) * 100)}%`;
     });
+    document.getElementById("cfgFxIntensity").addEventListener("input", (e) => {
+  document.getElementById("fxIntVal").textContent = `${Math.round(Number(e.target.value) * 100)}%`;
+});
     document.getElementById("cfgCustomBgUrl").addEventListener("input", (e) => syncBgThumbUI(e.target.value));
 
     document.getElementById("btnUploadBgImg").addEventListener("click", () => document.getElementById("bgImageFileInp").click());

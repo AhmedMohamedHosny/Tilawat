@@ -237,6 +237,9 @@ export const DEFAULT_CHANNEL_CONFIG = {
   channelName: "منصة تلاوات",
   channelSub: "TILAWAT QURAN TV",
   themeId: "tilawat_emerald",
+  layoutId: "classic_tv",  // "classic_tv" | "mushaf_frame" | "cinema_minimal" | "split_studio" | "mihrab_arch"
+  ambientFx: "fireflies",  // "none" | "fireflies" | "stars_meteors" | "doves" | "crescents" | "lanterns" | "petals" | "rain_soft" | "mandala_bg"
+  fxIntensity: 0.7,
   customBgUrl: "",         // صورة خلفية مخصصة يرفعها المشرف (تظهر بشفافية ناعمة كصورة المسجد)
   bgImageOpacity: 0.24,    // شفافية صورة المسجد / الخلفية (0 إلى 0.65)
   showMosqueArt: true,     // إظهار خلفية المئذنة والقبة والزخارف الافتراضية لو مفيش صورة مخصصة
@@ -278,7 +281,25 @@ export const DEFAULT_CHANNEL_CONFIG = {
   ayahFontScale: 1.0,
   updatedAtMs: Date.now()
 };
+export const CHANNEL_LAYOUTS = {
+  classic_tv:     { name: "📺 الفضائي الكلاسيكي", sub: "بانر علوي + آيات بالوسط + شريط سفلي" },
+  mushaf_frame:   { name: "📜 إطار المصحف المذهّب", sub: "برواز مصحف مزدوج بزوايا إسلامية" },
+  cinema_minimal: { name: "🕊️ السينمائي الهادئ", sub: "مساحة واسعة وخط ضخم وتفسير زجاجي عائم" },
+  split_studio:   { name: "🎬 الاستوديو المقسوم", sub: "التفسير والقارئ يمين والآيات عملاقة يسار" },
+  mihrab_arch:    { name: "🕌 المحراب الملكي", sub: "قوس محراب مضيء يحتضن الآيات" }
+};
 
+export const CHANNEL_FX_OPTIONS = {
+  none:          "بدون مؤثرات طائرة",
+  fireflies:     "✨ يراع وذرات نورانية صاعدة",
+  stars_meteors: "☄️ نجوم متلألئة وشهب خاطفة",
+  doves:         "🕊️ طيور سلام نورانية تحلّق",
+  crescents:     "🌙 أهلة ونجوم إسلامية طائرة",
+  lanterns:      "🏮 فوانيس رمضانية متأرجحة",
+  petals:        "🌸 بتلات نور متساقطة",
+  rain_soft:     "🌧️ مطر نوراني هادئ",
+  mandala_bg:    "☸️ زخرفة ماندالا دوّارة بالخلفية"
+};
 export function mergeChannelConfig(raw) {
   if (!raw || typeof raw !== "object") return { ...DEFAULT_CHANNEL_CONFIG };
   return {

@@ -1,4 +1,4 @@
-const APP_CACHE = "tilawat-app-shell-v35";
+const APP_CACHE = "tilawat-app-shell-v36";
 const FONTS_CACHE = "tilawat-mushaf-fonts-v1";
 const HADITH_CACHE = "tilawat-hadith-books-v1";
 
@@ -7,6 +7,7 @@ const CORE_ASSETS = [
   "./index.html",
   "./mushaf.html",
   "./hadith.html",
+  "./channel-fx.js"
   "./reels-pro-studio.html",
   "./hifz-test.html",
   "./mushaf-qiraat.js",
