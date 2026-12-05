@@ -1,4 +1,4 @@
-import { subscribeChannelConfig } from "./channel-core.js";
+import { subscribeChannelConfig, getKasebSurahUrl, getMandourSurahUrl, getObadaSurahUrl } from "./channel-core.js";
 
 const DEFAULT_RAMADANIYAT = [
   {
@@ -27,7 +27,7 @@ const DEFAULT_RAMADANIYAT = [
     "reciterName": "القارئ أحمد كاسب",
     "surahName": "سورة الكهف",
     "note": "تلاوة هادئة تملأ القلب سكينة في يوم الجمعة المبارك.",
-    "audioUrl": "https://archive.org/download/ahmed-kaseb-quran/018.mp3"
+    "audioUrl": "resolve:kaseb:18"
   },
   {
     "id": "ramadan_3",
@@ -41,7 +41,7 @@ const DEFAULT_RAMADANIYAT = [
     "reciterName": "الشيخ محمد عبادة",
     "surahName": "سورة يوسف",
     "note": "أداء خاشع متقن من المصحف المرتل يروي قصص الصبر واليقين.",
-    "audioUrl": "https://archive.org/download/z02402xxxxxxxxxxx/012.mp3"
+    "audioUrl": "resolve:obada:12"
   },
   {
     "id": "ramadan_4",
@@ -349,13 +349,25 @@ function initRamadaniyatPro() {
   const rmAudio = new Audio();
   rmAudio.preload = "none";
 
-  function playItem(index) {
+  async function playItem(index) {
     const item = items[index];
     if (!item || !item.audioUrl) return;
     if (activeIndex === index && !rmAudio.paused) { rmAudio.pause(); renderPage(); return; }
     const mainAudio = document.getElementById("audioElement");
     if (mainAudio && !mainAudio.paused) mainAudio.pause();
-    if (activeIndex !== index) { activeIndex = index; rmAudio.src = item.audioUrl; }
+    let finalUrl = item.audioUrl;
+    if (finalUrl.startsWith("resolve:") || finalUrl.includes("ahmed-kaseb-quran") || finalUrl.includes("ahmed-alsaeed-mandour")) {
+      if (typeof window.showToast === "function") window.showToast("⏳ جاري تجهيز رابط التلاوة من الأرشيف...");
+      if (finalUrl.startsWith("resolve:kaseb:") || finalUrl.includes("ahmed-kaseb-quran")) {
+        finalUrl = await getKasebSurahUrl(Number(finalUrl.split(":")[2]) || 18);
+      } else if (finalUrl.startsWith("resolve:mandour:") || finalUrl.includes("ahmed-alsaeed-mandour")) {
+        finalUrl = await getMandourSurahUrl(Number(finalUrl.split(":")[2]) || 12);
+      } else if (finalUrl.startsWith("resolve:obada:")) {
+        finalUrl = await getObadaSurahUrl(Number(finalUrl.split(":")[2]) || 12);
+      }
+      item.audioUrl = finalUrl;
+    }
+    if (activeIndex !== index || rmAudio.src !== finalUrl) { activeIndex = index; rmAudio.src = finalUrl; }
     rmAudio.play().catch(() => { if (typeof window.showToast === "function") window.showToast("تعذر تشغيل التلاوة — تحقق من الاتصال."); });
     if ("mediaSession" in navigator) {
       navigator.mediaSession.metadata = new MediaMetadata({

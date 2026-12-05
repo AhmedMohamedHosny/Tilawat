@@ -776,6 +776,23 @@
             <div id="tpMuezzinsList" style="display:flex; flex-direction:column; gap:7px;"></div>
           </div>
 
+                    <div id="tpAdhanVideoBox" style="display:flex; flex-direction:column; gap:8px; padding:12px; border-radius:14px; background:rgba(255,255,255,0.04); border:1px solid rgba(224,190,116,0.28);">
+            <label style="display:flex; align-items:center; justify-content:space-between; cursor:pointer;">
+              <strong style="font-size:12.5px; color:#f4d88c;">🎬 خلفية الفيديو الحية أثناء الأذان</strong>
+              <input type="checkbox" id="tpAdhanVideoEnableChk" style="width:18px; height:18px; accent-color:#e0be74;" />
+            </label>
+            <div style="font-size:11px; color:rgba(247,243,232,0.72); line-height:1.5;">
+              يعرض فيديو حقيقي متناغم مع كل صلاة (من مكتبة المنصة) مع بديل SVG تلقائي بدون إنترنت، ويمكنك رفع فيديو مسجد خاص بك:
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <input type="url" id="tpCustomAdhanVideoInp" class="input-select" placeholder="رابط فيديو مسجد MP4 مباشر (اختياري)..." style="flex:1; min-width:170px; direction:ltr; font-size:11.5px;" />
+              <button type="button" class="tp-mini-btn" id="tpUploadAdhanVideoBtn">☁️ رفع فيديو مسجد</button>
+              <button type="button" class="tp-mini-btn" id="tpClearAdhanVideoBtn" title="استخدام فيديوهات المنصة التلقائية">↺ افتراضي</button>
+              <input type="file" id="tpAdhanVideoFileInp" accept="video/*" style="display:none;" />
+            </div>
+            <div id="tpAdhanVideoProg" style="display:none; font-size:11.5px; color:#6ee7b7; font-weight:700;">جاري رفع فيديو المسجد 0%...</div>
+          </div>
+
           <div id="tpAndroidPermsBox" style="display:flex; flex-direction:column; gap:8px; padding:12px; border-radius:14px; background:linear-gradient(145deg, rgba(224,190,116,0.11), rgba(6,22,17,0.85)); border:1px solid rgba(224,190,116,0.38);">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
               <strong style="font-size:12.5px; color:#f4d88c; display:inline-flex; align-items:center; gap:6px;">
@@ -889,6 +906,78 @@
         });
       });
 
+      document.getElementById("tpAdhanVideoEnableChk")?.addEventListener("change", (e) => {
+        settings.adhanVideoEnabled = e.target.checked;
+        saveSettings();
+      });
+
+      document.getElementById("tpCustomAdhanVideoInp")?.addEventListener("change", (e) => {
+        settings.customAdhanVideoUrl = e.target.value.trim();
+        saveSettings();
+        toast("تم حفظ رابط فيديو المسجد لخلفية الأذان ✓");
+      });
+
+      document.getElementById("tpClearAdhanVideoBtn")?.addEventListener("click", () => {
+        settings.customAdhanVideoUrl = "";
+        saveSettings();
+        const inp = document.getElementById("tpCustomAdhanVideoInp");
+        if (inp) inp.value = "";
+        toast("تمت استعادة فيديوهات الأذان التلقائية ✓");
+      });
+
+      document.getElementById("tpUploadAdhanVideoBtn")?.addEventListener("click", () => {
+        document.getElementById("tpAdhanVideoFileInp")?.click();
+      });
+
+      document.getElementById("tpAdhanVideoFileInp")?.addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const prog = document.getElementById("tpAdhanVideoProg");
+        const btn = document.getElementById("tpUploadAdhanVideoBtn");
+        if (prog) { prog.style.display = "block"; prog.textContent = "جاري رفع فيديو المسجد 0%..."; }
+        if (btn) btn.disabled = true;
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("upload_preset", "tilawat");
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", "https://api.cloudinary.com/v1_1/ng39glhi/video/upload");
+        xhr.upload.onprogress = (ev) => {
+          if (ev.lengthComputable && prog) {
+            prog.textContent = `جاري رفع فيديو المسجد ${Math.round((ev.loaded / ev.total) * 100)}%...`;
+          }
+        };
+        xhr.onload = () => {
+          if (btn) btn.disabled = false;
+          if (prog) prog.style.display = "none";
+          try {
+            const res = JSON.parse(xhr.responseText);
+            if (res.secure_url) {
+              const optUrl = res.secure_url
+                .replace("/video/upload/", "/video/upload/w_720,q_auto:eco,ac_none,f_mp4/")
+                .replace(/\.(mov|webm|mkv|avi)$/i, ".mp4");
+              settings.customAdhanVideoUrl = optUrl;
+              settings.adhanVideoEnabled = true;
+              saveSettings();
+              const inp = document.getElementById("tpCustomAdhanVideoInp");
+              if (inp) inp.value = optUrl;
+              const chk = document.getElementById("tpAdhanVideoEnableChk");
+              if (chk) chk.checked = true;
+              toast("🎬 تم رفع فيديو المسجد وتفعيله لخلفية الأذان ✓");
+            } else {
+              toast("تعذر رفع الفيديو — جرّب ملف MP4 أصغر حجماً.");
+            }
+          } catch {
+            toast("تعذر قراءة رد سيرفر الرفع.");
+          }
+        };
+        xhr.onerror = () => {
+          if (btn) btn.disabled = false;
+          if (prog) prog.style.display = "none";
+          toast("فشل الاتصال بسيرفر الرفع.");
+        };
+        xhr.send(fd);
+      });
+
       document.getElementById("tpSaveScheduleBtn")?.addEventListener("click", async () => {
         stopPreviewAdhan();
         await requestNativePermissionsIfNeeded();
@@ -945,6 +1034,10 @@
   function syncModalState() {
     const chk = document.getElementById("tpMasterEnableChk");
     if (chk) chk.checked = settings.enabled;
+    const vChk = document.getElementById("tpAdhanVideoEnableChk");
+    if (vChk) vChk.checked = settings.adhanVideoEnabled !== false;
+    const vInp = document.getElementById("tpCustomAdhanVideoInp");
+    if (vInp) vInp.value = settings.customAdhanVideoUrl || "";
     const mSel = document.getElementById("tpMethodSelect");
     if (mSel) mSel.value = settings.method;
     document.querySelectorAll("[data-pre-min]").forEach((b) => {
@@ -1117,7 +1210,7 @@
   }
 
 
-  // ================= 10. TILAWAT_CINEMATIC_ADHAN_STAGE (شاشة الأذان السينمائية 100% SVG + Canvas) =================
+  // ================= 10. TILAWAT_CINEMATIC_ADHAN_STAGE (فيديو حقيقي + 100% SVG + تزامن دقيق مع صوت المؤذن) =================
   const ADHAN_THEMES = {
     Fajr: {
       label: "الفجر",
@@ -1132,7 +1225,8 @@
       clouds: 4,
       celestial: "dawn",
       lanterns: true,
-      motesColor: "rgba(255, 224, 155, 0.8)"
+      motesColor: "rgba(255, 224, 155, 0.8)",
+      videoUrl: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373848/yfjt2ns2vavnkgcbgexq.mp4"
     },
     Dhuhr: {
       label: "الظهر",
@@ -1147,7 +1241,8 @@
       clouds: 6,
       celestial: "sunHigh",
       lanterns: false,
-      motesColor: "rgba(255, 245, 205, 0.85)"
+      motesColor: "rgba(255, 245, 205, 0.85)",
+      videoUrl: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373870/allr5u8dkxvfmcbaja25.mp4"
     },
     Asr: {
       label: "العصر",
@@ -1162,7 +1257,8 @@
       clouds: 5,
       celestial: "sunLow",
       lanterns: false,
-      motesColor: "rgba(255, 210, 130, 0.85)"
+      motesColor: "rgba(255, 210, 130, 0.85)",
+      videoUrl: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373875/a5kwkcpxcukcb6olvcnc.mp4"
     },
     Maghrib: {
       label: "المغرب",
@@ -1177,7 +1273,8 @@
       clouds: 5,
       celestial: "sunset",
       lanterns: true,
-      motesColor: "rgba(255, 195, 135, 0.85)"
+      motesColor: "rgba(255, 195, 135, 0.85)",
+      videoUrl: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373835/xykpkyjv2tkduxp5viby.mp4"
     },
     Isha: {
       label: "العشاء",
@@ -1192,23 +1289,64 @@
       clouds: 3,
       celestial: "moon",
       lanterns: true,
-      motesColor: "rgba(242, 216, 145, 0.85)"
+      motesColor: "rgba(242, 216, 145, 0.85)",
+      videoUrl: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373861/y0nhmdlp9wdiumtebzmc.mp4"
     }
   };
 
-  const ADHAN_PHRASES = [
-    "اللهُ أَكْبَرُ ، اللهُ أَكْبَرُ",
-    "أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللهُ",
-    "أَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ اللهِ",
-    "حَيَّ عَلَى الصَّلَاةِ",
-    "حَيَّ عَلَى الْفَلَاحِ",
-    "اللهُ أَكْبَرُ ، اللهُ أَكْبَرُ • لَا إِلَهَ إِلَّا اللهُ"
-  ];
+  // المدة التقديرية الاحتياطية لكل مؤذن (تُستخدم فقط إذا كان الصوت يعمل من خدمة أندرويد بالخلفية)
+  const MUEZZIN_EST_DURATION = {
+    adhan_makkah: 195,
+    adhan_afasy: 175,
+    adhan_tilawat_calm: 185,
+    adhan_madinah: 205,
+    adhan_egypt: 215,
+    adhan_aqsa: 190
+  };
+
+  // خريطة التزامن النسبي الحقيقي لجمل الأذان الـ 12 (و الـ 14 للفجر) مع نسبة تقدم الصوت
+  function getAdhanTimeline(isFajr) {
+    if (isFajr) {
+      return [
+        { p: 0.00, text: "اللهُ أَكْبَرُ ، اللهُ أَكْبَرُ", part: "التكبير الأول" },
+        { p: 0.09, text: "اللهُ أَكْبَرُ ، اللهُ أَكْبَرُ", part: "التكبير الثاني" },
+        { p: 0.18, text: "أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللهُ", part: "الشهادة الأولى" },
+        { p: 0.27, text: "أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللهُ", part: "الشهادة الأولى" },
+        { p: 0.36, text: "أَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ اللهِ", part: "الشهادة الثانية" },
+        { p: 0.45, text: "أَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ اللهِ", part: "الشهادة الثانية" },
+        { p: 0.54, text: "حَيَّ عَلَى الصَّلَاةِ", part: "النداء للصلاة" },
+        { p: 0.61, text: "حَيَّ عَلَى الصَّلَاةِ", part: "النداء للصلاة" },
+        { p: 0.68, text: "حَيَّ عَلَى الْفَلَاحِ", part: "النداء للفلاح" },
+        { p: 0.75, text: "حَيَّ عَلَى الْفَلَاحِ", part: "النداء للفلاح" },
+        { p: 0.81, text: "الصَّلَاةُ خَيْرٌ مِنَ النَّوْمِ", part: "التثويب للفجر" },
+        { p: 0.86, text: "الصَّلَاةُ خَيْرٌ مِنَ النَّوْمِ", part: "التثويب للفجر" },
+        { p: 0.91, text: "اللهُ أَكْبَرُ ، اللهُ أَكْبَرُ", part: "ختام الأذان" },
+        { p: 0.955, text: "لَا إِلَهَ إِلَّا اللهُ", part: "كلمة التوحيد" }
+      ];
+    }
+    return [
+      { p: 0.00, text: "اللهُ أَكْبَرُ ، اللهُ أَكْبَرُ", part: "التكبير الأول" },
+      { p: 0.10, text: "اللهُ أَكْبَرُ ، اللهُ أَكْبَرُ", part: "التكبير الثاني" },
+      { p: 0.20, text: "أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللهُ", part: "الشهادة الأولى" },
+      { p: 0.30, text: "أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللهُ", part: "الشهادة الأولى" },
+      { p: 0.40, text: "أَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ اللهِ", part: "الشهادة الثانية" },
+      { p: 0.50, text: "أَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ اللهِ", part: "الشهادة الثانية" },
+      { p: 0.60, text: "حَيَّ عَلَى الصَّلَاةِ", part: "النداء للصلاة" },
+      { p: 0.68, text: "حَيَّ عَلَى الصَّلَاةِ", part: "النداء للصلاة" },
+      { p: 0.76, text: "حَيَّ عَلَى الْفَلَاحِ", part: "النداء للفلاح" },
+      { p: 0.83, text: "حَيَّ عَلَى الْفَلَاحِ", part: "النداء للفلاح" },
+      { p: 0.89, text: "اللهُ أَكْبَرُ ، اللهُ أَكْبَرُ", part: "ختام الأذان" },
+      { p: 0.945, text: "لَا إِلَهَ إِلَّا اللهُ", part: "كلمة التوحيد" }
+    ];
+  }
 
   let adhanStageRaf = null;
   let adhanStageClockTimer = null;
   let adhanStagePhraseTimer = null;
   let adhanStageActiveKey = "Isha";
+  let adhanStageStartedAt = 0;
+  let adhanStageMuezzinId = "adhan_makkah";
+  let adhanStageUseWebAudio = true;
 
   function injectCinematicAdhanStyles() {
     if (document.getElementById("tilawatCinematicAdhanStyles")) return;
@@ -1239,19 +1377,40 @@
         z-index: 0;
         transition: background 0.8s ease;
       }
+      .tca-bg-video {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        z-index: 1;
+        opacity: 0;
+        filter: saturate(1.12) brightness(0.72);
+        transition: opacity 0.9s ease;
+        pointer-events: none;
+      }
+      .tca-bg-video.ready { opacity: 0.56; }
+      .tca-video-scrim {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        background: linear-gradient(180deg, rgba(4, 14, 11, 0.56) 0%, rgba(4, 14, 11, 0.32) 45%, rgba(4, 14, 11, 0.82) 100%);
+        pointer-events: none;
+      }
       .tca-canvas {
         position: absolute;
         inset: 0;
         width: 100%;
         height: 100%;
-        z-index: 1;
+        z-index: 2;
         pointer-events: none;
       }
       .tca-mosque-layer {
         position: absolute;
         inset: 0;
-        z-index: 2;
+        z-index: 3;
         pointer-events: none;
+        opacity: 0.9;
       }
       .tca-mosque-layer svg {
         width: 100%;
@@ -1277,7 +1436,7 @@
       }
       .tca-content {
         position: relative;
-        z-index: 4;
+        z-index: 5;
         height: 100%;
         display: flex;
         flex-direction: column;
@@ -1301,7 +1460,7 @@
         gap: 7px;
         padding: 7px 14px;
         border-radius: 999px;
-        background: rgba(5, 16, 13, 0.56);
+        background: rgba(5, 16, 13, 0.58);
         border: 1px solid rgba(231, 201, 128, 0.42);
         backdrop-filter: blur(12px);
         font-size: 12px;
@@ -1313,7 +1472,7 @@
         height: 40px;
         border-radius: 50%;
         border: 1px solid rgba(255, 255, 255, 0.24);
-        background: rgba(5, 16, 13, 0.56);
+        background: rgba(5, 16, 13, 0.58);
         color: #fff;
         display: inline-flex;
         align-items: center;
@@ -1327,14 +1486,14 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 12px;
+        gap: 11px;
         margin: auto 0;
-        padding: 12px 0;
+        padding: 10px 0;
       }
       .tca-emblem-wrap {
         position: relative;
-        width: 118px;
-        height: 118px;
+        width: 112px;
+        height: 112px;
         display: grid;
         place-items: center;
       }
@@ -1351,8 +1510,8 @@
         100% { transform: scale(1.52); opacity: 0; }
       }
       .tca-emblem-core {
-        width: 88px;
-        height: 88px;
+        width: 84px;
+        height: 84px;
         border-radius: 50%;
         background: radial-gradient(circle at 30% 25%, rgba(242, 214, 140, 0.34), rgba(5, 20, 15, 0.88));
         border: 2px solid rgba(231, 201, 128, 0.78);
@@ -1361,28 +1520,27 @@
         place-items: center;
       }
       .tca-clock {
-        font-size: clamp(38px, 8vw, 56px);
+        font-size: clamp(36px, 8vw, 54px);
         font-weight: 900;
         letter-spacing: 1px;
         line-height: 1;
         font-variant-numeric: tabular-nums;
-        text-shadow: 0 6px 26px rgba(0, 0, 0, 0.55);
+        text-shadow: 0 6px 26px rgba(0, 0, 0, 0.58);
       }
       .tca-eyebrow {
         font-size: 13px;
         font-weight: 800;
         color: #f4d88c;
-        letter-spacing: 0.4px;
       }
       .tca-title {
         font-family: "Amiri", serif;
-        font-size: clamp(30px, 6.2vw, 46px);
+        font-size: clamp(29px, 6vw, 44px);
         line-height: 1.2;
         margin: 0;
         background: linear-gradient(180deg, #ffffff 0%, #f4d68c 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
-        filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.48));
+        filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.5));
       }
       .tca-muezzin {
         display: inline-flex;
@@ -1390,28 +1548,53 @@
         gap: 8px;
         padding: 6px 16px;
         border-radius: 999px;
-        background: rgba(6, 22, 17, 0.72);
-        border: 1px solid rgba(231, 201, 128, 0.4);
+        background: rgba(6, 22, 17, 0.74);
+        border: 1px solid rgba(231, 201, 128, 0.42);
         font-size: 13px;
         font-weight: 700;
         color: #a7f3d0;
       }
+      .tca-phrase-wrap {
+        width: 100%;
+        max-width: 500px;
+        padding: 10px 18px 12px;
+        border-radius: 18px;
+        background: rgba(4, 15, 11, 0.64);
+        border: 1px solid rgba(231, 201, 128, 0.34);
+        backdrop-filter: blur(12px);
+      }
+      .tca-phrase-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 11px;
+        color: #e7c980;
+        font-weight: 700;
+        margin-bottom: 4px;
+      }
       .tca-phrase-box {
-        min-height: 36px;
-        padding: 8px 18px;
-        border-radius: 16px;
-        background: rgba(4, 15, 11, 0.54);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        backdrop-filter: blur(10px);
         font-family: "Amiri", serif;
-        font-size: clamp(19px, 4vw, 24px);
-        color: #fff6d9;
-        transition: opacity 0.35s ease;
+        font-size: clamp(20px, 4.4vw, 26px);
+        color: #fff8df;
+        line-height: 1.4;
+      }
+      .tca-phrase-bar {
+        margin-top: 8px;
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.14);
+        overflow: hidden;
+      }
+      .tca-phrase-fill {
+        height: 100%;
+        width: 2%;
+        background: linear-gradient(90deg, #e7c980, #6ee7b7);
+        transition: width 0.35s linear;
       }
       .tca-dua-card {
         width: 100%;
         max-width: 520px;
-        padding: 13px 16px;
+        padding: 12px 16px;
         border-radius: 18px;
         background: rgba(4, 16, 12, 0.72);
         border: 1px solid rgba(231, 201, 128, 0.3);
@@ -1422,15 +1605,15 @@
         font-size: 11.5px;
         font-weight: 800;
         color: #e7c980;
-        margin-bottom: 5px;
+        margin-bottom: 4px;
         display: flex;
         align-items: center;
         justify-content: space-between;
       }
       .tca-dua-text {
         font-family: "Amiri", serif;
-        font-size: 15.5px;
-        line-height: 1.75;
+        font-size: 15px;
+        line-height: 1.7;
         color: #eef5f1;
         margin: 0;
       }
@@ -1439,7 +1622,7 @@
         max-width: 520px;
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 11px;
         align-items: center;
       }
       .tca-scene-switcher {
@@ -1452,8 +1635,8 @@
       .tca-scene-btn {
         padding: 6px 12px;
         border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        background: rgba(5, 16, 13, 0.56);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: rgba(5, 16, 13, 0.6);
         color: #dcebe4;
         font-family: inherit;
         font-size: 11.5px;
@@ -1570,7 +1753,7 @@
         </radialGradient>
         <linearGradient id="tcaDomeFill" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stop-color="${theme.mosqueStroke}" stop-opacity="0.24"/>
-          <stop offset="35%" stop-color="${theme.mosqueFill}" stop-opacity="0.88"/>
+          <stop offset="35%" stop-color="${theme.mosqueFill}" stop-opacity="0.86"/>
           <stop offset="100%" stop-color="${theme.mosqueFill}" stop-opacity="0.98"/>
         </linearGradient>
       </defs>
@@ -1631,7 +1814,7 @@
       rx: 110 + Math.random() * 130,
       ry: 24 + Math.random() * 24,
       vx: 0.14 + Math.random() * 0.22,
-      alpha: 0.045 + Math.random() * 0.055
+      alpha: 0.04 + Math.random() * 0.045
     }));
 
     const motes = Array.from({ length: 34 }, () => ({
@@ -1686,13 +1869,82 @@
     draw();
   }
 
+  function syncAdhanPhraseWithAudio() {
+    const overlay = document.getElementById("tilawatCinematicAdhanOverlay");
+    if (!overlay || overlay.classList.contains("hidden")) return;
+    const timeline = getAdhanTimeline(adhanStageActiveKey === "Fajr");
+
+    let ratio = 0;
+    if (adhanStageUseWebAudio && isFinite(previewAudio.duration) && previewAudio.duration > 20) {
+      ratio = Math.max(0, Math.min(1, previewAudio.currentTime / previewAudio.duration));
+    } else if (adhanStageUseWebAudio && !previewAudio.paused && previewAudio.currentTime > 0) {
+      const est = MUEZZIN_EST_DURATION[adhanStageMuezzinId] || 190;
+      ratio = Math.max(0, Math.min(0.99, previewAudio.currentTime / est));
+    } else if (!adhanStageUseWebAudio && adhanStageStartedAt > 0) {
+      const est = MUEZZIN_EST_DURATION[adhanStageMuezzinId] || 190;
+      const elapsedSec = (Date.now() - adhanStageStartedAt) / 1000;
+      ratio = Math.max(0, Math.min(0.99, elapsedSec / est));
+    } else {
+      ratio = 0;
+    }
+
+    let current = timeline[0];
+    let stepIdx = 0;
+    for (let i = 0; i < timeline.length; i++) {
+      if (ratio >= timeline[i].p) {
+        current = timeline[i];
+        stepIdx = i;
+      }
+    }
+
+    const pBox = overlay.querySelector("#tcaPhraseBox");
+    const pPart = overlay.querySelector("#tcaPhrasePart");
+    const pStep = overlay.querySelector("#tcaPhraseStep");
+    const pFill = overlay.querySelector("#tcaPhraseFill");
+
+    if (pBox && pBox.textContent !== current.text) pBox.textContent = current.text;
+    if (pPart) pPart.textContent = current.part;
+    if (pStep) pStep.textContent = `${stepIdx + 1} / ${timeline.length}`;
+    if (pFill) pFill.style.width = Math.max(3, Math.round(ratio * 100)) + "%";
+  }
+
+  function applyStageBackgroundVideo(overlay, theme) {
+    const vid = overlay.querySelector("#tcaBgVideo");
+    if (!vid) return;
+    const enabled = settings.adhanVideoEnabled !== false;
+    const url = (settings.customAdhanVideoUrl || "").trim() || theme.videoUrl || "";
+
+    vid.classList.remove("ready");
+    if (!enabled || !url) {
+      try { vid.pause(); } catch {}
+      vid.removeAttribute("src");
+      vid.load();
+      return;
+    }
+
+    if (vid.dataset.activeUrl !== url) {
+      vid.dataset.activeUrl = url;
+      vid.src = url;
+      vid.load();
+    }
+    vid.oncanplay = () => vid.classList.add("ready");
+    vid.onerror = () => vid.classList.remove("ready");
+    vid.play().then(() => {
+      if (vid.readyState >= 2) vid.classList.add("ready");
+    }).catch(() => {});
+  }
+
   function closeCinematicAdhanStage(stopSound = true) {
     if (adhanStageRaf) { cancelAnimationFrame(adhanStageRaf); adhanStageRaf = null; }
     if (adhanStageClockTimer) { clearInterval(adhanStageClockTimer); adhanStageClockTimer = null; }
     if (adhanStagePhraseTimer) { clearInterval(adhanStagePhraseTimer); adhanStagePhraseTimer = null; }
     if (stopSound) stopPreviewAdhan();
     const el = document.getElementById("tilawatCinematicAdhanOverlay");
-    if (el) el.classList.add("hidden");
+    if (el) {
+      const vid = el.querySelector("#tcaBgVideo");
+      if (vid) { try { vid.pause(); } catch {} }
+      el.classList.add("hidden");
+    }
   }
 
   function applyAdhanStageTheme(prayerKey, customLabel) {
@@ -1711,7 +1963,9 @@
     overlay.querySelectorAll("[data-tca-scene]").forEach((b) => {
       b.classList.toggle("active", b.dataset.tcaScene === adhanStageActiveKey);
     });
+    applyStageBackgroundVideo(overlay, theme);
     startCinematicCanvas(overlay.querySelector("#tcaCanvas"), theme);
+    syncAdhanPhraseWithAudio();
   }
 
   function openCinematicAdhanStage(opts = {}) {
@@ -1720,6 +1974,10 @@
     const theme = ADHAN_THEMES[prayerKey] || ADHAN_THEMES.Isha;
     const prayerLabel = opts.prayerLabel || theme.label;
     const m = MUEZZINS.find((x) => x.id === (opts.muezzinId || settings.muezzinId)) || MUEZZINS[0];
+
+    adhanStageMuezzinId = m.id;
+    adhanStageUseWebAudio = opts.playWebAudio !== false;
+    adhanStageStartedAt = Date.now();
 
     const mainAudio = document.getElementById("audioElement");
     if (mainAudio && !mainAudio.paused) mainAudio.pause();
@@ -1731,6 +1989,8 @@
       overlay.className = "tca-backdrop hidden";
       overlay.innerHTML = `
         <div class="tca-sky-bg"></div>
+        <video id="tcaBgVideo" class="tca-bg-video" autoplay muted loop playsinline preload="metadata"></video>
+        <div class="tca-video-scrim"></div>
         <canvas class="tca-canvas" id="tcaCanvas"></canvas>
         <div class="tca-mosque-layer"></div>
         <div class="tca-content">
@@ -1746,7 +2006,7 @@
               <span class="tca-ring"></span>
               <span class="tca-ring r2"></span>
               <div class="tca-emblem-core">
-                <svg width="46" height="46" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                <svg width="44" height="44" viewBox="0 0 64 64" fill="none" aria-hidden="true">
                   <path d="M18 46 C18 30, 26 22, 32 16 C38 22, 46 30, 46 46 Z" fill="#f3d58a" fill-opacity="0.28" stroke="#f7e2a8" stroke-width="2.2"/>
                   <line x1="32" y1="8" x2="32" y2="16" stroke="#f7e2a8" stroke-width="2.2"/>
                   <circle cx="32" cy="7" r="2.6" fill="#fff4c4"/>
@@ -1761,7 +2021,14 @@
               <span class="tca-eq"><i></i><i></i><i></i></span>
               <span id="tcaMuezzinName"></span>
             </div>
-            <div class="tca-phrase-box" id="tcaPhraseBox">اللهُ أَكْبَرُ ، اللهُ أَكْبَرُ</div>
+            <div class="tca-phrase-wrap">
+              <div class="tca-phrase-meta">
+                <span id="tcaPhrasePart">التكبير الأول</span>
+                <span id="tcaPhraseStep">1 / 12</span>
+              </div>
+              <div class="tca-phrase-box" id="tcaPhraseBox">اللهُ أَكْبَرُ ، اللهُ أَكْبَرُ</div>
+              <div class="tca-phrase-bar"><div class="tca-phrase-fill" id="tcaPhraseFill"></div></div>
+            </div>
             <div class="tca-dua-card">
               <div class="tca-dua-head"><span>دعاء ما بعد الأذان</span><span>سنة نبوية</span></div>
               <p class="tca-dua-text">اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ، وَالصَّلَاةِ الْقَائِمَةِ، آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ، وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ.</p>
@@ -1810,14 +2077,8 @@
     if (adhanStageClockTimer) clearInterval(adhanStageClockTimer);
     adhanStageClockTimer = setInterval(updateStageClock, 1000);
 
-    let phraseIdx = 0;
-    const pBox = overlay.querySelector("#tcaPhraseBox");
-    if (pBox) pBox.textContent = ADHAN_PHRASES[0];
     if (adhanStagePhraseTimer) clearInterval(adhanStagePhraseTimer);
-    adhanStagePhraseTimer = setInterval(() => {
-      phraseIdx = (phraseIdx + 1) % ADHAN_PHRASES.length;
-      if (pBox) pBox.textContent = ADHAN_PHRASES[phraseIdx];
-    }, 6500);
+    adhanStagePhraseTimer = setInterval(syncAdhanPhraseWithAudio, 250);
 
     overlay.classList.remove("hidden");
     applyAdhanStageTheme(prayerKey, prayerLabel);
@@ -1826,6 +2087,8 @@
       playMuezzinAudio(m.id, false);
     }
   }
+
+  previewAudio.addEventListener("timeupdate", syncAdhanPhraseWithAudio);
 
   async function checkNativePendingAdhan() {
     if (window.__TILAWAT_PENDING_ADHAN__) {

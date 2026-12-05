@@ -187,73 +187,69 @@ export async function getObadaSurahUrls(surahId) {
   urls.push(`https://archive.org/download/z02402xxxxxxxxxxx/${n3}.mp3`);
   return [...new Set(urls)];
 }
-let kasebMapCache = {};
-try { kasebMapCache = JSON.parse(localStorage.getItem("kaseb_surahs_map_v1") || "{}"); } catch {}
+async function resolveVerifiedArchiveSurah(archiveIds, cacheKey, surahId) {
+  const id = Number(surahId) || 1;
+  const n3 = pad3(id);
+  const norm = (str = "") => String(str)
+    .replace(/[\u064B-\u065F\u0670]/g, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .trim();
+
+  let map = {};
+  try { map = JSON.parse(localStorage.getItem(cacheKey) || "{}"); } catch {}
+
+  if (!map[id]) {
+    for (const arcId of archiveIds) {
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 8000);
+        const r = await fetch(`https://archive.org/metadata/${arcId}/files`, { signal: ctrl.signal });
+        clearTimeout(t);
+        if (!r.ok) continue;
+        const j = await r.json();
+        const files = (j.result || []).filter((f) => f.name && /\.(mp3|ogg|m4a)$/i.test(f.name));
+        if (!files.length) continue;
+
+        const sorted = [...files].sort((a, b) => (a.name.toLowerCase().endsWith(".mp3") ? 0 : 1) - (b.name.toLowerCase().endsWith(".mp3") ? 0 : 1));
+        for (let i = 1; i <= 114; i++) {
+          if (map[i]) continue;
+          const p3 = pad3(i);
+          const sn = norm(getSurahInfo(i).name);
+          const m =
+            sorted.find((f) => new RegExp(`(^|\\D)${p3}(\\D|$)`).test(f.name)) ||
+            sorted.find((f) => norm(f.name).includes("سوره " + sn) || norm(f.name).includes("سورة " + sn)) ||
+            sorted.find((f) => sn.length >= 3 && norm(f.name).includes(sn));
+          if (m) map[i] = `https://archive.org/download/${arcId}/${encodeURIComponent(m.name)}`;
+        }
+        if (map[id]) break;
+      } catch {}
+    }
+    if (Object.keys(map).length) {
+      try { localStorage.setItem(cacheKey, JSON.stringify(map)); } catch {}
+    }
+  }
+
+  return map[id] || `https://archive.org/download/${archiveIds[0]}/${n3}.mp3`;
+}
 
 export async function getKasebSurahUrl(surahId) {
-  const id = Number(surahId) || 1;
-  const n3 = pad3(id);
-  const s = getSurahInfo(id);
-
-  // البحث في أرشيف تلاوات الشيخ أحمد كاسب الموثقة
-  if (!kasebMapCache[id]) {
-    try {
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 6000);
-      const r = await fetch("https://archive.org/metadata/ahmed-kaseb-quran/files", { signal: ctrl.signal });
-      clearTimeout(t);
-      if (r.ok) {
-        const j = await r.json();
-        const files = (j.result || []).filter((f) => f.name && f.name.endsWith(".mp3"));
-        for (let i = 1; i <= 114; i++) {
-          const m = files.find((f) => f.name.includes(pad3(i)));
-          if (m) kasebMapCache[i] = m.name;
-        }
-        localStorage.setItem("kaseb_surahs_map_v1", JSON.stringify(kasebMapCache));
-      }
-    } catch {}
-  }
-
-  if (kasebMapCache[id]) {
-    return `https://archive.org/download/ahmed-kaseb-quran/${encodeURIComponent(kasebMapCache[id])}`;
-  }
-  // رابط بديل قياسي للأرشيف
-  return `https://archive.org/download/ahmed-kaseb-quran/${n3}.mp3`;
+  return resolveVerifiedArchiveSurah(
+    ["a250927aaaaaa", "20250118_20250118_1721", "112.1437271111111111111111111111111111111111111"],
+    "kaseb_surahs_map_v2",
+    surahId
+  );
 }
-let mandourMapCache = {};
-try { mandourMapCache = JSON.parse(localStorage.getItem("mandour_surahs_map_v1") || "{}"); } catch {}
 
 export async function getMandourSurahUrl(surahId) {
-  const id = Number(surahId) || 1;
-  const n3 = pad3(id);
-  const s = getSurahInfo(id);
-
-  // جلب روابط تسجيلات الشيخ أحمد السعيد مندور الموثقة من الأرشيف
-  if (!mandourMapCache[id]) {
-    try {
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 6000);
-      const r = await fetch("https://archive.org/metadata/ahmed-alsaeed-mandour/files", { signal: ctrl.signal });
-      clearTimeout(t);
-      if (r.ok) {
-        const j = await r.json();
-        const files = (j.result || []).filter((f) => f.name && f.name.endsWith(".mp3"));
-        for (let i = 1; i <= 114; i++) {
-          const m = files.find((f) => f.name.includes(pad3(i)));
-          if (m) mandourMapCache[i] = m.name;
-        }
-        localStorage.setItem("mandour_surahs_map_v1", JSON.stringify(mandourMapCache));
-      }
-    } catch {}
-  }
-
-  if (mandourMapCache[id]) {
-    return `https://archive.org/download/ahmed-alsaeed-mandour/${encodeURIComponent(mandourMapCache[id])}`;
-  }
-  
-  // مسار افتراضي مباشر للأرشيف برقم السورة
-  return `https://archive.org/download/ahmed-alsaeed-mandour/${n3}.mp3`;
+  return resolveVerifiedArchiveSurah(
+    ["20230906_202309"],
+    "mandour_surahs_map_v2",
+    surahId
+  );
 }
+
 export async function getObadaSurahUrl(surahId) {
   const list = await getObadaSurahUrls(surahId);
   return list[0];
@@ -391,7 +387,7 @@ export const DEFAULT_CHANNEL_CONFIG = {
     "reciterName": "القارئ أحمد كاسب",
     "surahName": "سورة الكهف",
     "note": "تلاوة هادئة تملأ القلب سكينة في يوم الجمعة المبارك.",
-    "audioUrl": "https://archive.org/download/ahmed-kaseb-quran/018.mp3"
+    "audioUrl": "resolve:kaseb:18"
   },
   {
     "id": "ramadan_3",
@@ -405,7 +401,7 @@ export const DEFAULT_CHANNEL_CONFIG = {
     "reciterName": "الشيخ محمد عبادة",
     "surahName": "سورة يوسف",
     "note": "أداء خاشع متقن من المصحف المرتل يروي قصص الصبر واليقين.",
-    "audioUrl": "https://archive.org/download/z02402xxxxxxxxxxx/012.mp3"
+    "audioUrl": "resolve:obada:12"
   },
   {
     "id": "ramadan_4",
