@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#071510" />
   <title>المكتبة الإسلامية الشاملة (حديث • تجويد • فقه • عقيدة) | منصة تلاوات</title>
-  <link rel="icon" type="image/jpeg" href="ahm.jpg" />
+  <link rel="icon" type="image/jpeg" href="assets/ahm.jpg" />
   <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1015,7 +1015,7 @@
 
   <div class="toast hidden" id="toast"></div>
 
-  <script src="library-books-data.js"></script>
+  <script src="js/library/library-books-data.js"></script>
   <script>
     // ================= 1. دليل المكتبة الشاملة (21 كتاباً ومتناً في 4 أقسام) =================
 const DEPT_LABELS = {
@@ -2812,7 +2812,7 @@ let ihType = "books"; // "books" | "audios" | "fatwa" | "videos"
     const urlBook = urlParams.get("book");
     if (urlBook && LIBRARY_BOOKS.some((b) => b.id === urlBook)) openBook(urlBook);
   </script>
-  <script src="waqfeya-library.js"></script>
-  <script src="protect.js"></script>
+  <script src="js/library/waqfeya-library.js"></script>
+  <script src="js/core/protect.js"></script>
 </body>
 </html>

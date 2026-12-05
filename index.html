@@ -6,12 +6,12 @@
 <title>منصة تلاوات | القرآن الكريم والتلاوات الخاشعة</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0f4c3a" />
-  <link rel="icon" type="image/jpeg" href="ahm.jpg" />
-  <link rel="apple-touch-icon" href="ahm.jpg" />
+  <link rel="icon" type="image/jpeg" href="assets/ahm.jpg" />
+  <link rel="apple-touch-icon" href="assets/ahm.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
   <!-- Header -->
@@ -1805,9 +1805,9 @@
       <span>التحكم</span>
     </button>
   </nav>
-  <script type="module" src="script.js"></script>
-  <script src="protect.js"></script>
-  <script src="schedule.js"></script>
+  <script type="module" src="js/core/script.js"></script>
+  <script src="js/core/protect.js"></script>
+  <script src="js/core/schedule.js"></script>
   <!-- نافذة مضخم الصوت الاحترافي -->
 <div class="modal-backdrop center-modal hidden" id="volumeBoosterModal">
   <div class="sheet-card" style="max-width: 380px; text-align: center;">
@@ -1892,8 +1892,8 @@
       </div>
     </div>
   </div>
-  <script src="downloader.js"></script>
-  <script src="islamic-live-addons.js"></script>
+  <script src="js/core/downloader.js"></script>
+  <script src="js/reels/islamic-live-addons.js"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {

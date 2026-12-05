@@ -9,7 +9,7 @@ import {
   loginWithEmail,
   logoutUser,
   subscribeAuth
-} from "./firebase.js";
+} from "../core/firebase.js";
 
 import {
   doc,

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
   <meta name="theme-color" content="#07261d" />
   <title>قناة منصة تلاوات المباشرة | Tilawat Quran TV</title>
-  <link rel="icon" type="image/jpeg" href="ahm.jpg" />
+  <link rel="icon" type="image/jpeg" href="assets/ahm.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -1461,7 +1461,7 @@
     <!-- الجزء العلوي: لوجو القناة + بانر السورة -->
     <header class="tv-top-area">
       <div class="tv-logo-badge" id="tvLogoBadge">
-        <img src="ahm.jpg" alt="شعار منصة تلاوات" class="tv-logo-icon" />
+        <img src="assets/ahm.jpg" alt="شعار منصة تلاوات" class="tv-logo-icon" />
         <div class="tv-logo-texts">
           <div class="tv-logo-title">
             <span id="tvChannelName">منصة تلاوات</span>
@@ -1512,7 +1512,7 @@
             <rect x="20" y="20" width="60" height="60" rx="4" transform="rotate(45 50 50)" stroke="currentColor" stroke-width="2" />
             <circle cx="50" cy="50" r="38" stroke="currentColor" stroke-width="1" stroke-dasharray="4 4" />
           </svg>
-          <img src="ahm.jpg" alt="" class="fs-mandala-core" />
+          <img src="assets/ahm.jpg" alt="" class="fs-mandala-core" />
         </div>
         <div class="fs-surah-callig" id="fsSurahCallig">سورة الكهف</div>
         <div class="fs-surah-meta" id="fsSurahMeta">مكية • ١١٠ آية • الجزء ١٥</div>
@@ -1562,7 +1562,7 @@
   <!-- شاشة بدء البث -->
   <div class="start-overlay" id="startOverlay">
     <div class="start-card">
-      <img src="ahm.jpg" alt="منصة تلاوات" />
+      <img src="assets/ahm.jpg" alt="منصة تلاوات" />
       <h1>قناة منصة تلاوات المباشرة</h1>
       <p id="startLiveSummary">بث قرآني مباشر 24 ساعة مع الآيات المتزامنة ومعاني غريب القرآن ومواقيت الصلاة — جاهز للعرض على التلفزيون والكمبيوتر والهاتف.</p>
       <button type="button" class="start-play-btn" id="btnStartBroadcast">▶ بدء المشاهدة والاستماع الآن</button>
@@ -1615,7 +1615,7 @@
       buildQrImageUrl,
       groupAyahsIntoSlides,
       toArabicDigits
-    } from "./channel-core.js";
+    } from "./js/channel/channel-core.js";
 
     const audioEl = document.getElementById("tvAudio");
     const tvStage = document.getElementById("tvStage");
@@ -2423,9 +2423,9 @@ window.TilawatChannelBridge = {
       }
     };
   </script>
-  <script src="channel-offline.js"></script>
-  <script src="channel-fx.js"></script>
-  <script src="channel-audio-boost.js"></script>
-  <script src="channel-broadcast-pro.js"></script>
+  <script src="js/channel/channel-offline.js"></script>
+  <script src="js/channel/channel-fx.js"></script>
+  <script src="js/channel/channel-audio-boost.js"></script>
+  <script src="js/channel/channel-broadcast-pro.js"></script>
 </body>
 </html>
