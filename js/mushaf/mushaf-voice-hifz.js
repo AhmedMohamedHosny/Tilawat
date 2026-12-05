@@ -431,11 +431,22 @@
   styleEl.id = "tilawatVoiceHifzStyles";
   styleEl.textContent = VH_CSS;
   document.head.appendChild(styleEl);
-  // ================= 1. QURANIC PHONETIC NORMALIZATION & FUZZY MATCHER (PRO v60) =================
+  // ================= 1. QURANIC PHONETIC NORMALIZATION & FUZZY MATCHER (PRO v62 FAST HADR) =================
   const SMALL_PARTICLES = new Set([
     "في", "من", "عن", "ان", "ما", "لا", "قد", "بل", "او", "ثم", "هو", "هي", "هم",
     "اذ", "لو", "لم", "لن", "يا", "كل", "كم", "به", "له", "لها", "بها", "علي", "الي",
     "ام", "انا", "فهم", "وان", "فان", "وما", "ولا", "فلا", "بما", "لما", "اذا", "و", "ف"
+  ]);
+
+  // كلمات قصيرة/موصولة يبتلعها محرك التعرف كثيراً في القراءة السريعة (الحدر) مع الإدغام والإخفاء
+  const FAST_SWALLOW_WORDS = new Set([
+    "في", "من", "عن", "ان", "ما", "لا", "قد", "بل", "او", "ثم", "هو", "هي", "هم", "هن",
+    "اذ", "لو", "لم", "لن", "يا", "كل", "كم", "به", "له", "لها", "بها", "علي", "الي",
+    "ام", "انا", "فهم", "وان", "فان", "وما", "ولا", "فلا", "بما", "لما", "اذا", "و", "ف",
+    "لهم", "بهم", "فيها", "منها", "منهم", "عنهم", "عليهم", "اليهم", "فيه", "منه", "عنه",
+    "عليه", "اليه", "كان", "قال", "فقد", "وقد", "ولقد", "وهو", "فهو", "وهم", "فما", "الا",
+    "حتي", "عند", "بعد", "قبل", "غير", "دون", "بين", "مع", "ذلك", "تلك", "هذا", "هذه",
+    "الذي", "التي", "الذين", "لقد", "انهم", "انها", "انه", "انك", "عليك", "اليك", "لك", "لكم", "بكم"
   ]);
 
   const SPLIT_PREFIXES = new Set(["و", "ف", "ب", "ل", "ك", "يا", "ال"]);
@@ -452,17 +463,19 @@
   };
 
   const QURAN_EQUIV_MAP = {
-    "السموت": "السماوات", "الصلوه": "الصلاه", "الزكوه": "الزكاه", "الحيوه": "الحياه",
+    "السموت": "السماوات", "السمات": "السماوات", "سموت": "سماوات", "سمات": "سماوات",
+    "الصلوه": "الصلاه", "الزكوه": "الزكاه", "الحيوه": "الحياه",
     "مشكوه": "مشكاه", "الغدوه": "الغداه", "النجوه": "النجاه", "منوه": "مناه",
     "مايه": "ميه", "ميه": "مايه", "سبعه": "سبع", "سبع": "سبعه",
     "ثلاثه": "ثلاث", "ثلاث": "ثلاثه", "اربعه": "اربع", "اربع": "اربعه",
     "خمسه": "خمس", "خمس": "خمسه", "سته": "ست", "ست": "سته",
     "ثمانيه": "ثمان", "ثمان": "ثمانيه", "تسعه": "تسع", "تسع": "تسعه",
     "عشره": "عشر", "عشر": "عشره", "اوليك": "اولائك", "هولا": "هؤلاء",
-    "للكن": "لكن", "لاكن": "لكن", "داود": "داوود", "طاوس": "طاووس",
+    "للكن": "لكن", "لاكن": "لكن", "ولكن": "ولاكن", "داود": "داوود", "طاوس": "طاووس",
     "اسحق": "اسحاق", "اسمعيل": "اسماعيل", "ابرهيم": "ابراهيم", "هرون": "هارون",
     "سليمن": "سليمان", "لقمن": "لقمان", "عمرن": "عمران", "الشيطن": "الشيطان",
-    "الرحمن": "الرحمان", "سبحن": "سبحان", "يستحي": "يستحيي"
+    "الرحمن": "الرحمان", "سبحن": "سبحان", "يستحي": "يستحيي",
+    "هكذا": "هاكذا", "هذا": "هاذا", "هذه": "هاذه", "ذلك": "ذالك", "اله": "الاه"
   };
 
   const MUQATTAAT_PATTERNS = [
@@ -630,11 +643,19 @@
   }
 
   function getMatchThreshold(sensitivity, wordLen = 4) {
-    let base = sensitivity === "relaxed" ? 0.58 : sensitivity === "strict" ? 0.80 : 0.67;
+    // 0.71 يرفض الأخطاء الحقيقية (مثل تعملون/تفعلون 0.67 والمؤمنون/المسلمون 0.62) ويقبل كل تنوعات النطق
+    let base = sensitivity === "relaxed" ? 0.60 : sensitivity === "strict" ? 0.82 : 0.71;
     if (wordLen <= 3 && sensitivity !== "strict") {
-      base = Math.min(base, 0.60);
+      base = Math.min(base, 0.62);
     }
     return base;
+  }
+
+  function isSwallowableFastWord(expNorm) {
+    if (!expNorm) return true;
+    if (expNorm.length <= 4) return true;
+    if (FAST_SWALLOW_WORDS.has(expNorm)) return true;
+    return false;
   }
 
   // ================= 2. HIGH-CLARITY PRE-UNLOCKED ERROR BUZZER & HAPTIC ENGINE =================
@@ -669,7 +690,6 @@
       writeStr(36, "data");
       view.setUint32(40, numSamples * 2, true);
 
-      // صوت خطأ واضح جداً ومميز (نغمتان هابطتان غنيتان بالتوافقيات)
       for (let i = 0; i < numSamples; i++) {
         const t = i / sampleRate;
         let sample = 0;
@@ -808,7 +828,7 @@
     } catch {}
   }
 
-  // ================= 3. STATE (PRO v60 MUTASHABIHAT-AWARE ENGINE) =================
+  // ================= 3. STATE (PRO v62 FAST HADR + MUTASHABIHAT ENGINE) =================
   const SpeechRecClass = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 
   const vhConfig = {
@@ -868,6 +888,13 @@
   let vhRecentMatchedNorms = [];
   let vhWordsMatchedSinceLock = 0;
   let vhRerouteBusy = false;
+  let vhCarryOverTokens = [];
+  let vhProcessQueue = Promise.resolve();
+
+  function enqueueVhTask(fn) {
+    vhProcessQueue = vhProcessQueue.then(fn).catch(() => {});
+    return vhProcessQueue;
+  }
 
   async function acquireVhWakeLock() {
     try {
@@ -1053,7 +1080,7 @@
     while (Date.now() - start < timeoutMs) {
       const words = collectCurrentPageWords(targetPage);
       if (words.length > 0) return words;
-      await new Promise((r) => setTimeout(r, 70));
+      await new Promise((r) => setTimeout(r, 60));
     }
     return collectCurrentPageWords(targetPage);
   }
@@ -1165,7 +1192,7 @@
       vhWhisperAudio.play().catch(resumeMic);
     }
 
-    if (vhCursorIdx >= vhPageWords.length) handlePageCompleted();
+    if (vhCursorIdx >= vhPageWords.length) handlePageCompleted([]);
     else updateCursorHighlight();
   }
 
@@ -1411,7 +1438,7 @@
           vhLocateBuffer = [];
           playVhTone("locate");
           updateCursorHighlight();
-          if (vhCursorIdx >= vhPageWords.length) handlePageCompleted();
+          if (vhCursorIdx >= vhPageWords.length) handlePageCompleted([]);
           return true;
         }
         if (localHits.length > 1) {
@@ -1449,7 +1476,6 @@
     }
   }
 
-  // التحويل التلقائي الذكي للمتشابهة المقصودة بعد القفل (بدلاً من ترديد «خطأ خطأ»!)
   async function tryMutashabihaReroute(remainingWords) {
     if (vhRerouteBusy || vhTransitioningPage || !remainingWords.length) return false;
     const curEl = vhPageWords[vhCursorIdx];
@@ -1559,10 +1585,10 @@
     vhLastActivityTs = Date.now();
     updateCursorHighlight();
     if (vhActive && !vhListening) startSpeechEngine();
-    if (vhCursorIdx >= vhPageWords.length) handlePageCompleted();
+    if (vhCursorIdx >= vhPageWords.length) handlePageCompleted([]);
   }
 
-  // ================= 9. HIGH-ACCURACY MATCHING & ZERO-FALSE-ALARM ENGINE =================
+  // ================= 9. ULTRA-FAST HADR STREAMING & ZERO-FREEZE MATCHING ENGINE =================
   function recordMistakeToMushafBank(wordEl) {
     if (!wordEl) return;
     try {
@@ -1586,12 +1612,13 @@
     } catch {}
   }
 
-  async function handlePageCompleted() {
+  async function handlePageCompleted(leftoverTokens = []) {
     if (vhTransitioningPage || !vhActive) return;
     playVhTone("page_done");
 
     if (vhConfig.autoTurnPage && currentPage < 604 && typeof openMushafAtPage === "function") {
       vhTransitioningPage = true;
+      vhCarryOverTokens = Array.isArray(leftoverTokens) ? leftoverTokens.slice(0, 12) : [];
       const nextP = currentPage + 1;
       syncDockHeaderUI();
       showToast("أحسنت! أتممت صفحة " + currentPage + " — جاري الانتقال لصفحة " + nextP + " ✓");
@@ -1610,7 +1637,15 @@
       vhLastActivityTs = Date.now();
 
       updateCursorHighlight();
-      if (vhActive) startSpeechEngine();
+
+      // استكمال الكلمات الزائدة من نفس النَفَس على أول الصفحة الجديدة فوراً بدون توقف
+      if (vhCarryOverTokens.length && vhActive) {
+        const carry = vhCarryOverTokens;
+        vhCarryOverTokens = [];
+        await processSpokenTokens(carry, false, []);
+      }
+
+      if (vhActive && !vhListening) startSpeechEngine();
     } else {
       showToast("ما شاء الله! أتممت الصفحة " + currentPage + " بالكامل ✓");
       finishVoiceHifzSession(true);
@@ -1680,25 +1715,40 @@
     return false;
   }
 
+  // قص متقدم بالمرساة الثنائية: مقاوم لتعديل جوجل للكلمات القديمة أثناء القراءة السريعة المتصلة
   function stripAlreadyMatchedPrefix(finalNormTokens) {
     if (vhCursorIdx <= vhUtteranceStartCursor || !finalNormTokens.length) return finalNormTokens;
     const curEl = vhPageWords[vhCursorIdx];
+    const nextEl = vhCursorIdx + 1 < vhPageWords.length ? vhPageWords[vhCursorIdx + 1] : null;
+
+    // 0) البحث المباشر عن مرساة ثنائية تطابق (الكلمة الحالية + الكلمة التالية) في أي موضع بالجملة
+    if (curEl && nextEl && finalNormTokens.length >= 2) {
+      for (let t = 0; t < finalNormTokens.length - 1; t++) {
+        if (quranWordSimilarity(finalNormTokens[t], curEl.dataset.wtext || "") >= 0.74 &&
+            quranWordSimilarity(finalNormTokens[t + 1], nextEl.dataset.wtext || "") >= 0.74) {
+          return finalNormTokens.slice(t);
+        }
+      }
+    }
+
     if (curEl) {
       const curSim = quranWordSimilarity(finalNormTokens[0], curEl.dataset.wtext || "");
-      if (curSim >= 0.70) {
+      if (curSim >= 0.72) {
         if (finalNormTokens.length === 1) {
           const prevText = vhPageWords[vhCursorIdx - 1]?.dataset.wtext || "";
           if (quranWordSimilarity(finalNormTokens[0], prevText) < 0.72) return finalNormTokens;
-        } else if (vhCursorIdx + 1 < vhPageWords.length &&
-          quranWordSimilarity(finalNormTokens[1], vhPageWords[vhCursorIdx + 1].dataset.wtext || "") >= 0.70) {
+        } else if (nextEl && quranWordSimilarity(finalNormTokens[1], nextEl.dataset.wtext || "") >= 0.72) {
           return finalNormTokens;
         }
       }
     }
 
-    const matchedWindow = vhPageWords.slice(vhUtteranceStartCursor, vhCursorIdx);
+    const windowStart = Math.max(vhUtteranceStartCursor, vhCursorIdx - 14);
+    const matchedWindow = vhPageWords.slice(windowStart, vhCursorIdx);
     const mLen = matchedWindow.length;
+    if (!mLen) return finalNormTokens;
 
+    // 1) البحث العكسي من آخر كلمة تم كشفها (أو قبلها بواحدة لو شوش جوجل الأخيرة)
     for (let t = finalNormTokens.length - 1; t >= 0; t--) {
       const lastExp = matchedWindow[mLen - 1].dataset.wtext || "";
       if (quranWordSimilarity(finalNormTokens[t], lastExp) >= 0.64) {
@@ -1715,18 +1765,16 @@
       }
     }
 
+    // 2) البحث عن بداية الكلمة الحالية المنتظرة داخل الجملة
     if (curEl) {
-      for (let t = 1; t < Math.min(finalNormTokens.length, mLen + 3); t++) {
+      for (let t = 1; t < Math.min(finalNormTokens.length, mLen + 4); t++) {
         if (quranWordSimilarity(finalNormTokens[t], curEl.dataset.wtext || "") >= 0.76) {
-          if (t + 1 >= finalNormTokens.length ||
-              (vhCursorIdx + 1 < vhPageWords.length &&
-               quranWordSimilarity(finalNormTokens[t + 1], vhPageWords[vhCursorIdx + 1].dataset.wtext || "") >= 0.70)) {
-            return finalNormTokens.slice(t);
-          }
+          return finalNormTokens.slice(t);
         }
       }
     }
 
+    // 3) مطابقة أمامية مرنة
     let tIdx = 0, wIdx = 0, lastConsumedT = -1;
     while (tIdx < finalNormTokens.length && wIdx < mLen) {
       const tok = finalNormTokens[tIdx];
@@ -1751,7 +1799,7 @@
     const primary = (res[0]?.transcript || "").trim();
     if (!res || res.length <= 1 || vhLocatingMode || !vhPageWords.length) return primary;
 
-    const upcoming = vhPageWords.slice(vhCursorIdx, vhCursorIdx + 8).map((el) => el.dataset.wtext || "");
+    const upcoming = vhPageWords.slice(vhCursorIdx, vhCursorIdx + 10).map((el) => el.dataset.wtext || "");
     if (!upcoming.length) return primary;
 
     let bestText = primary;
@@ -1798,7 +1846,7 @@
   function matchesUnconsumedAlternative(unconsumedAlts, expectedText, threshold) {
     if (!unconsumedAlts || !unconsumedAlts.length) return false;
     for (const toks of unconsumedAlts) {
-      const limit = Math.min(toks.length, 5);
+      const limit = Math.min(toks.length, 6);
       for (let t = 0; t < limit; t++) {
         if (quranWordSimilarity(toks[t], expectedText) >= threshold) return true;
         if (t + 1 < limit && quranWordSimilarity(toks[t] + toks[t + 1], expectedText) >= threshold) return true;
@@ -1860,18 +1908,21 @@
       const expNorm = normalizeQuranic(expText);
       const threshold = getMatchThreshold(vhConfig.sensitivity, expNorm.length);
 
+      // 1) مطابقة مباشرة
       if (quranWordSimilarity(spk, expText) >= threshold) {
         markCursorWordCorrect(curEl);
         i++;
         continue;
       }
 
+      // 2) دمج كلمتين منطوقتين في كلمة عثمانية واحدة (يا أيها = يأيها، و الذين = والذين)
       if (i + 1 < normWords.length && quranWordSimilarity(spk + normWords[i + 1], expText) >= threshold) {
         markCursorWordCorrect(curEl);
         i += 2;
         continue;
       }
 
+      // 3) دمج 3 كلمات منطوقة في كلمة عثمانية واحدة (يا ابن أم = يبنؤم)
       if (i + 2 < normWords.length &&
         quranWordSimilarity(spk + normWords[i + 1] + normWords[i + 2], expText) >= threshold) {
         markCursorWordCorrect(curEl);
@@ -1879,6 +1930,7 @@
         continue;
       }
 
+      // 4) دمج كلمتين عثمانيتين في كلمة منطوقة واحدة (من ما = مما، من ربهم = مربهم)
       if (vhCursorIdx + 1 < vhPageWords.length) {
         const nextEl = vhPageWords[vhCursorIdx + 1];
         const mergedExp = expNorm + normalizeQuranic(nextEl.dataset.wtext || "");
@@ -1890,6 +1942,14 @@
         }
       }
 
+      // 4.5) فحص بدائل جوجل الخمسة فوراً (حتى أثناء القراءة السريعة interim بدون انتظار الوقف!)
+      if (matchesUnconsumedAlternative(unconsumedAlts, expText, threshold)) {
+        markCursorWordCorrect(curEl);
+        i++;
+        continue;
+      }
+
+      // 5) تمرير الحروف والأدوات القصيرة جداً إذا طابقت الكلمة التي تليها
       if (vhCursorIdx + 1 < vhPageWords.length) {
         const nextEl = vhPageWords[vhCursorIdx + 1];
         if ((SMALL_PARTICLES.has(expNorm) || expNorm.length <= 2) &&
@@ -1901,10 +1961,56 @@
         }
       }
 
+      // 5.5) محرك الحدر السريع (يعمل في interim و final):
+      // إذا ابتلع جوجل كلمة قصيرة/موصولة أثناء القراءة السريعة وطابقت الكلمتان التاليتان تماماً -> واصل فوراً بلا توقف!
+      if (isSwallowableFastWord(expNorm) &&
+          vhCursorIdx + 2 < vhPageWords.length &&
+          i + 1 < normWords.length) {
+        const next1 = vhPageWords[vhCursorIdx + 1];
+        const next2 = vhPageWords[vhCursorIdx + 2];
+        if (quranWordSimilarity(spk, next1.dataset.wtext || "") >= 0.78 &&
+            quranWordSimilarity(normWords[i + 1], next2.dataset.wtext || "") >= 0.78) {
+          markCursorWordCorrect(curEl);
+          markCursorWordCorrect(next1);
+          markCursorWordCorrect(next2);
+          i += 2;
+          continue;
+        }
+      }
+
+      // 5.6) محرك الملاحقة السريعة (يعمل في interim و final):
+      // إذا شوش جوجل على كلمة واحدة وسط قراءة سريعة متصلة وطابقت الكلمتان التاليتان تماماً -> لا تجمّد المؤشر!
+      if (vhCursorIdx + 2 < vhPageWords.length && i + 2 < normWords.length) {
+        const next1 = vhPageWords[vhCursorIdx + 1];
+        const next2 = vhPageWords[vhCursorIdx + 2];
+        const n1Ok = quranWordSimilarity(normWords[i + 1], next1.dataset.wtext || "") >= 0.76;
+        const n2Ok = quranWordSimilarity(normWords[i + 2], next2.dataset.wtext || "") >= 0.76;
+        if (n1Ok && n2Ok) {
+          // تشويش صوتي بسيط في الحدر: نقبلها ونسرّع المؤشر فوراً
+          markCursorWordCorrect(curEl);
+          markCursorWordCorrect(next1);
+          markCursorWordCorrect(next2);
+          i += 3;
+          continue;
+        }
+        // حالة تقسيم جوجل كلمة واحدة سريعة إلى رمزين مشوشين قبل كلمتين صحيحتين
+        if (i + 3 < normWords.length &&
+            quranWordSimilarity(normWords[i + 2], next1.dataset.wtext || "") >= 0.78 &&
+            quranWordSimilarity(normWords[i + 3], next2.dataset.wtext || "") >= 0.78) {
+          markCursorWordCorrect(curEl);
+          markCursorWordCorrect(next1);
+          markCursorWordCorrect(next2);
+          i += 4;
+          continue;
+        }
+      }
+
+      // 6) تجاهل إعادة الكلمات السابقة في نفس النَفَس (حتى 10 كلمات للخلف لمنع أي تجميد بسبب إعادة إرسال أندرويد)
       if (vhCursorIdx > 0) {
+        const backLimit = Math.min(isFinal ? 8 : 10, vhCursorIdx);
         let isBreathRepeat = false;
-        for (let back = 1; back <= Math.min(5, vhCursorIdx); back++) {
-          if (quranWordSimilarity(spk, vhPageWords[vhCursorIdx - back].dataset.wtext || "") >= 0.70) {
+        for (let back = 1; back <= backLimit; back++) {
+          if (quranWordSimilarity(spk, vhPageWords[vhCursorIdx - back].dataset.wtext || "") >= 0.72) {
             isBreathRepeat = true;
             break;
           }
@@ -1915,6 +2021,7 @@
         }
       }
 
+      // 6.5) تخطي تلقائي لأي رمز وقف غير منطوق بمجرد نطق الكلمة التي تليه
       if (vhPageHasAudio && !curEl.dataset.waudio && vhCursorIdx + 1 < vhPageWords.length) {
         const nextEl = vhPageWords[vhCursorIdx + 1];
         if (quranWordSimilarity(spk, nextEl.dataset.wtext || "") >= 0.72) {
@@ -1933,17 +2040,13 @@
         continue;
       }
 
+      // في النتائج المؤقتة (أثناء الكلام): نكتشف ونكشف كل الصحيح بأقصى سرعة ولا نطلق صوت خطأ قبل استقرار الجملة
       if (!isFinal) {
         i++;
         continue;
       }
 
-      if (matchesUnconsumedAlternative(unconsumedAlts, expText, threshold)) {
-        markCursorWordCorrect(curEl);
-        i++;
-        continue;
-      }
-
+      // 7.5) إذا كانت الكلمة الحالية زائدة/تشويشاً والكلمة التي تليها في كلامك تطابق الكلمة المطلوبة تماماً -> تجاهل التشويش وتابع!
       if (i + 1 < normWords.length) {
         if (quranWordSimilarity(normWords[i + 1], expText) >= threshold) {
           i++;
@@ -1955,17 +2058,14 @@
         }
       }
 
+      // 8) تعافي لكلمة واحدة وسط جملة سريعة نهائية مع تطابق واضح للكلمة التالية وتشابه جزئي للحالية
       if (vhCursorIdx + 1 < vhPageWords.length && i + 1 < normWords.length) {
         const nextEl = vhPageWords[vhCursorIdx + 1];
         const nextMatches =
-          quranWordSimilarity(normWords[i + 1], nextEl.dataset.wtext || "") >= 0.75 ||
-          (i + 2 < normWords.length && quranWordSimilarity(normWords[i + 1] + normWords[i + 2], nextEl.dataset.wtext || "") >= 0.75);
-        const partialCur = quranWordSimilarity(spk, expText) >= 0.42;
-        const twoAheadMatch = vhCursorIdx + 2 < vhPageWords.length &&
-          i + 2 < normWords.length &&
-          quranWordSimilarity(normWords[i + 2], vhPageWords[vhCursorIdx + 2].dataset.wtext || "") >= 0.75;
-
-        if (nextMatches && (partialCur || twoAheadMatch)) {
+          quranWordSimilarity(normWords[i + 1], nextEl.dataset.wtext || "") >= 0.76 ||
+          (i + 2 < normWords.length && quranWordSimilarity(normWords[i + 1] + normWords[i + 2], nextEl.dataset.wtext || "") >= 0.76);
+        const partialCur = quranWordSimilarity(spk, expText) >= 0.45;
+        if (nextMatches && partialCur) {
           markCursorWordCorrect(curEl);
           markCursorWordCorrect(nextEl);
           i += 2;
@@ -1973,20 +2073,22 @@
         }
       }
 
-      // فحص التحويل الذكي للمتشابهات قبل إطلاق صوت الخطأ
+      // 8.5) فحص التحويل الذكي للمتشابهات قبل إطلاق صوت الخطأ
       const remainingSlice = normWords.slice(i);
       const rerouteRes = await tryMutashabihaReroute(remainingSlice);
       if (rerouteRes === true || rerouteRes === "WAIT_SIBLING") {
         return;
       }
 
+      // 9) منع التعليق اللانهائي على كلمة عاجز محرك جوجل عن فهمها
       const curWid = curEl.dataset.wid || String(vhCursorIdx);
-      if (vhSameWordFailWid === curWid && vhSameWordFailCount >= 2 && quranWordSimilarity(spk, expText) >= 0.42) {
+      if (vhSameWordFailWid === curWid && vhSameWordFailCount >= 2 && quranWordSimilarity(spk, expText) >= 0.45) {
         markCursorWordCorrect(curEl);
         i++;
         continue;
       }
 
+      // 10) كشف الخطأ الحقيقي مع صوت الخطأ المميز والاهتزاز
       const skippedToNext = vhCursorIdx + 1 < vhPageWords.length &&
         quranWordSimilarity(spk, vhPageWords[vhCursorIdx + 1].dataset.wtext || "") >= 0.80;
 
@@ -2018,7 +2120,8 @@
     }
 
     if (vhCursorIdx >= vhPageWords.length && vhPageWords.length > 0) {
-      handlePageCompleted();
+      const leftover = normWords.slice(i);
+      await handlePageCompleted(leftover);
     }
   }
 
@@ -2041,7 +2144,7 @@
     updateCursorHighlight();
   }
 
-  // ================= 10. WEB SPEECH RECOGNITION ENGINE (5-ALTERNATIVES ANTI-DUPLICATE) =================
+  // ================= 10. SERIALIZED WEB SPEECH ENGINE (FAST HADR + 5 ALTERNATIVES) =================
   function startSpeechEngine() {
     if (!SpeechRecClass || !vhActive || vhPausedForAudio || vhTransitioningPage) return;
     stopSpeechEngine();
@@ -2068,7 +2171,7 @@
       rec.onspeechend = () => { vhIsSpeaking = false; vhLastActivityTs = Date.now(); };
       rec.onsoundend = () => { vhIsSpeaking = false; };
 
-      rec.onresult = async (event) => {
+      rec.onresult = (event) => {
         if (!vhActive || vhPausedForAudio || vhTransitioningPage) return;
         vhLastActivityTs = Date.now();
 
@@ -2092,50 +2195,59 @@
           stripEl.textContent = "« " + lastWords + " »";
         }
 
-        for (const res of newFinalResults) {
-          if (!vhActive || vhPausedForAudio || vhTransitioningPage) break;
-          const alts = extractResultAlternatives(res);
-          const bestTxt = pickBestTranscriptAlternative(res);
-          const rawTokens = bestTxt ? bestTxt.split(/\s+/).filter(Boolean) : [];
-          if (!rawTokens.length) continue;
+        // تنفيذ تسلسلي صارم يمنع أي تداخل بين النتائج المتلاحقة أثناء التسميع السريع
+        enqueueVhTask(async () => {
+          if (!vhActive || vhPausedForAudio || vhTransitioningPage) return;
 
-          const hash = normalizeQuranic(bestTxt);
-          const now = Date.now();
-          if (hash && hash === vhLastFinalHash && (now - vhLastFinalTs) < 1600) {
-            continue;
-          }
-          vhLastFinalHash = hash;
-          vhLastFinalTs = now;
+          for (const res of newFinalResults) {
+            if (!vhActive || vhPausedForAudio || vhTransitioningPage) break;
+            const alts = extractResultAlternatives(res);
+            const bestTxt = pickBestTranscriptAlternative(res);
+            const rawTokens = bestTxt ? bestTxt.split(/\s+/).filter(Boolean) : [];
+            if (!rawTokens.length) continue;
 
-          if (vhLocatingMode) {
-            await processSpokenTokens(rawTokens, true, alts);
-          } else {
-            const normFinals = normalizeQuranic(rawTokens.join(" ")).split(" ").filter(Boolean);
-            const unconsumedFinals = stripAlreadyMatchedPrefix(normFinals);
-            const unconsumedAlts = alts
-              .map((toks) => stripAlreadyMatchedPrefix(toks))
-              .filter((toks) => toks.length > 0);
-            vhUtteranceStartCursor = vhCursorIdx;
-            if (unconsumedFinals.length > 0) {
-              await processSpokenTokens(unconsumedFinals, true, unconsumedAlts);
+            const hash = normalizeQuranic(bestTxt);
+            const now = Date.now();
+            if (hash && hash === vhLastFinalHash && (now - vhLastFinalTs) < 1600) {
+              continue;
+            }
+            vhLastFinalHash = hash;
+            vhLastFinalTs = now;
+
+            if (vhLocatingMode) {
+              await processSpokenTokens(rawTokens, true, alts);
+            } else {
+              const normFinals = normalizeQuranic(rawTokens.join(" ")).split(" ").filter(Boolean);
+              const unconsumedFinals = stripAlreadyMatchedPrefix(normFinals);
+              const unconsumedAlts = alts
+                .map((toks) => stripAlreadyMatchedPrefix(toks))
+                .filter((toks) => toks.length > 0);
               vhUtteranceStartCursor = vhCursorIdx;
+              if (unconsumedFinals.length > 0) {
+                await processSpokenTokens(unconsumedFinals, true, unconsumedAlts);
+                vhUtteranceStartCursor = vhCursorIdx;
+              }
             }
           }
-        }
 
-        if (interimResList.length && !vhPausedForAudio && !vhTransitioningPage) {
-          const interimText = interimResList
-            .map((res) => pickBestTranscriptAlternative(res))
-            .join(" ")
-            .trim();
-          if (interimText) {
-            const normInterim = normalizeQuranic(interimText).split(" ").filter(Boolean);
-            const freshInterim = vhLocatingMode ? normInterim : stripAlreadyMatchedPrefix(normInterim);
-            if (freshInterim.length > 0) {
-              await processSpokenTokens(freshInterim, false, []);
+          if (interimResList.length && !vhPausedForAudio && !vhTransitioningPage) {
+            const lastInterim = interimResList[interimResList.length - 1];
+            const interimText = interimResList
+              .map((res) => pickBestTranscriptAlternative(res))
+              .join(" ")
+              .trim();
+            if (interimText) {
+              const normInterim = normalizeQuranic(interimText).split(" ").filter(Boolean);
+              const freshInterim = vhLocatingMode ? normInterim : stripAlreadyMatchedPrefix(normInterim);
+              const interimAlts = extractResultAlternatives(lastInterim)
+                .map((toks) => (vhLocatingMode ? toks : stripAlreadyMatchedPrefix(toks)))
+                .filter((toks) => toks.length > 0);
+              if (freshInterim.length > 0) {
+                await processSpokenTokens(freshInterim, false, interimAlts);
+              }
             }
           }
-        }
+        });
       };
 
       rec.onerror = (event) => {
@@ -2156,7 +2268,7 @@
           clearTimeout(vhRestartTimer);
           vhRestartTimer = setTimeout(() => {
             if (vhActive && !vhPausedForAudio && !vhTransitioningPage) startSpeechEngine();
-          }, 200);
+          }, 180);
         }
       };
 
@@ -2208,6 +2320,7 @@
     vhRecentMatchedNorms = [];
     vhWordsMatchedSinceLock = 0;
     vhTrailingPrefix = "";
+    vhCarryOverTokens = [];
     vhLastFinalHash = "";
     vhConsecutiveMismatches = 0;
     vhLastAlertedWid = "";
@@ -2246,6 +2359,7 @@
     vhLocateAmbiguityMsg = "";
     vhLastLocateKey = "";
     vhLocatingMode = false;
+    vhCarryOverTokens = [];
     stopSilenceMonitor();
     releaseVhWakeLock();
     vhPendingInterimErr = null;
@@ -2361,6 +2475,7 @@
     vhLocateAmbiguityMsg = "";
     vhLastLocateKey = "";
     vhTrailingPrefix = "";
+    vhCarryOverTokens = [];
     document.getElementById("vhTranscriptStrip").textContent = "اقرأ 3 كلمات من الآية الجديدة...";
     updateCursorHighlight();
     syncDockHeaderUI();
@@ -2400,6 +2515,7 @@
           vhRecentMatchedNorms = [];
           vhWordsMatchedSinceLock = 0;
           vhTrailingPrefix = "";
+          vhCarryOverTokens = [];
           vhConsecutiveMismatches = 0;
           vhLastActivityTs = Date.now();
           updateCursorHighlight();
