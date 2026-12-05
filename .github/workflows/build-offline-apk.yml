@@ -128,30 +128,84 @@ jobs:
 
           JAVA_DIR="android/app/src/main/java/app/tilawat/quran"
 
-          # 1) MainActivity (Fullscreen + تسجيل إضافة الأذان)
+          # 1) MainActivity (Fullscreen + فتح فوق شاشة القفل عند الأذان + جسر WebView)
           cat << 'EOF' > "$JAVA_DIR/MainActivity.java"
           package app.tilawat.quran;
+          import android.content.Intent;
+          import android.os.Build;
           import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
           import android.view.WindowManager;
           import androidx.core.view.WindowCompat;
           import androidx.core.view.WindowInsetsCompat;
           import androidx.core.view.WindowInsetsControllerCompat;
           import com.getcapacitor.BridgeActivity;
+          import org.json.JSONObject;
+
           public class MainActivity extends BridgeActivity {
               @Override
               protected void onCreate(Bundle savedInstanceState) {
                   registerPlugin(TilawatAdhanPlugin.class);
                   super.onCreate(savedInstanceState);
+                  applyLockScreenFlagsIfNeeded(getIntent());
                   getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                   WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
                   WindowInsetsControllerCompat c = new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
                   c.hide(WindowInsetsCompat.Type.statusBars());
                   c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                  dispatchAdhanIntentToWeb(getIntent());
+              }
+
+              @Override
+              protected void onNewIntent(Intent intent) {
+                  super.onNewIntent(intent);
+                  setIntent(intent);
+                  applyLockScreenFlagsIfNeeded(intent);
+                  dispatchAdhanIntentToWeb(intent);
+              }
+
+              @SuppressWarnings("deprecation")
+              private void applyLockScreenFlagsIfNeeded(Intent intent) {
+                  if (intent == null || !intent.getBooleanExtra("open_adhan_stage", false)) return;
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                      setShowWhenLocked(true);
+                      setTurnScreenOn(true);
+                  } else {
+                      getWindow().addFlags(
+                          WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED |
+                          WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON |
+                          WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
+                      );
+                  }
+              }
+
+              private void dispatchAdhanIntentToWeb(Intent intent) {
+                  if (intent == null || !intent.getBooleanExtra("open_adhan_stage", false)) return;
+                  final String pKey = intent.getStringExtra("prayerKey") != null ? intent.getStringExtra("prayerKey") : "Isha";
+                  final String pLabel = intent.getStringExtra("prayerLabel") != null ? intent.getStringExtra("prayerLabel") : "";
+                  final String sk = intent.getStringExtra("soundKey") != null ? intent.getStringExtra("soundKey") : "adhan_makkah";
+                  TilawatAdhanPlugin.savePendingAdhan(this, pKey, pLabel, sk);
+                  try {
+                      JSONObject obj = new JSONObject();
+                      obj.put("prayerKey", pKey);
+                      obj.put("prayerLabel", pLabel);
+                      obj.put("soundKey", sk);
+                      final String js = "window.__TILAWAT_PENDING_ADHAN__=" + obj.toString() + ";window.dispatchEvent(new CustomEvent('tilawat-native-adhan',{detail:" + obj.toString() + "}));";
+                      Handler h = new Handler(Looper.getMainLooper());
+                      Runnable runJs = () -> {
+                          if (getBridge() != null && getBridge().getWebView() != null) {
+                              getBridge().getWebView().evaluateJavascript(js, null);
+                          }
+                      };
+                      h.postDelayed(runJs, 450);
+                      h.postDelayed(runJs, 1600);
+                  } catch (Exception ignored) {}
               }
           }
           EOF
 
-          # 2) TilawatAdhanPlugin (جدولة الأذان والتذكيرات عبر AlarmManager)
+          # 2) TilawatAdhanPlugin (جدولة الأذان + استرجاع حالة الأذان النشط فوق شاشة القفل)
           cat << 'EOF' > "$JAVA_DIR/TilawatAdhanPlugin.java"
           package app.tilawat.quran;
           import android.Manifest;
@@ -172,6 +226,40 @@ jobs:
           @CapacitorPlugin(name = "TilawatAdhan")
           public class TilawatAdhanPlugin extends Plugin {
               public static final String PREFS_NAME = "TilawatAlarmsPrefs";
+
+              public static void savePendingAdhan(Context ctx, String prayerKey, String prayerLabel, String soundKey) {
+                  SharedPreferences sp = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+                  sp.edit()
+                      .putBoolean("pending_adhan_active", true)
+                      .putLong("pending_adhan_ts", System.currentTimeMillis())
+                      .putString("pending_adhan_key", prayerKey != null ? prayerKey : "Isha")
+                      .putString("pending_adhan_label", prayerLabel != null ? prayerLabel : "")
+                      .putString("pending_adhan_sound", soundKey != null ? soundKey : "adhan_makkah")
+                      .apply();
+              }
+
+              public static void clearPendingAdhan(Context ctx) {
+                  SharedPreferences sp = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+                  sp.edit().putBoolean("pending_adhan_active", false).apply();
+              }
+
+              @PluginMethod
+              public void getPendingAdhan(PluginCall call) {
+                  SharedPreferences sp = getContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+                  boolean active = sp.getBoolean("pending_adhan_active", false);
+                  long ts = sp.getLong("pending_adhan_ts", 0);
+                  JSObject r = new JSObject();
+                  if (active && (System.currentTimeMillis() - ts) < 240000L) {
+                      r.put("active", true);
+                      r.put("prayerKey", sp.getString("pending_adhan_key", "Isha"));
+                      r.put("prayerLabel", sp.getString("pending_adhan_label", ""));
+                      r.put("soundKey", sp.getString("pending_adhan_sound", "adhan_makkah"));
+                      clearPendingAdhan(getContext());
+                  } else {
+                      r.put("active", false);
+                  }
+                  call.resolve(r);
+              }
 
               @PluginMethod
               public void requestPermissions(PluginCall call) {
@@ -200,6 +288,7 @@ jobs:
 
               @PluginMethod
               public void stopAdhan(PluginCall call) {
+                  clearPendingAdhan(getContext());
                   Intent i = new Intent(getContext(), AdhanForegroundService.class);
                   i.setAction(AdhanForegroundService.ACTION_STOP);
                   getContext().startService(i);
@@ -233,17 +322,28 @@ jobs:
                           boolean rep = o.optBoolean("repeatDaily", false);
                           while (rep && ms > 0 && ms <= now + 3000) ms += 86400000L;
                           if (ms <= now + 2000) continue;
-                          scheduleSingleAlarm(ctx, am, id, ms, o.optString("type", "reminder"), o.optString("title", "منصة تلاوات"), o.optString("body", ""), o.optString("soundKey", "adhan_makkah"), rep);
+                          scheduleSingleAlarm(
+                              ctx, am, id, ms,
+                              o.optString("type", "reminder"),
+                              o.optString("title", "منصة تلاوات"),
+                              o.optString("body", ""),
+                              o.optString("soundKey", "adhan_makkah"),
+                              o.optString("prayerKey", "Isha"),
+                              o.optString("prayerLabel", ""),
+                              rep
+                          );
                           n++;
                       }
                   } catch (Exception ignored) {}
                   return n;
               }
 
-              public static void scheduleSingleAlarm(Context ctx, AlarmManager am, int id, long ms, String type, String title, String body, String soundKey, boolean rep) {
+              public static void scheduleSingleAlarm(Context ctx, AlarmManager am, int id, long ms, String type, String title, String body, String soundKey, String prayerKey, String prayerLabel, boolean rep) {
                   Intent it = new Intent(ctx, AdhanAlarmReceiver.class);
                   it.putExtra("id", id); it.putExtra("type", type); it.putExtra("title", title);
-                  it.putExtra("body", body); it.putExtra("soundKey", soundKey); it.putExtra("repeatDaily", rep);
+                  it.putExtra("body", body); it.putExtra("soundKey", soundKey);
+                  it.putExtra("prayerKey", prayerKey); it.putExtra("prayerLabel", prayerLabel);
+                  it.putExtra("repeatDaily", rep);
                   PendingIntent pi = PendingIntent.getBroadcast(ctx, id, it, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                   try {
                       if ("adhan".equals(type) && Build.VERSION.SDK_INT >= 21) {
@@ -277,12 +377,15 @@ jobs:
                   String title = it.getStringExtra("title"); if (title == null) title = "منصة تلاوات";
                   String body = it.getStringExtra("body"); if (body == null) body = "";
                   String sk = it.getStringExtra("soundKey"); if (sk == null) sk = "adhan_makkah";
+                  String pKey = it.getStringExtra("prayerKey"); if (pKey == null) pKey = "Isha";
+                  String pLabel = it.getStringExtra("prayerLabel"); if (pLabel == null) pLabel = "";
                   boolean rep = it.getBooleanExtra("repeatDaily", false);
 
                   if ("adhan".equals(type)) {
                       Intent svc = new Intent(ctx, AdhanForegroundService.class);
                       svc.setAction(AdhanForegroundService.ACTION_PLAY);
                       svc.putExtra("title", title); svc.putExtra("body", body); svc.putExtra("soundKey", sk);
+                      svc.putExtra("prayerKey", pKey); svc.putExtra("prayerLabel", pLabel);
                       ContextCompat.startForegroundService(ctx, svc);
                   } else {
                       NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -303,13 +406,13 @@ jobs:
                   }
                   if (rep) {
                       AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
-                      if (am != null) TilawatAdhanPlugin.scheduleSingleAlarm(ctx, am, id, System.currentTimeMillis() + 86400000L, type, title, body, sk, true);
+                      if (am != null) TilawatAdhanPlugin.scheduleSingleAlarm(ctx, am, id, System.currentTimeMillis() + 86400000L, type, title, body, sk, pKey, pLabel, true);
                   }
               }
           }
           EOF
 
-          # 4) AdhanForegroundService (تشغيل صوت الأذان الكامل بالخلفية + زر الإيقاف)
+          # 4) AdhanForegroundService (تشغيل الأذان + فتح الشاشة السينمائية فوق القفل عبر FullScreenIntent)
           cat << 'EOF' > "$JAVA_DIR/AdhanForegroundService.java"
           package app.tilawat.quran;
           import android.app.*;
@@ -332,36 +435,61 @@ jobs:
                   String title = (it != null && it.getStringExtra("title") != null) ? it.getStringExtra("title") : "حان الآن موعد الأذان";
                   String body = (it != null && it.getStringExtra("body") != null) ? it.getStringExtra("body") : "الله أكبر، حيّ على الصلاة";
                   String sk = (it != null && it.getStringExtra("soundKey") != null) ? it.getStringExtra("soundKey") : "adhan_makkah";
+                  String pKey = (it != null && it.getStringExtra("prayerKey") != null) ? it.getStringExtra("prayerKey") : "Isha";
+                  String pLabel = (it != null && it.getStringExtra("prayerLabel") != null) ? it.getStringExtra("prayerLabel") : "";
+
+                  TilawatAdhanPlugin.savePendingAdhan(this, pKey, pLabel, sk);
 
                   if (Build.VERSION.SDK_INT >= 26) {
                       NotificationChannel ch = new NotificationChannel("tilawat_adhan_ch", "أذان الصلاة المباشر", NotificationManager.IMPORTANCE_HIGH);
                       ch.setSound(null, null); ch.enableVibration(true);
+                      ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
                       NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
                       if (nm != null) nm.createNotificationChannel(ch);
                   }
+
                   Intent open = new Intent(this, MainActivity.class);
-                  open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                  PendingIntent openPi = PendingIntent.getActivity(this, 10, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+                  open.putExtra("open_adhan_stage", true);
+                  open.putExtra("prayerKey", pKey);
+                  open.putExtra("prayerLabel", pLabel);
+                  open.putExtra("soundKey", sk);
+
+                  PendingIntent fullScreenPi = PendingIntent.getActivity(this, 10, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                   Intent stop = new Intent(this, AdhanForegroundService.class); stop.setAction(ACTION_STOP);
                   PendingIntent stopPi = PendingIntent.getService(this, 11, stop, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
                   Notification n = new NotificationCompat.Builder(this, "tilawat_adhan_ch")
-                      .setSmallIcon(getApplicationInfo().icon).setContentTitle(title).setContentText(body)
-                      .setPriority(NotificationCompat.PRIORITY_MAX).setCategory(NotificationCompat.CATEGORY_ALARM)
-                      .setOngoing(true).setContentIntent(openPi).addAction(0, "⏹ إيقاف الأذان", stopPi).build();
+                      .setSmallIcon(getApplicationInfo().icon)
+                      .setContentTitle(title)
+                      .setContentText(body)
+                      .setPriority(NotificationCompat.PRIORITY_MAX)
+                      .setCategory(NotificationCompat.CATEGORY_ALARM)
+                      .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                      .setOngoing(true)
+                      .setContentIntent(fullScreenPi)
+                      .setFullScreenIntent(fullScreenPi, true)
+                      .addAction(0, "⏹ إيقاف الأذان", stopPi)
+                      .build();
 
                   if (Build.VERSION.SDK_INT >= 34) startForeground(7771, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
                   else startForeground(7771, n);
+
+                  try { startActivity(open); } catch (Exception ignored) {}
 
                   playRaw(sk);
                   return START_NOT_STICKY;
               }
 
+              @SuppressWarnings("deprecation")
               private void playRaw(String sk) {
                   releaseMp();
                   try {
                       PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-                      if (pm != null && wl == null) { wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Tilawat::Adhan"); wl.acquire(300000L); }
+                      if (pm != null && wl == null) {
+                          wl = pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP, "Tilawat::AdhanScreen");
+                          wl.acquire(180000L);
+                      }
                       int resId = getResources().getIdentifier(sk, "raw", getPackageName());
                       if (resId == 0) resId = getResources().getIdentifier("adhan_makkah", "raw", getPackageName());
                       if (resId == 0) { stopAll(); return; }
@@ -376,6 +504,7 @@ jobs:
 
               private void releaseMp() { if (mp != null) { try { if (mp.isPlaying()) mp.stop(); mp.release(); } catch (Exception ignored) {} mp = null; } }
               private void stopAll() {
+                  TilawatAdhanPlugin.clearPendingAdhan(this);
                   releaseMp();
                   if (wl != null && wl.isHeld()) { try { wl.release(); } catch (Exception ignored) {} wl = null; }
                   stopForeground(true); stopSelf();
@@ -399,7 +528,7 @@ jobs:
           }
           EOF
 
-          # 6) حقن الصلاحيات والخدمات داخل AndroidManifest.xml
+          # 6) حقن الصلاحيات (مع USE_FULL_SCREEN_INTENT و showWhenLocked) داخل AndroidManifest.xml
           node -e '
             const fs = require("fs");
             const p = "android/app/src/main/AndroidManifest.xml";
@@ -420,7 +549,9 @@ jobs:
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
               <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
               <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+              <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
               <uses-permission android:name="android.permission.WAKE_LOCK" />
+              <uses-permission android:name="android.permission.DISABLE_KEYGUARD" />
               <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
@@ -428,6 +559,7 @@ jobs:
               <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
               <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
             `;
+            xml = xml.replace(/(<activity[^>]*android:name="[^"]*MainActivity"[^>]*)(>)/, `$1 android:showWhenLocked="true" android:turnScreenOn="true"$2`);
             xml = xml.replace("</application>", comps + "\n    </application>").replace("</manifest>", perms + "\n</manifest>");
             fs.writeFileSync(p, xml);
           '
