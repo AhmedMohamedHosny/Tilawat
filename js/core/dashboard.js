@@ -135,7 +135,7 @@ function populateAdminReciterSelects() {
 function getReciterAvatarByName(reciterName) {
   const reciters = window.TILAWAT_RECITERS || [];
   const found = reciters.find((r) => r.name === reciterName || r.short === reciterName);
-  return found?.avatar || "ahm.jpg";
+  return found?.avatar || "";
 }
 
 export function initDashboard({ showToast, onContentUpdated }) {

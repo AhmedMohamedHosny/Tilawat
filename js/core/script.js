@@ -777,11 +777,23 @@ async function handleProtectedDownload(url, filename) {
     a.click();
   }
 }
-function buildAvatarHtml(reciter, sizeClass = "") {
+const TILAWAT_SVG_RADIO_AVATAR = '<svg class="svg-avatar-art svg-radio-art" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><radialGradient id="tlRadBg" cx="35%" cy="28%" r="72%"><stop offset="0%" stop-color="#194d3c"/><stop offset="65%" stop-color="#0a241b"/><stop offset="100%" stop-color="#04110c"/></radialGradient><linearGradient id="tlRadGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff0bc"/><stop offset="50%" stop-color="#e0be74"/><stop offset="100%" stop-color="#a87c2a"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#tlRadBg)"/><circle cx="60" cy="60" r="54" fill="none" stroke="url(#tlRadGold)" stroke-opacity="0.35" stroke-width="1.4" stroke-dasharray="4 4"/><g fill="none" stroke="url(#tlRadGold)" stroke-linecap="round" stroke-width="2.6"><path class="rad-wave w1" d="M35 42 A34 34 0 0 0 35 78" opacity="0.9"/><path class="rad-wave w2" d="M25 32 A48 48 0 0 0 25 88" opacity="0.5"/><path class="rad-wave w1" d="M85 42 A34 34 0 0 1 85 78" opacity="0.9"/><path class="rad-wave w2" d="M95 32 A48 48 0 0 1 95 88" opacity="0.5"/></g><path d="M46 78 C46 58, 54 48, 60 40 C66 48, 74 58, 74 78 Z" fill="url(#tlRadGold)" fill-opacity="0.22" stroke="url(#tlRadGold)" stroke-width="2"/><line x1="60" y1="30" x2="60" y2="41" stroke="url(#tlRadGold)" stroke-width="2"/><circle cx="60" cy="27" r="3.4" fill="#fff0bc"/><rect x="42" y="77" width="36" height="6" rx="3" fill="url(#tlRadGold)"/></svg>';
+const TILAWAT_SVG_RECITER_EMBLEM = '<svg class="svg-avatar-art svg-reciter-art" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><radialGradient id="tlRecBg" cx="30%" cy="25%" r="75%"><stop offset="0%" stop-color="#174536"/><stop offset="65%" stop-color="#091f17"/><stop offset="100%" stop-color="#040e0a"/></radialGradient><linearGradient id="tlRecGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fdf1c6"/><stop offset="55%" stop-color="#e0be74"/><stop offset="100%" stop-color="#9c7124"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#tlRecBg)"/><g transform="translate(60 60)" fill="none" stroke="url(#tlRecGold)" stroke-width="1.5" opacity="0.55"><rect x="-32" y="-32" width="64" height="64" rx="5"/><rect x="-32" y="-32" width="64" height="64" rx="5" transform="rotate(45)"/></g><path d="M36 74 C44 69, 53 69, 60 74 C67 69, 76 69, 84 74 L84 47 C76 42, 67 42, 60 47 C53 42, 44 42, 36 47 Z" fill="url(#tlRecGold)" fill-opacity="0.18" stroke="url(#tlRecGold)" stroke-width="2.2" stroke-linejoin="round"/><line x1="60" y1="47" x2="60" y2="74" stroke="url(#tlRecGold)" stroke-width="2"/><path d="M56 30 A7 7 0 1 0 65 38 A5.5 5.5 0 1 1 56 30 Z" fill="#fdf1c6"/></svg>';
+const TILAWAT_SVG_MOSQUE_FULL_BG = '<svg class="full-mosque-svg" viewBox="0 0 900 700" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><radialGradient id="fpGlowTop" cx="50%" cy="18%" r="52%"><stop offset="0%" stop-color="#e7c980" stop-opacity="0.28"/><stop offset="50%" stop-color="#10b981" stop-opacity="0.10"/><stop offset="100%" stop-color="#04100b" stop-opacity="0"/></radialGradient><linearGradient id="fpArchGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e7c980" stop-opacity="0.26"/><stop offset="65%" stop-color="#0f3d2e" stop-opacity="0.24"/><stop offset="100%" stop-color="#04100b" stop-opacity="0.72"/></linearGradient><linearGradient id="fpGoldLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#e0be74" stop-opacity="0"/><stop offset="50%" stop-color="#f3d999" stop-opacity="0.5"/><stop offset="100%" stop-color="#e0be74" stop-opacity="0"/></linearGradient></defs><rect width="900" height="700" fill="url(#fpGlowTop)"/><g class="fp-stars" fill="#f7e3ab"><circle cx="120" cy="92" r="1.8" opacity="0.75"/><circle cx="245" cy="64" r="1.3" opacity="0.55"/><circle cx="340" cy="118" r="1.5" opacity="0.65"/><circle cx="580" cy="78" r="1.4" opacity="0.6"/><circle cx="710" cy="110" r="1.9" opacity="0.8"/><circle cx="805" cy="68" r="1.3" opacity="0.5"/><path d="M168 62 A24 24 0 1 0 192 94 A18 18 0 1 1 168 62 Z" opacity="0.68"/></g><g fill="none" stroke="#e0be74" stroke-opacity="0.12" stroke-width="1.2"><path d="M110 700 L110 290 C110 155, 290 70, 450 28 C610 70, 790 155, 790 290 L790 700"/><path d="M148 700 L148 308 C148 192, 305 112, 450 72 C595 112, 752 192, 752 308 L752 700"/></g><g fill="url(#fpArchGrad)" stroke="#e0be74" stroke-opacity="0.26" stroke-width="1.3"><rect x="76" y="345" width="24" height="355"/><path d="M70 345 L88 286 L106 345 Z"/><line x1="88" y1="264" x2="88" y2="286"/><circle cx="88" cy="260" r="3.5" fill="#f3d999" fill-opacity="0.6"/><rect x="800" y="345" width="24" height="355"/><path d="M794 345 L812 286 L830 345 Z"/><line x1="812" y1="264" x2="812" y2="286"/><circle cx="812" cy="260" r="3.5" fill="#f3d999" fill-opacity="0.6"/><path d="M150 545 C150 455, 215 422, 260 398 C305 422, 370 455, 370 545 Z" opacity="0.82"/><path d="M530 545 C530 455, 595 422, 640 398 C685 422, 750 455, 750 545 Z" opacity="0.82"/><path d="M270 545 C270 402, 378 348, 450 295 C522 348, 630 402, 630 545 Z"/><line x1="450" y1="265" x2="450" y2="296"/><path d="M446 254 A8 8 0 1 0 456 264 A6.5 6.5 0 1 1 446 254 Z" fill="#f7e3ab" stroke="none"/><rect x="0" y="545" width="900" height="155" fill="#04100b" fill-opacity="0.72" stroke="none"/><line x1="60" y1="545" x2="840" y2="545" stroke="url(#fpGoldLine)" stroke-width="1.5"/></g></svg>';
+const TILAWAT_SVG_PLAY_MINI = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v14l11-7-11-7z"/></svg>';
+const TILAWAT_SVG_PAUSE_MINI = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="1.4"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.4"/></svg>';
+function svgToDataUri(svgStr) { return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgStr); }
+function buildAvatarHtml(reciter, sizeClass = "", options = {}) {
+  const isRadio = Boolean(options.isRadio || reciter?.isRadio);
+  if (isRadio) {
+    return `<div class="avatar-circle avatar-svg-radio ${sizeClass}">${TILAWAT_SVG_RADIO_AVATAR}</div>`;
+  }
+  const safeAvatar = reciter?.avatar && reciter.avatar !== "ahm.jpg" ? reciter.avatar : "";
+  const safeName = escapeSafe(reciter?.name || "منصة تلاوات");
   return `
     <div class="avatar-circle ${sizeClass}">
-      ${reciter.avatar ? `<img src="${reciter.avatar}" alt="${escapeSafe(reciter.name)}" onerror="this.remove()" />` : ""}
-      <span>${reciter.initials}</span>
+      ${safeAvatar ? `<img src="${safeAvatar}" alt="${safeName}" onerror="this.remove()" />` : ""}
+      <span class="avatar-svg-fallback" aria-hidden="true">${TILAWAT_SVG_RECITER_EMBLEM}</span>
     </div>`;
 }
 function renderReciters() {
@@ -1915,10 +1927,16 @@ if (track.reciterId === "obada" && derivedSurahId) {
   audioEl.play().catch(() => showToast("اضغط تشغيل لبدء الصوت."));
 
   if ("mediaSession" in navigator) {
+    const isRadMeta = Boolean(track.isRadio || track.trackKey?.startsWith("rad") || track.reciterName === "إذاعة مباشرة");
+    const recMeta = track.reciterId ? RECITERS.find((r) => r.id === track.reciterId) : null;
+    const artSrc = isRadMeta
+      ? svgToDataUri(TILAWAT_SVG_RADIO_AVATAR)
+      : (recMeta?.avatar || track.avatar || svgToDataUri(TILAWAT_SVG_RECITER_EMBLEM));
     navigator.mediaSession.metadata = new MediaMetadata({
       title: track.title,
-      artist: track.reciterName || "منصة تلاوات",
-      album: track.subtitle
+      artist: track.reciterName || (isRadMeta ? "بث إذاعي مباشر" : "منصة تلاوات"),
+      album: track.subtitle || "منصة تلاوات",
+      artwork: [{ src: artSrc, sizes: "512x512", type: artSrc.startsWith("data:image/svg") ? "image/svg+xml" : "image/jpeg" }]
     });
   }
 resetABRepeat(false);
@@ -3808,15 +3826,27 @@ const isLive = audioEl.duration === Infinity;
 }
 
 function updateProPlayerTrackUI(track) {
-  const rec = RECITERS.find((r) => r.id === track.reciterId) || getActiveReciter();
-  const avatarMini = buildAvatarHtml(rec);
-  document.getElementById("playerAvatarWrap").innerHTML = avatarMini;
-  document.getElementById("fullPlayerAvatarWrap").innerHTML = buildAvatarHtml(rec, "avatar-lg");
+  const isRadioTrack = Boolean(track.isRadio || track.trackKey?.startsWith("rad") || track.reciterName === "إذاعة مباشرة");
+  const matchedRec = track.reciterId ? RECITERS.find((r) => r.id === track.reciterId) : null;
+  const displayRec = isRadioTrack
+    ? { name: track.title || "إذاعة مباشرة", avatar: "", isRadio: true }
+    : (matchedRec || { name: track.reciterName || "منصة تلاوات", avatar: track.avatar || "" });
+  const miniWrap = document.getElementById("playerAvatarWrap");
+  const fullWrap = document.getElementById("fullPlayerAvatarWrap");
+  if (miniWrap) miniWrap.innerHTML = buildAvatarHtml(displayRec, "", { isRadio: isRadioTrack });
+  if (fullWrap) fullWrap.innerHTML = buildAvatarHtml(displayRec, "avatar-lg", { isRadio: isRadioTrack });
   document.getElementById("fullPlayerTitle").textContent = track.title;
-  document.getElementById("fullPlayerSub").textContent = track.subtitle || rec.name;
+  document.getElementById("fullPlayerSub").textContent = track.subtitle || displayRec.name;
   document.getElementById("showPlayerFabTitle").textContent = track.title;
-const ambientEl = document.getElementById("fullAmbientBg");
-  if (ambientEl) ambientEl.style.backgroundImage = rec.avatar ? `url("${rec.avatar}")` : "none";
+  const ambientEl = document.getElementById("fullAmbientBg");
+  if (ambientEl) {
+    ambientEl.style.backgroundImage = "none";
+    ambientEl.classList.add("has-mosque-svg");
+    ambientEl.dataset.mode = isRadioTrack ? "radio" : "reciter";
+    if (!ambientEl.querySelector(".full-mosque-svg")) {
+      ambientEl.innerHTML = TILAWAT_SVG_MOSQUE_FULL_BG;
+    }
+  }
   if (isPlayerCollapsed) showPlayerFab.classList.remove("hidden");
   if (!queueModal.classList.contains("hidden")) renderQueueModal();
 }
@@ -5709,11 +5739,14 @@ function renderRadios() {
       const isPlaying = activeTrack && activeTrack.trackKey === r.id;
       return `
       <div class="radio-card ${isPlaying ? "playing" : ""}" data-play-radio="${idx}">
-        <div style="min-width:0;">
-          <div class="radio-badge-live">${escapeSafe(r.badge)}</div>
-          <div class="surah-name" style="margin-top:4px;">${escapeSafe(r.name)}</div>
+        <div class="radio-card-main">
+          <div class="radio-card-icon-svg" aria-hidden="true">${TILAWAT_SVG_RADIO_AVATAR}</div>
+          <div style="min-width:0;">
+            <div class="radio-badge-live">${escapeSafe(r.badge)}</div>
+            <div class="surah-name" style="margin-top:4px;">${escapeSafe(r.name)}</div>
+          </div>
         </div>
-        <span class="mini-btn">${isPlaying ? "⏸" : "▶"}</span>
+        <span class="mini-btn" aria-hidden="true">${isPlaying ? TILAWAT_SVG_PAUSE_MINI : TILAWAT_SVG_PLAY_MINI}</span>
       </div>`;
     })
     .join("");
@@ -5725,6 +5758,8 @@ function renderRadios() {
       playQueue(
         [{
           trackKey: r.id,
+          isRadio: true,
+          reciterId: null,
           reciterName: "إذاعة مباشرة",
           title: r.name,
           subtitle: "بث إذاعي مباشر • منصة تلاوات",
