@@ -1,0 +1,25 @@
+{
+  "version": "2026.12.05.1",
+  "notes": "تحديث جديد لواجهة التطبيق ومزايا القراءة والتسميع",
+  "files": [
+    "index.html",
+    "mushaf.html",
+    "hadith.html",
+    "hifz-test.html",
+    "reels-pro-studio.html",
+    "download.html",
+    "privacy.html",
+    "style.css",
+    "script.js",
+    "mushaf-voice-hifz.js",
+    "mushaf-tajweed.js",
+    "mushaf-pro-addons.js",
+    "islamic-live-addons.js",
+    "downloader.js",
+    "schedule.js",
+    "dashboard.js",
+    "firebase.js",
+    "library-books-data.js",
+    "protect.js"
+  ]
+}
