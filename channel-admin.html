@@ -766,6 +766,102 @@
           </div>
         </div>
       </aside>
+      <!-- 6) إدارة القراء المخصصين (إضافة / حذف قراء المنصة) -->
+        <section class="card">
+          <div class="card-head">
+            <h2>🎙️ 6. إدارة القراء المخصصين (إضافة وحذف القراء)</h2>
+          </div>
+          <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+            أضف أي قارئ للمنصة مباشرة وسيظهر تلقائياً في قائمة البث وشاشات التلفزيون. استخدم <code>{surah3}</code> في الرابط ليتغير رقم السورة تلقائياً (مثل 001، 002).
+          </p>
+
+          <div class="grid-2">
+            <div class="field">
+              <label>اسم القارئ (كما يظهر للمشاهدين):</label>
+              <input type="text" id="newReciterName" class="inp" placeholder="مثال: القارئ أحمد كاسب" />
+            </div>
+            <div class="field">
+              <label>المعرّف الإنجليزي (حروف إنجليزية فريدة):</label>
+              <input type="text" id="newReciterId" class="inp" placeholder="مثال: kaseb" style="direction:ltr;" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>رابط تلاوات القارئ (يدعم <code>{surah3}</code>):</label>
+            <input type="url" id="newReciterUrl" class="inp" placeholder="مثال: https://archive.org/download/ahmed-kaseb-quran/{surah3}.mp3" style="direction:ltr; font-size:11.5px;" />
+          </div>
+
+          <button type="button" class="btn gold" id="btnAddReciter" style="align-self:flex-start; padding:8px 18px;">
+            ➕ إضافة القارئ إلى قائمة المنصة
+          </button>
+
+          <div style="margin-top:12px;">
+            <label style="font-size:12px; color:var(--gold); font-weight:700;">القراء المضافون حالياً من قِبلك:</label>
+            <div id="customRecitersListWrap" style="display:flex; flex-direction:column; gap:6px; margin-top:6px;"></div>
+          </div>
+        </section>
+
+        <!-- 7) إدارة سلسلة رمضانيات تلاوات -->
+        <section class="card">
+          <div class="card-head">
+            <h2>🌙 7. سلسلة رمضانيات تلاوات (التلاوات اليومية الحصرية)</h2>
+          </div>
+
+          <label class="toggle-row">
+            <span>تفعيل شريط وبطاقة «رمضانيات تلاوات» على الشاشات</span>
+            <input type="checkbox" id="cfgRamadanEnabled" />
+          </label>
+
+          <div class="grid-3">
+            <div class="field">
+              <label>رقم اليوم:</label>
+              <input type="number" id="ramadanDayNum" class="inp" min="1" max="30" value="1" />
+            </div>
+            <div class="field">
+              <label>التاريخ الهجري:</label>
+              <input type="text" id="ramadanHijri" class="inp" placeholder="مثال: 1 رمضان 1448 هـ" />
+            </div>
+            <div class="field">
+              <label>التاريخ الميلادي:</label>
+              <input type="text" id="ramadanGreg" class="inp" placeholder="مثال: الخميس 18 فبراير 2027" />
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <label>ساعة النشر / العرض:</label>
+              <input type="text" id="ramadanTime" class="inp" placeholder="مثال: 05:30 م" />
+            </div>
+            <div class="field">
+              <label>اسم القارئ (أي قارئ تريده):</label>
+              <input type="text" id="ramadanReciter" class="inp" placeholder="مثال: القارئ أحمد السعيد مندور" />
+            </div>
+            <div class="field">
+              <label>اسم السورة / التلاوة:</label>
+              <input type="text" id="ramadanSurah" class="inp" placeholder="مثال: سورة يوسف (تراويح نادرة)" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label>ملاحظة التلاوة (اختياري):</label>
+              <input type="text" id="ramadanNote" class="inp" placeholder="مثال: خاشعة ومؤثرة جداً" />
+            </div>
+            <div class="field">
+              <label>رابط الصوت المباشر (MP3):</label>
+              <input type="url" id="ramadanAudioUrl" class="inp" placeholder="رابط MP3 من أرشيف أو كلاوديناري أو أي موقع..." style="direction:ltr; font-size:11.5px;" />
+            </div>
+          </div>
+
+          <button type="button" class="btn gold" id="btnAddRamadanItem" style="align-self:flex-start; padding:8px 18px;">
+            ➕ إضافة التلاوة إلى جدول رمضان
+          </button>
+
+          <div style="margin-top:14px;">
+            <label style="font-size:12px; color:var(--gold); font-weight:700;">جدول تلاوات الشهر المضافة:</label>
+            <div id="ramadanScheduleListWrap" style="display:flex; flex-direction:column; gap:6px; margin-top:6px; max-height:280px; overflow-y:auto;"></div>
+          </div>
+        </section>
     </main>
   </div>
 

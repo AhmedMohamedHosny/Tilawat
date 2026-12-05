@@ -95,12 +95,14 @@ export const CHANNEL_RECITERS = {
   shatri:          { name: "الشيخ أبو بكر الشاطري", everyAyah: "Abu_Bakr_Ash-Shaatree_128kbps", mode: "ayah" },
   hudhaify:        { name: "الشيخ علي الحذيفي", everyAyah: "Hudhaify_128kbps", mode: "ayah" },
   tunaiji:         { name: "الشيخ خليفة الطنيجي", everyAyah: "khalefa_al_tunaiji_64kbps", mode: "ayah" },
+
   bukhatir:        { name: "الشيخ صلاح بو خاطر", everyAyah: "Salaah_AbdulRahman_Bukhatir_128kbps", mode: "ayah" },
   juhany:          { name: "الشيخ عبد الله عواد الجهني", everyAyah: "Abdullaah_3awwaad_Al-Juhaynee_128kbps", mode: "ayah" },
   qasim:           { name: "الشيخ عبد المحسن القاسم", everyAyah: "Muhsin_Al_Qasim_192kbps", mode: "ayah" },
-
+kaseb:  { name: "القارئ أحمد كاسب", mode: "surah", fullUrl: (s) => getKasebSurahUrl(s) },
   // قراء السور الكاملة (تُعرض السورة بتقليب هادئ متزامن مع نسبة التقدم)
 obada:  { name: "الشيخ محمد عبادة", mode: "surah", fullUrl: (s) => getObadaSurahUrl(s), fullUrls: (s) => getObadaSurahUrls(s) },
+mandour: { name: "القارئ أحمد السعيد مندور", mode: "surah", fullUrl: (s) => getMandourSurahUrl(s) },
   jleel:  { name: "الشيخ خالد الجليل", mode: "surah", fullUrl: (s) => getMp3QuranDynamicUrl(["خالد الجليل", "الجليل"], s, "https://server10.mp3quran.net/jleel/") },
   islam:  { name: "القارئ إسلام صبحي", mode: "surah", fullUrl: (s) => getMp3QuranDynamicUrl(["إسلام صبحي", "صبحي"], s, "https://server14.mp3quran.net/islam/Rewayat-Hafs-A-n-Assem/") },
   abkr:   { name: "الشيخ إدريس أبكر", mode: "surah", fullUrl: (s) => getMp3QuranDynamicUrl(["إدريس أبكر", "أبكر"], s, "https://server6.mp3quran.net/abkr/") },
@@ -185,7 +187,73 @@ export async function getObadaSurahUrls(surahId) {
   urls.push(`https://archive.org/download/z02402xxxxxxxxxxx/${n3}.mp3`);
   return [...new Set(urls)];
 }
+let kasebMapCache = {};
+try { kasebMapCache = JSON.parse(localStorage.getItem("kaseb_surahs_map_v1") || "{}"); } catch {}
 
+export async function getKasebSurahUrl(surahId) {
+  const id = Number(surahId) || 1;
+  const n3 = pad3(id);
+  const s = getSurahInfo(id);
+
+  // البحث في أرشيف تلاوات الشيخ أحمد كاسب الموثقة
+  if (!kasebMapCache[id]) {
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 6000);
+      const r = await fetch("https://archive.org/metadata/ahmed-kaseb-quran/files", { signal: ctrl.signal });
+      clearTimeout(t);
+      if (r.ok) {
+        const j = await r.json();
+        const files = (j.result || []).filter((f) => f.name && f.name.endsWith(".mp3"));
+        for (let i = 1; i <= 114; i++) {
+          const m = files.find((f) => f.name.includes(pad3(i)));
+          if (m) kasebMapCache[i] = m.name;
+        }
+        localStorage.setItem("kaseb_surahs_map_v1", JSON.stringify(kasebMapCache));
+      }
+    } catch {}
+  }
+
+  if (kasebMapCache[id]) {
+    return `https://archive.org/download/ahmed-kaseb-quran/${encodeURIComponent(kasebMapCache[id])}`;
+  }
+  // رابط بديل قياسي للأرشيف
+  return `https://archive.org/download/ahmed-kaseb-quran/${n3}.mp3`;
+}
+let mandourMapCache = {};
+try { mandourMapCache = JSON.parse(localStorage.getItem("mandour_surahs_map_v1") || "{}"); } catch {}
+
+export async function getMandourSurahUrl(surahId) {
+  const id = Number(surahId) || 1;
+  const n3 = pad3(id);
+  const s = getSurahInfo(id);
+
+  // جلب روابط تسجيلات الشيخ أحمد السعيد مندور الموثقة من الأرشيف
+  if (!mandourMapCache[id]) {
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 6000);
+      const r = await fetch("https://archive.org/metadata/ahmed-alsaeed-mandour/files", { signal: ctrl.signal });
+      clearTimeout(t);
+      if (r.ok) {
+        const j = await r.json();
+        const files = (j.result || []).filter((f) => f.name && f.name.endsWith(".mp3"));
+        for (let i = 1; i <= 114; i++) {
+          const m = files.find((f) => f.name.includes(pad3(i)));
+          if (m) mandourMapCache[i] = m.name;
+        }
+        localStorage.setItem("mandour_surahs_map_v1", JSON.stringify(mandourMapCache));
+      }
+    } catch {}
+  }
+
+  if (mandourMapCache[id]) {
+    return `https://archive.org/download/ahmed-alsaeed-mandour/${encodeURIComponent(mandourMapCache[id])}`;
+  }
+  
+  // مسار افتراضي مباشر للأرشيف برقم السورة
+  return `https://archive.org/download/ahmed-alsaeed-mandour/${n3}.mp3`;
+}
 export async function getObadaSurahUrl(surahId) {
   const list = await getObadaSurahUrls(surahId);
   return list[0];
@@ -291,7 +359,24 @@ export const DEFAULT_CHANNEL_CONFIG = {
   bgVideoId: "none",          // "none" | "v1".."v10" | "custom"
   customBgVideoUrl: "",
   bgVideoOpacity: 0.34,
+// إدارة القراء المخصصين المضافين بواسطة المشرف
+  customReciters: [],
 
+  // إدارة جدول رمضانيات تلاوات
+  ramadaniyatEnabled: true,
+  ramadaniyatList: [
+    {
+      id: "ramadan_1",
+      dayNum: 1,
+      hijriDate: "1 رمضان 1448 هـ",
+      gregDate: "الخميس 18 فبراير 2027",
+      releaseTime: "05:30 م",
+      reciterName: "الشيخ محمد رفعت",
+      surahName: "سورة مريم والطارق",
+      note: "افتتاحية الشهر الفضيل • تسجيل نادر",
+      audioUrl: "https://server14.mp3quran.net/refat/019.mp3"
+    }
+  ],
   // البيانات القرآنية الإضافية (الرواية + رقم الصفحة + عداد الآيات)
   showRiwayah: true,
   riwayahLabel: "برواية حفص عن عاصم",
@@ -404,7 +489,10 @@ export function mergeChannelConfig(raw) {
       ? raw.tickerMessages
       : DEFAULT_CHANNEL_CONFIG.tickerMessages,
     dailySchedule: { ...DEFAULT_CHANNEL_CONFIG.dailySchedule, ...(raw.dailySchedule || {}) },
-    customCardNotes: Array.isArray(raw.customCardNotes) ? raw.customCardNotes : []
+    customCardNotes: Array.isArray(raw.customCardNotes) ? raw.customCardNotes : [],
+    customReciters: Array.isArray(raw.customReciters) ? raw.customReciters : [],
+    ramadaniyatEnabled: raw.ramadaniyatEnabled !== false,
+    ramadaniyatList: Array.isArray(raw.ramadaniyatList) ? raw.ramadaniyatList : DEFAULT_CHANNEL_CONFIG.ramadaniyatList
   };
 }
 
@@ -753,3 +841,170 @@ export function uploadChannelMediaToCloudinary(file, onProgress = () => {}) {
     xhr.send(fd);
   });
 }
+// دمج القراء الأساسيين مع القراء الذين أضافهم المشرف من لوحة التحكم
+export function getAllAvailableReciters(cfg = {}) {
+  const all = { ...CHANNEL_RECITERS };
+  const customList = Array.isArray(cfg?.customReciters) ? cfg.customReciters : [];
+
+  customList.forEach((r) => {
+    if (!r.id || !r.name) return;
+    all[r.id] = {
+      name: r.name,
+      mode: r.mode || "surah",
+      isCustom: true,
+      fullUrl: async (surahNum) => {
+        const n3 = pad3(surahNum);
+        const template = r.urlPattern || r.audioUrl || "";
+        return template.replace("{surah3}", n3).replace("{surah}", String(surahNum));
+      }
+    };
+  });
+  return all;
+}
+let currentCustomReciters = [];
+    let currentRamadanList = [];
+
+    // عرض قائمة القراء المخصصين مع زر الحذف
+    function renderCustomRecitersList() {
+      const wrap = document.getElementById("customRecitersListWrap");
+      if (!currentCustomReciters.length) {
+        wrap.innerHTML = `<div style="font-size:11.5px; color:var(--muted);">لا يوجد قراء مضافون حالياً. استخدم النموذج بالأعلى لإضافة قارئ.</div>`;
+        return;
+      }
+
+      wrap.innerHTML = currentCustomReciters.map((r, i) => `
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 10px; border-radius:10px; background:rgba(255,255,255,0.05); border:1px solid rgba(224,190,116,0.25);">
+          <div>
+            <strong style="font-size:13px; color:#f7f3e8;">${r.name}</strong>
+            <span style="font-size:11px; color:var(--gold); margin-right:6px;">(${r.id})</span>
+            <div style="font-size:10.5px; color:var(--muted); direction:ltr; text-align:right;">${r.urlPattern}</div>
+          </div>
+          <button type="button" class="btn" style="color:#f87171; border-color:rgba(248,113,113,0.4); padding:4px 8px; font-size:11px;" data-del-reciter="${i}">🗑️ حذف</button>
+        </div>
+      `).join("");
+
+      wrap.querySelectorAll("[data-del-reciter]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.delReciter);
+          currentCustomReciters.splice(idx, 1);
+          renderCustomRecitersList();
+          refreshReciterSelects();
+          showToast("تم حذف القارئ — اضغط «نشر التعديلات» لحفظ التغيير.");
+        });
+      });
+    }
+
+    // إضافة قارئ جديد
+    document.getElementById("btnAddReciter")?.addEventListener("click", () => {
+      const name = document.getElementById("newReciterName").value.trim();
+      const id = document.getElementById("newReciterId").value.trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
+      const urlPattern = document.getElementById("newReciterUrl").value.trim();
+
+      if (!name || !id || !urlPattern) {
+        showToast("يرجى ملء جميع حقول القارئ (الاسم والمعرف والرابط).");
+        return;
+      }
+      if (currentCustomReciters.some((r) => r.id === id)) {
+        showToast("هذا المعرّف مستخدم بالفعل، اختر معرّفاً آخر.");
+        return;
+      }
+
+      currentCustomReciters.push({ id, name, mode: "surah", urlPattern });
+      document.getElementById("newReciterName").value = "";
+      document.getElementById("newReciterId").value = "";
+      document.getElementById("newReciterUrl").value = "";
+
+      renderCustomRecitersList();
+      refreshReciterSelects();
+      showToast(`تمت إضافة ${name} للقائمة — اضغط «نشر التعديلات» لتثبيته في البث!`);
+    });
+
+    // عرض جدول رمضانيات مع زر الحذف
+    function renderRamadanScheduleList() {
+      const wrap = document.getElementById("ramadanScheduleListWrap");
+      if (!currentRamadanList.length) {
+        wrap.innerHTML = `<div style="font-size:11.5px; color:var(--muted);">الجدول فارغ حالياً. أضف تلاوات الأيام من النموذج أعلاه.</div>`;
+        return;
+      }
+
+      wrap.innerHTML = currentRamadanList.map((item, i) => `
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border-radius:10px; background:rgba(255,255,255,0.05); border:1px solid rgba(16,185,129,0.3);">
+          <div>
+            <div style="font-size:12.5px; font-weight:700; color:#34d399;">
+              يوم ${item.dayNum}: ${item.reciterName} — ${item.surahName}
+            </div>
+            <div style="font-size:11px; color:var(--gold); margin-top:2px;">
+              ${item.hijriDate} • ${item.gregDate} • موعد النشر: ${item.releaseTime}
+            </div>
+            ${item.note ? `<div style="font-size:10px; color:var(--muted);">${item.note}</div>` : ""}
+          </div>
+          <button type="button" class="btn" style="color:#f87171; border-color:rgba(248,113,113,0.4); padding:4px 8px; font-size:11px;" data-del-ramadan="${i}">🗑️ حذف</button>
+        </div>
+      `).join("");
+
+      wrap.querySelectorAll("[data-del-ramadan]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.delRamadan);
+          currentRamadanList.splice(idx, 1);
+          renderRamadanScheduleList();
+          showToast("تم حذف التلاوة من الجدول.");
+        });
+      });
+    }
+
+    // إضافة تلاوة لجدول رمضان
+    document.getElementById("btnAddRamadanItem")?.addEventListener("click", () => {
+      const dayNum = Number(document.getElementById("ramadanDayNum").value) || (currentRamadanList.length + 1);
+      const hijriDate = document.getElementById("ramadanHijri").value.trim() || `${dayNum} رمضان 1448 هـ`;
+      const gregDate = document.getElementById("ramadanGreg").value.trim();
+      const releaseTime = document.getElementById("ramadanTime").value.trim() || "05:30 م";
+      const reciterName = document.getElementById("ramadanReciter").value.trim();
+      const surahName = document.getElementById("ramadanSurah").value.trim();
+      const note = document.getElementById("ramadanNote").value.trim();
+      const audioUrl = document.getElementById("ramadanAudioUrl").value.trim();
+
+      if (!reciterName || !surahName || !audioUrl) {
+        showToast("يرجى ملء اسم القارئ والسورة ورابط الصوت MP3.");
+        return;
+      }
+
+      currentRamadanList.push({
+        id: `ramadan_${Date.now()}`,
+        dayNum,
+        hijriDate,
+        gregDate,
+        releaseTime,
+        reciterName,
+        surahName,
+        note,
+        audioUrl
+      });
+
+      // ترتيب الأيام تصاعدياً
+      currentRamadanList.sort((a, b) => a.dayNum - b.dayNum);
+
+      document.getElementById("ramadanDayNum").value = String(currentRamadanList.length + 1);
+      document.getElementById("ramadanReciter").value = "";
+      document.getElementById("ramadanSurah").value = "";
+      document.getElementById("ramadanNote").value = "";
+      document.getElementById("ramadanAudioUrl").value = "";
+
+      renderRamadanScheduleList();
+      showToast("تمت إضافة التلاوة للجدول الرمضاني — اضغط «نشر التعديلات» للتأكيد!");
+    });
+
+    // تحديث كل قوائم القراء عند إضافة قارئ جديد فورياً
+    function refreshReciterSelects() {
+      const all = getAllAvailableReciters({ customReciters: currentCustomReciters });
+      const optsHtml = Object.entries(all)
+        .map(([k, r]) => `<option value="${k}">${r.name}${r.isCustom ? " (مخصص ✨)" : ""}</option>`).join("");
+
+      ["cfgReciter", "cfgSchedFajr", "cfgSchedDhuhr", "cfgSchedAsr", "cfgSchedMaghrib", "cfgSchedIsha"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          const prev = el.value;
+          el.innerHTML = optsHtml;
+          if (all[prev]) el.value = prev;
+        }
+      });
+    }

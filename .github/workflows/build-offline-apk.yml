@@ -1,4 +1,4 @@
-name: Build Full Offline Quran APK (~65MB)
+name: Build Full Offline Quran + Adhan APK
 
 on:
   workflow_dispatch:
@@ -24,135 +24,81 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
-      - name: Bundle 604 Mushaf pages + QCF fonts + search index
+      - name: Prepare web assets, 6 Muezzin Adhans & 604 Mushaf offline bundle
         run: |
           set -e
-          mkdir -p www
-          cp -f *.html *.js *.css *.json *.jpg *.png www/ 2>/dev/null || true
+          mkdir -p www/assets/adhan
+          cp -f *.html *.json sw.js www/ 2>/dev/null || true
+          cp -rf assets css js ota www/ 2>/dev/null || true
+
+          # تنزيل أصوات المؤذنين الـ 6 لدمجها أوفلاين داخل الـ APK
+          curl -fsSL "https://www.islamcan.com/audio/adhan/azan1.mp3" -o www/assets/adhan/adhan_makkah.mp3 || true
+          curl -fsSL "https://www.islamcan.com/audio/adhan/azan2.mp3" -o www/assets/adhan/adhan_madinah.mp3 || true
+          curl -fsSL "https://www.islamcan.com/audio/adhan/azan3.mp3" -o www/assets/adhan/adhan_egypt.mp3 || true
+          curl -fsSL "https://www.islamcan.com/audio/adhan/azan15.mp3" -o www/assets/adhan/adhan_afasy.mp3 || true
+          curl -fsSL "https://www.islamcan.com/audio/adhan/azan6.mp3" -o www/assets/adhan/adhan_aqsa.mp3 || true
+          curl -fsSL "https://www.islamcan.com/audio/adhan/azan20.mp3" -o www/assets/adhan/adhan_takbeer.mp3 || true
 
           cat << 'EOF' > build-bundle.js
           const fs = require("fs");
           const path = require("path");
-
           const OUT_DIR = path.join(__dirname, "www", "offline-bundle");
           const FONTS_DIR = path.join(OUT_DIR, "fonts");
           const PAGES_DIR = path.join(OUT_DIR, "pages");
-
           fs.mkdirSync(FONTS_DIR, { recursive: true });
           fs.mkdirSync(PAGES_DIR, { recursive: true });
-
-          const HEADERS = {
-            "User-Agent": "Mozilla/5.0 (compatible; TilawatOfflineBuilder/1.0)",
-            "Accept": "application/json,application/octet-stream,*/*"
-          };
-
-          function normalizeArabic(text = "") {
-            return String(text || "")
-              .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "")
-              .replace(/[أإآٱ]/g, "ا")
-              .replace(/ى/g, "ي")
-              .replace(/ة/g, "ه")
-              .replace(/ؤ/g, "و")
-              .replace(/ئ/g, "ي")
-              .replace(/\s+/g, " ")
-              .trim()
-              .toLowerCase();
-          }
-
+          const HEADERS = { "User-Agent": "Mozilla/5.0 (TilawatBuilder/2.0)", "Accept": "*/*" };
           const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+          const normAr = (t = "") => String(t).replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/ؤ/g, "و").replace(/ئ/g, "ي").replace(/\s+/g, " ").trim().toLowerCase();
 
-          async function fetchRetry(url, isBinary = false, retries = 5) {
+          async function fetchRetry(url, bin = false, retries = 5) {
             for (let i = 0; i < retries; i++) {
               try {
-                const res = await fetch(url, { headers: HEADERS });
-                if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
-                return isBinary ? Buffer.from(await res.arrayBuffer()) : await res.json();
-              } catch (err) {
-                if (i === retries - 1) throw err;
-                await sleep(800 * (i + 1));
-              }
+                const r = await fetch(url, { headers: HEADERS });
+                if (!r.ok) throw new Error("HTTP " + r.status);
+                return bin ? Buffer.from(await r.arrayBuffer()) : await r.json();
+              } catch (e) { if (i === retries - 1) throw e; await sleep(800 * (i + 1)); }
             }
           }
 
           async function main() {
-            console.log("1/3 Downloading 604 QCF V2 fonts...");
-            for (let start = 1; start <= 604; start += 20) {
-              const batch = [];
-              for (let p = start; p < Math.min(605, start + 20); p++) {
-                batch.push(
-                  fetchRetry(`https://verses.quran.foundation/fonts/quran/hafs/v2/woff2/p${p}.woff2`, true)
-                    .then((buf) => fs.writeFileSync(path.join(FONTS_DIR, `p${p}.woff2`), buf))
-                );
+            for (let s = 1; s <= 604; s += 20) {
+              const b = [];
+              for (let p = s; p < Math.min(605, s + 20); p++) {
+                b.push(fetchRetry(`https://verses.quran.foundation/fonts/quran/hafs/v2/woff2/p${p}.woff2`, true).then((buf) => fs.writeFileSync(path.join(FONTS_DIR, `p${p}.woff2`), buf)));
               }
-              await Promise.all(batch);
+              await Promise.all(b);
             }
-            console.log("604 fonts downloaded successfully.");
-
-            console.log("2/3 Downloading 114 Surahs (all 6,236 verses with pagination)...");
             const pagesMap = Array.from({ length: 605 }, () => []);
             for (let ch = 1; ch <= 114; ch++) {
-              let page = 1;
-              while (page <= 10) {
-                const url = `https://api.quran.com/api/v4/verses/by_chapter/${ch}?mushaf=1&words=true&word_fields=code_v2,line_number,page_number,v2_page,text_uthmani&fields=chapter_id,juz_number,rub_el_hizb_number&per_page=50&page=${page}`;
-                const json = await fetchRetry(url, false);
-                for (const v of (json.verses || [])) {
-                  const pageSet = new Set();
-                  for (const w of (v.words || [])) {
-                    const vp = Number(w.v2_page || w.page_number || 0);
-                    if (vp >= 1 && vp <= 604) pageSet.add(vp);
-                  }
-                  for (const vp of pageSet) {
-                    pagesMap[vp].push(v);
-                  }
+              let pg = 1;
+              while (pg <= 10) {
+                const j = await fetchRetry(`https://api.quran.com/api/v4/verses/by_chapter/${ch}?mushaf=1&words=true&word_fields=code_v2,line_number,page_number,v2_page,text_uthmani&fields=chapter_id,juz_number,rub_el_hizb_number&per_page=50&page=${pg}`);
+                for (const v of (j.verses || [])) {
+                  const ps = new Set();
+                  for (const w of (v.words || [])) { const vp = Number(w.v2_page || w.page_number || 0); if (vp >= 1 && vp <= 604) ps.add(vp); }
+                  for (const vp of ps) pagesMap[vp].push(v);
                 }
-                if (!json.pagination?.next_page) break;
-                page = json.pagination.next_page;
+                if (!j.pagination?.next_page) break;
+                pg = j.pagination.next_page;
               }
-              if (ch % 15 === 0) {
-                console.log(`Processed ${ch}/114 surahs...`);
-                await sleep(250);
-              }
+              if (ch % 15 === 0) await sleep(200);
             }
-
             for (let p = 1; p <= 604; p++) {
-              pagesMap[p].sort((a, b) => {
-                const [s1, a1] = a.verse_key.split(":").map(Number);
-                const [s2, a2] = b.verse_key.split(":").map(Number);
-                return (s1 - s2) || (a1 - a2);
-              });
-              fs.writeFileSync(
-                path.join(PAGES_DIR, `p${p}.json`),
-                JSON.stringify({ verses: pagesMap[p], _v2Complete: true })
-              );
+              pagesMap[p].sort((a, b) => { const [s1, a1] = a.verse_key.split(":").map(Number); const [s2, a2] = b.verse_key.split(":").map(Number); return (s1 - s2) || (a1 - a2); });
+              fs.writeFileSync(path.join(PAGES_DIR, `p${p}.json`), JSON.stringify({ verses: pagesMap[p], _v2Complete: true }));
             }
-            console.log("604 Mushaf page JSON files written.");
-
-            console.log("3/3 Building 6,236-ayah offline search index...");
-            const searchJson = await fetchRetry("https://api.alquran.cloud/v1/quran/quran-simple-clean", false);
-            const searchList = [];
-            for (const s of (searchJson.data?.surahs || [])) {
-              for (const a of (s.ayahs || [])) {
-                searchList.push({
-                  s: s.number,
-                  a: a.numberInSurah,
-                  p: Math.max(1, Number(a.page) || 1),
-                  t: a.text || "",
-                  n: normalizeArabic(a.text || "")
-                });
-              }
-            }
-            searchList.sort((x, y) => (x.s - y.s) || (x.a - y.a));
-            fs.writeFileSync(path.join(OUT_DIR, "search-index.json"), JSON.stringify(searchList));
-            console.log("Offline bundle ready! Verses:", searchList.length);
+            const sj = await fetchRetry("https://api.alquran.cloud/v1/quran/quran-simple-clean");
+            const list = [];
+            for (const s of (sj.data?.surahs || [])) for (const a of (s.ayahs || [])) list.push({ s: s.number, a: a.numberInSurah, p: Math.max(1, Number(a.page) || 1), t: a.text || "", n: normAr(a.text || "") });
+            list.sort((x, y) => (x.s - y.s) || (x.a - y.a));
+            fs.writeFileSync(path.join(OUT_DIR, "search-index.json"), JSON.stringify(list));
           }
-
           main().catch((e) => { console.error(e); process.exit(1); });
           EOF
-
           node build-bundle.js
-          du -sh www/offline-bundle
 
-      - name: Setup Capacitor Android Project (Fullscreen)
+      - name: Setup Capacitor Android + Native Background Adhan Engine
         run: |
           set -e
           rm -f package.json package-lock.json
@@ -160,18 +106,15 @@ jobs:
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
 
           cat << 'EOF' > capacitor.config.json
-          {
-            "appId": "app.tilawat.quran",
-            "appName": "Tilawat",
-            "webDir": "www",
-            "server": {
-              "androidScheme": "https"
-            }
-          }
+          { "appId": "app.tilawat.quran", "appName": "Tilawat", "webDir": "www", "server": { "androidScheme": "https" } }
           EOF
-
           npx cap add android
 
+          # نسخ ملفات الأذان إلى res/raw لتشغيلها أوفلاين من الخلفية
+          mkdir -p android/app/src/main/res/raw
+          cp -f www/assets/adhan/*.mp3 android/app/src/main/res/raw/ 2>/dev/null || true
+
+          # اسم التطبيق العربي
           cat << 'EOF' > android/app/src/main/res/values/strings.xml
           <?xml version='1.0' encoding='utf-8'?>
           <resources>
@@ -182,37 +125,317 @@ jobs:
           </resources>
           EOF
 
-          cat << 'EOF' > android/app/src/main/java/app/tilawat/quran/MainActivity.java
-          package app.tilawat.quran;
+          JAVA_DIR="android/app/src/main/java/app/tilawat/quran"
 
+          # 1) MainActivity (Fullscreen + تسجيل إضافة الأذان)
+          cat << 'EOF' > "$JAVA_DIR/MainActivity.java"
+          package app.tilawat.quran;
           import android.os.Bundle;
           import android.view.WindowManager;
           import androidx.core.view.WindowCompat;
           import androidx.core.view.WindowInsetsCompat;
           import androidx.core.view.WindowInsetsControllerCompat;
           import com.getcapacitor.BridgeActivity;
-
           public class MainActivity extends BridgeActivity {
               @Override
               protected void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(TilawatAdhanPlugin.class);
                   super.onCreate(savedInstanceState);
                   getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                   WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-                  WindowInsetsControllerCompat controller = new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
-                  controller.hide(WindowInsetsCompat.Type.statusBars());
-                  controller.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                  WindowInsetsControllerCompat c = new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
+                  c.hide(WindowInsetsCompat.Type.statusBars());
+                  c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
               }
           }
           EOF
 
-          if [ -f "icon-512.png" ]; then
+          # 2) TilawatAdhanPlugin (جدولة الأذان والتذكيرات عبر AlarmManager)
+          cat << 'EOF' > "$JAVA_DIR/TilawatAdhanPlugin.java"
+          package app.tilawat.quran;
+          import android.Manifest;
+          import android.app.AlarmManager;
+          import android.app.PendingIntent;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.content.pm.PackageManager;
+          import android.os.Build;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.content.ContextCompat;
+          import com.getcapacitor.*;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import org.json.*;
+          import java.util.*;
+
+          @CapacitorPlugin(name = "TilawatAdhan")
+          public class TilawatAdhanPlugin extends Plugin {
+              public static final String PREFS_NAME = "TilawatAlarmsPrefs";
+
+              @PluginMethod
+              public void requestPermissions(PluginCall call) {
+                  List<String> p = new ArrayList<>();
+                  if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(getContext(), Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) p.add(Manifest.permission.POST_NOTIFICATIONS);
+                  if (ContextCompat.checkSelfPermission(getContext(), Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) p.add(Manifest.permission.ACCESS_FINE_LOCATION);
+                  if (!p.isEmpty() && getActivity() != null) ActivityCompat.requestPermissions(getActivity(), p.toArray(new String[0]), 4021);
+                  JSObject r = new JSObject(); r.put("requested", true); call.resolve(r);
+              }
+
+              @PluginMethod
+              public void scheduleAlarms(PluginCall call) {
+                  String ns = call.getString("namespace", "prayers");
+                  JSArray arr = call.getArray("alarms");
+                  if (arr == null) { call.reject("Missing alarms"); return; }
+                  try {
+                      Context ctx = getContext();
+                      SharedPreferences sp = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+                      cancelAlarmsFromJson(ctx, sp.getString("ns_" + ns, "[]"));
+                      String js = arr.toString();
+                      sp.edit().putString("ns_" + ns, js).apply();
+                      int cnt = scheduleAlarmsFromJson(ctx, js);
+                      JSObject r = new JSObject(); r.put("scheduled", cnt); call.resolve(r);
+                  } catch (Exception e) { call.reject(e.getMessage()); }
+              }
+
+              @PluginMethod
+              public void stopAdhan(PluginCall call) {
+                  Intent i = new Intent(getContext(), AdhanForegroundService.class);
+                  i.setAction(AdhanForegroundService.ACTION_STOP);
+                  getContext().startService(i);
+                  call.resolve();
+              }
+
+              public static void cancelAlarmsFromJson(Context ctx, String js) {
+                  try {
+                      AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+                      if (am == null) return;
+                      JSONArray a = new JSONArray(js);
+                      for (int i = 0; i < a.length(); i++) {
+                          int id = a.getJSONObject(i).optInt("id", 0);
+                          PendingIntent pi = PendingIntent.getBroadcast(ctx, id, new Intent(ctx, AdhanAlarmReceiver.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                          am.cancel(pi);
+                      }
+                  } catch (Exception ignored) {}
+              }
+
+              public static int scheduleAlarmsFromJson(Context ctx, String js) {
+                  int n = 0;
+                  try {
+                      AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+                      if (am == null) return 0;
+                      long now = System.currentTimeMillis();
+                      JSONArray a = new JSONArray(js);
+                      for (int i = 0; i < a.length(); i++) {
+                          JSONObject o = a.getJSONObject(i);
+                          int id = o.optInt("id", 1000 + i);
+                          long ms = o.optLong("triggerAtMs", 0);
+                          boolean rep = o.optBoolean("repeatDaily", false);
+                          while (rep && ms > 0 && ms <= now + 3000) ms += 86400000L;
+                          if (ms <= now + 2000) continue;
+                          scheduleSingleAlarm(ctx, am, id, ms, o.optString("type", "reminder"), o.optString("title", "منصة تلاوات"), o.optString("body", ""), o.optString("soundKey", "adhan_makkah"), rep);
+                          n++;
+                      }
+                  } catch (Exception ignored) {}
+                  return n;
+              }
+
+              public static void scheduleSingleAlarm(Context ctx, AlarmManager am, int id, long ms, String type, String title, String body, String soundKey, boolean rep) {
+                  Intent it = new Intent(ctx, AdhanAlarmReceiver.class);
+                  it.putExtra("id", id); it.putExtra("type", type); it.putExtra("title", title);
+                  it.putExtra("body", body); it.putExtra("soundKey", soundKey); it.putExtra("repeatDaily", rep);
+                  PendingIntent pi = PendingIntent.getBroadcast(ctx, id, it, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  try {
+                      if ("adhan".equals(type) && Build.VERSION.SDK_INT >= 21) {
+                          PendingIntent showPi = PendingIntent.getActivity(ctx, id, new Intent(ctx, MainActivity.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                          am.setAlarmClock(new AlarmManager.AlarmClockInfo(ms, showPi), pi);
+                      } else if (Build.VERSION.SDK_INT >= 23) {
+                          am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pi);
+                      } else { am.setExact(AlarmManager.RTC_WAKEUP, ms, pi); }
+                  } catch (SecurityException se) {
+                      if (Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pi);
+                      else am.set(AlarmManager.RTC_WAKEUP, ms, pi);
+                  }
+              }
+          }
+          EOF
+
+          # 3) AdhanAlarmReceiver (مستقبل موعد الأذان والتذكيرات)
+          cat << 'EOF' > "$JAVA_DIR/AdhanAlarmReceiver.java"
+          package app.tilawat.quran;
+          import android.app.*;
+          import android.content.*;
+          import android.os.Build;
+          import androidx.core.app.NotificationCompat;
+          import androidx.core.content.ContextCompat;
+
+          public class AdhanAlarmReceiver extends BroadcastReceiver {
+              @Override
+              public void onReceive(Context ctx, Intent it) {
+                  int id = it.getIntExtra("id", 1001);
+                  String type = it.getStringExtra("type"); if (type == null) type = "reminder";
+                  String title = it.getStringExtra("title"); if (title == null) title = "منصة تلاوات";
+                  String body = it.getStringExtra("body"); if (body == null) body = "";
+                  String sk = it.getStringExtra("soundKey"); if (sk == null) sk = "adhan_makkah";
+                  boolean rep = it.getBooleanExtra("repeatDaily", false);
+
+                  if ("adhan".equals(type)) {
+                      Intent svc = new Intent(ctx, AdhanForegroundService.class);
+                      svc.setAction(AdhanForegroundService.ACTION_PLAY);
+                      svc.putExtra("title", title); svc.putExtra("body", body); svc.putExtra("soundKey", sk);
+                      ContextCompat.startForegroundService(ctx, svc);
+                  } else {
+                      NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                      if (nm != null) {
+                          if (Build.VERSION.SDK_INT >= 26) {
+                              NotificationChannel ch = new NotificationChannel("tilawat_rem_ch", "تذكيرات الصلاة والأذكار", NotificationManager.IMPORTANCE_HIGH);
+                              ch.enableVibration(true); nm.createNotificationChannel(ch);
+                          }
+                          Intent open = new Intent(ctx, MainActivity.class);
+                          open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                          PendingIntent pi = PendingIntent.getActivity(ctx, id, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                          Notification n = new NotificationCompat.Builder(ctx, "tilawat_rem_ch")
+                              .setSmallIcon(ctx.getApplicationInfo().icon).setContentTitle(title).setContentText(body)
+                              .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+                              .setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true).setContentIntent(pi).build();
+                          nm.notify(id, n);
+                      }
+                  }
+                  if (rep) {
+                      AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+                      if (am != null) TilawatAdhanPlugin.scheduleSingleAlarm(ctx, am, id, System.currentTimeMillis() + 86400000L, type, title, body, sk, true);
+                  }
+              }
+          }
+          EOF
+
+          # 4) AdhanForegroundService (تشغيل صوت الأذان الكامل بالخلفية + زر الإيقاف)
+          cat << 'EOF' > "$JAVA_DIR/AdhanForegroundService.java"
+          package app.tilawat.quran;
+          import android.app.*;
+          import android.content.*;
+          import android.content.pm.ServiceInfo;
+          import android.media.*;
+          import android.net.Uri;
+          import android.os.*;
+          import androidx.core.app.NotificationCompat;
+
+          public class AdhanForegroundService extends Service {
+              public static final String ACTION_PLAY = "app.tilawat.quran.PLAY_ADHAN";
+              public static final String ACTION_STOP = "app.tilawat.quran.STOP_ADHAN";
+              private MediaPlayer mp;
+              private PowerManager.WakeLock wl;
+
+              @Override
+              public int onStartCommand(Intent it, int flags, int startId) {
+                  if (it != null && ACTION_STOP.equals(it.getAction())) { stopAll(); return START_NOT_STICKY; }
+                  String title = (it != null && it.getStringExtra("title") != null) ? it.getStringExtra("title") : "حان الآن موعد الأذان";
+                  String body = (it != null && it.getStringExtra("body") != null) ? it.getStringExtra("body") : "الله أكبر، حيّ على الصلاة";
+                  String sk = (it != null && it.getStringExtra("soundKey") != null) ? it.getStringExtra("soundKey") : "adhan_makkah";
+
+                  if (Build.VERSION.SDK_INT >= 26) {
+                      NotificationChannel ch = new NotificationChannel("tilawat_adhan_ch", "أذان الصلاة المباشر", NotificationManager.IMPORTANCE_HIGH);
+                      ch.setSound(null, null); ch.enableVibration(true);
+                      NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                      if (nm != null) nm.createNotificationChannel(ch);
+                  }
+                  Intent open = new Intent(this, MainActivity.class);
+                  open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                  PendingIntent openPi = PendingIntent.getActivity(this, 10, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  Intent stop = new Intent(this, AdhanForegroundService.class); stop.setAction(ACTION_STOP);
+                  PendingIntent stopPi = PendingIntent.getService(this, 11, stop, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+                  Notification n = new NotificationCompat.Builder(this, "tilawat_adhan_ch")
+                      .setSmallIcon(getApplicationInfo().icon).setContentTitle(title).setContentText(body)
+                      .setPriority(NotificationCompat.PRIORITY_MAX).setCategory(NotificationCompat.CATEGORY_ALARM)
+                      .setOngoing(true).setContentIntent(openPi).addAction(0, "⏹ إيقاف الأذان", stopPi).build();
+
+                  if (Build.VERSION.SDK_INT >= 34) startForeground(7771, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+                  else startForeground(7771, n);
+
+                  playRaw(sk);
+                  return START_NOT_STICKY;
+              }
+
+              private void playRaw(String sk) {
+                  releaseMp();
+                  try {
+                      PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                      if (pm != null && wl == null) { wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Tilawat::Adhan"); wl.acquire(300000L); }
+                      int resId = getResources().getIdentifier(sk, "raw", getPackageName());
+                      if (resId == 0) resId = getResources().getIdentifier("adhan_makkah", "raw", getPackageName());
+                      if (resId == 0) { stopAll(); return; }
+                      mp = new MediaPlayer();
+                      mp.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+                      mp.setDataSource(this, Uri.parse("android.resource://" + getPackageName() + "/" + resId));
+                      mp.setOnCompletionListener(p -> stopAll());
+                      mp.setOnErrorListener((p, w, e) -> { stopAll(); return true; });
+                      mp.prepare(); mp.start();
+                  } catch (Exception e) { stopAll(); }
+              }
+
+              private void releaseMp() { if (mp != null) { try { if (mp.isPlaying()) mp.stop(); mp.release(); } catch (Exception ignored) {} mp = null; } }
+              private void stopAll() {
+                  releaseMp();
+                  if (wl != null && wl.isHeld()) { try { wl.release(); } catch (Exception ignored) {} wl = null; }
+                  stopForeground(true); stopSelf();
+              }
+              @Override public void onDestroy() { releaseMp(); super.onDestroy(); }
+              @Override public IBinder onBind(Intent i) { return null; }
+          }
+          EOF
+
+          # 5) AdhanBootReceiver (إعادة جدولة الأذان تلقائياً بعد إعادة تشغيل الموبايل)
+          cat << 'EOF' > "$JAVA_DIR/AdhanBootReceiver.java"
+          package app.tilawat.quran;
+          import android.content.*;
+          public class AdhanBootReceiver extends BroadcastReceiver {
+              @Override
+              public void onReceive(Context ctx, Intent it) {
+                  SharedPreferences sp = ctx.getSharedPreferences(TilawatAdhanPlugin.PREFS_NAME, Context.MODE_PRIVATE);
+                  TilawatAdhanPlugin.scheduleAlarmsFromJson(ctx, sp.getString("ns_prayers", "[]"));
+                  TilawatAdhanPlugin.scheduleAlarmsFromJson(ctx, sp.getString("ns_reminders", "[]"));
+              }
+          }
+          EOF
+
+          # 6) حقن الصلاحيات والخدمات داخل AndroidManifest.xml
+          node -e '
+            const fs = require("fs");
+            const p = "android/app/src/main/AndroidManifest.xml";
+            let xml = fs.readFileSync(p, "utf8");
+            const comps = `
+              <receiver android:name=".AdhanAlarmReceiver" android:exported="false" />
+              <receiver android:name=".AdhanBootReceiver" android:exported="true">
+                <intent-filter>
+                  <action android:name="android.intent.action.BOOT_COMPLETED" />
+                  <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                  <action android:name="android.intent.action.TIME_SET" />
+                  <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                </intent-filter>
+              </receiver>
+              <service android:name=".AdhanForegroundService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+            `;
+            const perms = `
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+              <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+              <uses-permission android:name="android.permission.WAKE_LOCK" />
+              <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+              <uses-permission android:name="android.permission.VIBRATE" />
+              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+              <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+            `;
+            xml = xml.replace("</application>", comps + "\n    </application>").replace("</manifest>", perms + "\n</manifest>");
+            fs.writeFileSync(p, xml);
+          '
+
+          # تطبيق أيقونة التطبيق من مجلد assets/icon-512.png
+          if [ -f "assets/icon-512.png" ]; then
             rm -rf android/app/src/main/res/mipmap-anydpi-v26
             for dir in android/app/src/main/res/mipmap-*; do
-              if [ -d "$dir" ]; then
-                cp -f icon-512.png "$dir/ic_launcher.png"
-                cp -f icon-512.png "$dir/ic_launcher_round.png"
-                cp -f icon-512.png "$dir/ic_launcher_foreground.png"
-              fi
+              [ -d "$dir" ] && cp -f assets/icon-512.png "$dir/ic_launcher.png" && cp -f assets/icon-512.png "$dir/ic_launcher_round.png" && cp -f assets/icon-512.png "$dir/ic_launcher_foreground.png"
             done
           fi
 
@@ -227,8 +450,6 @@ jobs:
           cd ..
 
           UNSIGNED_APK=$(find android/app/build/outputs/apk/release -name "*.apk" | head -n 1)
-          echo "Found APK: $UNSIGNED_APK"
-
           BUILD_TOOLS=$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)
           "$BUILD_TOOLS/zipalign" -v -p 4 "$UNSIGNED_APK" tilawat-aligned.apk
           keytool -genkey -v -keystore tilawat.keystore -alias tilawat -keyalg RSA -keysize 2048 -validity 10000 -storepass tilawat123 -keypass tilawat123 -dname "CN=Tilawat, OU=Quran, O=Tilawat, L=Cairo, S=Cairo, C=EG"
@@ -244,7 +465,7 @@ jobs:
       - name: Publish Offline APK to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0-offline
-          name: تطبيق منصة تلاوات (نسخة المصحف الكامل أوفلاين)
-          body: يحتوي على المصحف الشريف كاملاً (604 صفحة بالخط العثماني وفهرس البحث) مدمجاً داخل التطبيق للعمل بدون إنترنت نهائياً وبوضع ملء الشاشة.
+          tag_name: v2.1-adhan-offline
+          name: تطبيق منصة تلاوات (المصحف الكامل + الأذان في الخلفية أوفلاين)
+          body: نسخة شاملة تحتوي على المصحف الشريف كاملاً (604 صفحة) + 6 مؤذنين مدمجين أوفلاين + الأذان والتذكيرات اليومية في الخلفية بوضع ملء الشاشة.
           files: tilawat-offline.apk
