@@ -8573,7 +8573,8 @@ function closeStudioModal() {
     document.getElementById("btnGoProStudioFromModal")?.addEventListener("click", () => {
       if (!studioVerse) return;
       closeStudioModal();
-      window.location.href = `reels-pro-studio.html?surah=${studioVerse.surah}&start=${studioVerse.ayah}&end=${document.getElementById("studioEndAyah")?.value || studioVerse.ayah}&reciter=obada`;
+      const proRecKey = document.getElementById("studioReciterSelect")?.value || currentReciter || "obada";
+      window.location.href = `reels-pro-studio.html?surah=${studioVerse.surah}&start=${studioVerse.ayah}&end=${document.getElementById("studioEndAyah")?.value || studioVerse.ayah}&reciter=${proRecKey}`;
     });
     ayahStudioModal?.addEventListener("click", (e) => { if (e.target === ayahStudioModal) closeStudioModal(); });
 

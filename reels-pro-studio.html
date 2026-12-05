@@ -788,6 +788,8 @@
                 </optgroup>
                 <optgroup label="📥 قراء السور الكاملة (تحميل اختياري مع دايرة نسبة)">
                   <option value="obada">📥 الشيخ محمد عبادة (سورة كاملة)</option>
+                  <option value="kaseb">📥 القارئ أحمد كاسب (سورة كاملة)</option>
+                  <option value="mandour">📥 القارئ أحمد السعيد مندور (سورة كاملة)</option>
                   <option value="jleel">📥 الشيخ خالد الجليل (سورة كاملة)</option>
                   <option value="abkr">📥 الشيخ إدريس أبكر (سورة كاملة)</option>
                   <option value="islam">📥 القارئ إسلام صبحي (سورة كاملة)</option>
@@ -871,7 +873,69 @@
             <button type="button" class="btn green" id="btnPlayClipOnly" style="margin-right:auto;">🎧 المقطع كاملاً</button>
           </div>
 
-          <!-- صندوق الضبط الدقيق لبداية ونهاية كل آية على حدة فوق الموجة مباشرة -->
+                    <!-- 🎬 المساعد السهل للمزامنة (يدعم تكرار الشيخ للآيات) -->
+          <div id="easyLiveSyncBox" style="display:flex; flex-direction:column; gap:8px; padding:12px; border-radius:14px; background:linear-gradient(145deg, rgba(16,185,129,0.14), rgba(7,24,18,0.92)); border:1.5px solid rgba(52,211,153,0.52);">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+              <strong style="color:#6ee7b7; font-size:13px;">🎬 المساعد السهل للمزامنة (يدعم تكرار الشيخ للآيات)</strong>
+              <span class="pill-badge ok" id="easySyncStatusBadge">جاهز</span>
+            </div>
+            <div style="font-size:11.5px; color:rgba(247,243,232,0.82); line-height:1.55;" id="easySyncGuideTxt">
+              حرّك المؤشر على الموجة قبل بداية التلاوة بثانية ثم اضغط الزر الأخضر، وكلما ينتقل الشيخ أو يعيد آية اضغط الزر المناسب فقط!
+            </div>
+
+            <!-- زر البدء السهل -->
+            <button type="button" class="tap-giant-btn" id="btnEasySyncStart" style="padding:13px; font-size:14px; background:linear-gradient(135deg,#10b981,#059669); color:#fff;">
+              🎙️ ابدأ التزامن المباشر من مكان المؤشر الآن
+            </button>
+
+            <!-- لوحة التحكم السهلة أثناء الاستماع المباشر -->
+            <div id="easySyncLiveControls" class="hidden" style="display:flex; flex-direction:column; gap:8px;">
+              <div style="padding:9px 11px; border-radius:11px; background:rgba(0,0,0,0.34); border:1px solid rgba(224,190,116,0.34); text-align:center;">
+                <div style="font-size:11px; color:var(--gold); font-weight:700;" id="easySyncNowLabel">في انتظار بداية الآية الأولى...</div>
+                <div style="font-family:'Amiri Quran','Amiri',serif; font-size:18px; color:#fff; margin-top:3px; line-height:1.7;" id="easySyncNowText">—</div>
+              </div>
+
+              <!-- المرحلة 1: تثبيت بداية أول آية -->
+              <button type="button" class="tap-giant-btn" id="btnEasyMarkFirst" style="padding:13px; font-size:14px;">
+                📍 اضغط فور بداية الآية الأولى!
+              </button>
+
+              <!-- المرحلة 2: أزرار الانتقال والتكرار والإنهاء -->
+              <div id="easySyncActiveBtns" class="hidden" style="display:flex; flex-direction:column; gap:7px;">
+                <div class="grid-2">
+                  <button type="button" class="tap-giant-btn" id="btnEasyNextAyah" style="padding:12px 8px; font-size:13.5px; background:linear-gradient(135deg,#10b981,#047857); color:#fff;">
+                    ➡️ الآية التالية
+                  </button>
+                  <button type="button" class="btn gold" id="btnEasyRepeatSame" style="padding:12px 8px; font-size:13px; font-weight:800;">
+                    🔁 الشيخ عاد نفس الآية!
+                  </button>
+                </div>
+
+                <!-- أزرار القفز لأي آية إذا عاد الشيخ آيتين للخلف -->
+                <div style="background:rgba(0,0,0,0.24); border:1px dashed rgba(224,190,116,0.35); border-radius:10px; padding:7px;">
+                  <div style="font-size:11px; color:var(--gold); font-weight:700; margin-bottom:5px;">⏪ لو الشيخ رجع عاد من آية قبلها، اضغط رقمها مباشرة:</div>
+                  <div id="easySyncJumpChips" style="display:flex; flex-wrap:wrap; gap:5px;"></div>
+                </div>
+
+                <div style="display:flex; gap:6px;">
+                  <button type="button" class="btn" id="btnEasyUndoTap" style="padding:9px 10px; font-size:12px;">↩️ تراجع</button>
+                  <button type="button" class="btn red" id="btnEasyFinishClip" style="flex:1; padding:10px; font-size:13px; font-weight:800; background:linear-gradient(135deg,#dc2626,#991b1b); color:#fff; border:none;">
+                    🏁 انتهى المقطع — احفظ المزامنة ✓
+                  </button>
+                </div>
+              </div>
+
+              <!-- ملخص المسار المسجل حتى الآن (يُظهر الإعادات بوضوح) -->
+              <div id="easySyncTimelinePreview" style="font-size:11px; color:#a7f3d0; display:flex; flex-wrap:wrap; gap:4px; align-items:center;"></div>
+            </div>
+          </div>
+
+          <details id="advancedTrimDetails" style="border:1px solid rgba(255,255,255,0.12); border-radius:12px; padding:6px 9px; background:rgba(0,0,0,0.18);">
+            <summary style="cursor:pointer; font-size:12px; font-weight:700; color:var(--muted); padding:4px 2px; list-style:none;">
+              ⚙️ أدوات الضبط الدقيق المتقدمة بالمللي ثانية (اختياري للمحترفين ▾)
+            </summary>
+            <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
+<!-- صندوق الضبط الدقيق لبداية ونهاية كل آية على حدة فوق الموجة مباشرة -->
           <div class="focus-ayah-box" id="focusAyahBox">
             <div class="focus-ayah-head">
               <div style="display:flex; align-items:center; gap:5px;">
@@ -947,6 +1011,8 @@
               </div>
             </div>
           </div>
+            </div>
+          </details>
         </div>
       </details>
 
@@ -1341,6 +1407,8 @@ const FULL_RECITERS = {
 
       // ===== 2. قراء السور الكاملة =====
       obada:  { name: "الشيخ محمد عبادة", initials: "مع", avatar: "https://tse2.mm.bing.net/th/id/OIP.-xjNBJnR2TWA9GJej91FhwHaHa?r=0&pid=Api&h=220&P=0", getUrl: (s) => getObadaSurahUrl(s) },
+      kaseb:  { name: "القارئ أحمد كاسب", initials: "أك", avatar: "", getUrl: (s) => getKasebProSurahUrl(s) },
+      mandour:{ name: "القارئ أحمد السعيد مندور", initials: "أم", avatar: "", getUrl: (s) => getMandourProSurahUrl(s) },
       jleel:  { name: "الشيخ خالد الجليل", initials: "خج", avatar: "https://up.yimg.com/ib/th/id/OIP.aAh5zYHvO2u6ChqRo_YqNAAAAA?pid=Api&rs=1&c=1&qlt=95&w=103&h=103", getUrl: async (s) => `https://server10.mp3quran.net/jleel/${pad3(s)}.mp3` },
       abkr:   { name: "الشيخ إدريس أبكر", initials: "إأ", avatar: "https://tse2.mm.bing.net/th/id/OIP.7ID7s2_gm1q-R91RKACdCQHaHa?r=0&pid=Api&h=220&P=0", getUrl: async (s) => `https://server6.mp3quran.net/abkr/${pad3(s)}.mp3` },
       islam:  { name: "القارئ إسلام صبحي", initials: "إص", avatar: "https://tse4.mm.bing.net/th/id/OIP.hCuiPx0UfNpsNEoNA826pQAAAA?r=0&pid=Api&h=220&P=0", getUrl: async (s) => `https://server14.mp3quran.net/islam/Rewayat-Hafs-A-n-Assem/${pad3(s)}.mp3` },
@@ -1474,6 +1542,9 @@ const FULL_RECITERS = {
       document.getElementById("btnWavePlay").textContent = "▶ تشغيل";
       document.getElementById("btnLivePreviewPlay").textContent = "▶ معاينة بالصوت والكلمات";
 
+      if (prevMode === "easy_live_sync") {
+        if (typeof renderEasySyncLiveUI === "function") renderEasySyncLiveUI();
+      }
       if (prevMode === "ayat_tap") {
         const b = document.getElementById("btnTapAyatSync");
         b.classList.remove("recording");
@@ -1843,24 +1914,41 @@ let activeFocusAyahIdx = 0;
       } catch {}
     }
 
-    function tryRestoreProjectTimings() {
+        function tryRestoreProjectTimings() {
       try {
         const raw = localStorage.getItem(getProjectStorageKey());
         if (!raw) return false;
         const data = JSON.parse(raw);
-        if (!data || !Array.isArray(data.ayat) || data.ayat.length !== projectAyat.length) return false;
+        if (!data || !Array.isArray(data.ayat) || !data.ayat.length) return false;
         if (loadedPcm && data.clipEndSec <= loadedPcm.duration + 0.5 && data.clipEndSec > data.clipStartSec + 0.3) {
-          clipStartSec = data.clipStartSec;
-          clipEndSec = Math.min(loadedPcm.duration, data.clipEndSec);
-          projectAyat.forEach((a, i) => {
-            a.startSec = data.ayat[i].startSec;
-            a.endSec = data.ayat[i].endSec;
-            if (Array.isArray(data.ayat[i].wordTimes) && data.ayat[i].wordTimes.length === a.words.length) {
-              a.wordTimes = data.ayat[i].wordTimes;
-              a.wordSynced = Boolean(data.ayat[i].wordSynced);
-            }
-          });
-          return true;
+          const tplByNum = new Map(projectAyat.map((a) => [a.ayah, a]));
+          const restoredList = [];
+          const seenCounts = new Map();
+          for (const saved of data.ayat) {
+            const tpl = tplByNum.get(saved.ayah);
+            if (!tpl) continue;
+            const prevCnt = seenCounts.get(saved.ayah) || 0;
+            seenCounts.set(saved.ayah, prevCnt + 1);
+            const copy = {
+              ...tpl,
+              words: [...tpl.words],
+              startSec: saved.startSec,
+              endSec: saved.endSec,
+              isRepeat: prevCnt > 0,
+              wordTimes: Array.isArray(saved.wordTimes) && saved.wordTimes.length === tpl.words.length
+                ? [...saved.wordTimes]
+                : [],
+              wordSynced: Boolean(saved.wordSynced)
+            };
+            if (!copy.wordTimes.length) autoDistributeWordsForAyah(copy);
+            restoredList.push(copy);
+          }
+          if (restoredList.length) {
+            clipStartSec = data.clipStartSec;
+            clipEndSec = Math.min(loadedPcm.duration, data.clipEndSec);
+            projectAyat = restoredList;
+            return true;
+          }
         }
       } catch {}
       return false;
@@ -2530,13 +2618,15 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
       box.innerHTML = projectAyat.map((a, i) => `
         <div class="ayah-sync-card ${a.wordSynced ? "synced-words" : ""} ${i === activeFocusAyahIdx ? "is-focused" : ""}" data-focus-card="${i}">
           <div class="ayah-sync-head">
-            <strong style="color:var(--gold); font-size:12.5px;">الآية ${a.ayah} (${(a.endSec - a.startSec).toFixed(2)}ث)</strong>
+            <strong style="color:var(--gold); font-size:12.5px;">الآية ${a.ayah}${a.isRepeat ? " (إعادة 🔁)" : ""} (${(a.endSec - a.startSec).toFixed(2)}ث)</strong>
             <div style="display:flex; gap:4px; flex-wrap:wrap;">
               <button type="button" class="btn ${i === activeFocusAyahIdx ? "gold" : ""}" data-focus-a="${i}" style="padding:4px 8px; font-size:10.5px;">🎯 ضبط بالموجة</button>
               <button type="button" class="btn" data-head-a="${i}" style="padding:4px 7px; font-size:10.5px;" title="سماع أول 1.5 ثانية">أول 1.5ث</button>
               <button type="button" class="btn" data-tail-a="${i}" style="padding:4px 7px; font-size:10.5px;" title="سماع آخر 1.5 ثانية">آخر 1.5ث</button>
               <button type="button" class="btn" data-play-a="${i}" style="padding:4px 8px; font-size:10.5px;">▶ كلها</button>
               <button type="button" class="btn green" data-wbw-a="${i}" style="padding:4px 8px; font-size:10.5px;">🔦 كلمات</button>
+              <button type="button" class="btn gold" data-dup-a="${i}" style="padding:4px 7px; font-size:10.5px;" title="تكرار هذه الآية مرة أخرى">🔁 كرّر</button>
+              <button type="button" class="btn red" data-del-a="${i}" style="padding:4px 7px; font-size:10.5px;" title="حذف هذا المقطع">✕</button>
             </div>
           </div>
           <div class="ayah-arabic-preview">﴿ ${a.text} ﴾</div>
@@ -2582,6 +2672,12 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
           const a = projectAyat[Number(btn.dataset.tailA)];
           if (a) startPcmPlayback(Math.max(a.startSec, a.endSec - 1.5), a.endSec, "single_ayah", wavePlaybackRate);
         });
+      });
+      box.querySelectorAll("[data-dup-a]").forEach((btn) => {
+        btn.addEventListener("click", () => duplicateAyahSegmentManual(Number(btn.dataset.dupA)));
+      });
+      box.querySelectorAll("[data-del-a]").forEach((btn) => {
+        btn.addEventListener("click", () => deleteAyahSegmentManual(Number(btn.dataset.delA)));
       });
       box.querySelectorAll("[data-wbw-a]").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -2661,6 +2757,253 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
         btn.textContent = `🏁 اضغط فور انتهاء الآية (${projectAyat[projectAyat.length - 1].ayah})`;
       }
     }
+
+    
+    // ================= 7B. EASY LIVE DIRECTOR WITH FULL REPEAT SUPPORT (v67) =================
+    let easySyncBaseCatalog = [];
+    let easySyncRecorded = [];
+    let easySyncCurrentAyahNum = 0;
+
+    function cloneAyahFromCatalog(ayahNum, startSec, isRepeat = false) {
+      const tpl = easySyncBaseCatalog.find((x) => x.ayah === ayahNum) || projectAyat.find((x) => x.ayah === ayahNum) || projectAyat[0];
+      if (!tpl) return null;
+      return {
+        surah: tpl.surah,
+        ayah: tpl.ayah,
+        text: tpl.text,
+        tafsir: tpl.tafsir || "",
+        enTrans: tpl.enTrans || "",
+        words: [...(tpl.words || [])],
+        startSec: Number(Math.max(0, startSec).toFixed(2)),
+        endSec: Number((startSec + 4).toFixed(2)),
+        wordTimes: [],
+        wordSynced: false,
+        isRepeat: Boolean(isRepeat)
+      };
+    }
+
+    function getUniqueBaseCatalog() {
+      const seen = new Set();
+      const out = [];
+      for (const a of projectAyat) {
+        if (!seen.has(a.ayah)) {
+          seen.add(a.ayah);
+          out.push(a);
+        }
+      }
+      out.sort((x, y) => x.ayah - y.ayah);
+      return out;
+    }
+
+    function renderEasySyncLiveUI() {
+      const liveWrap = document.getElementById("easySyncLiveControls");
+      const startBtn = document.getElementById("btnEasySyncStart");
+      const firstBtn = document.getElementById("btnEasyMarkFirst");
+      const activeBtns = document.getElementById("easySyncActiveBtns");
+      const badge = document.getElementById("easySyncStatusBadge");
+      const nowLbl = document.getElementById("easySyncNowLabel");
+      const nowTxt = document.getElementById("easySyncNowText");
+      const nextBtn = document.getElementById("btnEasyNextAyah");
+      const repBtn = document.getElementById("btnEasyRepeatSame");
+      const chipsWrap = document.getElementById("easySyncJumpChips");
+      const tlWrap = document.getElementById("easySyncTimelinePreview");
+      if (!liveWrap || !startBtn) return;
+
+      const isRec = playMode === "easy_live_sync";
+      liveWrap.classList.toggle("hidden", !isRec);
+      startBtn.classList.toggle("hidden", isRec);
+      if (!isRec) {
+        if (badge) badge.textContent = projectAyat.some((a) => a.isRepeat) ? (projectAyat.length + " مقاطع (بالإعادات)") : "جاهز";
+        return;
+      }
+
+      if (badge) badge.textContent = "🔴 جاري الاستماع والتسجيل...";
+      const hasStartedFirst = easySyncRecorded.length > 0;
+      firstBtn?.classList.toggle("hidden", hasStartedFirst);
+      activeBtns?.classList.toggle("hidden", !hasStartedFirst);
+
+      if (!hasStartedFirst) {
+        const firstA = easySyncBaseCatalog[0];
+        if (firstBtn && firstA) firstBtn.textContent = "📍 الشيخ بدأ الآن — الآية (" + firstA.ayah + ")";
+        if (nowLbl && firstA) nowLbl.textContent = "استمع للشيخ واضغط الزر فور بداية الآية " + firstA.ayah;
+        if (nowTxt && firstA) nowTxt.textContent = "﴿ " + firstA.text + " ﴾";
+      } else {
+        const curSeg = easySyncRecorded[easySyncRecorded.length - 1];
+        const catIdx = easySyncBaseCatalog.findIndex((x) => x.ayah === curSeg.ayah);
+        const nextCat = catIdx >= 0 && catIdx + 1 < easySyncBaseCatalog.length ? easySyncBaseCatalog[catIdx + 1] : null;
+
+        if (nowLbl) {
+          nowLbl.textContent = "يُقرأ الآن: الآية " + curSeg.ayah + (curSeg.isRepeat ? " (إعادة 🔁)" : "") + " — بدأت عند " + fmtTime(curSeg.startSec);
+        }
+        if (nowTxt) nowTxt.textContent = "﴿ " + curSeg.text + " ﴾";
+        if (repBtn) repBtn.textContent = "🔁 الشيخ عاد آية (" + curSeg.ayah + ")";
+        if (nextBtn) {
+          if (nextCat) {
+            nextBtn.disabled = false;
+            nextBtn.textContent = "➡️ الآية التالية (" + nextCat.ayah + ")";
+          } else {
+            nextBtn.disabled = true;
+            nextBtn.textContent = "✓ آخر آية (اضغط إنهاء أو إعادة)";
+          }
+        }
+      }
+
+      if (chipsWrap) {
+        chipsWrap.innerHTML = easySyncBaseCatalog.map((item) => {
+          const isCur = hasStartedFirst && easySyncRecorded[easySyncRecorded.length - 1].ayah === item.ayah;
+          return '<button type="button" class="btn ' + (isCur ? "gold" : "") + '" data-easy-jump-ayah="' + item.ayah + '" style="padding:5px 10px; font-size:11.5px; font-weight:700;">آية ' + item.ayah + '</button>';
+        }).join("");
+
+        chipsWrap.querySelectorAll("[data-easy-jump-ayah]").forEach((ch) => {
+          ch.addEventListener("click", () => {
+            easySyncJumpToAyah(Number(ch.dataset.easyJumpAyah));
+          });
+        });
+      }
+
+      if (tlWrap) {
+        if (!easySyncRecorded.length) {
+          tlWrap.innerHTML = "";
+        } else {
+          tlWrap.innerHTML = '<span style="color:var(--muted);">المسار المسجل:</span> ' + easySyncRecorded.map((seg) =>
+            '<span style="padding:2px 7px; border-radius:999px; background:' + (seg.isRepeat ? "rgba(224,190,116,0.22)" : "rgba(16,185,129,0.2)") + '; color:' + (seg.isRepeat ? "#f7e2a8" : "#a7f3d0") + '; font-weight:700;">آية ' + seg.ayah + (seg.isRepeat ? " 🔁" : "") + '</span>'
+          ).join(" ← ");
+        }
+      }
+    }
+
+    function startEasyLiveSync() {
+      if (!loadedPcm || !projectAyat.length) return showToast("حمّل الصوت والآيات أولاً من الزر بالأعلى.");
+      easySyncBaseCatalog = getUniqueBaseCatalog();
+      easySyncRecorded = [];
+      easySyncCurrentAyahNum = easySyncBaseCatalog[0]?.ayah || 1;
+
+      const startAt = Math.max(0, Math.min(loadedPcm.duration - 1, waveCursorSec));
+      startPcmPlayback(startAt, loadedPcm.duration, "easy_live_sync", 1);
+      renderEasySyncLiveUI();
+      showToast("🎙️ اسمع الشيخ واضغط «📍 بداية الآية» فور ما يبدأ!");
+    }
+
+    function easySyncMarkFirst() {
+      if (playMode !== "easy_live_sync" || !easySyncBaseCatalog.length) return;
+      const nowSec = Number(getCurrentPlaySec().toFixed(2));
+      const seg = cloneAyahFromCatalog(easySyncBaseCatalog[0].ayah, nowSec, false);
+      if (seg) {
+        easySyncRecorded = [seg];
+        easySyncCurrentAyahNum = seg.ayah;
+        renderEasySyncLiveUI();
+      }
+    }
+
+    function easySyncJumpToAyah(targetAyahNum) {
+      if (playMode !== "easy_live_sync" || !easySyncRecorded.length) return;
+      const nowSec = Number(getCurrentPlaySec().toFixed(2));
+      const prev = easySyncRecorded[easySyncRecorded.length - 1];
+      prev.endSec = Number(Math.max(prev.startSec + 0.35, nowSec).toFixed(2));
+
+      const alreadyUsed = easySyncRecorded.some((x) => x.ayah === targetAyahNum);
+      const nextSeg = cloneAyahFromCatalog(targetAyahNum, prev.endSec, alreadyUsed);
+      if (nextSeg) {
+        easySyncRecorded.push(nextSeg);
+        easySyncCurrentAyahNum = targetAyahNum;
+        renderEasySyncLiveUI();
+        showToast(alreadyUsed ? ("🔁 تم تسجيل إعادة الآية (" + targetAyahNum + ")") : ("➡️ انتقال إلى الآية (" + targetAyahNum + ")"));
+      }
+    }
+
+    function easySyncNextAyah() {
+      if (playMode !== "easy_live_sync") return;
+      if (!easySyncRecorded.length) return easySyncMarkFirst();
+      const cur = easySyncRecorded[easySyncRecorded.length - 1];
+      const idx = easySyncBaseCatalog.findIndex((x) => x.ayah === cur.ayah);
+      if (idx >= 0 && idx + 1 < easySyncBaseCatalog.length) {
+        easySyncJumpToAyah(easySyncBaseCatalog[idx + 1].ayah);
+      } else {
+        easySyncFinishClip();
+      }
+    }
+
+    function easySyncRepeatSame() {
+      if (playMode !== "easy_live_sync" || !easySyncRecorded.length) return;
+      const cur = easySyncRecorded[easySyncRecorded.length - 1];
+      easySyncJumpToAyah(cur.ayah);
+    }
+
+    function easySyncUndoLast() {
+      if (playMode !== "easy_live_sync" || !easySyncRecorded.length) return;
+      easySyncRecorded.pop();
+      renderEasySyncLiveUI();
+      showToast("↩️ تم التراجع عن آخر ضغطة");
+    }
+
+    function easySyncFinishClip() {
+      if (playMode !== "easy_live_sync") return;
+      if (!easySyncRecorded.length) {
+        stopAllPlayback();
+        renderEasySyncLiveUI();
+        return showToast("لم يتم تسجيل أي آية بعد.");
+      }
+      const nowSec = Number(getCurrentPlaySec().toFixed(2));
+      const last = easySyncRecorded[easySyncRecorded.length - 1];
+      last.endSec = Number(Math.max(last.startSec + 0.4, nowSec).toFixed(2));
+
+      projectAyat = easySyncRecorded.map((seg) => {
+        autoDistributeWordsForAyah(seg);
+        return seg;
+      });
+      activeFocusAyahIdx = 0;
+      stopAllPlayback();
+      syncClipBoundsFromAyat();
+      renderAyatListUI();
+      populateWbwAyahSelector();
+      saveProjectTimings();
+      renderEasySyncLiveUI();
+      renderStaticPreview();
+      showToast("✅ تم حفظ المزامنة (" + projectAyat.length + " مقاطع) — اضغط «معاينة» أو «تصدير MP4» فوراً!");
+    }
+
+    function duplicateAyahSegmentManual(idx) {
+      const src = projectAyat[idx];
+      if (!src) return;
+      const dur = Math.max(1.2, src.endSec - src.startSec);
+      const maxDur = loadedPcm ? loadedPcm.duration : (src.endSec + dur + 10);
+      const newStart = Number(Math.min(maxDur - 0.5, src.endSec).toFixed(2));
+      const newEnd = Number(Math.min(maxDur, newStart + dur).toFixed(2));
+      const copy = {
+        ...src,
+        words: [...src.words],
+        startSec: newStart,
+        endSec: Math.max(newStart + 0.4, newEnd),
+        wordTimes: [],
+        wordSynced: false,
+        isRepeat: true
+      };
+      autoDistributeWordsForAyah(copy);
+      projectAyat.splice(idx + 1, 0, copy);
+      syncClipBoundsFromAyat();
+      renderAyatListUI();
+      populateWbwAyahSelector();
+      saveProjectTimings();
+      showToast("🔁 تمت إضافة إعادة للآية (" + src.ayah + ") ✓");
+    }
+
+    function deleteAyahSegmentManual(idx) {
+      if (projectAyat.length <= 1) return showToast("لا يمكن حذف الآية الوحيدة.");
+      projectAyat.splice(idx, 1);
+      activeFocusAyahIdx = Math.min(activeFocusAyahIdx, projectAyat.length - 1);
+      syncClipBoundsFromAyat();
+      renderAyatListUI();
+      populateWbwAyahSelector();
+      saveProjectTimings();
+      showToast("🗑️ تم حذف المقطع ✓");
+    }
+
+    document.getElementById("btnEasySyncStart")?.addEventListener("click", startEasyLiveSync);
+    document.getElementById("btnEasyMarkFirst")?.addEventListener("click", easySyncMarkFirst);
+    document.getElementById("btnEasyNextAyah")?.addEventListener("click", easySyncNextAyah);
+    document.getElementById("btnEasyRepeatSame")?.addEventListener("click", easySyncRepeatSame);
+    document.getElementById("btnEasyUndoTap")?.addEventListener("click", easySyncUndoLast);
+    document.getElementById("btnEasyFinishClip")?.addEventListener("click", easySyncFinishClip);
 
     // ================= 8. STEP 3: WORD-BY-WORD TAP SYNC STUDIO =================
     function populateWbwAyahSelector() {
