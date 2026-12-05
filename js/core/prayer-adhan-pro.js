@@ -17,12 +17,54 @@
 
   // ================= 1. قائمة المؤذنين (مدمجة أوفلاين في APK + احتياطي أونلاين) =================
   const MUEZZINS = [
-    { id: "adhan_makkah", name: "الحرم المكي (الشيخ علي ملا)", short: "الحرم المكي", local: "assets/adhan/adhan_makkah.mp3", online: "https://www.islamcan.com/audio/adhan/azan1.mp3" },
-    { id: "adhan_madinah", name: "المسجد النبوي الشريف", short: "المسجد النبوي", local: "assets/adhan/adhan_madinah.mp3", online: "https://www.islamcan.com/audio/adhan/azan2.mp3" },
-    { id: "adhan_egypt", name: "الأذان المصري الخاشع", short: "الأذان المصري", local: "assets/adhan/adhan_egypt.mp3", online: "https://www.islamcan.com/audio/adhan/azan3.mp3" },
-    { id: "adhan_afasy", name: "الشيخ مشاري راشد العفاسي", short: "العفاسي", local: "assets/adhan/adhan_afasy.mp3", online: "https://www.islamcan.com/audio/adhan/azan15.mp3" },
-    { id: "adhan_aqsa", name: "أذان المسجد الأقصى", short: "المسجد الأقصى", local: "assets/adhan/adhan_aqsa.mp3", online: "https://www.islamcan.com/audio/adhan/azan6.mp3" },
-    { id: "adhan_takbeer", name: "تكبيرات هادئة (أذان قصير)", short: "تكبيرات", local: "assets/adhan/adhan_takbeer.mp3", online: "https://www.islamcan.com/audio/adhan/azan20.mp3" }
+    {
+      id: "adhan_makkah",
+      name: "مؤذن قناة تلاوات (الحرم المكي)",
+      short: "قناة تلاوات • الحرم المكي",
+      local: "assets/adhan/adhan_makkah.mp3",
+      online: "https://cdn.aladhan.com/audio/adhans/a1.mp3",
+      urls: ["https://cdn.aladhan.com/audio/adhans/a1.mp3", "https://www.islamcan.com/audio/adhan/azan1.mp3"]
+    },
+    {
+      id: "adhan_afasy",
+      name: "الشيخ مشاري راشد العفاسي",
+      short: "مشاري العفاسي",
+      local: "assets/adhan/adhan_afasy.mp3",
+      online: "https://cdn.aladhan.com/audio/adhans/a9.mp3",
+      urls: ["https://cdn.aladhan.com/audio/adhans/a9.mp3", "https://www.islamcan.com/audio/adhan/azan19.mp3", "https://cdn.aladhan.com/audio/adhans/a3.mp3"]
+    },
+    {
+      id: "adhan_tilawat_calm",
+      name: "مؤذن قناة تلاوات الخاشع",
+      short: "قناة تلاوات الخاشع",
+      local: "assets/adhan/adhan_tilawat_calm.mp3",
+      online: "https://cdn.aladhan.com/audio/adhans/a3.mp3",
+      urls: ["https://cdn.aladhan.com/audio/adhans/a3.mp3", "https://cdn.aladhan.com/audio/adhans/a1.mp3"]
+    },
+    {
+      id: "adhan_madinah",
+      name: "أذان المسجد النبوي الشريف",
+      short: "المسجد النبوي",
+      local: "assets/adhan/adhan_madinah.mp3",
+      online: "https://cdn.aladhan.com/audio/adhans/a2.mp3",
+      urls: ["https://cdn.aladhan.com/audio/adhans/a2.mp3", "https://www.islamcan.com/audio/adhan/azan2.mp3"]
+    },
+    {
+      id: "adhan_egypt",
+      name: "الأذان المصري الخاشع",
+      short: "الأذان المصري",
+      local: "assets/adhan/adhan_egypt.mp3",
+      online: "https://cdn.aladhan.com/audio/adhans/a4.mp3",
+      urls: ["https://cdn.aladhan.com/audio/adhans/a4.mp3", "https://www.islamcan.com/audio/adhan/azan3.mp3"]
+    },
+    {
+      id: "adhan_aqsa",
+      name: "أذان المسجد الأقصى المبارك",
+      short: "المسجد الأقصى",
+      local: "assets/adhan/adhan_aqsa.mp3",
+      online: "https://cdn.aladhan.com/audio/adhans/a7.mp3",
+      urls: ["https://cdn.aladhan.com/audio/adhans/a7.mp3", "https://www.islamcan.com/audio/adhan/azan6.mp3"]
+    }
   ];
 
   const CALC_METHODS = {
@@ -54,13 +96,29 @@
     { name: "الجزائر", lat: 36.7538, lng: 3.0588, method: "mwl" }
   ];
 
+  const TP_SVG = {
+    pin: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>',
+    dome: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3c-2.8 2.4-5 4.8-5 8v9h10v-9c0-3.2-2.2-5.6-5-8Z"/><path d="M3 20h18"/><path d="M5 20v-7l1-2 1 2v7"/><path d="M17 20v-7l1-2 1 2v7"/></svg>',
+    bellOn: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
+    bellOff: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5"/><path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><line x1="2" y1="2" x2="22" y2="22"/></svg>',
+    play: '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5.5v13l11-6.5-11-6.5Z"/></svg>',
+    stop: '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
+    sliders: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg>',
+    fajr: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
+    sunrise: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v4m-7.07 4.93 1.41 1.41M2 18h20m-2.93-7.07-1.41 1.41M16 18a4 4 0 0 0-8 0"/></svg>',
+    dhuhr: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
+    asr: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="10" r="3.5"/><path d="M12 3v1.5M5.5 6.5l1.2 1.2M18.5 6.5l-1.2 1.2M3 16h18M6 20h12"/></svg>',
+    maghrib: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 10V4m4 10 1.5-1.5M8 14l-1.5-1.5M2 18h20M16 18a4 4 0 0 0-8 0M6 21h12"/></svg>',
+    isha: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/><path d="M19 3v4M21 5h-4"/></svg>'
+  };
+
   const PRAYERS_META = [
-    { key: "Fajr", label: "الفجر", icon: "🌙", hasAdhan: true },
-    { key: "Sunrise", label: "الشروق", icon: "🌅", hasAdhan: false },
-    { key: "Dhuhr", label: "الظهر", icon: "☀️", hasAdhan: true },
-    { key: "Asr", label: "العصر", icon: "🌤️", hasAdhan: true },
-    { key: "Maghrib", label: "المغرب", icon: "🌇", hasAdhan: true },
-    { key: "Isha", label: "العشاء", icon: "✨", hasAdhan: true }
+    { key: "Fajr", label: "الفجر", icon: TP_SVG.fajr, hasAdhan: true },
+    { key: "Sunrise", label: "الشروق", icon: TP_SVG.sunrise, hasAdhan: false },
+    { key: "Dhuhr", label: "الظهر", icon: TP_SVG.dhuhr, hasAdhan: true },
+    { key: "Asr", label: "العصر", icon: TP_SVG.asr, hasAdhan: true },
+    { key: "Maghrib", label: "المغرب", icon: TP_SVG.maghrib, hasAdhan: true },
+    { key: "Isha", label: "العشاء", icon: TP_SVG.isha, hasAdhan: true }
   ];
 
   // ================= 2. المحرك الفلكي لحساب مواقيت الصلاة أوفلاين 100% =================
@@ -279,7 +337,10 @@
     const plugin = getNativePlugin();
     if (plugin) plugin.stopAdhan().catch(() => {});
     const qBtn = document.getElementById("tpQuickTestAdhanBtn");
-    if (qBtn) qBtn.textContent = "▶ تجربة الأذان";
+    if (qBtn) {
+      qBtn.innerHTML = TP_SVG.play + "<span>تجربة الأذان</span>";
+      qBtn.classList.remove("is-playing");
+    }
     document.querySelectorAll("[data-preview-muezzin]").forEach((b) => {
       b.textContent = "▶ استماع";
       b.classList.remove("is-playing");
@@ -293,22 +354,40 @@
       return;
     }
     stopPreviewAdhan();
-    isPreviewingId = m.id;
+    const mainAudio = document.getElementById("audioElement");
+    if (mainAudio && !mainAudio.paused) mainAudio.pause();
 
+    isPreviewingId = m.id;
     const activeBtn = document.querySelector(`[data-preview-muezzin="${m.id}"]`);
     if (activeBtn) {
       activeBtn.textContent = "⏹ إيقاف";
       activeBtn.classList.add("is-playing");
     }
+    const qBtn = document.getElementById("tpQuickTestAdhanBtn");
+    if (qBtn && isTestBtn) {
+      qBtn.innerHTML = TP_SVG.stop + "<span>إيقاف الأذان</span>";
+      qBtn.classList.add("is-playing");
+    }
 
-    previewAudio.src = m.local;
-    previewAudio.play().catch(() => {
-      previewAudio.src = m.online;
-      previewAudio.play().catch(() => {
+    const isNative = Boolean(window.Capacitor?.isNativePlatform?.());
+    const sources = isNative
+      ? [m.local, ...(m.urls || [m.online])]
+      : [...(m.urls || [m.online]), m.local];
+
+    let idx = 0;
+    const tryNext = () => {
+      if (isPreviewingId !== m.id) return;
+      if (idx >= sources.length) {
         stopPreviewAdhan();
-        toast("تعذر تشغيل صوت الأذان — تأكد من الاتصال أو ثبّت نسخة الـ APK الأوفلاين.");
-      });
-    });
+        toast("تعذر تشغيل صوت الأذان — تأكد من الاتصال بالإنترنت.");
+        return;
+      }
+      previewAudio.src = sources[idx++];
+      previewAudio.load();
+      previewAudio.play().catch(() => tryNext());
+    };
+    previewAudio.onerror = () => tryNext();
+    tryNext();
   }
 
   previewAudio.addEventListener("ended", stopPreviewAdhan);
@@ -567,9 +646,38 @@
     card.id = "tilawatHomePrayerCard";
     card.className = "tp-home-card";
     card.innerHTML = `
+      <svg class="tp-mosque-bg" viewBox="0 0 800 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <defs>
+          <radialGradient id="tpMoonGlow" cx="18%" cy="20%" r="38%">
+            <stop offset="0%" stop-color="#e7c980" stop-opacity="0.30"/>
+            <stop offset="60%" stop-color="#e0be74" stop-opacity="0.06"/>
+            <stop offset="100%" stop-color="#e0be74" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="tpDomeGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#e0be74" stop-opacity="0.24"/>
+            <stop offset="100%" stop-color="#05140f" stop-opacity="0.05"/>
+          </linearGradient>
+        </defs>
+        <rect width="800" height="320" fill="url(#tpMoonGlow)"/>
+        <g fill="#f3d999" opacity="0.48">
+          <circle cx="90" cy="48" r="1.4"/><circle cx="170" cy="30" r="1.1"/><circle cx="245" cy="64" r="1.3"/>
+          <circle cx="660" cy="40" r="1.2"/><circle cx="725" cy="72" r="1.5"/><circle cx="540" cy="36" r="1"/>
+          <path d="M126 32a18 18 0 1 0 17 24 14 14 0 1 1-17-24Z" opacity="0.7"/>
+        </g>
+        <g fill="url(#tpDomeGrad)" stroke="#e0be74" stroke-opacity="0.18" stroke-width="1">
+          <rect x="64" y="128" width="16" height="192"/><path d="M61 128 L72 92 L83 128 Z"/><line x1="72" y1="80" x2="72" y2="92"/>
+          <path d="M110 220 C110 142, 168 112, 200 84 C232 112, 290 142, 290 220 Z"/>
+          <line x1="200" y1="68" x2="200" y2="85"/><circle cx="200" cy="65" r="3.5" fill="#e0be74" fill-opacity="0.4"/>
+          <path d="M295 235 C295 190, 330 170, 355 156 C380 170, 415 190, 415 235 Z"/>
+          <path d="M18 242 C18 205, 42 190, 62 180 C82 190, 106 205, 106 242 Z"/>
+          <rect x="438" y="156" width="12" height="164" opacity="0.7"/><path d="M435 156 L444 128 L453 156 Z" opacity="0.7"/>
+          <rect x="0" y="220" width="800" height="100" fill="#04110c" fill-opacity="0.48" stroke="none"/>
+        </g>
+      </svg>
+
       <div class="tp-top-bar">
         <button type="button" class="tp-loc-pill" id="tpOpenLocBtn" title="تحديث الموقع أو اختيار المدينة">
-          <span>📍</span>
+          ${TP_SVG.pin}
           <span id="tpLocLabel">${coords.label}</span>
           <span style="opacity:0.65; font-size:10px;">▾</span>
         </button>
@@ -580,22 +688,21 @@
         <div class="tp-next-block">
           <span class="tp-next-eyebrow" id="tpNextEyebrow">الصلاة القادمة</span>
           <div class="tp-next-name" id="tpNextPrayerName">—</div>
-          <span class="tp-next-eyebrow" id="tpMuezzinSummary">🕌 المؤذن: —</span>
+          <span class="tp-muezzin-chip" id="tpMuezzinSummary">${TP_SVG.dome}<span>المؤذن: —</span></span>
         </div>
         <div class="tp-countdown-box">
           <div class="tp-countdown-digits" id="tpCountdownClock">--:--:--</div>
           <span class="tp-countdown-sub" id="tpPreAlertBadge">متبقي على الأذان</span>
+          <div class="tp-progress-wrap"><div class="tp-progress-fill" id="tpPrayerProgressFill"></div></div>
         </div>
       </div>
 
       <div class="tp-grid-6" id="tpTimesGrid"></div>
 
       <div class="tp-footer-bar">
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button type="button" class="tp-action-chip gold" id="tpOpenAdhanSettingsBtn">🕌 المؤذن وإعدادات الأذان</button>
-          <button type="button" class="tp-action-chip" id="tpOpenRemindersQuickBtn">🔔 التذكيرات اليومية</button>
-        </div>
-        <button type="button" class="tp-action-chip" id="tpQuickTestAdhanBtn">▶ تجربة الأذان</button>
+        <button type="button" class="tp-action-chip gold" id="tpOpenAdhanSettingsBtn">${TP_SVG.sliders}<span>المؤذن وإعدادات الأذان</span></button>
+        <button type="button" class="tp-action-chip" id="tpQuickTestAdhanBtn">${TP_SVG.play}<span>تجربة الأذان</span></button>
+        <button type="button" class="tp-action-chip" id="tpOpenRemindersQuickBtn">${TP_SVG.bellOn}<span>التذكيرات</span></button>
       </div>
     `;
 
@@ -607,12 +714,8 @@
       if (typeof window.openTilawatRemindersModal === "function") window.openTilawatRemindersModal();
     });
     document.getElementById("tpQuickTestAdhanBtn")?.addEventListener("click", () => {
-      if (isPreviewingId && !previewAudio.paused) {
-        stopPreviewAdhan();
-      } else {
-        playMuezzinAudio(settings.muezzinId, true);
-        document.getElementById("tpQuickTestAdhanBtn").textContent = "⏹ إيقاف الأذان";
-      }
+      if (isPreviewingId && !previewAudio.paused) stopPreviewAdhan();
+      else playMuezzinAudio(settings.muezzinId, true);
     });
   }
 
@@ -803,7 +906,7 @@
 
     const mObj = MUEZZINS.find((x) => x.id === settings.muezzinId) || MUEZZINS[0];
     const mSum = document.getElementById("tpMuezzinSummary");
-    if (mSum) mSum.textContent = settings.enabled ? `🕌 المؤذن: ${mObj.short}` : "🔕 الأذان متوقف حالياً";
+    if (mSum) mSum.innerHTML = settings.enabled ? `${TP_SVG.dome}<span>${mObj.short}</span>` : `${TP_SVG.bellOff}<span>الأذان متوقف</span>`;
 
     const preBadge = document.getElementById("tpPreAlertBadge");
     if (preBadge) {
@@ -821,9 +924,7 @@
         const isOn = pm.hasAdhan ? Boolean(settings.enabled && settings.prayers[pm.key]) : true;
         return `
           <div class="tp-tile ${isNext ? "is-next" : ""} ${pm.hasAdhan && !isOn ? "is-muted" : ""}" data-toggle-prayer="${pm.key}" title="${pm.hasAdhan ? "اضغط لتفعيل أو كتم أذان " + pm.label : "وقت الشروق"}">
-            <span class="tp-tile-name">${pm.icon} ${pm.label}</span>
-            <span class="tp-tile-time">${info.time12}</span>
-            <span class="tp-tile-bell">${pm.hasAdhan ? (isOn ? "🔔 مفعّل" : "🔕 صامت") : "شروق"}</span>
+            <span class="tp-tile-head">${pm.icon}<span>${pm.label}</span></span><span class="tp-tile-time">${info.time12}</span><span class="tp-tile-bell">${pm.hasAdhan ? (isOn ? TP_SVG.bellOn + "<span>مفعّل</span>" : TP_SVG.bellOff + "<span>صامت</span>") : "شروق"}</span>
           </div>`;
       }).join("");
 
@@ -878,6 +979,8 @@
     const clkEl = document.getElementById("tpCountdownClock");
     if (nameEl) nameEl.textContent = next.key === "Sunrise" ? "شروق الشمس" : `صلاة ${next.label}`;
     if (clkEl) clkEl.textContent = `${hh}:${mm}:${ss}`;
+    const progEl = document.getElementById("tpPrayerProgressFill");
+    if (progEl) progEl.style.width = Math.max(8, Math.min(98, 100 - Math.round((diffSec / 14400) * 100))) + "%";
 
     const oldName = document.getElementById("nextPrayerName");
     const oldClk = document.getElementById("nextPrayerCountdown");

@@ -32,13 +32,13 @@ jobs:
           cp -f *.html *.json sw.js www/ 2>/dev/null || true
           cp -rf assets css js ota www/ 2>/dev/null || true
 
-          # تنزيل أصوات المؤذنين الـ 6 لدمجها أوفلاين داخل الـ APK
-          curl -fsSL "https://www.islamcan.com/audio/adhan/azan1.mp3" -o www/assets/adhan/adhan_makkah.mp3 || true
-          curl -fsSL "https://www.islamcan.com/audio/adhan/azan2.mp3" -o www/assets/adhan/adhan_madinah.mp3 || true
-          curl -fsSL "https://www.islamcan.com/audio/adhan/azan3.mp3" -o www/assets/adhan/adhan_egypt.mp3 || true
-          curl -fsSL "https://www.islamcan.com/audio/adhan/azan15.mp3" -o www/assets/adhan/adhan_afasy.mp3 || true
-          curl -fsSL "https://www.islamcan.com/audio/adhan/azan6.mp3" -o www/assets/adhan/adhan_aqsa.mp3 || true
-          curl -fsSL "https://www.islamcan.com/audio/adhan/azan20.mp3" -o www/assets/adhan/adhan_takbeer.mp3 || true
+          # تنزيل أصوات المؤذنين الـ 6 (قناة تلاوات + العفاسي الأصلي) لدمجها أوفلاين داخل الـ APK
+          curl -fsSL "https://cdn.aladhan.com/audio/adhans/a1.mp3" -o www/assets/adhan/adhan_makkah.mp3 || curl -fsSL "https://www.islamcan.com/audio/adhan/azan1.mp3" -o www/assets/adhan/adhan_makkah.mp3 || true
+          curl -fsSL "https://cdn.aladhan.com/audio/adhans/a2.mp3" -o www/assets/adhan/adhan_madinah.mp3 || curl -fsSL "https://www.islamcan.com/audio/adhan/azan2.mp3" -o www/assets/adhan/adhan_madinah.mp3 || true
+          curl -fsSL "https://cdn.aladhan.com/audio/adhans/a4.mp3" -o www/assets/adhan/adhan_egypt.mp3 || curl -fsSL "https://www.islamcan.com/audio/adhan/azan3.mp3" -o www/assets/adhan/adhan_egypt.mp3 || true
+          curl -fsSL "https://cdn.aladhan.com/audio/adhans/a9.mp3" -o www/assets/adhan/adhan_afasy.mp3 || curl -fsSL "https://cdn.aladhan.com/audio/adhans/a3.mp3" -o www/assets/adhan/adhan_afasy.mp3 || true
+          curl -fsSL "https://cdn.aladhan.com/audio/adhans/a7.mp3" -o www/assets/adhan/adhan_aqsa.mp3 || curl -fsSL "https://www.islamcan.com/audio/adhan/azan6.mp3" -o www/assets/adhan/adhan_aqsa.mp3 || true
+          curl -fsSL "https://cdn.aladhan.com/audio/adhans/a3.mp3" -o www/assets/adhan/adhan_tilawat_calm.mp3 || true
 
           cat << 'EOF' > build-bundle.js
           const fs = require("fs");
