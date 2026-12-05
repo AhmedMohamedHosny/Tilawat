@@ -16,6 +16,7 @@ import {
   saveSiteBanner,
   subscribeSiteBanner
 } from "./firebase.js";
+import { DEFAULT_CHANNEL_CONFIG, subscribeChannelConfig, saveChannelConfig } from "../channel/channel-core.js";
 
 const CLOUDINARY_CLOUD_NAME = "ng39glhi";
 const CLOUDINARY_UPLOAD_PRESET = "tilawat";
@@ -523,6 +524,7 @@ const targetRec = (window.TILAWAT_RECITERS || []).find((r) => r.name === reciter
     }
   });
 
+  initRamadanAdminPanel(showToast);
   renderAdminLists(showToast, onContentUpdated);
 }
 
@@ -690,4 +692,228 @@ function escapeHtml(str = "") {
   return String(str).replace(/[&<>"']/g, (m) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[m]));
+}
+
+
+// ================= 7. إدارة سلسلة رمضانيات تلاوات (من لوحة المشرف مباشرة) =================
+function initRamadanAdminPanel(showToast) {
+  const form = document.getElementById("adminRamadanForm");
+  const listWrap = document.getElementById("admRamadanList");
+  const countEl = document.getElementById("admRamadanCount");
+  const enabledChk = document.getElementById("admRamadanEnabled");
+  const submitBtn = document.getElementById("admRamadanSubmitBtn");
+  const cancelBtn = document.getElementById("admRamadanCancelEditBtn");
+  const restoreBtn = document.getElementById("admRamadanRestoreBtn");
+  const progEl = document.getElementById("admRamadanUploadProg");
+  if (!form || !listWrap) return;
+
+  let ramadanEnabled = true;
+  let ramadanItems = Array.isArray(DEFAULT_CHANNEL_CONFIG.ramadaniyatList)
+    ? [...DEFAULT_CHANNEL_CONFIG.ramadaniyatList]
+    : [];
+  let editingIndex = -1;
+
+  function normItem(raw, idx) {
+    const d = Number(raw.day || raw.dayNum || idx + 1);
+    return {
+      id: raw.id || "ramadan_" + Date.now() + "_" + idx,
+      day: d,
+      dayNum: d,
+      category: raw.category || "heritage",
+      hijriDate: raw.hijriDate || (d + " رمضان 1448 هـ"),
+      gregDate: raw.gregDate || raw.gregorianDate || "",
+      gregorianDate: raw.gregorianDate || raw.gregDate || "",
+      releaseTime: raw.releaseTime || "05:30 م",
+      reciterName: raw.reciterName || "",
+      surahName: raw.surahName || "",
+      note: raw.note || "",
+      audioUrl: raw.audioUrl || ""
+    };
+  }
+
+  function resetFormMode() {
+    editingIndex = -1;
+    form.reset();
+    if (enabledChk) enabledChk.checked = ramadanEnabled;
+    document.getElementById("admRamadanDay").value = String(Math.min(30, ramadanItems.length + 1));
+    document.getElementById("admRamadanTime").value = "05:30 م";
+    submitBtn.textContent = "حفظ وإضافة التلاوة للجميع";
+    cancelBtn?.classList.add("hidden");
+  }
+
+  async function persistRamadan(msg) {
+    const sorted = ramadanItems.map(normItem).sort((a, b) => a.day - b.day);
+    ramadanItems = sorted;
+    await saveChannelConfig({
+      ramadaniyatEnabled: ramadanEnabled,
+      ramadaniyatList: sorted
+    });
+    renderList();
+    if (msg) showToast(msg);
+  }
+
+  function renderList() {
+    if (countEl) countEl.textContent = String(ramadanItems.length);
+    if (enabledChk) enabledChk.checked = ramadanEnabled;
+    if (!ramadanItems.length) {
+      listWrap.innerHTML = '<p class="muted">لا توجد تلاوات مضافة في جدول رمضان حالياً.</p>';
+      return;
+    }
+
+    listWrap.innerHTML = ramadanItems
+      .map((item, idx) => `
+        <div class="admin-row">
+          <div style="min-width:0; flex:1;">
+            <strong>اليوم ${item.day || item.dayNum || idx + 1} — ${escapeHtml(item.reciterName)}</strong>
+            <div class="surah-meta">${escapeHtml(item.surahName)} • ${escapeHtml(item.hijriDate || "")}</div>
+          </div>
+          <div style="display:flex; gap:6px; flex-shrink:0;">
+            <button type="button" class="chip-btn" data-edit-rm="${idx}">تعديل</button>
+            <button type="button" class="btn-danger" data-del-rm="${idx}">حذف</button>
+          </div>
+        </div>`)
+      .join("");
+
+    listWrap.querySelectorAll("[data-edit-rm]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.editRm);
+        const it = ramadanItems[idx];
+        if (!it) return;
+        editingIndex = idx;
+        document.getElementById("admRamadanDay").value = String(it.day || it.dayNum || idx + 1);
+        document.getElementById("admRamadanCategory").value = it.category || "heritage";
+        document.getElementById("admRamadanHijri").value = it.hijriDate || "";
+        document.getElementById("admRamadanGreg").value = it.gregorianDate || it.gregDate || "";
+        document.getElementById("admRamadanReciter").value = it.reciterName || "";
+        document.getElementById("admRamadanSurah").value = it.surahName || "";
+        document.getElementById("admRamadanTime").value = it.releaseTime || "05:30 م";
+        document.getElementById("admRamadanNote").value = it.note || "";
+        document.getElementById("admRamadanAudioUrl").value = it.audioUrl || "";
+        submitBtn.textContent = "حفظ تعديل التلاوة ✓";
+        cancelBtn?.classList.remove("hidden");
+        form.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+    });
+
+    listWrap.querySelectorAll("[data-del-rm]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const idx = Number(btn.dataset.delRm);
+        const it = ramadanItems[idx];
+        if (!it) return;
+        if (!(await window.appConfirm(`هل تريد حذف تلاوة "${it.reciterName} — ${it.surahName}" من رمضانيات؟`, "حذف التلاوة", "حذف"))) return;
+        ramadanItems.splice(idx, 1);
+        try {
+          await persistRamadan("تم حذف التلاوة من رمضانيات ✓");
+        } catch {
+          showToast("تعذر الحفظ في Firebase — تأكد من صلاحية المشرف.");
+        }
+      });
+    });
+  }
+
+  enabledChk?.addEventListener("change", async () => {
+    ramadanEnabled = enabledChk.checked;
+    try {
+      await persistRamadan(ramadanEnabled ? "تم تفعيل رمضانيات للجميع ✓" : "تم إخفاء رمضانيات مؤقتاً.");
+    } catch {
+      showToast("تعذر تحديث حالة رمضانيات في Firebase.");
+    }
+  });
+
+  cancelBtn?.addEventListener("click", resetFormMode);
+
+  restoreBtn?.addEventListener("click", async () => {
+    if (!(await window.appConfirm("هل تريد استعادة الـ 15 تلاوة الرمضانية الافتراضية وحفظها للجميع؟", "استعادة الجدول الافتراضي", "استعادة"))) return;
+    ramadanItems = (DEFAULT_CHANNEL_CONFIG.ramadaniyatList || []).map(normItem);
+    try {
+      await persistRamadan("تمت استعادة الـ 15 تلاوة الرمضانية وحفظها ✓");
+      resetFormMode();
+    } catch {
+      showToast("تعذر الحفظ في Firebase.");
+    }
+  });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const day = Math.max(1, Math.min(30, Number(document.getElementById("admRamadanDay").value) || 1));
+    const category = document.getElementById("admRamadanCategory").value || "heritage";
+    const hijriDate = document.getElementById("admRamadanHijri").value.trim() || (day + " رمضان 1448 هـ");
+    const gregDate = document.getElementById("admRamadanGreg").value.trim();
+    const reciterName = document.getElementById("admRamadanReciter").value.trim();
+    const surahName = document.getElementById("admRamadanSurah").value.trim();
+    const releaseTime = document.getElementById("admRamadanTime").value.trim() || "05:30 م";
+    const note = document.getElementById("admRamadanNote").value.trim();
+    let audioUrl = document.getElementById("admRamadanAudioUrl").value.trim();
+    const audioFile = document.getElementById("admRamadanAudioFile").files?.[0];
+
+    if (!reciterName || !surahName) {
+      showToast("يرجى إدخال اسم القارئ واسم السورة.");
+      return;
+    }
+    if (!audioUrl && !audioFile) {
+      showToast("أدخل رابط صوت MP3 مباشر أو اختر ملفاً صوتياً للرفع.");
+      return;
+    }
+
+    submitBtn.disabled = true;
+    try {
+      if (audioFile) {
+        progEl?.classList.remove("hidden");
+        audioUrl = await uploadToCloudinary(audioFile, "auto", (pct) => {
+          if (progEl) progEl.textContent = `جاري رفع الصوت ${pct}%...`;
+        });
+      }
+
+      const itemObj = normItem({
+        id: editingIndex >= 0 ? ramadanItems[editingIndex].id : "ramadan_" + Date.now(),
+        day,
+        dayNum: day,
+        category,
+        hijriDate,
+        gregDate,
+        gregorianDate: gregDate,
+        releaseTime,
+        reciterName,
+        surahName,
+        note,
+        audioUrl
+      }, editingIndex >= 0 ? editingIndex : ramadanItems.length);
+
+      if (editingIndex >= 0) {
+        ramadanItems[editingIndex] = itemObj;
+        await persistRamadan("تم حفظ تعديل التلاوة الرمضانية ✓");
+      } else {
+        ramadanItems.push(itemObj);
+        await persistRamadan("تمت إضافة التلاوة إلى رمضانيات ونشرها للجميع ✓");
+      }
+      resetFormMode();
+    } catch (err) {
+      showToast(err?.message || "تعذر حفظ التلاوة — تأكد من الاتصال وصلاحية الحساب.");
+    } finally {
+      submitBtn.disabled = false;
+      progEl?.classList.add("hidden");
+    }
+  });
+
+  try {
+    subscribeChannelConfig((cfg) => {
+      if (typeof cfg?.ramadaniyatEnabled === "boolean") ramadanEnabled = cfg.ramadaniyatEnabled;
+      if (Array.isArray(cfg?.ramadaniyatList) && cfg.ramadaniyatList.length) {
+        const remote = cfg.ramadaniyatList.map(normItem);
+        if (remote.length <= 1 && (DEFAULT_CHANNEL_CONFIG.ramadaniyatList || []).length > 1) {
+          const seen = new Set(remote.map((x) => x.audioUrl));
+          const merged = [...remote];
+          DEFAULT_CHANNEL_CONFIG.ramadaniyatList.map(normItem).forEach((b) => {
+            if (!seen.has(b.audioUrl)) merged.push(b);
+          });
+          ramadanItems = merged.sort((a, b) => a.day - b.day);
+        } else {
+          ramadanItems = remote.sort((a, b) => a.day - b.day);
+        }
+      }
+      renderList();
+    });
+  } catch {
+    renderList();
+  }
 }
