@@ -377,6 +377,13 @@ export const DEFAULT_CHANNEL_CONFIG = {
 
   // إدارة جدول رمضانيات تلاوات
   ramadaniyatEnabled: true,
+  ramadaniyatHeadline: "انتظروا تلاوات رمضان 2027 (1448 هـ) الحصرية",
+  ramadaniyatReciters: [
+    { id: "rm_rec_refat", name: "الشيخ محمد رفعت", title: "قيثارة السماء • تسجيلات رمضانية نادرة", avatar: "" },
+    { id: "rm_rec_kaseb", name: "القارئ أحمد كاسب", title: "تلاوات خاشعة وتراويح رمضانية", avatar: "" },
+    { id: "rm_rec_mandour", name: "القارئ أحمد السعيد مندور", title: "نفحات إيمانية وتلاوات متقنة", avatar: "" },
+    { id: "rm_rec_obada", name: "الشيخ محمد عبادة", title: "تلاوات ليلية هادئة لشهر رمضان", avatar: "" }
+  ],
   ramadaniyatList: [
   {
     "id": "ramadan_1",
@@ -704,7 +711,9 @@ export function mergeChannelConfig(raw) {
     customCardNotes: Array.isArray(raw.customCardNotes) ? raw.customCardNotes : [],
     customReciters: Array.isArray(raw.customReciters) ? raw.customReciters : [],
     ramadaniyatEnabled: raw.ramadaniyatEnabled !== false,
-    ramadaniyatList: Array.isArray(raw.ramadaniyatList) ? raw.ramadaniyatList : DEFAULT_CHANNEL_CONFIG.ramadaniyatList
+    ramadaniyatList: Array.isArray(raw.ramadaniyatList) ? raw.ramadaniyatList : DEFAULT_CHANNEL_CONFIG.ramadaniyatList,
+    ramadaniyatHeadline: raw.ramadaniyatHeadline || DEFAULT_CHANNEL_CONFIG.ramadaniyatHeadline,
+    ramadaniyatReciters: Array.isArray(raw.ramadaniyatReciters) ? raw.ramadaniyatReciters : DEFAULT_CHANNEL_CONFIG.ramadaniyatReciters
   };
 }
 

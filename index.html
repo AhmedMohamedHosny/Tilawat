@@ -1079,88 +1079,103 @@
       </div>
           <!-- 7. إدارة سلسلة رمضانيات تلاوات -->
       <div class="admin-pane hidden" id="apane-ramadaniyat-admin">
-        <div class="admin-two-col" style="align-items:start;">
-          <div class="card">
-            <h3>إضافة / تعديل تلاوة في رمضانيات</h3>
-            <p class="muted" style="margin-bottom:14px;">أي إضافة أو تعديل هنا يُحفظ مباشرة في Firebase ويظهر فوراً لكل المستخدمين في تبويب «رمضانيات» وعلى قناة تلاوات.</p>
-            <form id="adminRamadanForm" class="form-stack">
-              <label class="sleep-toggle">
-                <input type="checkbox" id="admRamadanEnabled" checked />
-                <span>تفعيل إظهار سلسلة «رمضانيات تلاوات» للمستخدمين</span>
+        <div class="card" style="margin-bottom:16px;">
+          <h3>إعدادات موسم رمضانيات 2027</h3>
+          <div class="admin-two-col" style="align-items:end;">
+            <label class="sleep-toggle">
+              <input type="checkbox" id="admRamadanEnabled" checked />
+              <span>تفعيل إظهار تبويب «رمضانيات» للمستخدمين</span>
+            </label>
+            <div style="display:flex; gap:8px; align-items:end;">
+              <label class="field" style="flex:1; margin:0;">
+                <span>عنوان الإعلان الرئيسي في رمضانيات</span>
+                <input type="text" id="admRamadanHeadline" placeholder="انتظروا تلاوات رمضان 2027 (1448 هـ) الحصرية" />
               </label>
+              <button type="button" class="btn-primary" id="admRamadanSaveMetaBtn" style="white-space:nowrap;">حفظ العنوان</button>
+            </div>
+          </div>
+        </div>
 
+        <div class="admin-two-col" style="align-items:start;">
+          <!-- 1) إدارة قراء رمضانيات وصورهم -->
+          <div class="card">
+            <h3>1. إدارة قراء رمضانيات 2027 (الأسماء والصور)</h3>
+            <p class="muted" style="margin-bottom:12px;">أضف القراء وصورهم هنا — سيظهرون مباشرة ببطاقات وسهم، وإذا لم تُضف لهم تلاوات بعد سيظهر «ستُضاف قريباً».</p>
+            <form id="adminRamadanReciterForm" class="form-stack">
+              <label class="field">
+                <span>اسم القارئ</span>
+                <input type="text" id="admRmRecName" placeholder="مثال: القارئ أحمد كاسب" required />
+              </label>
+              <label class="field">
+                <span>وصف أو لقب مختصر (اختياري)</span>
+                <input type="text" id="admRmRecTitle" placeholder="مثال: تلاوات رمضانية حصرية • موسم 2027" />
+              </label>
+              <label class="field">
+                <span>رابط صورة القارئ (أو ارفعها من جهازك بالأسفل)</span>
+                <input type="url" id="admRmRecAvatarUrl" placeholder="https://..." style="direction:ltr;" />
+              </label>
+              <label class="field">
+                <span>رفع صورة القارئ مباشرة (Cloudinary)</span>
+                <input type="file" id="admRmRecAvatarFile" accept="image/*" />
+              </label>
+              <div id="admRmRecUploadProg" class="hidden" style="font-size:12px; color:var(--gold); font-weight:700;">جاري رفع الصورة 0%...</div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="submit" class="btn-primary" id="admRmRecSubmitBtn">إضافة القارئ إلى رمضانيات</button>
+                <button type="button" class="chip-btn hidden" id="admRmRecCancelBtn">إلغاء التعديل</button>
+              </div>
+            </form>
+            <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
+            <h4 style="margin:0 0 10px; color:var(--gold);">القراء المضافون حالياً (<span id="admRmRecCount">0</span>)</h4>
+            <div id="admRmRecitersList" class="admin-list"></div>
+          </div>
+
+          <!-- 2) إضافة تلاوات تحت أي قارئ -->
+          <div class="card">
+            <h3>2. إضافة تلاوة لقارئ في رمضانيات</h3>
+            <p class="muted" style="margin-bottom:12px;">اختر القارئ من القائمة وأضف تلاوته برابط MP3 أو برفع الملف مباشرة، وستظهر فور فتح سهم القارئ.</p>
+            <form id="adminRamadanForm" class="form-stack">
               <div class="admin-two-col">
+                <label class="field">
+                  <span>اختر القارئ</span>
+                  <select id="admRamadanReciterSelect" class="input-select" required></select>
+                </label>
                 <label class="field">
                   <span>رقم اليوم (1 - 30)</span>
                   <input type="number" id="admRamadanDay" min="1" max="30" value="1" required />
                 </label>
-                <label class="field">
-                  <span>التصنيف</span>
-                  <select id="admRamadanCategory" class="input-select">
-                    <option value="heritage">دولة التلاوة والتراث</option>
-                    <option value="khashia">تلاوات خاشعة</option>
-                    <option value="taraweeh">أجواء التراويح والحرمين</option>
-                    <option value="last10">العشر الأواخر</option>
-                  </select>
-                </label>
               </div>
-
               <div class="admin-two-col">
-                <label class="field">
-                  <span>التاريخ الهجري</span>
-                  <input type="text" id="admRamadanHijri" placeholder="مثال: 1 رمضان 1448 هـ" />
-                </label>
-                <label class="field">
-                  <span>التاريخ الميلادي</span>
-                  <input type="text" id="admRamadanGreg" placeholder="مثال: الخميس 18 فبراير 2027" />
-                </label>
-              </div>
-
-              <div class="admin-two-col">
-                <label class="field">
-                  <span>اسم القارئ</span>
-                  <input type="text" id="admRamadanReciter" placeholder="مثال: الشيخ محمد رفعت" required />
-                </label>
                 <label class="field">
                   <span>اسم السورة / التلاوة</span>
-                  <input type="text" id="admRamadanSurah" placeholder="مثال: سورة مريم" required />
-                </label>
-              </div>
-
-              <div class="admin-two-col">
-                <label class="field">
-                  <span>موعد النشر</span>
-                  <input type="text" id="admRamadanTime" value="05:30 م" placeholder="مثال: 05:30 م" />
+                  <input type="text" id="admRamadanSurah" placeholder="مثال: سورة الكهف" required />
                 </label>
                 <label class="field">
-                  <span>وصف أو ملاحظة مختصرة</span>
-                  <input type="text" id="admRamadanNote" placeholder="مثال: تلاوة نادرة خاشعة..." />
+                  <span>التاريخ الهجري (اختياري)</span>
+                  <input type="text" id="admRamadanHijri" placeholder="مثال: 1 رمضان 1448 هـ" />
                 </label>
               </div>
-
               <label class="field">
-                <span>رابط الصوت المباشر (MP3) — أو ارفع ملفاً من جهازك بالأسفل</span>
-                <input type="url" id="admRamadanAudioUrl" placeholder="https://server14.mp3quran.net/..." style="direction:ltr;" />
+                <span>وصف أو ملاحظة مختصرة</span>
+                <input type="text" id="admRamadanNote" placeholder="مثال: تلاوة خاشعة حصرية لرمضان 2027" />
               </label>
-
+              <label class="field">
+                <span>رابط الصوت المباشر (MP3)</span>
+                <input type="url" id="admRamadanAudioUrl" placeholder="https://..." style="direction:ltr;" />
+              </label>
               <label class="field">
                 <span>أو رفع ملف صوتي MP3 مباشرة (Cloudinary)</span>
                 <input type="file" id="admRamadanAudioFile" accept="audio/*" />
               </label>
-
-              <div id="admRamadanUploadProg" class="hidden" style="font-size:12px; color:var(--gold); font-weight:700;">جاري الرفع 0%...</div>
-
+              <div id="admRamadanUploadProg" class="hidden" style="font-size:12px; color:var(--gold); font-weight:700;">جاري رفع الصوت 0%...</div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button type="submit" class="btn-primary" id="admRamadanSubmitBtn">حفظ وإضافة التلاوة للجميع</button>
+                <button type="submit" class="btn-primary" id="admRamadanSubmitBtn">إضافة التلاوة للقارئ</button>
                 <button type="button" class="chip-btn hidden" id="admRamadanCancelEditBtn">إلغاء التعديل</button>
               </div>
             </form>
-          </div>
-
-          <div class="card">
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-              <h3 style="margin:0;">جدول تلاوات رمضان الحالية (<span id="admRamadanCount">0</span>)</h3>
-              <button type="button" class="chip-btn" id="admRamadanRestoreBtn">استعادة الـ 15 الافتراضية</button>
+            <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+              <h4 style="margin:0; color:var(--gold);">التلاوات المضافة (<span id="admRamadanCount">0</span>)</h4>
+              <button type="button" class="btn-danger" id="admRamadanClearTracksBtn" style="padding:5px 10px; font-size:11.5px;">تفريغ التلاوات (وضع «قريباً»)</button>
             </div>
             <div id="admRamadanList" class="admin-list"></div>
           </div>

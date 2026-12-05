@@ -1,4 +1,4 @@
-const APP_CACHE = "tilawat-app-shell-v54";
+const APP_CACHE = "tilawat-app-shell-v55";
 const FONTS_CACHE = "tilawat-mushaf-fonts-v1";
 const HADITH_CACHE = "tilawat-hadith-books-v1";
 
@@ -27,6 +27,7 @@ const CORE_ASSETS = [
   './js/core/script.js',
   './js/library/library-books-data.js',
   './js/library/waqfeya-library.js',
+  './js/mushaf/mushaf-asbab-nuzul.js',
   './js/mushaf/mushaf-pro-addons.js',
   './js/mushaf/mushaf-qiraat.js',
   './js/mushaf/mushaf-tajweed.js',

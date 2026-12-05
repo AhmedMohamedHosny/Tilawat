@@ -1,6 +1,6 @@
 {
-  "version": "v54",
-  "notes": "إصلاح تنبيه التحديث، حظر القناة على الموبايل، إضافة كاسب والمندور، وتطوير غريب القرآن الذكي",
+  "version": "v55",
+  "notes": "إضافة أسباب النزول للمصحف مع ذكر الخلاف والترجيح + تطوير رمضانيات 2027 ببطاقات القراء والصور والأسهم",
   "files": [
     "channel-admin.html",
     "channel.html",
@@ -25,6 +25,7 @@
     "js/core/script.js",
     "js/library/library-books-data.js",
     "js/library/waqfeya-library.js",
+    "js/mushaf/mushaf-asbab-nuzul.js",
     "js/mushaf/mushaf-pro-addons.js",
     "js/mushaf/mushaf-qiraat.js",
     "js/mushaf/mushaf-tajweed.js",
