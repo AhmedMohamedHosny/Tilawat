@@ -1,6 +1,6 @@
 {
-  "version": "v62",
-  "notes": "محرك الحدر فائق السرعة للتسميع الصوتي: ملاحقة لحظية بلا تجميد، طابور تسلسلي، وترحيل فوري عبر الصفحات",
+  "version": "v64",
+  "notes": "إضافة أزرار المشرف للرفع الجماعي للفيديوهات والصور مباشرة من استوديو الريلز وتزامنها الفوري للجميع",
   "files": [
     "channel-admin.html",
     "channel.html",
@@ -32,6 +32,7 @@
     "js/mushaf/mushaf-voice-hifz.js",
     "js/reels/islamic-live-addons.js",
     "js/reels/reels-addons.js",
+    "js/reels/studio-cloud-media.js",
     "manifest.json",
     "mushaf.html",
     "ota/ota-updater.js",

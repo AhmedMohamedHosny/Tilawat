@@ -2010,6 +2010,51 @@ const READY_VIDEOS = [
       showToast(`🎯 تم القفز الذكي لموضع الآيات (${fmtTime(clipStartSec)} ← ${fmtTime(clipEndSec)}) ✓`);
     }
 
+    window.__TILAWAT_STUDIO_BRIDGE__ = {
+      applyVideo: async (url, label) => {
+        showToast("⏳ جاري تشغيل " + (label || "الفيديو") + "...");
+        try {
+          const el = await loadMp4Element(url);
+          customBgImg = null;
+          customBgVideo = el;
+          el.play().catch(() => {});
+          if (!mediaPool.some((m) => m.url === url)) mediaPool.push({ name: label || "فيديو", type: "video", el, url });
+          document.getElementById("btnClearMultiMedia")?.classList.remove("hidden");
+          setBgMode("video");
+          showToast("🎬 تم تشغيل " + (label || "الفيديو") + " على الشاشة ✓");
+        } catch {
+          showToast("⚠️ تعذر تشغيل الفيديو — تحقق من الاتصال.");
+        }
+      },
+      applyPhoto: (url, label) => {
+        showToast("⏳ جاري تحميل صورة " + (label || "") + "...");
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+          if (customBgVideo) { try { customBgVideo.pause(); } catch {} customBgVideo = null; }
+          customBgImg = img;
+          document.getElementById("btnClearBgMedia")?.classList.remove("hidden");
+          document.querySelectorAll("#bgGrid [data-bg]").forEach((x) => x.classList.remove("active"));
+          setBgMode("image");
+          renderStaticPreview();
+          showToast("🖼️ تم تعيين صورة " + (label || "") + " ✓");
+        };
+        img.onerror = () => showToast("⚠️ تعذر تحميل الصورة — تحقق من الاتصال.");
+        img.src = url;
+      },
+      syncCloudVideos: (cloudVideos) => {
+        if (!Array.isArray(READY_VIDEOS)) return;
+        READY_VIDEOS.splice(10);
+        (cloudVideos || []).forEach((v, idx) => {
+          READY_VIDEOS.push({
+            id: 11 + idx,
+            label: v.label || ("فيديو " + (11 + idx)),
+            url: v.url
+          });
+        });
+      }
+    };
+
     function loadMp4Element(url) {
       if (videoCacheMap.has(url)) return Promise.resolve(videoCacheMap.get(url));
       return new Promise((resolve, reject) => {
@@ -3998,5 +4043,6 @@ if (rec && FULL_RECITERS[rec]) {
     });
   </script>
   <script src="js/reels/reels-addons.js"></script>
+  <script type="module" src="js/reels/studio-cloud-media.js"></script>
 </body>
 </html>

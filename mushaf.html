@@ -9311,6 +9311,37 @@ const REAL_LOCAL_VIDEOS = [
       document.getElementById("studioClearMultiMediaBtn")?.classList.toggle("hidden", studioMultiMediaPool.length === 0);
     }
 
+    window.__TILAWAT_STUDIO_BRIDGE__ = {
+      applyVideo: (url, label) => applyRealVideoSelection(url, label),
+      applyPhoto: (url, label) => {
+        showToast("⏳ جاري تحميل صورة " + (label || "") + "...");
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+          if (studioCustomVideo) { try { studioCustomVideo.pause(); } catch {} studioCustomVideo = null; }
+          studioCustomImage = img;
+          document.getElementById("studioClearCustomBgBtn")?.classList.remove("hidden");
+          setStudioBgType("image");
+          syncStudioPreviewLoop();
+          showToast("🖼️ تم تعيين صورة " + (label || "") + " ✓");
+        };
+        img.onerror = () => showToast("⚠️ تعذر تحميل الصورة — تحقق من الاتصال.");
+        img.src = url;
+      },
+      syncCloudVideos: (cloudVideos) => {
+        if (!Array.isArray(REAL_LOCAL_VIDEOS)) return;
+        REAL_LOCAL_VIDEOS.splice(10);
+        (cloudVideos || []).forEach((v, idx) => {
+          REAL_LOCAL_VIDEOS.push({
+            id: v.id || ("cv_" + idx),
+            label: "☁️ " + (11 + idx) + ". " + (v.label || ("فيديو " + (11 + idx))),
+            url: v.url
+          });
+        });
+        if (typeof renderPerAyahMediaSlotsUI === "function") renderPerAyahMediaSlotsUI();
+      }
+    };
+
     async function applyRealVideoSelection(url, label) {
       showToast(`⏳ جاري تشغيل الفيديو (${label})...`);
       try {
@@ -10743,5 +10774,6 @@ document.getElementById("mutashabihatModal")?.addEventListener("click", (e) => {
   <script src="js/mushaf/mushaf-tadabbur.js"></script>
   <script src="js/mushaf/mushaf-tajweed.js"></script>
   <script src="js/reels/reels-addons.js"></script>
+  <script type="module" src="js/reels/studio-cloud-media.js"></script>
 </body>
 </html>
