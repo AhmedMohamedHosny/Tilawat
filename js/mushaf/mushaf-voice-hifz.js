@@ -40,7 +40,12 @@
     }
 
     .mushaf-app.vh-active .qcf-word[data-wend="1"] { opacity: 0.6; }
-
+.mushaf-app.vh-active .qcf-word.vh-symbol {
+      color: var(--mushaf-text, #1a1008) !important;
+      background: transparent !important;
+      border-bottom: none !important;
+      opacity: 0.78;
+    }
     .mushaf-app.vh-active .qcf-word.vh-cursor {
       background: rgba(224, 190, 116, 0.34) !important;
       border-bottom: 2.5px solid #e0be74 !important;
@@ -482,7 +487,10 @@ const MUQATTAAT_PATTERNS = [
       // الواو والياء + ألف خنجرية حتى لو بينهما حركة (الصَّلَوٰةَ، الزَّكَوٰةَ، الحَيَوٰةِ)
       .replace(/\u0648[\u064B-\u0652]?\u0670/g, "ا")
       .replace(/\u0649[\u064B-\u0652]?\u0670/g, "ي")
-      // الياء والواو الصغيرتان العثمانيتان (إبرٰهـۧم، داوۥد، يحيـۦ)
+// حذف مد الصلة الصغرى بعد الهاء والواو والياء (إِنَّهُۥ -> انه، بِهِۦ -> به، دَاوُۥدَ -> داود)
+      .replace(/([هو][\u064B-\u0652\u0670]*)\u06E5/g, "$1")
+      .replace(/([هيى][\u064B-\u0652\u0670]*)\u06E6/g, "$1")
+      // الياء والواو الصغيرتان العثمانيتان في باقي المواضع (إبرٰهـۧم)
       .replace(/\u06E7/g, "ي")
       .replace(/\u06E5/g, "و")
       .replace(/\u06E6/g, "ي")
@@ -491,8 +499,8 @@ const MUQATTAAT_PATTERNS = [
       .replace(/\u0640\u0654\u0650/g, "ي")
       .replace(/\u0640\u0654\u064F/g, "و")
       .replace(/\u0640\u0654/g, "ا")
-      // إزالة التشكيل وعلامات الوقف والألف الخنجرية والتطويل
-      .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u06DF-\u06E8\u06EA-\u06ED]/g, "")
+      // إزالة التشكيل وعلامات الوقف والألف الخنجرية والتطويل (شامل علامات الوقف الممتدة)
+      .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u06DF-\u06E8\u06EA-\u06ED\u08D3-\u08FF]/g, "")
       // توحيد الهمزات والألفات
       .replace(/[أإآٱ]/g, "ا")
       // معالجة واو الهمزة العثمانية المتطرفة (جزاؤا -> جزا، بلاؤا -> بلا، علماؤا -> علما)
@@ -948,18 +956,60 @@ let vhLastFinalResultIdx = 0;
   const SVG_MIC_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>`;
   const SVG_PLAY_ICON = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>`;
 
-function collectCurrentPageWords(pageOverride = null) {
+// رموز الوقف التي لا تُنطق في التلاوة (مع حماية الكلمات القرآنية الحقيقية مثل قُلْ، صَلَّىٰ، قَلَىٰ، لَا)
+  const WAQF_NEVER_WORD = new Set(["ج", "م", "ط", "ز", "س", "ع", "قف", "وقف", "سكته", "سكت"]);
+  const WAQF_UNVOWELLED = new Set(["صل", "صلي", "قل", "قلي", "لا"]);
+  let vhPageHasAudio = false;
+
+  function isNonSpokenWordEl(el, pageHasAudio = false) {
+    if (!el) return true;
+    if (el.dataset.wend === "1" || el.dataset.wtype === "pause" || el.dataset.wtype === "end") return true;
+
+    const raw = String(el.dataset.wtext || "").trim();
+    const norm = normalizeQuranic(raw);
+    if (!norm) return true;
+
+    // علامات صلے / قلے (حرف ے لا يوجد في أي كلمة قرآنية منطوقة)
+    if (raw.includes("ے") && norm.length <= 3) return true;
+
+    // حروف الوقف التي لا تأتي ككلمة قرآنية منفردة أبداً
+    if (WAQF_NEVER_WORD.has(norm)) return true;
+
+    // ص / ق / ن كعلامة وقف خارج آيات الحروف المقطعة
+    const vkey = el.dataset.vkey || "";
+    if ((norm === "ص" && vkey !== "38:1") ||
+        (norm === "ق" && vkey !== "50:1") ||
+        (norm === "ن" && vkey !== "68:1")) {
+      return true;
+    }
+
+    // رموز (صل / صلى / قل / قلى / لا): إذا كانت بلا تشكيل أو بلا ملف صوتي في صفحة بها صوت فهي علامة وقف
+    const hasHarakat = /[\u064B-\u0652]/.test(raw);
+    if (WAQF_UNVOWELLED.has(norm) && (!hasHarakat || (pageHasAudio && !el.dataset.waudio))) {
+      return true;
+    }
+
+    // أي رمز قصير بدون ملف صوتي وبدون تشكيل داخل صفحة تحتوي على صوت للكلمات
+    if (pageHasAudio && !el.dataset.waudio && !hasHarakat && norm.length <= 4) {
+      return true;
+    }
+
+    return false;
+  }
+
+  function collectCurrentPageWords(pageOverride = null) {
     const p = pageOverride ?? (typeof currentPage !== "undefined" ? currentPage : 1);
     const pageEl = document.getElementById(`mpage_${p}`);
     if (!pageEl) return [];
     const allNodes = Array.from(pageEl.querySelectorAll('.qcf-word:not([data-wend="1"])'));
+    vhPageHasAudio = allNodes.some((n) => Boolean(n.dataset.waudio));
     const validWords = [];
     for (const el of allNodes) {
-      if (!normalizeQuranic(el.dataset.wtext || "")) {
-        // إظهار رموز الوقف أو ربع الحزب أو السجدة تلقائياً حتى لا تجمد المؤشر
-        el.classList.add("vh-correct");
+      if (isNonSpokenWordEl(el, vhPageHasAudio)) {
+        el.classList.add("vh-symbol");
         continue;
       }
+      el.classList.remove("vh-symbol");
       validWords.push(el);
     }
     return validWords;
@@ -975,11 +1025,13 @@ function collectCurrentPageWords(pageOverride = null) {
     return collectCurrentPageWords(targetPage);
   }
 
-  function clearVhWordClasses(scope = document) {
+  function clearVhWordClasses(scope = document, includeSymbols = false) {
     scope.querySelectorAll(".qcf-word").forEach((el) => {
       el.classList.remove("vh-cursor", "vh-correct", "vh-hinted", "vh-error", "vh-error-shown");
+      if (includeSymbols) el.classList.remove("vh-symbol");
     });
   }
+
 
   function updateCursorHighlight() {
     document.querySelectorAll(".qcf-word.vh-cursor").forEach((el) => el.classList.remove("vh-cursor"));
@@ -1538,6 +1590,20 @@ vhUtteranceStartCursor = vhCursorIdx;
 
 function stripAlreadyMatchedPrefix(finalNormTokens) {
     if (vhCursorIdx <= vhUtteranceStartCursor || !finalNormTokens.length) return finalNormTokens;
+    // إذا كانت الجملة تبدأ مباشرة بالكلمة المطلوبة عند المؤشر الحالي فلا تقصّ منها شيئاً
+    const curEl = vhPageWords[vhCursorIdx];
+    if (curEl) {
+      const curSim = quranWordSimilarity(finalNormTokens[0], curEl.dataset.wtext || "");
+      if (curSim >= 0.72) {
+        if (finalNormTokens.length === 1) {
+          const prevText = vhPageWords[vhCursorIdx - 1]?.dataset.wtext || "";
+          if (quranWordSimilarity(finalNormTokens[0], prevText) < 0.72) return finalNormTokens;
+        } else if (vhCursorIdx + 1 < vhPageWords.length &&
+          quranWordSimilarity(finalNormTokens[1], vhPageWords[vhCursorIdx + 1].dataset.wtext || "") >= 0.72) {
+          return finalNormTokens;
+        }
+      }
+    }
     const matchedWindow = vhPageWords.slice(vhUtteranceStartCursor, vhCursorIdx);
     const mLen = matchedWindow.length;
 
@@ -1744,7 +1810,18 @@ if (vhLocatingMode) {
           continue;
         }
       }
-
+// 6.5) تخطي تلقائي لأي رمز وقف غير منطوق (بلا صوت) بمجرد نطق الكلمة التي تليه
+      if (vhPageHasAudio && !curEl.dataset.waudio && vhCursorIdx + 1 < vhPageWords.length) {
+        const nextEl = vhPageWords[vhCursorIdx + 1];
+        if (quranWordSimilarity(spk, nextEl.dataset.wtext || "") >= 0.72) {
+          curEl.classList.remove("vh-cursor", "vh-error");
+          curEl.classList.add("vh-symbol");
+          vhCursorIdx++;
+          markCursorWordCorrect(nextEl);
+          i++;
+          continue;
+        }
+      }
       // في النتائج المؤقتة (أثناء الكلام): نكشف الصحيح فوراً ولا نغلطك أبداً قبل اكتمال الجملة
       if (!isFinal) {
         i++;
@@ -2032,7 +2109,7 @@ acquireVhWakeLock();
     const appEl = document.getElementById("mushafApp");
     appEl.classList.remove("vh-active", "vh-keep-first", "vh-drill-only", "controls-hidden");
     vhLiveDock.classList.add("hidden");
-    clearVhWordClasses();
+    clearVhWordClasses(document, true);
     syncDockHeaderUI();
 
     if (showReport && hadSession && (vhSessionStats.correctWords > 0 || vhSessionStats.mistakes.length > 0)) {
