@@ -32,53 +32,67 @@
     bar.id = "tilawatOtaBanner";
     bar.style.cssText = [
       "position:fixed",
-      "bottom:calc(16px + env(safe-area-inset-bottom, 0px))",
+      "top:calc(12px + env(safe-area-inset-top, 0px))",
       "left:50%",
       "transform:translateX(-50%)",
-      "z-index:9999",
-      "background:linear-gradient(135deg,#0b241c,#06140f)",
-      "border:1.5px solid #10b981",
+      "z-index:99998",
+      "width:min(92vw, 390px)",
+      "background:linear-gradient(145deg, rgba(11,36,28,0.97), rgba(5,18,14,0.98))",
+      "border:1px solid rgba(224,190,116,0.52)",
       "color:#f7f3e8",
-      "padding:10px 16px",
-      "border-radius:999px",
+      "padding:10px 12px",
+      "border-radius:16px",
       "font-family:'IBM Plex Sans Arabic',sans-serif",
-      "font-size:12.5px",
-      "font-weight:700",
       "display:flex",
       "align-items:center",
       "gap:10px",
-      "box-shadow:0 12px 32px rgba(0,0,0,0.55)",
-      "max-width:92vw",
+      "box-shadow:0 14px 36px rgba(0,0,0,0.55)",
+      "backdrop-filter:blur(12px)",
       "direction:rtl"
     ].join(";");
 
-    const msg = document.createElement("span");
-    msg.textContent = notes ? `✨ ${notes}` : "✨ يتوفر تحديث جديد للتطبيق";
+    const icon = document.createElement("span");
+    icon.style.cssText = "width:32px;height:32px;border-radius:10px;background:rgba(16,185,129,0.18);border:1px solid rgba(52,211,153,0.4);color:#6ee7b7;display:grid;place-items:center;flex-shrink:0;";
+    icon.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>';
+
+    const textWrap = document.createElement("div");
+    textWrap.style.cssText = "flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;";
+
+    const title = document.createElement("div");
+    title.textContent = "تحديث جديد جاهز للتطبيق";
+    title.style.cssText = "font-size:12px;font-weight:800;color:#f4d88c;line-height:1.3;";
+
+    const msg = document.createElement("div");
+    msg.textContent = notes || "تحسينات جديدة في الأداء والواجهة";
+    msg.style.cssText = "font-size:11px;font-weight:500;color:rgba(247,243,232,0.82);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;";
+    textWrap.append(title, msg);
 
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.textContent = "تطبيق الآن";
+    btn.textContent = "تحديث";
     btn.style.cssText = [
       "border:none",
-      "border-radius:999px",
-      "padding:5px 12px",
-      "background:linear-gradient(135deg,#10b981,#059669)",
-      "color:#fff",
+      "border-radius:10px",
+      "padding:7px 12px",
+      "background:linear-gradient(135deg,#e7c980,#c2933a)",
+      "color:#071510",
       "font-family:inherit",
-      "font-size:12px",
-      "font-weight:700",
+      "font-size:11.5px",
+      "font-weight:900",
       "cursor:pointer",
-      "white-space:nowrap"
+      "white-space:nowrap",
+      "flex-shrink:0"
     ].join(";");
     btn.onclick = () => window.location.reload();
 
     const closeBtn = document.createElement("button");
     closeBtn.type = "button";
-    closeBtn.textContent = "✕";
-    closeBtn.style.cssText = "border:none;background:transparent;color:rgba(247,243,232,0.65);font-size:14px;cursor:pointer;";
+    closeBtn.setAttribute("aria-label", "إغلاق");
+    closeBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+    closeBtn.style.cssText = "width:26px;height:26px;border-radius:8px;border:none;background:rgba(255,255,255,0.07);color:rgba(247,243,232,0.72);display:grid;place-items:center;cursor:pointer;flex-shrink:0;";
     closeBtn.onclick = () => bar.remove();
 
-    bar.append(msg, btn, closeBtn);
+    bar.append(icon, textWrap, btn, closeBtn);
     document.body.appendChild(bar);
   }
 

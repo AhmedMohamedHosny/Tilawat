@@ -395,7 +395,6 @@
     "اثقالها": "ما في بطنها من الموتى والكنوز.",
     "اشتاتا": "جماعات متفرقة ليروا أعمالهم.",
     "منفكين": "تاركين ما هم عليه من الكفر حتى تأتيهم الحجة الواضحة.",
-    "قيمه": "مستقيمة عادلة لا عوج فيها.",
     "البريه": "الخلق جميعاً.",
     "علق": "قطعة دم جامد غليظ يخلق الله منها الإنسان.",
     "لنسفعا": "لنأخذنّه ولنسحبنّه بقوة إلى النار.",
@@ -425,7 +424,6 @@
     "جابوا": "قطعوا ونحتوا الصخر ليتخذوا منه بيوتاً.",
     "بالمرصاد": "يرقب أعمال العباد ويجازيهم عليها لا يفوته شيء.",
     "اكلا لما": "أكلاً شديداً يجمع فيه الحلال والحرام.",
-    "جما": "كثيراً شديداً.",
     "الغاشيه": "القيامة التي تغشى الناس بأهوالها.",
     "ناصبه": "متعبة في الباطل أو في جرّ السلاسل والأغلال.",
     "انيه": "شديدة الحرارة قد انتهى غليانها.",
@@ -464,7 +462,6 @@
     "الاعمي": "عبد الله بن أم مكتوم رضي الله عنه.",
     "تلهي": "تتشاغل وتعرض.",
     "سفره": "الملائكة الكرام الكتبة.",
-    "ابا": "ما ترعاه البهائم والدواب من العشب والكلأ.",
     "الصاخه": "صيحة القيامة التي تصخّ الآذان لشدتها.",
     "مسفره": "مضيئة مشرقة بالسرور.",
     "غبره": "غبار وكآبة.",
@@ -511,7 +508,6 @@
     "غدقا": "ماءً كثيراً هنيئاً.",
     "صعدا": "عذاباً شاقاً يتصاعد عليهم.",
     "الواقعه": "القيامة الواقعة لا محالة.",
-    "بسا": "فُتّتت الجبال حتى صارت كالدقيق المبسوس.",
     "هباء منبثا": "غباراً متطايراً متفرقاً.",
     "موضونه": "منسوجة بالذهب والجواهر.",
     "يصدعون": "لا يصيبهم منها صداع في الرأس.",
@@ -519,7 +515,6 @@
     "مخضود": "لا شوك فيه.",
     "منضود": "متراكم الثمر بعضه فوق بعض.",
     "مسكوب": "جارٍ دائماً بلا انقطاع.",
-    "عربا": "متحببات إلى أزواجهن.",
     "اترابا": "متساويات في السن والشباب.",
     "يحموم": "دخان أسود شديد الحرارة.",
     "الهيم": "الإبل العطاش التي لا تروى من داء.",
@@ -550,7 +545,6 @@
     "زنيم": "دعيّ ملصق بالقوم معروف بالشر.",
     "عتل": "غليظ جافٍ شديد الخصومة بالباطل.",
     "المنافقون": "الذين يُظهرون الإيمان ويُبطنون الكفر.",
-    "جنه": "وقاية وستراً يحتمون به بأيمانهم الكاذبة.",
     "خشب مسنده": "أجساد بلا عقول ولا نفع كالخشب المسند إلى الجدار.",
     "تفاوت": "اختلاف وخلل وعدم تناسق.",
     "فطور": "شقوق وصدوع.",
@@ -567,7 +561,6 @@
     "مشرقين": "مشرق الصيف ومشرق الشتاء.",
     "السامري": "رجل من بني إسرائيل أضلّهم بصنع العجل.",
     "قبضه": "ملء الكف من تراب أثر حافر فرس جبريل.",
-    "اليم": "البحر العظيم.",
     "صفصفا": "أرضاً مستوية ملساء لا نبات فيها ولا بناء.",
     "امتا": "انخفاضاً وارتفاعاً أو اعوجاجاً.",
     "همسا": "صوتاً خفياً كوقع الأقدام.",
@@ -575,9 +568,6 @@
     "غيا": "شراً وخسراناً أو وادياً عميقاً في جهنم.",
     "ركزا": "صوتاً خفياً أو حركة.",
     "تؤزهم": "تدفعهم وتزعجهم إلى المعاصي دفعاً شديداً.",
-    "وردا": "عطاشاً يُساقون إلى النار كما تُساق الإبل للماء.",
-    "ادا": "أمراً عظيماً منكراً فظيعاً.",
-    "هدا": "هدماً وسقوطاً شديداً.",
     "موبقا": "مهلكاً أو وادياً في جهنم يفصل بينهم.",
     "سرادقها": "سورها المحيط بأهل النار.",
     "الارائك": "الأسرّة الفاخرة عليها الحِجال والستور.",
@@ -591,7 +581,6 @@
     "بالوصيد": "بفناء الكهف وبابه.",
     "ورقكم": "دراهمكم الفضية.",
     "وليتلطف": "ليكن لطيفاً متخفياً حذراً في الشراء.",
-    "سما": "اسم أو شريك؛ (هل تعلم له سمياً: أي مثيلاً أو مسمى باسمه).",
     "عتيا": "يبساً وكبراً في السن.",
     "مخاض": "ألم الولادة وطلْقها.",
     "سريا": "نهراً صغيراً يجري تحتك.",
@@ -613,11 +602,9 @@
     "الضراء": "المرض والألم في البدن.",
     "رفث": "مباشرة النساء أو فاحش القول.",
     "المشعر الحرام": "مزدلفة.",
-    "اللد": "شديد الخصومة والمجادلة بالباطل.",
     "النسل": "الذرية والحيوان.",
     "قروء": "أطهار أو حيضات (عدة المطلقة ثلاثاً).",
     "العضل": "منع المرأة من الزواج ظلماً.",
-    "السنه": "النعاس وأول النوم (لا تأخذه سنة ولا نوم).",
     "الكرسي": "موضع قدمي الرب سبحانه، وهو مخلوق عظيم وسع السماوات والأرض.",
     "يؤده": "يثقله ويعجزه (ولا يؤوده حفظهما).",
     "الطاغوت": "كل ما عُبد من دون الله أو تجاوز الحد في الطغيان.",
@@ -641,19 +628,16 @@
     "الموقوذه": "المضروبة بعصا أو حجر حتى تموت.",
     "المترديه": "الساقطة من مكان عالٍ فتموت.",
     "النطيحه": "التي نطحتها أخرى فماتت.",
-    "النصب": "حجارة كانت حول الكعبة يُذبح عليها لغير الله.",
     "مخمصه": "مجاعة شديدة تضطر لأكل الميتة للنجاة.",
     "متجانف": "مائل وقاصد للإثم.",
     "السحت": "المال الحرام الخبيث كالرشوة.",
     "بحيره": "ناقة كانوا يشقون أذنها ويحرمون ركوبها في الجاهلية.",
     "سائبه": "ناقة كانوا يتركونها لآلهتهم لا تُركب ولا يُحمل عليها.",
     "وصيله": "شاة ولدت إناثاً متتابعات فجعلوها لأصنامهم.",
-    "حام": "فحل الإبل يُترك لآلهتهم بعد عدد من الأولاد.",
     "الاصباح": "فالق الصبح ومُخرج ضوئه من ظلمة الليل.",
     "النوي": "نوى التمر ونحوه يشقه الله ليخرج النبات.",
     "قنوان": "عناقيد النخل.",
     "دانيه": "قريبة سهلة التناول.",
-    "غمر": "ضلال وجهل وغفلة.",
     "الاعراف": "سور مرتفع بين الجنة والنار يقف عليه من تساوت حسناتهم وسيئاتهم.",
     "الريش": "اللباس الفاخر للزينة والجمال.",
     "سم الخياط": "ثقب الإبرة الضيق.",
@@ -668,8 +652,6 @@
     "الاعراب": "سكان البادية.",
     "مغرم": "خسارة وغرامة ثقيلة عليهم.",
     "الدوائر": "المصائب والنوائب.",
-    "شفا": "طرف وحافة (جرف هار: حافة حفرة مشرفة على السقوط).",
-    "هار": "متداعٍ ساقط لا ثبات له.",
     "اواه": "كثير التضرع والدعاء والرحمة والخشية.",
     "ترابا": "فناءً وتفتتاً.",
     "كظيم": "مملوء غيظاً وحزناً يكتمه في صدره.",
@@ -699,8 +681,6 @@
     "صياصيهم": "حصونهم وقلاعهم المنيعة.",
     "اشحه": "بخلاء جداً بالخير والنصرة.",
     "العقر": "الذبح وقطع القوائم.",
-    "السبيل": "الطريق الواضح.",
-    "النور": "الهدى والبيان.",
     "مشكاه": "كوة غير نافذة في الجدار يُوضع فيها المصباح فتجمع نوره.",
     "دري": "مضيء متلألئ كالدرّ.",
     "قيعه": "أرض منبسطة مستوية لا نبات فيها.",
@@ -711,80 +691,300 @@
     "قسطا": "عدلاً وإنصافاً."
   };
 
-  function normWordKey(w) {
-    return (typeof normalizeArabic === "function" ? normalizeArabic(w) : String(w || ""))
+  // توسعة معجم غريب القرآن الموثق (كلمات غير ملتبسة + مفردات أساسية في السور)
+  Object.assign(GHARIB_DICT, {
+    "اليم": null,
+    "التهلكه": "الهلاك والضياع، والمراد ترك الإنفاق والجهاد أو الإلقاء بالنفس فيما يهلكها.",
+    "احصرتم": "مُنعتم من إتمام الحج أو العمرة بسبب عدوٍّ أو مرض.",
+    "استيسر": "تيسّر وسهل عليكم إحضاره.",
+    "الهدي": "ما يُهدى إلى الحرم المكي من بهيمة الأنعام (الإبل أو البقر أو الغنم) ليُذبح تقرباً إلى الله.",
+    "محله": "الموضع أو الوقت الذي يحلّ فيه ذبح الهدي (يوم النحر بمنى، أو حيث أُحصر المحرِم).",
+    "نسك": "ذبيحة (شاة) تُذبح فديةً وتُوزّع على فقراء الحرم.",
+    "فديه": "ما يُقدَّم جبراً للنقص في النسك من صيام ثلاثة أيام أو إطعام ستة مساكين أو ذبح شاة.",
+    "تمتع": "أحرم بالعمرة في أشهر الحج وتحلل منها، ثم أحرم بالحج في العام نفسه.",
+    "البر": "اسم جامع لكل أنواع الخير والطاعة والصدق والإحسان.",
+    "الرقاب": "تحرير العبيد والمكاتَبين وفك الأسرى من المسلمين.",
+    "الموقنون": "الراسخون في الإيمان الجازم الذي لا يخالطه شك.",
+    "ثقفتموهم": "وجدتموهم وأدركتموهم وظفرتم بهم في القتال.",
+    "الفتنه": "الشرك بالله، وفتنة المؤمنين عن دينهم بالتعذيب والصد.",
+    "القصاص": "المماثلة في العقوبة؛ بأن يُفعل بالجاني مثل ما فعل بالمجني عليه عدلاً.",
+    "الالباب": "العقول السليمة الراجحة (أولو الألباب: أصحاب العقول الواعية).",
+    "عفي": "سومح وتُرك له القصاص من قِبل أولياء المقتول مقابل الدية أو مجاناً.",
+    "جنفا": "ميلاً عن الحق والعدل في الوصية خطأً أو عمداً.",
+    "الرفث": "مباشرة الزوجة أو الكلام الفاحش في الإحرام والصيام.",
+    "الفسوق": "الخروج عن طاعة الله وارتكاب المعاصي.",
+    "الجدال": "الخصومة والمراء المؤدي إلى الغضب والقطيعة.",
+    "العقبه": "الطريق الوعر الشاق، والمراد مجاهدة النفس في الطاعة وفك الرقاب والإطعام.",
+    "الوثقي": "القوية المحكمة التي لا تنقطع (العروة الوثقى: كلمة التوحيد والإيمان).",
+    "انفصام": "انقطاع وانكسار.",
+    "الميسر": "القمار وكل معاملة قائمة على المراهنة والمخاطرة المحرمة.",
+    "الانصاب": "حجارة كانت منصوبة حول الكعبة يُذبح عليها تعظيماً للأصنام.",
+    "الاوثان": "الأصنام والتماثيل التي تُعبد من دون الله.",
+    "الزقوم": "شجرة خبيثة مرة تنبت في أصل الجحيم تكون طعاماً لأهل النار.",
+    "السعير": "النار المستعرة الشديدة الالتهاب.",
+    "تبتل": "انقطع إلى عبادة الله وحده بإخلاص وتفرغ.",
+    "مرتلا": "متمهلاً في القراءة مع تبيين الحروف وإتمام الأحكام.",
+    "الاجداث": "القبور التي يخرج منها الناس يوم البعث.",
+    "حاصبا": "ريحاً شديدة ترمي بالحصباء والحجارة.",
+    "المطففين": "الذين ينقصون المكيال والميزان عند البيع ويستوفون عند الشراء.",
+    "المثاني": "سورة الفاتحة (السبع المثاني) لتكرارها في كل ركعة، وقيل القرآن كله لتثنية قصصه ومواعظه.",
+    "الاوابين": "كثيري الرجوع والتوبة إلى الله والاستغفار.",
+    "القسط": "العدل والإنصاف التام.",
+    "الكفاره": "ما يُكفّر به الذنب أو الحنث في اليمين من إطعام أو كسوة أو عتق أو صيام.",
+    "السفهاء": "خفاف العقول الذين لا يحسنون التصرف في الأموال أو الدين.",
+    "المستضعفين": "العاجزين عن الهجرة أو الدفاع عن أنفسهم لضعفهم.",
+    "الذاريات": "الرياح التي تثير التراب وتفرّقه.",
+    "الخناس": "الشيطان الذي يتأخر ويختفي عند ذكر الله ويعود عند الغفلة.",
+    "الوسواس": "إلقاء الخواطر السيئة في النفس بخفاء.",
+    "القنطار": "المال الكثير العظيم.",
+    "المعتدين": "المتجاوزين لحدود الله في الظلم والقتال.",
+    "الشعائر": "معالم الدين الظاهرة ومناسك الحج كالصفا والمروة والهدي.",
+    "المناسك": "شرائع الحج وعباداته وأعماله.",
+    "الابتلاء": "الاختبار والامتحان بالخير والشر لتمييز الصادقين.",
+    "الصابئين": "طائفة قديمة قيل كانوا على فطرة التوحيد أو عُبّاد كواكب.",
+    "البينات": "الآيات الواضحات والدلائل القاطعة على الحق.",
+    "السكينه": "الطمأنينة والوقار الذي ينزله الله في قلوب المؤمنين.",
+    "الفرقان": "القرآن الكريم أو الحق الفاصل المميز بين الهدى والضلال.",
+    "الربا": "الزيادة المشروطة على رأس المال في القرض أو البيع المحرم.",
+    "الصدقات": "الزكاة المفروضة وما يُنفق تطوعاً في وجوه البر.",
+    "التقوي": "أن تجعل بينك وبين عذاب الله وقاية بفعل أوامره واجتناب نواهيه.",
+    "الخشوع": "سكون القلب وتذلّله وخضوعه لله تعالى.",
+    "الاشهاد": "الملائكة والأنبياء والمؤمنون الذين يشهدون يوم القيامة.",
+    "الصراط": "الطريق الواسع المستقيم، والمراد دين الإسلام الحق، والجسر المنصوب على متن جهنم.",
+    "الضالين": "التائهين عن طريق الحق بجهلٍ أو اتباعٍ للهوى.",
+    "المغضوب": "الذين عرفوا الحق وعاندوه وتركوا العمل به.",
+    "الغيب": "كل ما غاب عن الحواس وأخبر الله به كالملائكة والجنة والنار والبعث.",
+    "النجوي": "الحديث السري بين اثنين أو أكثر.",
+    "السرائر": "ما تُخفيه القلوب والصدور من النيات والأعمال.",
+    "الحميم": "الماء الشديد الحرارة، وتأتي في سياق آخر بمعنى الصديق القريب المشفق.",
+    "الجبت": "السحر والكهانة وكل باطل يُعبد من دون الله.",
+    "الصغار": "الذل والهوان.",
+    "شح": "البخل الشديد المقرون بالحرص على ما في أيدي الناس."
+  });
+  delete GHARIB_DICT["اليم"];
+
+  // تطبيع يحافظ على التمييز الصارم بين الهمزة (أ/إ/آ) والألف الوصلية (ا/ٱ) حتى لا تختلط «أليم» بـ «اليمّ»
+  function normKeepHamza(w) {
+    return String(w || "")
+      .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "")
+      .replace(/ٱ/g, "ا")
+      .replace(/ى/g, "ي")
+      .replace(/ة/g, "ه")
       .replace(/[^\u0621-\u064A]/g, "")
       .trim();
   }
 
-  function lookupLocalGharib(rawWord) {
-    const k = normWordKey(rawWord);
-    if (!k) return null;
-    if (GHARIB_DICT[k]) return GHARIB_DICT[k];
-    const variants = [];
-    if (k.startsWith("و") || k.startsWith("ف") || k.startsWith("ب") || k.startsWith("ل") || k.startsWith("ك")) {
-      variants.push(k.slice(1));
-    }
-    if (k.startsWith("ال")) variants.push(k.slice(2));
-    else variants.push("ال" + k);
+  function normWordKey(w) {
+    return (typeof normalizeArabic === "function" ? normalizeArabic(w) : String(w || ""))
+      .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "")
+      .replace(/[^\u0621-\u064A]/g, "")
+      .trim();
+  }
 
-    for (const v of variants) {
-      if (GHARIB_DICT[v]) return GHARIB_DICT[v];
-      if (v.startsWith("ال") && GHARIB_DICT[v.slice(2)]) return GHARIB_DICT[v.slice(2)];
-      if (!v.startsWith("ال") && GHARIB_DICT["ال" + v]) return GHARIB_DICT["ال" + v];
+  function getAdjacentWordTexts(wordEl) {
+    if (!wordEl) return { prev: "", next: "" };
+    const vkey = wordEl.dataset.vkey;
+    const all = Array.from(document.querySelectorAll(`.qcf-word[data-vkey="${vkey}"]`)).filter((el) => el.dataset.wend !== "1");
+    const idx = all.indexOf(wordEl);
+    return {
+      prev: idx > 0 ? (all[idx - 1].dataset.wtext || "") : "",
+      next: idx >= 0 && idx < all.length - 1 ? (all[idx + 1].dataset.wtext || "") : ""
+    };
+  }
+
+  // محرك السياق الدقيق لمنع أي خلط بين الكلمات المتشابهة رسماً (مثل: أليم/اليمّ، جنة/جُنة، سنة/سِنة، ابن السبيل/سبيل الله، أباً/أبّاً، نُصُب/نَصَب)
+  function resolveContextualGharib(rawWord, wordEl = null) {
+    const raw = String(rawWord || "").trim();
+    if (!raw) return null;
+    const kh = normKeepHamza(raw);
+    const k = normWordKey(raw);
+    const vkey = wordEl?.dataset?.vkey || "";
+    const [sNum, aNum] = vkey ? vkey.split(":").map(Number) : [0, 0];
+    const adj = getAdjacentWordTexts(wordEl);
+    const prevK = normWordKey(adj.prev);
+    const nextK = normWordKey(adj.next);
+
+    // 1) أَلِيمٌ / أليماً vs اليَمّ (البحر)
+    if (/^(و|ف|ب)?(أ|ء)ليم(ا|ن)?$/.test(kh) || (/^[أء]/.test(raw.replace(/^[وفب]\u064E?/, "")) && k.endsWith("ليم"))) {
+      return { text: "مؤلمٌ شديد الوجع والأذى.", source: "غريب القرآن (دقيق)" };
     }
+    if (/^(و|ف|ب|في)?اليم$/.test(kh) && !/[أإآء]/.test(raw)) {
+      return { text: "البحر العظيم أو النهر الكبير (كنيل مصر في قصة موسى عليه السلام).", source: "غريب القرآن (دقيق)" };
+    }
+
+    // 2) السبيل (ابن السبيل vs في سبيل الله vs السبيل عموماً)
+    if (k === "سبيل" || k === "السبيل" || k === "سبيله" || k === "سبيلا") {
+      if (prevK === "ابن" || prevK === "وابن" || prevK === "وبن") {
+        return { text: "ابن السبيل: المسافر الغريب المنقطع عن بلده وماله، وهو من مصارف الزكاة والبر.", source: "غريب القرآن (حسب السياق)" };
+      }
+      if (nextK === "الله" || nextK === "ربك") {
+        return { text: "سبيل الله: طاعة الله ومرضاته ووجوه الخير والإنفاق والجهاد في حقه.", source: "غريب القرآن (حسب السياق)" };
+      }
+      return { text: "الطريق والمسلك والمنهج (في الخير أو الهداية).", source: "غريب القرآن (دقيق)" };
+    }
+
+    // 3) جُنَّة (وقاية في المجادلة 16 والمنافقون 2) vs جَنَّة (بستان أو دار النعيم)
+    if (k === "جنه" || k === "الجنه" || k === "وجنه") {
+      if ((sNum === 58 && aNum === 16) || (sNum === 63 && aNum === 2) || raw.includes("جُ")) {
+        return { text: "جُنّة (بضم الجيم): وقاية وستراً يحتمون به بأيمانهم الكاذبة.", source: "غريب القرآن (حسب السياق)" };
+      }
+      return { text: "جَنّة (بفتح الجيم): البستان ذو الشجر والنخيل، أو دار النعيم التي أعدّها الله للمؤمنين.", source: "غريب القرآن (دقيق)" };
+    }
+
+    // 4) سِنَة (النعاس في آية الكرسي 2:255 فقط) vs سَنَة (العام) vs سُنَّة (الطريقة)
+    if (k === "سنه" || k === "السنه" || k === "سنت") {
+      if (sNum === 2 && aNum === 255) {
+        return { text: "سِنَة (بكسر السين): النعاس وأول النوم الخفيف.", source: "غريب القرآن (آية الكرسي)" };
+      }
+      if (raw.includes("سُ")) {
+        return { text: "سُنّة (بضم السين): الطريقة المتّبعة والمنهج الثابت لله في خلقه.", source: "غريب القرآن (حسب السياق)" };
+      }
+      return { text: "سَنَة: العام الكامل (اثنا عشر شهراً).", source: "غريب القرآن (دقيق)" };
+    }
+
+    // 5) أَبًّا (العشب في عبس 80:31 فقط) vs أَبًا (الوالد)
+    if (k === "ابا" || k === "وابا") {
+      if (sNum === 80 && aNum === 31) {
+        return { text: "أبّاً: ما ترعاه الدواب والأنعام من العشب والكلأ.", source: "غريب القرآن (سورة عبس)" };
+      }
+      return null;
+    }
+
+    // 6) النُّصُب (حجارة للأصنام في المائدة 3 و 90 والمعارج 43) vs نَصَب (التعب)
+    if (k === "نصب" || k === "النصب" || k === "نصبا") {
+      if ((sNum === 5 && (aNum === 3 || aNum === 90)) || (sNum === 70 && aNum === 43)) {
+        return { text: "النُّصُب: حجارة كانت منصوبة حول الكعبة يُذبح عليها لغير الله في الجاهلية.", source: "غريب القرآن (حسب السياق)" };
+      }
+      return { text: "نَصَب: تعب ومشقة وإعياء.", source: "غريب القرآن (حسب السياق)" };
+    }
+
+    // 7) هَدًّا (مريم 90 فقط) vs هُدًى (الهداية)
+    if (k === "هدا" && sNum === 19 && aNum === 90) {
+      return { text: "هَدّاً: هدماً وسقوطاً شديداً من عظم هذا القول.", source: "غريب القرآن (سورة مريم)" };
+    }
+
+    // 8) أَلَدّ (شديد الخصومة في البقرة 204 فقط، ولا يختلط بـ وَلَد أبداً)
+    if ((kh === "الد" || kh === "الالد" || kh === "ألد") && sNum === 2 && aNum === 204) {
+      return { text: "شديد الخصومة والمجادلة بالباطل.", source: "غريب القرآن (سورة البقرة)" };
+    }
+
+    // 9) شَفَا (حافة في آل عمران 103 والتوبة 109)
+    if (k === "شفا" && ((sNum === 3 && aNum === 103) || (sNum === 9 && aNum === 109))) {
+      return { text: "شَفَا: طرف وحافة مشرفة على السقوط.", source: "غريب القرآن (حسب السياق)" };
+    }
+
+    // 10) بَسًّا (الواقعة 5) / حَامٍ (المائدة 103) / عُرُبًا (الواقعة 37) / إِدًّا (مريم 89)
+    if (k === "بسا" && sNum === 56 && aNum === 5) return { text: "فُتّتت الجبال حتى صارت كالدقيق المبسوس.", source: "غريب القرآن (سورة الواقعة)" };
+    if (k === "حام" && sNum === 5 && aNum === 103) return { text: "فحل الإبل يُترك لآلهتهم في الجاهلية بعد عدد من الأولاد.", source: "غريب القرآن (سورة المائدة)" };
+    if (k === "عربا" && sNum === 56 && aNum === 37) return { text: "عُرُباً: متحببات إلى أزواجهن بحسن الخُلق والمودة.", source: "غريب القرآن (سورة الواقعة)" };
+    if (k === "ادا" && sNum === 19 && aNum === 89) return { text: "إِدّاً: أمراً عظيماً منكراً فظيعاً.", source: "غريب القرآن (سورة مريم)" };
+    if (k === "وردا" && sNum === 19 && aNum === 86) return { text: "عطاشاً يُساقون إلى النار كما تُساق الإبل للماء.", source: "غريب القرآن (سورة مريم)" };
+    if (k === "هار" && sNum === 9 && aNum === 109) return { text: "متداعٍ متشقق مشرف على السقوط لا ثبات له.", source: "غريب القرآن (سورة التوبة)" };
+    if (k === "جما" && sNum === 89 && aNum === 20) return { text: "حباً جماً: كثيراً شديداً.", source: "غريب القرآن (سورة الفجر)" };
+    if (k === "قيمه" && (sNum === 98 || sNum === 9 || sNum === 30)) return { text: "مستقيمة عادلة محكمة لا عوج فيها.", source: "غريب القرآن (حسب السياق)" };
+    if (k === "سميا" && sNum === 19) return { text: "مثيلاً ونظيراً ومسمّى باسمه.", source: "غريب القرآن (سورة مريم)" };
+
+    // 11) مطابقة آمنة في القاموس المحلي الموثق بدون خلط الهمزة أو قص الحروف الجذرية
+    if (k.length < 3) return null;
+    if (GHARIB_DICT[k]) return { text: GHARIB_DICT[k], source: "غريب القرآن" };
+
+    // فحص إضافة/إزالة ال التعريف فقط إذا لم تبدأ الكلمة بهمزة قطع (أ/إ/آ)
+    const startsWithHamza = /^[أإآء]/.test(kh);
+    if (!startsWithHamza) {
+      if (kh.startsWith("ال") && kh.length >= 5) {
+        const bare = normWordKey(kh.slice(2));
+        if (GHARIB_DICT[bare]) return { text: GHARIB_DICT[bare], source: "غريب القرآن" };
+      } else if (!kh.startsWith("ال") && kh.length >= 3) {
+        if (GHARIB_DICT["ال" + k]) return { text: GHARIB_DICT["ال" + k], source: "غريب القرآن" };
+      }
+    }
+
+    // إزالة حرف العطف/الجر (و/ف/ب/ل/ك) فقط إذا بقي 4 حروف على الأقل لمنع أي تطابق كاذب
+    if (/^[وفبلك]/.test(kh) && kh.length >= 5) {
+      const restH = kh.slice(1);
+      const restK = normWordKey(restH);
+      if (GHARIB_DICT[restK]) return { text: GHARIB_DICT[restK], source: "غريب القرآن" };
+      if (!/^[أإآء]/.test(restH)) {
+        if (restH.startsWith("ال") && restH.length >= 5) {
+          const b2 = normWordKey(restH.slice(2));
+          if (GHARIB_DICT[b2]) return { text: GHARIB_DICT[b2], source: "غريب القرآن" };
+        } else if (!restH.startsWith("ال") && GHARIB_DICT["ال" + restK]) {
+          return { text: GHARIB_DICT["ال" + restK], source: "غريب القرآن" };
+        }
+      }
+    }
+
     return null;
+  }
+
+  function lookupLocalGharib(rawWord, wordEl = null) {
+    const res = resolveContextualGharib(rawWord, wordEl);
+    return res ? res.text : null;
   }
 
   function markGharibWordsInDom() {
     document.querySelectorAll(".qcf-word").forEach((el) => {
       if (el.dataset.wend === "1") return;
       const wtext = el.dataset.wtext || "";
-      if (lookupLocalGharib(wtext)) {
+      if (resolveContextualGharib(wtext, el)) {
         el.dataset.gharib = "1";
+      } else {
+        delete el.dataset.gharib;
       }
     });
   }
 
   const jalalaynSurahCache = new Map();
+  const muyassarSurahCache = new Map();
+
   async function fetchWordMeaningOnline(surahNum, ayahNum, rawWord) {
-    const key = `${surahNum}`;
-    let map = jalalaynSurahCache.get(key);
-    if (!map) {
+    const key = String(surahNum);
+    let jalMap = jalalaynSurahCache.get(key);
+    if (!jalMap) {
       try {
         const res = await fetch(`https://api.alquran.cloud/v1/surah/${surahNum}/ar.jalalayn`);
         if (res.ok) {
           const json = await res.json();
-          map = new Map((json.data?.ayahs || []).map((a) => [a.numberInSurah, a.text]));
-          jalalaynSurahCache.set(key, map);
+          jalMap = new Map((json.data?.ayahs || []).map((a) => [a.numberInSurah, a.text]));
+          jalalaynSurahCache.set(key, jalMap);
         }
       } catch {}
     }
 
-    const jalText = map?.get(ayahNum) || "";
+    const jalText = jalMap?.get(ayahNum) || "";
     const normW = normWordKey(rawWord);
     const stem = normW.replace(/^(و|ف|ب|ل|ك)?(ال)?/, "");
 
     if (jalText && stem.length >= 2) {
-      const chunks = jalText.split(/[،؛.]/).map((c) => c.trim()).filter(Boolean);
-      for (let i = 0; i < chunks.length; i++) {
-        if (normWordKey(chunks[i]).includes(stem)) {
-          const snippet = [chunks[i], chunks[i + 1]].filter(Boolean).join("، ");
-          return { text: snippet, source: "تفسير الجلالين (بيان المفردات)" };
+      // محاولة استخراج الشرح الدقيق للكلمة داخل الجلالين مثل «الكلمة» أي ...
+      const parts = jalText.split(/(?=[«"])|[،؛.]/).map((c) => c.trim()).filter(Boolean);
+      for (let i = 0; i < parts.length; i++) {
+        const nk = normWordKey(parts[i]);
+        if (nk.includes(normW) || (stem.length >= 3 && nk.includes(stem))) {
+          const snippet = [parts[i], parts[i + 1]].filter(Boolean).join(" — ");
+          if (snippet.length >= 6) {
+            return { text: snippet, source: "تفسير الجلالين (في سياق الآية)" };
+          }
         }
       }
       return { text: jalText, source: "تفسير الجلالين للآية" };
     }
 
-    try {
-      const res2 = await fetch(`https://api.alquran.cloud/v1/ayah/${surahNum}:${ayahNum}/ar.muyassar`);
-      if (res2.ok) {
-        const j2 = await res2.json();
-        if (j2?.data?.text) return { text: j2.data.text, source: "التفسير الميسر" };
-      }
-    } catch {}
+    let muyMap = muyassarSurahCache.get(key);
+    if (!muyMap) {
+      try {
+        const res2 = await fetch(`https://api.alquran.cloud/v1/surah/${surahNum}/ar.muyassar`);
+        if (res2.ok) {
+          const j2 = await res2.json();
+          muyMap = new Map((j2.data?.ayahs || []).map((a) => [a.numberInSurah, a.text]));
+          muyassarSurahCache.set(key, muyMap);
+        }
+      } catch {}
+    }
+    const muyText = muyMap?.get(ayahNum);
+    if (muyText) return { text: muyText, source: "التفسير الميسر للآية" };
 
-    return { text: "تعذر جلب معنى الكلمة حالياً — تأكد من الاتصال بالإنترنت.", source: "تنبيه" };
+    return { text: "تعذر جلب معنى الكلمة حالياً — تأكد من الاتصال بالإنترنت أو اضغط «تفسير الآية».", source: "تنبيه" };
   }
 
   // ================= 2. UNIFIED PRO STATE & STOP COORDINATOR =================
@@ -1350,13 +1550,11 @@
     activeGharibWordEl = null;
   }
 
-  function openGharibForWord(wordEl) {
-    if (!wordEl || !gharibPopover) return;
+  async function openGharibForWord(wordEl) {
+    if (!wordEl || !gharibPopover || wordEl.dataset.wend === "1") return;
     const rawWord = (wordEl.dataset.wtext || wordEl.textContent || "").trim();
-    const localMeaning = lookupLocalGharib(rawWord);
-    if (!localMeaning) return;
+    if (!rawWord) return;
 
-    // إغلاق قائمة خيارات الآية إن وُجدت لمنع تداخلها خلف الكارت
     document.getElementById("ayahActionModal")?.classList.add("hidden");
 
     activeGharibWordEl = wordEl;
@@ -1366,21 +1564,39 @@
     activeGharibAyah = aNum;
     const sObj = (typeof SURAHS !== "undefined") ? SURAHS.find((s) => s.n === sNum) : null;
 
-    document.getElementById("gharibWordTitle").textContent = rawWord || "كلمة قرآنية";
+    document.getElementById("gharibWordTitle").textContent = rawWord;
     document.getElementById("gharibAyahMeta").textContent = `سورة ${sObj ? sObj.name : sNum} • الآية ${aNum}`;
-    document.getElementById("gharibSourceTag").textContent = "غريب القرآن";
-    document.getElementById("gharibMeaningBody").textContent = localMeaning;
+
+    const contextual = resolveContextualGharib(rawWord, wordEl);
+    const srcTag = document.getElementById("gharibSourceTag");
+    const bodyEl = document.getElementById("gharibMeaningBody");
+
+    if (contextual) {
+      if (srcTag) srcTag.textContent = contextual.source || "غريب القرآن";
+      if (bodyEl) bodyEl.textContent = contextual.text;
+    } else {
+      if (srcTag) srcTag.textContent = "معنى الكلمة في السياق";
+      if (bodyEl) bodyEl.textContent = "جاري جلب بيان الكلمة من تفسير الجلالين...";
+    }
 
     const rect = wordEl.getBoundingClientRect();
     gharibPopover.classList.remove("hidden");
-    const popW = Math.min(350, window.innerWidth - 24);
-    const popH = 210;
+    const popW = Math.min(360, window.innerWidth - 24);
+    const popH = 225;
     let left = rect.left + rect.width / 2 - popW / 2;
     left = Math.max(12, Math.min(window.innerWidth - popW - 12, left));
     let top = rect.top > popH + 24 ? rect.top - popH - 10 : rect.bottom + 12;
     top = Math.max(12, Math.min(window.innerHeight - popH - 12, top));
     gharibPopover.style.left = `${left}px`;
     gharibPopover.style.top = `${top}px`;
+
+    if (!contextual) {
+      const onlineRes = await fetchWordMeaningOnline(sNum, aNum, rawWord);
+      if (activeGharibWordEl === wordEl && onlineRes) {
+        if (srcTag) srcTag.textContent = onlineRes.source || "تفسير الجلالين";
+        if (bodyEl) bodyEl.textContent = onlineRes.text;
+      }
+    }
   }
 
   document.getElementById("closeGharibPopBtn")?.addEventListener("click", closeGharibPopover);
@@ -1402,14 +1618,13 @@
   if (sliderEl) {
     let gDownPos = { x: 0, y: 0 };
 
-    // منع بدء تايمر الضغطة المطولة على الكلمات المميزة بخط في وضع غريب القرآن
     sliderEl.addEventListener("pointerdown", (e) => {
       gDownPos = { x: e.clientX, y: e.clientY };
       if (!gharibMode) return;
       if (typeof isPickingEndAyah !== "undefined" && isPickingEndAyah) return;
 
       const word = e.target.closest(".qcf-word");
-      if (word && word.dataset.gharib === "1") {
+      if (word && word.dataset.wend !== "1") {
         e.stopImmediatePropagation();
       }
     }, true);
@@ -1420,7 +1635,7 @@
       const moved = Math.hypot(e.clientX - gDownPos.x, e.clientY - gDownPos.y) > 12;
 
       const word = e.target.closest(".qcf-word");
-      if (!moved && word && word.dataset.gharib === "1") {
+      if (!moved && word && word.dataset.wend !== "1") {
         e.stopImmediatePropagation();
         openGharibForWord(word);
       } else {
@@ -1436,7 +1651,7 @@
 
   document.addEventListener("pointerdown", (e) => {
     if (gharibPopover && !gharibPopover.classList.contains("hidden")) {
-      if (!e.target.closest("#gharibPopover") && !e.target.closest(".qcf-word[data-gharib='1']")) {
+      if (!e.target.closest("#gharibPopover") && !e.target.closest(".qcf-word")) {
         closeGharibPopover();
       }
     }

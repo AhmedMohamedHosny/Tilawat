@@ -306,6 +306,32 @@ server: "",
     bio: "قارئ مصري متميز بالتلاوات الخاشعة والأداء المؤثر، المصحف المرتل كاملاً.",
     server: "https://archive.org/download/z02402xxxxxxxxxxx/",
     archiveId: "z02402xxxxxxxxxxx"
+  },
+  {
+    id: "kaseb",
+    name: "القارئ أحمد كاسب",
+    short: "أحمد كاسب",
+    style: "تلاوات خاشعة ومرتلة",
+    school: "مصرية",
+    country: "مصر",
+    avatar: "",
+    initials: "أك",
+    bio: "قارئ مصري متميز بصوت هادئ خاشع وتلاوات تراويح نادرة مؤثرة.",
+    server: "https://archive.org/download/a250927aaaaaa/",
+    archiveIds: ["a250927aaaaaa", "20250118_20250118_1721", "112.1437271111111111111111111111111111111111111"]
+  },
+  {
+    id: "mandour",
+    name: "القارئ أحمد السعيد مندور",
+    short: "أحمد السعيد مندور",
+    style: "المصحف المرتل",
+    school: "مصرية",
+    country: "مصر",
+    avatar: "",
+    initials: "أم",
+    bio: "قارئ مصري متقن عذب الصوت يتميز بالأداء الخاشع وإتقان أحكام التلاوة.",
+    server: "https://archive.org/download/20230906_202309/",
+    archiveIds: ["20230906_202309"]
   }
 ];
 
@@ -349,6 +375,12 @@ const getActiveReciter = () => RECITERS.find((r) => r.id === selectedReciterId) 
 const getSurahAudioUrl = (surahId, reciter = getActiveReciter()) => {
   if (reciter.id === "obada") {
     return getObadaSurahUrlSync(surahId);
+  }
+  if (reciter.id === "kaseb") {
+    return getArchiveReciterUrlSync("kaseb", surahId);
+  }
+  if (reciter.id === "mandour") {
+    return getArchiveReciterUrlSync("mandour", surahId);
   }
   return `${reciter.server}${String(surahId).padStart(3, "0")}.mp3`;
 };
@@ -1899,8 +1931,78 @@ if (track.reciterId) {
 if (track.reciterId === "obada" && derivedSurahId) {
     if (!obadaSurahsMap[derivedSurahId]) {
       await resolveObadaArchiveFiles();
+// --- محرك جلب سور أرشيف الموثق للقارئ أحمد كاسب والشيخ أحمد السعيد مندور ---
+const VERIFIED_ARCHIVE_RECITERS = {
+  kaseb: {
+    cacheKey: "kaseb_surahs_map_v2",
+    archiveIds: ["a250927aaaaaa", "20250118_20250118_1721", "112.1437271111111111111111111111111111111111111"]
+  },
+  mandour: {
+    cacheKey: "mandour_surahs_map_v2",
+    archiveIds: ["20230906_202309"]
+  }
+};
+const archiveReciterMaps = {
+  kaseb: JSON.parse(localStorage.getItem("kaseb_surahs_map_v2") || "{}"),
+  mandour: JSON.parse(localStorage.getItem("mandour_surahs_map_v2") || "{}")
+};
+
+function getArchiveReciterUrlSync(recKey, surahId) {
+  const cfg = VERIFIED_ARCHIVE_RECITERS[recKey];
+  const map = archiveReciterMaps[recKey] || {};
+  const pad = String(surahId).padStart(3, "0");
+  if (map[surahId]) return map[surahId];
+  return `https://archive.org/download/${cfg.archiveIds[0]}/${pad}.mp3`;
+}
+
+async function resolveArchiveReciterSurah(recKey, surahId) {
+  const cfg = VERIFIED_ARCHIVE_RECITERS[recKey];
+  if (!cfg) return "";
+  const map = archiveReciterMaps[recKey] || (archiveReciterMaps[recKey] = {});
+  if (map[surahId]) return map[surahId];
+
+  const norm = (str = "") => String(str)
+    .replace(/[\u064B-\u065F\u0670]/g, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .trim();
+
+  for (const arcId of cfg.archiveIds) {
+    try {
+      const res = await fetch(`https://archive.org/metadata/${arcId}/files`);
+      if (!res.ok) continue;
+      const json = await res.json();
+      const files = (json.result || []).filter((f) => f.name && /\.(mp3|ogg|m4a)$/i.test(f.name));
+      if (!files.length) continue;
+      const sorted = [...files].sort((a, b) => (a.name.toLowerCase().endsWith(".mp3") ? 0 : 1) - (b.name.toLowerCase().endsWith(".mp3") ? 0 : 1));
+      for (let i = 1; i <= 114; i++) {
+        if (map[i]) continue;
+        const p3 = String(i).padStart(3, "0");
+        const sObj = SURAHS.find((item) => item.id === i);
+        const sn = norm(sObj ? sObj.name : "");
+        const m =
+          sorted.find((f) => new RegExp(`(^|\\D)${p3}(\\D|$)`).test(f.name)) ||
+          sorted.find((f) => sn && (norm(f.name).includes("سوره " + sn) || norm(f.name).includes("سورة " + sn))) ||
+          sorted.find((f) => sn.length >= 3 && norm(f.name).includes(sn));
+        if (m) map[i] = `https://archive.org/download/${arcId}/${encodeURIComponent(m.name)}`;
+      }
+      if (map[surahId]) break;
+    } catch {}
+  }
+  if (Object.keys(map).length) {
+    try { localStorage.setItem(cfg.cacheKey, JSON.stringify(map)); } catch {}
+  }
+  return getArchiveReciterUrlSync(recKey, surahId);
+}
+resolveArchiveReciterSurah("kaseb", 1);
+resolveArchiveReciterSurah("mandour", 1);
+
     }
     track.audioUrl = getObadaSurahUrlSync(derivedSurahId);
+  }
+  if ((track.reciterId === "kaseb" || track.reciterId === "mandour") && derivedSurahId) {
+    track.audioUrl = await resolveArchiveReciterSurah(track.reciterId, derivedSurahId);
   }
   // فحص هل السورة محفوظة أوفلاين داخل التطبيق وتشغيلها بدون إنترنت
   const offlineBlobUrl = await getOfflineTrackBlobUrl(track.trackKey);
@@ -5402,6 +5504,9 @@ async function saveTrackOffline(track, btnEl = null) {
   if (track.reciterId === "obada" && track.surahId) {
     if (!obadaSurahsMap[track.surahId]) await resolveObadaArchiveFiles();
     audioUrl = getObadaSurahUrlSync(track.surahId);
+  }
+  if ((track.reciterId === "kaseb" || track.reciterId === "mandour") && track.surahId) {
+    audioUrl = await resolveArchiveReciterSurah(track.reciterId, track.surahId);
   }
 
   const origText = btnEl?.textContent;

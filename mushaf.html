@@ -2108,6 +2108,8 @@
               <option value="ayyub">الشيخ محمد أيوب</option>
               <option value="ghamdi">الشيخ سعد الغامدي</option>
               <option value="obada">الشيخ محمد عبادة (سورة كاملة)</option>
+              <option value="kaseb">القارئ أحمد كاسب (سورة كاملة)</option>
+              <option value="mandour">القارئ أحمد السعيد مندور (سورة كاملة)</option>
               <option value="jleel">الشيخ خالد الجليل (سورة كاملة)</option>
               <option value="abkr">الشيخ إدريس أبكر (سورة كاملة)</option>
               <option value="islam">القارئ إسلام صبحي (سورة كاملة)</option>
@@ -3290,7 +3292,9 @@ qarafi: { name: "الشيخ عبد الله القرافي", initials: "عق", a
       nufais: { name: "الشيخ أحمد النفيس", initials: "أن", avatar: "", fullUrl: (n3) => `https://server16.mp3quran.net/nufais/Rewayat-Hafs-A-n-Assem/${n3}.mp3`, getAsyncFullUrl: (s) => getMp3QuranDynamicUrl(["النفيس", "نفيس"], s, "https://server16.mp3quran.net/nufais/Rewayat-Hafs-A-n-Assem/"), everyAyah: null, cdnId: null, fullSurahOnly: true },
       raad: { name: "الشيخ رعد محمد الكردي", initials: "رك", avatar: "", fullUrl: (n3) => `https://server6.mp3quran.net/kurdi/${n3}.mp3`, getAsyncFullUrl: (s) => getMp3QuranDynamicUrl(["رعد", "الكردي"], s, "https://server6.mp3quran.net/kurdi/"), everyAyah: null, cdnId: null, fullSurahOnly: true },
       badr: { name: "الشيخ بدر التركي", initials: "بت", avatar: "", fullUrl: (n3) => `https://server10.mp3quran.net/bader/Rewayat-Hafs-A-n-Assem/${n3}.mp3`, getAsyncFullUrl: (s) => getMp3QuranDynamicUrl(["بدر التركي", "التركي"], s, "https://server10.mp3quran.net/bader/Rewayat-Hafs-A-n-Assem/"), everyAyah: null, cdnId: null, fullSurahOnly: true },
-      wadee: { name: "الشيخ وديع اليمني", initials: "وي", avatar: "", fullUrl: (n3) => `https://server6.mp3quran.net/wdee3/${n3}.mp3`, getAsyncFullUrl: (s) => getMp3QuranDynamicUrl(["وديع اليمني", "وديع"], s, "https://server6.mp3quran.net/wdee3/"), everyAyah: null, cdnId: null, fullSurahOnly: true }
+      wadee: { name: "الشيخ وديع اليمني", initials: "وي", avatar: "", fullUrl: (n3) => `https://server6.mp3quran.net/wdee3/${n3}.mp3`, getAsyncFullUrl: (s) => getMp3QuranDynamicUrl(["وديع اليمني", "وديع"], s, "https://server6.mp3quran.net/wdee3/"), everyAyah: null, cdnId: null, fullSurahOnly: true },
+      kaseb: { name: "القارئ أحمد كاسب", initials: "أك", avatar: "", fullUrl: (n3) => `https://archive.org/download/a250927aaaaaa/${n3}.mp3`, getAsyncFullUrl: (s) => getMushafArchiveUrl("kaseb", s), everyAyah: null, cdnId: null, fullSurahOnly: true },
+      mandour: { name: "القارئ أحمد السعيد مندور", initials: "أم", avatar: "", fullUrl: (n3) => `https://archive.org/download/20230906_202309/${n3}.mp3`, getAsyncFullUrl: (s) => getMushafArchiveUrl("mandour", s), everyAyah: null, cdnId: null, fullSurahOnly: true }
     };
 
     // محرك ذكي لجلب أحدث سيرفر شغال لأحمد النفيس ورعد الكردي وبدر التركي ووديع اليمني من mp3quran
@@ -3344,6 +3348,38 @@ qarafi: { name: "الشيخ عبد الله القرافي", initials: "عق", a
           localStorage.setItem("obada_surahs_map_v1", JSON.stringify(obadaSurahsMap));
         }
       } catch {}
+    }
+
+    async function getMushafArchiveUrl(recKey, surahId) {
+      const cfg = recKey === "kaseb"
+        ? { cacheKey: "kaseb_surahs_map_v2", ids: ["a250927aaaaaa", "20250118_20250118_1721", "112.1437271111111111111111111111111111111111111"] }
+        : { cacheKey: "mandour_surahs_map_v2", ids: ["20230906_202309"] };
+      const id = Number(surahId) || 1;
+      const p3 = String(id).padStart(3, "0");
+      let map = {};
+      try { map = JSON.parse(localStorage.getItem(cfg.cacheKey) || "{}"); } catch {}
+      if (map[id]) return map[id];
+      const norm = (str = "") => String(str).replace(/[\u064B-\u065F\u0670]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").trim();
+      for (const arcId of cfg.ids) {
+        try {
+          const r = await fetch(`https://archive.org/metadata/${arcId}/files`);
+          if (!r.ok) continue;
+          const j = await r.json();
+          const files = (j.result || []).filter((f) => f.name && /\.(mp3|ogg|m4a)$/i.test(f.name));
+          const sorted = [...files].sort((a, b) => (a.name.toLowerCase().endsWith(".mp3") ? 0 : 1) - (b.name.toLowerCase().endsWith(".mp3") ? 0 : 1));
+          for (let i = 1; i <= 114; i++) {
+            if (map[i]) continue;
+            const n3 = String(i).padStart(3, "0");
+            const sObj = SURAHS.find((item) => item.n === i);
+            const sn = norm(sObj ? sObj.name : "");
+            const m = sorted.find((f) => new RegExp(`(^|\\D)${n3}(\\D|$)`).test(f.name)) || sorted.find((f) => sn.length >= 3 && norm(f.name).includes(sn));
+            if (m) map[i] = `https://archive.org/download/${arcId}/${encodeURIComponent(m.name)}`;
+          }
+          if (map[id]) break;
+        } catch {}
+      }
+      if (Object.keys(map).length) { try { localStorage.setItem(cfg.cacheKey, JSON.stringify(map)); } catch {} }
+      return map[id] || `https://archive.org/download/${cfg.ids[0]}/${p3}.mp3`;
     }
 
     async function getObadaSurahUrl(surahId) {
@@ -4981,7 +5017,7 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
       closeAyahActionSheet();
       const v = versesByKey.get(activeActionKey);
       if (!v) return;
-const fullKeys = ["obada", "jleel", "abkr", "islam", "hazza", "qarafi", "nufais", "raad", "badr", "wadee"];
+const fullKeys = ["obada", "kaseb", "mandour", "jleel", "abkr", "islam", "hazza", "qarafi", "nufais", "raad", "badr", "wadee"];
       const recParam = fullKeys.includes(currentReciter) ? `&reciter=${currentReciter}` : "&reciter=obada";
       window.location.href = `reels-pro-studio.html?surah=${v.surah}&start=${v.ayah}&end=${v.ayah}${recParam}`;
     });
@@ -8431,7 +8467,7 @@ const startSel = document.getElementById("studioStartAyah");
           trimAudio.pause();
         }
       };
-const fullSurahOnlyKeys = ["obada", "jleel", "abkr", "islam", "hazza", "qarafi", "nufais", "raad", "badr", "wadee"];
+const fullSurahOnlyKeys = ["obada", "kaseb", "mandour", "jleel", "abkr", "islam", "hazza", "qarafi", "nufais", "raad", "badr", "wadee"];
       if (recSel) {
         if (currentReciter && !fullSurahOnlyKeys.includes(currentReciter) && MUSHAF_RECITERS[currentReciter]) {
           recSel.value = currentReciter;

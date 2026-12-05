@@ -1602,6 +1602,101 @@
     }
 
       .tv-meaning-bar.hidden { display: none !important; }
+  
+    /* === بوابة الشاشات الكبيرة فقط (حظر الموبايل على القناة الفضائية) === */
+    .tv-phone-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 999999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 22px;
+      direction: rtl;
+      text-align: center;
+      background: radial-gradient(circle at 50% 18%, rgba(224,190,116,0.18), transparent 52%), linear-gradient(165deg, #0b2b21 0%, #051610 56%, #020a07 100%);
+      color: #f7f3e8;
+    }
+    .tv-phone-gate.active { display: flex !important; }
+    .tv-phone-card {
+      width: 100%;
+      max-width: 390px;
+      padding: 26px 20px 22px;
+      border-radius: 24px;
+      background: rgba(6, 22, 17, 0.88);
+      border: 1.5px solid rgba(224, 190, 116, 0.45);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(14px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .tv-phone-card h2 {
+      font-family: "Amiri", serif;
+      font-size: 26px;
+      margin: 0;
+      background: linear-gradient(180deg, #fff9e6, #e0be74);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .tv-phone-card p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.75;
+      color: #c5d9d0;
+    }
+    .tv-phone-devices {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 4px 0;
+    }
+    .tv-phone-chip {
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(224, 190, 116, 0.14);
+      border: 1px solid rgba(224, 190, 116, 0.34);
+      color: #f5df9f;
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+    .tv-phone-actions {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .tv-phone-btn-gold {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: none;
+      text-decoration: none;
+      background: linear-gradient(135deg, #efd38c, #c09139);
+      color: #081611;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .tv-phone-btn-ghost {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(224, 190, 116, 0.36);
+      background: rgba(255, 255, 255, 0.05);
+      color: #f7f3e8;
+      text-decoration: none;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
   </style>
 </head>
 <body>
@@ -1795,6 +1890,34 @@
   </main>
 
   <!-- شاشة بدء البث -->
+    <!-- بوابة منع تشغيل القناة على الهواتف (للتلفزيون والكمبيوتر والتابلت فقط) -->
+  <div class="tv-phone-gate" id="tvPhoneBlockOverlay" role="dialog" aria-modal="true">
+    <div class="tv-phone-card">
+      <svg width="118" height="84" viewBox="0 0 140 100" fill="none" aria-hidden="true">
+        <rect x="12" y="10" width="96" height="62" rx="9" fill="#072017" stroke="#e0be74" stroke-width="2.4"/>
+        <rect x="20" y="18" width="80" height="46" rx="4" fill="#0d382a"/>
+        <path d="M44 52 C44 38, 52 32, 60 26 C68 32, 76 38, 76 52 Z" fill="#e0be74" fill-opacity="0.32" stroke="#f5df9f" stroke-width="1.6"/>
+        <line x1="46" y1="78" x2="74" y2="78" stroke="#e0be74" stroke-width="3" stroke-linecap="round"/>
+        <line x1="60" y1="72" x2="60" y2="78" stroke="#e0be74" stroke-width="3"/>
+        <rect x="86" y="42" width="44" height="44" rx="7" fill="#061913" stroke="#6ee7b7" stroke-width="2"/>
+        <rect x="92" y="48" width="32" height="30" rx="3" fill="#0f3d2e"/>
+        <circle cx="108" cy="82" r="1.8" fill="#6ee7b7"/>
+      </svg>
+      <h2>قناة تلاوات مخصّصة للشاشات الكبيرة</h2>
+      <p>صُممت قناة تلاوات الفضائية لتقديم تجربة بث قرآني عريضة ومريحة على التلفزيونات والكمبيوتر والتابلت فقط، ولا تعمل على شاشات الهواتف الصغيرة.</p>
+      <div class="tv-phone-devices">
+        <span class="tv-phone-chip">التلفزيون الذكي TV</span>
+        <span class="tv-phone-chip">الكمبيوتر واللابتوب</span>
+        <span class="tv-phone-chip">التابلت / iPad</span>
+      </div>
+      <div class="tv-phone-actions">
+        <a href="index.html" class="tv-phone-btn-gold">العودة لتطبيق تلاوات (القرآن والإذاعات)</a>
+        <a href="mushaf.html" class="tv-phone-btn-ghost">فتح المصحف الشريف</a>
+        <button type="button" class="tv-phone-btn-ghost" id="btnCopyChannelUrlPhone">نسخ رابط القناة لفتحه على التلفزيون أو اللابتوب</button>
+      </div>
+    </div>
+  </div>
+
   <div class="start-overlay" id="startOverlay">
     <div class="start-card">
       <img src="assets/ahm.jpg" alt="منصة تلاوات" />
@@ -2568,7 +2691,39 @@ function playSingleUrlUntilEnd(url, myToken, allowCorsRetry = true) {
       showHudTemporarily();
     }
 
+    function isPhoneScreenDevice() {
+      const minDim = Math.min(window.innerWidth || 0, window.innerHeight || 0);
+      const maxDim = Math.max(window.innerWidth || 0, window.innerHeight || 0);
+      const ua = navigator.userAgent || "";
+      const isPhoneUA = /iPhone|iPod|Windows Phone|BlackBerry|Opera Mini/i.test(ua) || (/Android/i.test(ua) && /Mobile/i.test(ua));
+      return isPhoneUA || minDim < 580 || maxDim < 768;
+    }
+
+    function enforceLargeScreenGate() {
+      const gate = document.getElementById("tvPhoneBlockOverlay");
+      if (!gate) return false;
+      const blocked = isPhoneScreenDevice();
+      gate.classList.toggle("active", blocked);
+      if (blocked) {
+        if (typeof stopAllTvAudios === "function") stopAllTvAudios();
+        document.getElementById("startOverlay")?.classList.add("hidden");
+      }
+      return blocked;
+    }
+
+    document.getElementById("btnCopyChannelUrlPhone")?.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        const b = document.getElementById("btnCopyChannelUrlPhone");
+        if (b) { b.textContent = "✓ تم نسخ رابط القناة — افتحه على التلفزيون أو اللابتوب"; setTimeout(() => { b.textContent = "نسخ رابط القناة لفتحه على التلفزيون أو اللابتوب"; }, 3000); }
+      } catch {}
+    });
+    window.addEventListener("resize", enforceLargeScreenGate);
+    window.addEventListener("orientationchange", enforceLargeScreenGate);
+    enforceLargeScreenGate();
+
     async function beginWatching() {
+      if (enforceLargeScreenGate()) return;
       started = true;
       document.getElementById("startOverlay").classList.add("hidden");
       requestWakeLock();
