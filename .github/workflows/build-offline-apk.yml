@@ -28,6 +28,7 @@ jobs:
         run: |
           set -e
           mkdir -p www/assets/adhan
+          for d in css js ota assets icons images fonts data; do [ -d "$d" ] && cp -r "$d" www/; done
           cp -f *.html *.json sw.js www/ 2>/dev/null || true
           cp -rf assets css js ota www/ 2>/dev/null || true
 
