@@ -776,6 +776,42 @@
             <div id="tpMuezzinsList" style="display:flex; flex-direction:column; gap:7px;"></div>
           </div>
 
+          <div id="tpAndroidPermsBox" style="display:flex; flex-direction:column; gap:8px; padding:12px; border-radius:14px; background:linear-gradient(145deg, rgba(224,190,116,0.11), rgba(6,22,17,0.85)); border:1px solid rgba(224,190,116,0.38);">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <strong style="font-size:12.5px; color:#f4d88c; display:inline-flex; align-items:center; gap:6px;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                <span>صلاحيات ظهور الأذان فوق شاشة القفل</span>
+              </strong>
+              <span id="tpPermsSummaryBadge" style="font-size:10.5px; padding:3px 9px; border-radius:999px; background:rgba(255,255,255,0.08); color:#e7c980; font-weight:800;">جاري الفحص...</span>
+            </div>
+            <div style="font-size:11px; color:rgba(247,243,232,0.75); line-height:1.55;">
+              لضمان فتح شاشة الأذان السينمائية تلقائياً فوق القفل ودقة التوقيت في أندرويد، تأكد من تفعيل الصلاحيات التالية بضغطة واحدة:
+            </div>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <button type="button" class="tp-mini-btn" data-open-perm="fullscreen" style="display:flex; align-items:center; justify-content:space-between; width:100%; padding:9px 11px; border-radius:11px; text-align:right;">
+                <span style="display:inline-flex; align-items:center; gap:7px; font-weight:700;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M3 9h18"/></svg>
+                  <span>الشاشة الكاملة فوق القفل</span>
+                </span>
+                <span id="tpPermStatusFullscreen" style="font-size:11px; font-weight:800; color:#f4d88c;">فتح الإعداد ↗</span>
+              </button>
+              <button type="button" class="tp-mini-btn" data-open-perm="exact_alarm" style="display:flex; align-items:center; justify-content:space-between; width:100%; padding:9px 11px; border-radius:11px; text-align:right;">
+                <span style="display:inline-flex; align-items:center; gap:7px; font-weight:700;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M5 3 2 6M22 6l-3-3"/></svg>
+                  <span>المنبهات والتذكيرات الدقيقة</span>
+                </span>
+                <span id="tpPermStatusExact" style="font-size:11px; font-weight:800; color:#f4d88c;">فتح الإعداد ↗</span>
+              </button>
+              <button type="button" class="tp-mini-btn" data-open-perm="battery" style="display:flex; align-items:center; justify-content:space-between; width:100%; padding:9px 11px; border-radius:11px; text-align:right;">
+                <span style="display:inline-flex; align-items:center; gap:7px; font-weight:700;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="18" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/><path d="m11 10-2 2h4l-2 2"/></svg>
+                  <span>استثناء تحسين البطارية بالخلفية</span>
+                </span>
+                <span id="tpPermStatusBattery" style="font-size:11px; font-weight:800; color:#f4d88c;">فتح الإعداد ↗</span>
+              </button>
+            </div>
+          </div>
+
           <button type="button" class="tp-action-chip gold" id="tpSaveScheduleBtn" style="justify-content:center; padding:12px; font-size:14px;">
             ✓ حفظ وجدولة مواعيد الأذان
           </button>
@@ -836,6 +872,23 @@
         });
       });
 
+      modal.querySelectorAll("[data-open-perm]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const target = btn.dataset.openPerm;
+          const plugin = getNativePlugin();
+          if (plugin && typeof plugin.openPermissionSettings === "function") {
+            try {
+              await plugin.openPermissionSettings({ target });
+              setTimeout(refreshNativePermsStatusUI, 1200);
+            } catch {
+              toast("افتح إعدادات التطبيق في الموبايل لتفعيل هذه الصلاحية.");
+            }
+          } else {
+            toast("هذه الصلاحية خاصة بتطبيق أندرويد (APK) وتُفعّل منه تلقائياً.");
+          }
+        });
+      });
+
       document.getElementById("tpSaveScheduleBtn")?.addEventListener("click", async () => {
         stopPreviewAdhan();
         await requestNativePermissionsIfNeeded();
@@ -849,6 +902,46 @@
     modal.classList.remove("hidden");
   }
 
+  async function refreshNativePermsStatusUI() {
+    const sumEl = document.getElementById("tpPermsSummaryBadge");
+    const fsEl = document.getElementById("tpPermStatusFullscreen");
+    const exEl = document.getElementById("tpPermStatusExact");
+    const btEl = document.getElementById("tpPermStatusBattery");
+    if (!sumEl) return;
+
+    const plugin = getNativePlugin();
+    if (!plugin || typeof plugin.getPermissionsStatus !== "function") {
+      sumEl.textContent = "متاحة في نسخة APK";
+      sumEl.style.color = "#a7c0b5";
+      return;
+    }
+
+    try {
+      const st = await plugin.getPermissionsStatus();
+      const setTag = (el, ok) => {
+        if (!el) return;
+        el.textContent = ok ? "مفعّلة ✓" : "تفعيل الآن ↗";
+        el.style.color = ok ? "#6ee7b7" : "#fbbf24";
+      };
+      setTag(fsEl, Boolean(st.fullScreenIntent));
+      setTag(exEl, Boolean(st.exactAlarm));
+      setTag(btEl, Boolean(st.batteryUnrestricted));
+
+      const allOk = st.fullScreenIntent && st.exactAlarm && st.batteryUnrestricted;
+      sumEl.textContent = allOk ? "كل الصلاحيات جاهزة ✓" : "تحتاج تفعيل";
+      sumEl.style.background = allOk ? "rgba(16,185,129,0.22)" : "rgba(245,158,11,0.22)";
+      sumEl.style.color = allOk ? "#6ee7b7" : "#fcd34d";
+    } catch {
+      sumEl.textContent = "اضغط للتحقق";
+    }
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && !document.getElementById("tpSettingsModal")?.classList.contains("hidden")) {
+      refreshNativePermsStatusUI();
+    }
+  });
+
   function syncModalState() {
     const chk = document.getElementById("tpMasterEnableChk");
     if (chk) chk.checked = settings.enabled;
@@ -858,6 +951,7 @@
       b.classList.toggle("active", Number(b.dataset.preMin) === settings.preAdhanMins);
     });
 
+    refreshNativePermsStatusUI();
     const list = document.getElementById("tpMuezzinsList");
     if (list) {
       list.innerHTML = MUEZZINS.map((m) => `

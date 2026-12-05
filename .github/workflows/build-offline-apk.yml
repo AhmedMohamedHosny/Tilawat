@@ -205,17 +205,21 @@ jobs:
           }
           EOF
 
-          # 2) TilawatAdhanPlugin (جدولة الأذان + استرجاع حالة الأذان النشط فوق شاشة القفل)
+          # 2) TilawatAdhanPlugin (جدولة الأذان + فتح صفحات الصلاحيات مباشرة + حالة الأذان النشط)
           cat << 'EOF' > "$JAVA_DIR/TilawatAdhanPlugin.java"
           package app.tilawat.quran;
           import android.Manifest;
           import android.app.AlarmManager;
+          import android.app.NotificationManager;
           import android.app.PendingIntent;
           import android.content.Context;
           import android.content.Intent;
           import android.content.SharedPreferences;
           import android.content.pm.PackageManager;
+          import android.net.Uri;
           import android.os.Build;
+          import android.os.PowerManager;
+          import android.provider.Settings;
           import androidx.core.app.ActivityCompat;
           import androidx.core.content.ContextCompat;
           import com.getcapacitor.*;
@@ -258,6 +262,82 @@ jobs:
                   } else {
                       r.put("active", false);
                   }
+                  call.resolve(r);
+              }
+
+              @PluginMethod
+              public void getPermissionsStatus(PluginCall call) {
+                  Context ctx = getContext();
+                  String pkg = ctx.getPackageName();
+                  boolean notifOk = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+                  boolean fullScreenOk = true;
+                  if (Build.VERSION.SDK_INT >= 34) {
+                      NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                      fullScreenOk = nm != null && nm.canUseFullScreenIntent();
+                  }
+                  boolean exactOk = true;
+                  if (Build.VERSION.SDK_INT >= 31) {
+                      AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+                      exactOk = am != null && am.canScheduleExactAlarms();
+                  }
+                  boolean batteryOk = true;
+                  if (Build.VERSION.SDK_INT >= 23) {
+                      PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+                      batteryOk = pm != null && pm.isIgnoringBatteryOptimizations(pkg);
+                  }
+                  JSObject r = new JSObject();
+                  r.put("notifications", notifOk);
+                  r.put("fullScreenIntent", fullScreenOk);
+                  r.put("exactAlarm", exactOk);
+                  r.put("batteryUnrestricted", batteryOk);
+                  r.put("sdkInt", Build.VERSION.SDK_INT);
+                  call.resolve(r);
+              }
+
+              @PluginMethod
+              public void openPermissionSettings(PluginCall call) {
+                  String target = call.getString("target", "fullscreen");
+                  Context ctx = getContext();
+                  String pkg = ctx.getPackageName();
+                  Uri pkgUri = Uri.parse("package:" + pkg);
+                  Intent intent = null;
+
+                  if ("fullscreen".equals(target)) {
+                      if (Build.VERSION.SDK_INT >= 34) {
+                          intent = new Intent("android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT", pkgUri);
+                      } else if (Build.VERSION.SDK_INT >= 26) {
+                          intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                          intent.putExtra(Settings.EXTRA_APP_PACKAGE, pkg);
+                      }
+                  } else if ("exact_alarm".equals(target)) {
+                      if (Build.VERSION.SDK_INT >= 31) {
+                          intent = new Intent("android.settings.REQUEST_SCHEDULE_EXACT_ALARM", pkgUri);
+                      }
+                  } else if ("battery".equals(target)) {
+                      if (Build.VERSION.SDK_INT >= 23) {
+                          intent = new Intent("android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", pkgUri);
+                      }
+                  } else if ("notifications".equals(target) && Build.VERSION.SDK_INT >= 26) {
+                      intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                      intent.putExtra(Settings.EXTRA_APP_PACKAGE, pkg);
+                  }
+
+                  try {
+                      if (intent == null) {
+                          intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkgUri);
+                      }
+                      intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                      ctx.startActivity(intent);
+                  } catch (Exception e) {
+                      try {
+                          Intent fb = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkgUri);
+                          fb.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                          ctx.startActivity(fb);
+                      } catch (Exception ignored) {}
+                  }
+
+                  JSObject r = new JSObject();
+                  r.put("opened", true);
                   call.resolve(r);
               }
 
