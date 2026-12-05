@@ -276,7 +276,6 @@ export function getAyahAudioUrls(reciterKey, surahNum, ayahNum, globalNumber = n
 export function getAyahAudioUrl(reciterKey, surahNum, ayahNum, globalNumber = null) {
   const list = getAyahAudioUrls(reciterKey, surahNum, ayahNum, globalNumber);
   return list[0] || null;
-}/${pad3(surahNum)}${pad3(ayahNum)}.mp3`;
 }
 
 // ================= 3. الثيمات التلفزيونية (بنفس جمال القنوات الفضائية وهوية تلاوات) =================
