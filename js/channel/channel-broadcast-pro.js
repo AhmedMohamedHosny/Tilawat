@@ -13,6 +13,7 @@
 
   const tvStage = document.getElementById("tvStage");
   const tvAudio = document.getElementById("tvAudio");
+  const getActiveTvAudio = () => (typeof window.__TILAWAT_GET_ACTIVE_AUDIO__ === "function" ? window.__TILAWAT_GET_ACTIVE_AUDIO__() : tvAudio) || tvAudio;
   const hud = document.getElementById("viewerHud");
   if (!tvStage || !tvAudio) return;
 
@@ -735,7 +736,7 @@ if (!document.getElementById("tvAdhanOverlay")) {
       document.body.appendChild(sd);
       document.getElementById("btnResumeAfterSleep").addEventListener("click", () => {
         sd.classList.add("hidden");
-        tvAudio.volume = 1;
+        getActiveTvAudio().volume = 1;
         window.TilawatChannelBridge?.togglePlay?.();
       });
     }
@@ -838,15 +839,15 @@ if (!document.getElementById("tvAdhanOverlay")) {
 
   function executeSleepShutdown() {
     cancelSleepTimer();
-    const startVol = tvAudio.volume || 1;
+    const startVol = getActiveTvAudio().volume || 1;
     let step = 0;
     const fade = setInterval(() => {
       step++;
-      tvAudio.volume = Math.max(0, startVol * (1 - step / 15));
+      getActiveTvAudio().volume = Math.max(0, startVol * (1 - step / 15));
       if (step >= 15) {
         clearInterval(fade);
-        tvAudio.pause();
-        tvAudio.volume = 1;
+        getActiveTvAudio().pause();
+        getActiveTvAudio().volume = 1;
         document.getElementById("tvSleepDoneOverlay")?.classList.remove("hidden");
       }
     }, 160);
@@ -1130,15 +1131,15 @@ if (!document.getElementById("tvAdhanOverlay")) {
     startAdhanLightParticles();
     renderAdhanPhraseByProgress(0);
 
-    wasPlayingBeforeAdhan = !tvAudio.paused;
-    const origVol = tvAudio.volume || 1;
+    wasPlayingBeforeAdhan = !getActiveTvAudio().paused;
+    const origVol = getActiveTvAudio().volume || 1;
     if (wasPlayingBeforeAdhan) {
       for (let i = 1; i <= 10; i++) {
-        tvAudio.volume = Math.max(0, origVol * (1 - i / 10));
+        getActiveTvAudio().volume = Math.max(0, origVol * (1 - i / 10));
         await new Promise((r) => setTimeout(r, 110));
       }
-      tvAudio.pause();
-      tvAudio.volume = origVol;
+      getActiveTvAudio().pause();
+      getActiveTvAudio().volume = origVol;
     }
 
     if (!adhanAudio) adhanAudio = new Audio();
@@ -1215,12 +1216,12 @@ if (!document.getElementById("tvAdhanOverlay")) {
     document.getElementById("tvAdhanOverlay")?.classList.add("hidden");
 
     if (wasPlayingBeforeAdhan) {
-      tvAudio.volume = 0.05;
-      tvAudio.play().catch(() => {});
+      getActiveTvAudio().volume = 0.05;
+      getActiveTvAudio().play().catch(() => {});
       let step = 0;
       const up = setInterval(() => {
         step++;
-        tvAudio.volume = Math.min(1, step / 12);
+        getActiveTvAudio().volume = Math.min(1, step / 12);
         if (step >= 12) clearInterval(up);
       }, 110);
     }

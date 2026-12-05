@@ -1,6 +1,6 @@
 {
-  "version": "v52",
-  "notes": "إصلاح خطأ السطر 279 في channel-core.js",
+  "version": "v53",
+  "notes": "محرك صوت مزدوج لإصلاح كتم صوت القراء مع مضخم 500% + إبطاء الشريط السفلي لسرعة فضائية هادئة",
   "files": [
     "channel-admin.html",
     "channel.html",
