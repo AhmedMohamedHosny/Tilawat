@@ -1530,6 +1530,74 @@
       50%, 100% { opacity: 0.25; }
     }
 
+  
+    /* === TILAWAT FIX PACK v51 === */
+    .tv-clock-box {
+      direction: ltr !important;
+      unicode-bidi: isolate !important;
+      gap: 2px;
+    }
+
+    .tv-ticker-viewport {
+      direction: ltr !important;
+      overflow: hidden !important;
+      display: flex !important;
+      align-items: center !important;
+      position: relative !important;
+    }
+
+    .tv-ticker-track {
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      width: max-content !important;
+      white-space: nowrap !important;
+      will-change: transform !important;
+      animation: tickerSeamlessRtl 90s linear infinite !important;
+    }
+
+    .tv-ticker-track:hover {
+      animation-play-state: paused !important;
+    }
+
+    .tv-ticker-group {
+      display: inline-flex !important;
+      align-items: center !important;
+      direction: rtl !important;
+      flex-shrink: 0 !important;
+    }
+
+    @keyframes tickerSeamlessRtl {
+      0%   { transform: translateX(-50%); }
+      100% { transform: translateX(0%); }
+    }
+
+    .tv-center-stage {
+      overflow: hidden;
+    }
+
+    .tv-ayahs-view {
+      max-height: 100% !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      scrollbar-width: none !important;
+      justify-content: safe center !important;
+      padding: clamp(16px, 2.5vh, 30px) clamp(22px, 3.6vw, 48px) !important;
+    }
+    .tv-ayahs-view::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tv-ayahs-flow {
+      line-height: 1.85 !important;
+    }
+
+    .tv-en-trans {
+      font-size: clamp(12.5px, 1.25vw, 17px) !important;
+      line-height: 1.5 !important;
+      max-width: 960px;
+    }
+
   </style>
 </head>
 <body>
@@ -1771,6 +1839,7 @@
       getScheduledReciterForNow,
       getSurahInfo,
       getAyahAudioUrl,
+      getAyahAudioUrls,
       fetchSurahBundle,
       buildMeaningBarItems,
       fetchPrayerAndDateInfo,
@@ -1894,12 +1963,14 @@ const SVG_AYAH_ROSETTE = `<svg viewBox="0 0 40 40" fill="none" aria-hidden="true
 
       const esc = (s) => String(s || "").replace(/</g, "&lt;").replace(/>/g, "&gt;");
       const track = document.getElementById("tvTickerTrack");
-      track.innerHTML = items
+      const groupHtml = items
         .map((it) => `<span class="tv-ticker-item"><span class="ticker-cat-badge cat-${it.cat}">${esc(it.label)}</span><span class="ticker-item-text">${esc(it.text)}</span></span>`)
-        .join(`${SVG_STAR_SEP}`);
+        .join(`${SVG_STAR_SEP}`) + `${SVG_STAR_SEP}`;
+
+      track.innerHTML = `<div class="tv-ticker-group">${groupHtml}</div><div class="tv-ticker-group" aria-hidden="true">${groupHtml}</div>`;
 
       const totalChars = items.reduce((sum, it) => sum + (it.label.length + it.text.length + 6), 0);
-      const durSec = Math.max(48, Math.min(260, Math.round(totalChars * 0.165)));
+      const durSec = Math.max(48, Math.min(210, Math.round(totalChars * 0.14)));
       track.style.animationDuration = `${durSec}s`;
     }
 
@@ -2178,9 +2249,12 @@ function renderSlideOnScreen(slideAyahs, activeAyahNumber) {
         lastRenderedSlideKey = slideKey;
         const totalChars = slideAyahs.reduce((s, a) => s + a.text.length, 0);
         let sizeRatio = 1;
-        if (totalChars > 240) sizeRatio = 0.74;
-        else if (totalChars > 170) sizeRatio = 0.85;
-        else if (totalChars < 65) sizeRatio = 1.12;
+        if (totalChars > 460) sizeRatio = 0.50;
+        else if (totalChars > 340) sizeRatio = 0.60;
+        else if (totalChars > 240) sizeRatio = 0.70;
+        else if (totalChars > 170) sizeRatio = 0.82;
+        else if (totalChars < 65) sizeRatio = 1.08;
+        if (config.showEnTrans) sizeRatio = Number((sizeRatio * 0.86).toFixed(2));
         flow.style.fontSize = `calc(clamp(23px, 3.5vw, 50px) * var(--ayah-scale) * ${sizeRatio})`;
 
         flow.innerHTML = slideAyahs.map((a) => {
@@ -2212,7 +2286,7 @@ function renderSlideOnScreen(slideAyahs, activeAyahNumber) {
           title: `سورة ${surahInfo.name} — الآية ${ayahNum}`,
           artist: CHANNEL_RECITERS[reciterKey]?.name || "منصة تلاوات",
           album: config.channelName || "قناة منصة تلاوات المباشرة",
-          artwork: [{ src: "ahm.jpg", sizes: "512x512", type: "image/jpeg" }]
+          artwork: [{ src: "assets/ahm.jpg", sizes: "512x512", type: "image/jpeg" }]
         });
         navigator.mediaSession.setActionHandler("play", () => togglePlayPause(true));
         navigator.mediaSession.setActionHandler("pause", () => togglePlayPause(false));
@@ -2305,13 +2379,22 @@ let bundle = await fetchSurahBundle(activeSurahNum, config.tafsirEdition || "ar.
 
         if (!started) return;
 
-        const url = getAyahAudioUrl(activeReciterKey, activeSurahNum, ayahObj.ayah);
+        const urls = getAyahAudioUrls(activeReciterKey, activeSurahNum, ayahObj.ayah, ayahObj.globalNumber);
         if (i + 1 < ayahs.length) {
-          const pre = new Audio();
-          pre.preload = "auto";
-          pre.src = getAyahAudioUrl(activeReciterKey, activeSurahNum, ayahs[i + 1].ayah);
+          const nextAyah = ayahs[i + 1];
+          const preUrl = getAyahAudioUrl(activeReciterKey, activeSurahNum, nextAyah.ayah, nextAyah.globalNumber);
+          if (preUrl) {
+            const pre = new Audio();
+            pre.preload = "auto";
+            pre.src = preUrl;
+          }
         }
-        const ok = await playSingleUrlUntilEnd(url, myToken);
+        let ok = false;
+        for (const u of urls) {
+          if (myToken !== playToken) return;
+          ok = await playSingleUrlUntilEnd(u, myToken);
+          if (ok) break;
+        }
         if (myToken !== playToken) return;
         if (!ok) await sleep(2200);
       }
@@ -2426,7 +2509,7 @@ function playSingleUrlUntilEnd(url, myToken, allowCorsRetry = true) {
         };
 
         // نفعّل crossorigin مع السيرفرات الداعمة (everyayah والأوفلاين)، ونشيله مع mp3quran و archive.org حتى لا تُحظر
-        const prefersCors = finalUrl.startsWith("blob:") || finalUrl.includes("everyayah.com");
+        const prefersCors = finalUrl.startsWith("blob:") || finalUrl.includes("everyayah.com") || finalUrl.includes("verses.quran.foundation") || finalUrl.includes("cdn.islamic.network");
         tryPlay(prefersCors);
       });
     }

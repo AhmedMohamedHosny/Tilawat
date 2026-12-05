@@ -77,7 +77,7 @@ export const CHANNEL_RECITERS = {
   husary:          { name: "الشيخ محمود خليل الحصري", everyAyah: "Husary_128kbps", mode: "ayah" },
   husary_mujawwad: { name: "الشيخ محمود خليل الحصري (المجود)", everyAyah: "Husary_128kbps_Mujawwad", mode: "ayah" },
   minsh:           { name: "الشيخ محمد صديق المنشاوي", everyAyah: "Minshawy_Murattal_128kbps", mode: "ayah" },
-  minsh_mujawwad:  { name: "الشيخ محمد صديق المنشاوي (المجود النقي)", mode: "surah", fullUrl: (s) => `https://server10.mp3quran.net/minsh/Almusshaf-Al-Mojawwad/${pad3(s)}.mp3` },
+  minsh_mujawwad:  { name: "الشيخ محمد صديق المنشاوي (المجود)", everyAyah: "Minshawy_Mujawwad_192kbps", quranComPath: "Minshawi/Mujawwad/mp3", islamicNetEd: "64/ar.minshawimujawwad", mode: "ayah" },
   refat:           { name: "الشيخ محمد رفعت (تسجيلات نادرة)", mode: "surah", fullUrl: (s) => `https://server14.mp3quran.net/refat/${pad3(s)}.mp3` },
   basit:           { name: "الشيخ عبد الباسط عبد الصمد", everyAyah: "Abdul_Basit_Murattal_192kbps", mode: "ayah" },
   basit_mujawwad:  { name: "الشيخ عبد الباسط عبد الصمد (المجود)", everyAyah: "Abdul_Basit_Mujawwad_128kbps", mode: "ayah" },
@@ -256,10 +256,27 @@ export async function getObadaSurahUrl(surahId) {
   return list[0];
 }
 
-export function getAyahAudioUrl(reciterKey, surahNum, ayahNum) {
+export function getAyahAudioUrls(reciterKey, surahNum, ayahNum, globalNumber = null) {
   const rec = CHANNEL_RECITERS[reciterKey];
-  if (!rec || !rec.everyAyah) return null;
-  return `https://everyayah.com/data/${rec.everyAyah}/${pad3(surahNum)}${pad3(ayahNum)}.mp3`;
+  if (!rec) return [];
+  const urls = [];
+  const s3a3 = `${pad3(surahNum)}${pad3(ayahNum)}`;
+  if (rec.quranComPath) {
+    urls.push(`https://verses.quran.foundation/${rec.quranComPath}/${s3a3}.mp3`);
+  }
+  if (rec.islamicNetEd && globalNumber) {
+    urls.push(`https://cdn.islamic.network/quran/audio/${rec.islamicNetEd}/${globalNumber}.mp3`);
+  }
+  if (rec.everyAyah) {
+    urls.push(`https://everyayah.com/data/${rec.everyAyah}/${s3a3}.mp3`);
+  }
+  return [...new Set(urls)];
+}
+
+export function getAyahAudioUrl(reciterKey, surahNum, ayahNum, globalNumber = null) {
+  const list = getAyahAudioUrls(reciterKey, surahNum, ayahNum, globalNumber);
+  return list[0] || null;
+}/${pad3(surahNum)}${pad3(ayahNum)}.mp3`;
 }
 
 // ================= 3. الثيمات التلفزيونية (بنفس جمال القنوات الفضائية وهوية تلاوات) =================
@@ -793,6 +810,7 @@ export async function fetchSurahBundle(surahNum, tafsirEdition = "ar.muyassar", 
     return {
       surah: s,
       ayah: a.numberInSurah,
+      globalNumber: a.number || null,
       key,
       juz: a.juz || getSurahInfo(s).juz,
       page: a.page || 1,
