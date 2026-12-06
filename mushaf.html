@@ -4343,8 +4343,9 @@ vWordsArr.forEach((w, wIdx) => {
           const rawText = (w.text_uthmani || "").trim();
           const isEnd = w.char_type_name === "end" || (vWordsArr.length > 1 && wIdx === vWordsArr.length - 1 && /^[٠-٩0-9﴿﴾()]+$/.test(rawText));
           const isPause = w.char_type_name === "pause" ||
-            ["ج", "صل", "صلى", "قل", "قلى", "م", "مـ", "لا", "ـلا", "ۖ", "ۗ", "ۘ", "ۙ", "ۚ", "ۛ", "ۜ", "۩"].includes(rawText) ||
-            /^[\u06D6-\u06DC\u06E2]+$/.test(rawText);
+            ["ج", "صل", "صلى", "صلے", "قل", "قلى", "قلے", "م", "مـ", "لا", "ـلا", "ط", "ز", "س", "ع", "قف", "ۖ", "ۗ", "ۘ", "ۙ", "ۚ", "ۛ", "ۜ", "۝", "۞", "۩"].includes(rawText) ||
+            /^[\u06D6-\u06ED\s]+$/.test(rawText) ||
+            (rawText.includes("ے") && rawText.length <= 4);
 
           let waudioPath = "";
           if (!isEnd && !isPause) {
@@ -10776,5 +10777,6 @@ document.getElementById("mutashabihatModal")?.addEventListener("click", (e) => {
   <script src="js/mushaf/mushaf-tajweed.js"></script>
   <script src="js/reels/reels-addons.js"></script>
   <script type="module" src="js/reels/studio-cloud-media.js"></script>
+  <script src="js/core/global-audio-bridge.js"></script>
 </body>
 </html>

@@ -925,8 +925,10 @@
     '      <span class="vh-status-title" id="vhStatusTitle">اقرأ من أي آية...</span>',
     '    </div>',
     '    <div class="vh-transcript-strip" id="vhTranscriptStrip">ابدأ التلاوة بصوت واضح...</div>',
+    '    <div style="display:flex;align-items:center;gap:6px;margin-top:4px;"><div style="flex:1;height:4px;border-radius:99px;background:rgba(255,255,255,0.14);overflow:hidden;"><div id="vhMicLevelFill" style="width:6%;height:100%;background:linear-gradient(90deg,#10b981,#eccd82);transition:width 0.1s linear;"></div></div><span id="vhMicLevelHint" style="font-size:9.5px;color:rgba(247,243,232,0.72);white-space:nowrap;">🎙️ جاهز</span></div>',
     '  </div>',
     '  <div class="vh-pill-actions">',
+    '    <button type="button" class="vh-icon-circle" id="vhHelpGuideBtn" title="دليل التسميع الصوتي وتفعيل المايك" style="font-size:14px;font-weight:800;">💡</button>',
     '    <button type="button" class="vh-icon-circle" id="vhHintBtn" title="تلميح الكلمة الحالية">',
     '      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>',
     '    </button>',
@@ -1026,13 +1028,15 @@
   const SVG_MIC_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>';
   const SVG_PLAY_ICON = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>';
 
-  const WAQF_NEVER_WORD = new Set(["ج", "م", "ط", "ز", "س", "ع", "قف", "وقف", "سكته", "سكت"]);
+  const WAQF_NEVER_WORD = new Set(["ج", "م", "ط", "ز", "س", "ع", "قف", "وقف", "سكته", "سكت", "۞", "۩", "ۖ", "ۗ", "ۘ", "ۙ", "ۚ", "ۛ", "ۜ", "صلے", "قلے"]);
   const WAQF_UNVOWELLED = new Set(["صل", "صلي", "قل", "قلي", "لا"]);
   let vhPageHasAudio = false;
 
   function isNonSpokenWordEl(el, pageHasAudio = false) {
     if (!el) return true;
-    if (el.dataset.wend === "1" || el.dataset.wtype === "pause" || el.dataset.wtype === "end") return true;
+    if (el.dataset.wend === "1" || el.dataset.wtype === "pause" || el.dataset.wtype === "end" || el.classList.contains("is-pause-mark")) return true;
+    const rawTxt0 = String(el.dataset.wtext || "").trim();
+    if (!rawTxt0 || /^[\u06D6-\u06ED\u0640\s]+$/.test(rawTxt0)) return true;
 
     const raw = String(el.dataset.wtext || "").trim();
     const norm = normalizeQuranic(raw);
@@ -2256,7 +2260,15 @@
           vhListening = false;
           vhIsSpeaking = false;
           syncDockHeaderUI();
-          showToast("يرجى السماح بصلاحية المايكروفون لتشغيل المراجعة الصوتية.");
+          if (typeof showToast === "function") showToast("يرجى السماح بصلاحية المايكروفون (اضغط 💡 للتفعيل المباشر).");
+          return;
+        }
+        if (vhActive && !vhPausedForAudio && !vhTransitioningPage) {
+          vhListening = false;
+          clearTimeout(vhRestartTimer);
+          vhRestartTimer = setTimeout(() => {
+            if (vhActive && !vhPausedForAudio && !vhTransitioningPage) startSpeechEngine();
+          }, 280);
         }
       };
 
@@ -2294,7 +2306,115 @@
   }
 
   // ================= 11 & 12. ONE-TAP START, FINISH, REPORT & SWIPE SUPPORT =================
+  let vhWatchdogTimer = null;
+  let vhMicStream = null;
+  let vhMicAudioCtx = null;
+  let vhMicMeterRaf = null;
+  let vhQuietSince = 0;
+
+  function openVhHelpGuideModal() {
+    let m = document.getElementById("vhHelpGuideModal");
+    if (!m) {
+      m = document.createElement("div");
+      m.id = "vhHelpGuideModal";
+      m.className = "modal-backdrop center-modal hidden";
+      m.innerHTML = [
+        '<div class="sheet-card" style="max-width:440px;">',
+        '  <div class="sheet-head"><div class="sheet-head-title"><h3>💡 دليل التسميع الصوتي السليم</h3></div><button type="button" class="ctrl-round-btn" id="closeVhHelpBtn">✕</button></div>',
+        '  <div style="display:flex;flex-direction:column;gap:8px;font-size:12.5px;line-height:1.7;color:var(--ui-text);">',
+        '    <div style="padding:9px 11px;border-radius:12px;background:rgba(255,255,255,0.05);">1️⃣ <strong>ارفع صوتك بوضوح:</strong> اجعل شريط الصوت أسفل الكبسولة يتحرك باللون الأخضر/الذهبي وأنت تقرأ، وتجنب الضوضاء الجانبية.</div>',
+        '    <div style="padding:9px 11px;border-radius:12px;background:rgba(255,255,255,0.05);">2️⃣ <strong>ابدأ بـ 3 كلمات متتالية:</strong> اقرأ من أي آية في المصحف وسيتعرّف المحرك على مكانك ويفتح الصفحة تلقائياً.</div>',
+        '    <div style="padding:9px 11px;border-radius:12px;background:rgba(255,255,255,0.05);">3️⃣ <strong>تخطي رموز الوقف تلقائياً:</strong> علامات (صل / ج / م / ۞ / ۩) يتم تخطيها تلقائياً دون توقف، والمراقب الذكي يمنع تجمد المايك.</div>',
+        '    <div style="padding:9px 11px;border-radius:12px;background:rgba(255,255,255,0.05);">4️⃣ <strong>عند أخذ النفس:</strong> توقف بثبات ثم أكمل القراءة، أو اضغط زر المايك لإيقاف الجلسة مؤقتاً.</div>',
+        '  </div>',
+        '  <button type="button" class="primary-cta" id="vhGrantMicDirectBtn" style="margin-top:4px;">🎙️ تفعيل صلاحية المايكروفون الآن</button>',
+        '</div>'
+      ].join("");
+      document.body.appendChild(m);
+      document.getElementById("closeVhHelpBtn")?.addEventListener("click", () => m.classList.add("hidden"));
+      m.addEventListener("click", (e) => { if (e.target === m) m.classList.add("hidden"); });
+      document.getElementById("vhGrantMicDirectBtn")?.addEventListener("click", async () => {
+        const pl = window.Capacitor?.Plugins?.TilawatAdhan;
+        if (pl && typeof pl.requestMicPermission === "function") {
+          await pl.requestMicPermission().catch(() => {});
+        }
+        try {
+          const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+          s.getTracks().forEach((t) => t.stop());
+          if (typeof showToast === "function") showToast("🎙️ صلاحية المايكروفون مفعّلة وجاهزة ✓");
+          m.classList.add("hidden");
+          if (vhActive) startSpeechEngine();
+        } catch {
+          if (pl && typeof pl.openPermissionSettings === "function") {
+            pl.openPermissionSettings({ target: "microphone" }).catch(() => {});
+          } else if (typeof showToast === "function") {
+            showToast("اسمح بالمايكروفون من إعدادات التطبيق في الموبايل.");
+          }
+        }
+      });
+    }
+    m.classList.remove("hidden");
+  }
+
+  document.getElementById("vhHelpGuideBtn")?.addEventListener("click", openVhHelpGuideModal);
+
+  function startVhWatchdogAndMeter() {
+    stopVhWatchdogAndMeter();
+    vhLastActivityTs = Date.now();
+    vhWatchdogTimer = setInterval(() => {
+      if (!vhActive || vhPausedForAudio || vhTransitioningPage) return;
+      const idleMs = Date.now() - (vhLastActivityTs || 0);
+      if (!vhListening || idleMs > 14000) {
+        vhLastActivityTs = Date.now();
+        startSpeechEngine();
+      }
+    }, 4000);
+
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
+        if (!vhActive) { stream.getTracks().forEach((t) => t.stop()); return; }
+        vhMicStream = stream;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        vhMicAudioCtx = new AC();
+        const src = vhMicAudioCtx.createMediaStreamSource(stream);
+        const analyser = vhMicAudioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        src.connect(analyser);
+        const data = new Uint8Array(analyser.frequencyBinCount);
+        vhQuietSince = Date.now();
+        const tick = () => {
+          if (!vhActive || !vhMicAudioCtx) return;
+          analyser.getByteTimeDomainData(data);
+          let sum = 0;
+          for (let i = 0; i < data.length; i++) { const v = (data[i] - 128) / 128; sum += v * v; }
+          const rms = Math.sqrt(sum / data.length);
+          const pct = Math.min(100, Math.max(5, Math.round(rms * 380)));
+          const fill = document.getElementById("vhMicLevelFill");
+          const hint = document.getElementById("vhMicLevelHint");
+          if (fill) fill.style.width = pct + "%";
+          if (rms > 0.025) {
+            vhQuietSince = Date.now();
+            if (hint) { hint.textContent = "🎙️ صوت واضح"; hint.style.color = "#6ee7b7"; }
+          } else if (Date.now() - vhQuietSince > 5000) {
+            if (hint) { hint.textContent = "🔊 ارفع صوتك قليلاً"; hint.style.color = "#fcd34d"; }
+          }
+          vhMicMeterRaf = requestAnimationFrame(tick);
+        };
+        vhMicMeterRaf = requestAnimationFrame(tick);
+      }).catch(() => {});
+    }
+  }
+
+  function stopVhWatchdogAndMeter() {
+    clearInterval(vhWatchdogTimer); vhWatchdogTimer = null;
+    if (vhMicMeterRaf) { cancelAnimationFrame(vhMicMeterRaf); vhMicMeterRaf = null; }
+    if (vhMicStream) { try { vhMicStream.getTracks().forEach((t) => t.stop()); } catch {} vhMicStream = null; }
+    if (vhMicAudioCtx) { try { vhMicAudioCtx.close(); } catch {} vhMicAudioCtx = null; }
+  }
+
   function startVoiceHifzSession() {
+    try { window.Capacitor?.Plugins?.TilawatAdhan?.requestMicPermission?.(); } catch {}
     if (!SpeechRecClass) {
       if (typeof showToast === "function") {
         showToast("متصفحك الحالي لا يدعم التعرف الصوتي — افتح التطبيق على Chrome أو Edge أو Safari.");
@@ -2348,6 +2468,7 @@
 
     syncDockHeaderUI();
     startSpeechEngine();
+    startVhWatchdogAndMeter();
     if (vhConfig.silenceAutoHint) startSilenceMonitor();
   }
 
@@ -2361,6 +2482,7 @@
     vhLocatingMode = false;
     vhCarryOverTokens = [];
     stopSilenceMonitor();
+    stopVhWatchdogAndMeter();
     releaseVhWakeLock();
     vhPendingInterimErr = null;
     stopSpeechEngine();

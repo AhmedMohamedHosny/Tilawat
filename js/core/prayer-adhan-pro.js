@@ -826,6 +826,11 @@
                 </span>
                 <span id="tpPermStatusBattery" style="font-size:11px; font-weight:800; color:#f4d88c;">فتح الإعداد ↗</span>
               </button>
+              <button type="button" class="tp-mini-btn" data-open-perm="microphone" style="display:flex; align-items:center; justify-content:space-between; width:100%; padding:9px 11px; border-radius:11px; text-align:right;">
+                <span style="display:inline-flex; align-items:center; gap:7px; font-weight:700;">🎙️ <span>صلاحية المايكروفون (للتسميع الصوتي)</span></span>
+                <span id="tpPermStatusMic" style="font-size:11px; font-weight:800; color:#f4d88c;">تفعيل الآن ↗</span>
+              </button>
+              <button type="button" class="tp-mini-btn" id="tpNativeAdhanSoundTestBtn" style="display:flex; align-items:center; justify-content:center; gap:7px; width:100%; padding:9px 11px; border-radius:11px; background:rgba(16,185,129,0.2); border-color:rgba(16,185,129,0.5); color:#6ee7b7; font-weight:800;">🔊 تجربة صوت الأذان الأصلي بالخلفية الآن</button>
             </div>
           </div>
 
@@ -904,6 +909,18 @@
             toast("هذه الصلاحية خاصة بتطبيق أندرويد (APK) وتُفعّل منه تلقائياً.");
           }
         });
+      });
+
+      document.getElementById("tpNativeAdhanSoundTestBtn")?.addEventListener("click", async () => {
+        const plugin = getNativePlugin();
+        if (plugin && typeof plugin.playTestAdhan === "function") {
+          try {
+            await plugin.playTestAdhan({ soundKey: settings.muezzinId, prayerKey: "Maghrib", prayerLabel: "تجربة الأذان" });
+            toast("🔊 جاري تشغيل الأذان الأصلي من خدمة أندرويد — يمكنك إيقافه من الإشعار ✓");
+          } catch { playMuezzinAudio(settings.muezzinId, true); }
+        } else {
+          playMuezzinAudio(settings.muezzinId, true);
+        }
       });
 
       document.getElementById("tpAdhanVideoEnableChk")?.addEventListener("change", (e) => {
@@ -996,6 +1013,7 @@
     const fsEl = document.getElementById("tpPermStatusFullscreen");
     const exEl = document.getElementById("tpPermStatusExact");
     const btEl = document.getElementById("tpPermStatusBattery");
+    const micEl = document.getElementById("tpPermStatusMic");
     if (!sumEl) return;
 
     const plugin = getNativePlugin();
@@ -1015,8 +1033,9 @@
       setTag(fsEl, Boolean(st.fullScreenIntent));
       setTag(exEl, Boolean(st.exactAlarm));
       setTag(btEl, Boolean(st.batteryUnrestricted));
+      setTag(micEl, Boolean(st.microphone));
 
-      const allOk = st.fullScreenIntent && st.exactAlarm && st.batteryUnrestricted;
+      const allOk = st.fullScreenIntent && st.exactAlarm && st.batteryUnrestricted && st.microphone;
       sumEl.textContent = allOk ? "كل الصلاحيات جاهزة ✓" : "تحتاج تفعيل";
       sumEl.style.background = allOk ? "rgba(16,185,129,0.22)" : "rgba(245,158,11,0.22)";
       sumEl.style.color = allOk ? "#6ee7b7" : "#fcd34d";

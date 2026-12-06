@@ -24,7 +24,7 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
-      - name: Prepare web assets, 6 Muezzin Adhans & 604 Mushaf offline bundle
+      - name: Prepare web assets, Verified 6 Muezzin Adhans & 604 Mushaf offline bundle
         run: |
           set -e
           mkdir -p www/assets/adhan
@@ -32,13 +32,65 @@ jobs:
           cp -f *.html *.json sw.js www/ 2>/dev/null || true
           cp -rf assets css js ota www/ 2>/dev/null || true
 
-          # تنزيل أصوات المؤذنين الـ 6 (قناة تلاوات + العفاسي الأصلي) لدمجها أوفلاين داخل الـ APK
-          curl -fsSL "https://cdn.aladhan.com/audio/adhans/a1.mp3" -o www/assets/adhan/adhan_makkah.mp3 || curl -fsSL "https://www.islamcan.com/audio/adhan/azan1.mp3" -o www/assets/adhan/adhan_makkah.mp3 || true
-          curl -fsSL "https://cdn.aladhan.com/audio/adhans/a2.mp3" -o www/assets/adhan/adhan_madinah.mp3 || curl -fsSL "https://www.islamcan.com/audio/adhan/azan2.mp3" -o www/assets/adhan/adhan_madinah.mp3 || true
-          curl -fsSL "https://cdn.aladhan.com/audio/adhans/a4.mp3" -o www/assets/adhan/adhan_egypt.mp3 || curl -fsSL "https://www.islamcan.com/audio/adhan/azan3.mp3" -o www/assets/adhan/adhan_egypt.mp3 || true
-          curl -fsSL "https://cdn.aladhan.com/audio/adhans/a9.mp3" -o www/assets/adhan/adhan_afasy.mp3 || curl -fsSL "https://cdn.aladhan.com/audio/adhans/a3.mp3" -o www/assets/adhan/adhan_afasy.mp3 || true
-          curl -fsSL "https://cdn.aladhan.com/audio/adhans/a7.mp3" -o www/assets/adhan/adhan_aqsa.mp3 || curl -fsSL "https://www.islamcan.com/audio/adhan/azan6.mp3" -o www/assets/adhan/adhan_aqsa.mp3 || true
-          curl -fsSL "https://cdn.aladhan.com/audio/adhans/a3.mp3" -o www/assets/adhan/adhan_tilawat_calm.mp3 || true
+          # دالة تنزيل موثوقة تتحقق من حجم ونوع ملف MP3 الفعلي (أكبر من 15KB وليس HTML)
+          fetch_valid_adhan() {
+            local out="$1"
+            shift
+            for url in "$@"; do
+              rm -f "$out"
+              if curl -fsSL --connect-timeout 15 --max-time 45 -A "Mozilla/5.0 (Linux; Android 14)" "$url" -o "$out"; then
+                local sz
+                sz=$(wc -c < "$out" 2>/dev/null || echo 0)
+                if [ "$sz" -gt 15000 ] && ! head -c 256 "$out" | grep -qiE "<html|<!doctype"; then
+                  echo "✅ Adhan OK: $out ($sz bytes) from $url"
+                  return 0
+                fi
+              fi
+              rm -f "$out"
+            done
+            echo "⚠️ Failed all URLs for $out"
+            return 1
+          }
+
+          fetch_valid_adhan www/assets/adhan/adhan_makkah.mp3 \
+            "https://www.islamcan.com/audio/adhan/azan1.mp3" \
+            "https://cdn.aladhan.com/audio/adhans/a1.mp3" \
+            "https://www.islamcan.com/audio/adhan/azan2.mp3" || true
+
+          fetch_valid_adhan www/assets/adhan/adhan_madinah.mp3 \
+            "https://www.islamcan.com/audio/adhan/azan2.mp3" \
+            "https://cdn.aladhan.com/audio/adhans/a2.mp3" \
+            "https://www.islamcan.com/audio/adhan/azan1.mp3" || true
+
+          fetch_valid_adhan www/assets/adhan/adhan_egypt.mp3 \
+            "https://www.islamcan.com/audio/adhan/azan3.mp3" \
+            "https://cdn.aladhan.com/audio/adhans/a4.mp3" \
+            "https://www.islamcan.com/audio/adhan/azan4.mp3" || true
+
+          fetch_valid_adhan www/assets/adhan/adhan_afasy.mp3 \
+            "https://www.islamcan.com/audio/adhan/azan19.mp3" \
+            "https://www.islamcan.com/audio/adhan/azan20.mp3" \
+            "https://cdn.aladhan.com/audio/adhans/a9.mp3" \
+            "https://cdn.aladhan.com/audio/adhans/a3.mp3" || true
+
+          fetch_valid_adhan www/assets/adhan/adhan_aqsa.mp3 \
+            "https://www.islamcan.com/audio/adhan/azan6.mp3" \
+            "https://cdn.aladhan.com/audio/adhans/a7.mp3" \
+            "https://www.islamcan.com/audio/adhan/azan5.mp3" || true
+
+          fetch_valid_adhan www/assets/adhan/adhan_tilawat_calm.mp3 \
+            "https://www.islamcan.com/audio/adhan/azan4.mp3" \
+            "https://cdn.aladhan.com/audio/adhans/a3.mp3" \
+            "https://www.islamcan.com/audio/adhan/azan1.mp3" || true
+
+          # ضمان عدم وجود أي ملف أذان ناقص بنسخ أول ملف سليم كبديل فوري
+          FIRST_VALID=$(find www/assets/adhan -name "*.mp3" -size +15k | head -n 1 || true)
+          for f in adhan_makkah.mp3 adhan_madinah.mp3 adhan_egypt.mp3 adhan_afasy.mp3 adhan_aqsa.mp3 adhan_tilawat_calm.mp3; do
+            if [ ! -s "www/assets/adhan/$f" ] && [ -n "$FIRST_VALID" ]; then
+              cp -f "$FIRST_VALID" "www/assets/adhan/$f"
+            fi
+          done
+          ls -lh www/assets/adhan/
 
           cat << 'EOF' > build-bundle.js
           const fs = require("fs");
@@ -66,7 +118,7 @@ jobs:
             for (let s = 1; s <= 604; s += 20) {
               const b = [];
               for (let p = s; p < Math.min(605, s + 20); p++) {
-                b.push(fetchRetry(`https://verses.quran.foundation/fonts/quran/hafs/v2/woff2/p${p}.woff2`, true).then((buf) => fs.writeFileSync(path.join(FONTS_DIR, `p${p}.woff2`), buf)));
+                b.push(fetchRetry("https://verses.quran.foundation/fonts/quran/hafs/v2/woff2/p" + p + ".woff2", true).then((buf) => fs.writeFileSync(path.join(FONTS_DIR, "p" + p + ".woff2"), buf)));
               }
               await Promise.all(b);
             }
@@ -74,7 +126,7 @@ jobs:
             for (let ch = 1; ch <= 114; ch++) {
               let pg = 1;
               while (pg <= 10) {
-                const j = await fetchRetry(`https://api.quran.com/api/v4/verses/by_chapter/${ch}?mushaf=1&words=true&word_fields=code_v2,line_number,page_number,v2_page,text_uthmani&fields=chapter_id,juz_number,rub_el_hizb_number&per_page=50&page=${pg}`);
+                const j = await fetchRetry("https://api.quran.com/api/v4/verses/by_chapter/" + ch + "?mushaf=1&words=true&word_fields=code_v2,line_number,page_number,v2_page,text_uthmani&fields=chapter_id,juz_number,rub_el_hizb_number&per_page=50&page=" + pg);
                 for (const v of (j.verses || [])) {
                   const ps = new Set();
                   for (const w of (v.words || [])) { const vp = Number(w.v2_page || w.page_number || 0); if (vp >= 1 && vp <= 604) ps.add(vp); }
@@ -87,7 +139,7 @@ jobs:
             }
             for (let p = 1; p <= 604; p++) {
               pagesMap[p].sort((a, b) => { const [s1, a1] = a.verse_key.split(":").map(Number); const [s2, a2] = b.verse_key.split(":").map(Number); return (s1 - s2) || (a1 - a2); });
-              fs.writeFileSync(path.join(PAGES_DIR, `p${p}.json`), JSON.stringify({ verses: pagesMap[p], _v2Complete: true }));
+              fs.writeFileSync(path.join(PAGES_DIR, "p" + p + ".json"), JSON.stringify({ verses: pagesMap[p], _v2Complete: true }));
             }
             const sj = await fetchRetry("https://api.alquran.cloud/v1/quran/quran-simple-clean");
             const list = [];
@@ -99,7 +151,7 @@ jobs:
           EOF
           node build-bundle.js
 
-      - name: Setup Capacitor Android + Native Background Adhan Engine
+      - name: Setup Capacitor Android + Native Adhan, Mic, Back Navigation & Media Notification Service
         run: |
           set -e
           rm -f package.json package-lock.json
@@ -111,9 +163,21 @@ jobs:
           EOF
           npx cap add android
 
-          # نسخ ملفات الأذان إلى res/raw لتشغيلها أوفلاين من الخلفية
+          # إضافة مكتبة androidx.media لدعم MediaSession وإشعار التحكم بشاشة القفل
+          node -e '
+            const fs = require("fs");
+            const gp = "android/app/build.gradle";
+            let g = fs.readFileSync(gp, "utf8");
+            if (!g.includes("androidx.media:media")) {
+              g = g.replace("dependencies {", "dependencies {\n    implementation \"androidx.media:media:1.7.0\"");
+              fs.writeFileSync(gp, g);
+            }
+          '
+
+          # نسخ ملفات الأذان السليمة إلى res/raw لتشغيلها أوفلاين من الخلفية
           mkdir -p android/app/src/main/res/raw
           cp -f www/assets/adhan/*.mp3 android/app/src/main/res/raw/ 2>/dev/null || true
+          ls -lh android/app/src/main/res/raw/
 
           # اسم التطبيق العربي
           cat << 'EOF' > android/app/src/main/res/values/strings.xml
@@ -128,33 +192,61 @@ jobs:
 
           JAVA_DIR="android/app/src/main/java/app/tilawat/quran"
 
-          # 1) MainActivity (Fullscreen + فتح فوق شاشة القفل عند الأذان + جسر WebView)
+          # 1) MainActivity (صلاحية المايك في WebView + الرجوع الذكي بالسحب من الجنب + فتح فوق شاشة القفل)
           cat << 'EOF' > "$JAVA_DIR/MainActivity.java"
           package app.tilawat.quran;
+
+          import android.Manifest;
           import android.content.Intent;
+          import android.content.pm.PackageManager;
           import android.os.Build;
           import android.os.Bundle;
           import android.os.Handler;
           import android.os.Looper;
           import android.view.WindowManager;
+          import android.webkit.PermissionRequest;
+          import android.webkit.WebView;
+          import android.widget.Toast;
+          import androidx.activity.OnBackPressedCallback;
+          import androidx.annotation.NonNull;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.content.ContextCompat;
           import androidx.core.view.WindowCompat;
           import androidx.core.view.WindowInsetsCompat;
           import androidx.core.view.WindowInsetsControllerCompat;
           import com.getcapacitor.BridgeActivity;
+          import com.getcapacitor.BridgeWebChromeClient;
           import org.json.JSONObject;
 
           public class MainActivity extends BridgeActivity {
+              public static volatile MainActivity currentInstance;
+              private static final int REQ_WEB_MIC = 4055;
+              private PermissionRequest pendingWebPermReq;
+              private long lastBackPressMs = 0L;
+
               @Override
               protected void onCreate(Bundle savedInstanceState) {
                   registerPlugin(TilawatAdhanPlugin.class);
+                  registerPlugin(TilawatMediaPlugin.class);
                   super.onCreate(savedInstanceState);
+                  currentInstance = this;
+
                   applyLockScreenFlagsIfNeeded(getIntent());
                   getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                   WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
                   WindowInsetsControllerCompat c = new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
                   c.hide(WindowInsetsCompat.Type.statusBars());
                   c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+
+                  setupMicEnabledWebChromeClient();
+                  setupSmartBackNavigation();
                   dispatchAdhanIntentToWeb(getIntent());
+              }
+
+              @Override
+              public void onDestroy() {
+                  if (currentInstance == this) currentInstance = null;
+                  super.onDestroy();
               }
 
               @Override
@@ -163,6 +255,100 @@ jobs:
                   setIntent(intent);
                   applyLockScreenFlagsIfNeeded(intent);
                   dispatchAdhanIntentToWeb(intent);
+              }
+
+              public void evalJsSafe(final String js) {
+                  runOnUiThread(() -> {
+                      try {
+                          if (getBridge() != null && getBridge().getWebView() != null) {
+                              getBridge().getWebView().evaluateJavascript(js, null);
+                          }
+                      } catch (Exception ignored) {}
+                  });
+              }
+
+              private void setupMicEnabledWebChromeClient() {
+                  try {
+                      if (getBridge() == null || getBridge().getWebView() == null) return;
+                      getBridge().getWebView().setWebChromeClient(new BridgeWebChromeClient(getBridge()) {
+                          @Override
+                          public void onPermissionRequest(final PermissionRequest request) {
+                              runOnUiThread(() -> handleWebPermissionRequest(request));
+                          }
+                      });
+                  } catch (Exception ignored) {}
+              }
+
+              private void handleWebPermissionRequest(PermissionRequest request) {
+                  if (request == null) return;
+                  boolean needsAudio = false;
+                  for (String res : request.getResources()) {
+                      if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)) {
+                          needsAudio = true;
+                          break;
+                      }
+                  }
+                  if (needsAudio) {
+                      if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                          request.grant(request.getResources());
+                      } else {
+                          pendingWebPermReq = request;
+                          ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, REQ_WEB_MIC);
+                      }
+                  } else {
+                      request.grant(request.getResources());
+                  }
+              }
+
+              @Override
+              public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+                  super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+                  if (requestCode == REQ_WEB_MIC && pendingWebPermReq != null) {
+                      boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+                      try {
+                          if (granted) pendingWebPermReq.grant(pendingWebPermReq.getResources());
+                          else pendingWebPermReq.deny();
+                      } catch (Exception ignored) {}
+                      pendingWebPermReq = null;
+                  }
+              }
+
+              private void setupSmartBackNavigation() {
+                  getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+                      @Override
+                      public void handleOnBackPressed() {
+                          WebView wv = (getBridge() != null) ? getBridge().getWebView() : null;
+                          if (wv == null) {
+                              handleDoubleTapExit();
+                              return;
+                          }
+                          wv.evaluateJavascript("(function(){try{return window.__tilawatHandleNativeBack ? window.__tilawatHandleNativeBack() : 'none';}catch(e){return 'none';}})()", val -> {
+                              String res = val != null ? val.replace("\"", "").trim() : "none";
+                              if ("handled".equals(res)) return;
+                              if (wv.canGoBack()) {
+                                  wv.goBack();
+                                  return;
+                              }
+                              String curUrl = wv.getUrl() != null ? wv.getUrl() : "";
+                              boolean onSubPage = curUrl.contains("mushaf.html") || curUrl.contains("hadith.html") || curUrl.contains("channel.html") || curUrl.contains("hifz-test.html") || curUrl.contains("reels-pro-studio.html");
+                              if (onSubPage) {
+                                  wv.loadUrl("https://localhost/index.html");
+                                  return;
+                              }
+                              handleDoubleTapExit();
+                          });
+                      }
+                  });
+              }
+
+              private void handleDoubleTapExit() {
+                  long now = System.currentTimeMillis();
+                  if (now - lastBackPressMs < 2200L) {
+                      finish();
+                  } else {
+                      lastBackPressMs = now;
+                      Toast.makeText(this, "اضغط مرة أخرى للخروج من منصة تلاوات", Toast.LENGTH_SHORT).show();
+                  }
               }
 
               @SuppressWarnings("deprecation")
@@ -193,11 +379,7 @@ jobs:
                       obj.put("soundKey", sk);
                       final String js = "window.__TILAWAT_PENDING_ADHAN__=" + obj.toString() + ";window.dispatchEvent(new CustomEvent('tilawat-native-adhan',{detail:" + obj.toString() + "}));";
                       Handler h = new Handler(Looper.getMainLooper());
-                      Runnable runJs = () -> {
-                          if (getBridge() != null && getBridge().getWebView() != null) {
-                              getBridge().getWebView().evaluateJavascript(js, null);
-                          }
-                      };
+                      Runnable runJs = () -> evalJsSafe(js);
                       h.postDelayed(runJs, 450);
                       h.postDelayed(runJs, 1600);
                   } catch (Exception ignored) {}
@@ -205,9 +387,10 @@ jobs:
           }
           EOF
 
-          # 2) TilawatAdhanPlugin (جدولة الأذان + فتح صفحات الصلاحيات مباشرة + حالة الأذان النشط)
+          # 2) TilawatAdhanPlugin (جدولة الأذان + الذكر الدوري المخصص + صلاحية المايك وكل الصلاحيات)
           cat << 'EOF' > "$JAVA_DIR/TilawatAdhanPlugin.java"
           package app.tilawat.quran;
+
           import android.Manifest;
           import android.app.AlarmManager;
           import android.app.NotificationManager;
@@ -230,6 +413,7 @@ jobs:
           @CapacitorPlugin(name = "TilawatAdhan")
           public class TilawatAdhanPlugin extends Plugin {
               public static final String PREFS_NAME = "TilawatAlarmsPrefs";
+              public static final int PERIODIC_DHIKR_ID = 30999;
 
               public static void savePendingAdhan(Context ctx, String prayerKey, String prayerLabel, String soundKey) {
                   SharedPreferences sp = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
@@ -266,10 +450,37 @@ jobs:
               }
 
               @PluginMethod
+              public void isAdhanPlaying(PluginCall call) {
+                  JSObject r = new JSObject();
+                  r.put("playing", AdhanForegroundService.isPlayingNow);
+                  call.resolve(r);
+              }
+
+              @PluginMethod
+              public void playTestAdhan(PluginCall call) {
+                  String sk = call.getString("soundKey", "adhan_makkah");
+                  String pKey = call.getString("prayerKey", "Maghrib");
+                  String pLabel = call.getString("prayerLabel", "تجربة الأذان");
+                  Intent svc = new Intent(getContext(), AdhanForegroundService.class);
+                  svc.setAction(AdhanForegroundService.ACTION_PLAY);
+                  svc.putExtra("title", "تجربة صوت الأذان — منصة تلاوات");
+                  svc.putExtra("body", "الله أكبر، حيّ على الصلاة");
+                  svc.putExtra("soundKey", sk);
+                  svc.putExtra("prayerKey", pKey);
+                  svc.putExtra("prayerLabel", pLabel);
+                  svc.putExtra("skipLaunchActivity", true);
+                  ContextCompat.startForegroundService(getContext(), svc);
+                  JSObject r = new JSObject();
+                  r.put("started", true);
+                  call.resolve(r);
+              }
+
+              @PluginMethod
               public void getPermissionsStatus(PluginCall call) {
                   Context ctx = getContext();
                   String pkg = ctx.getPackageName();
                   boolean notifOk = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+                  boolean micOk = ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
                   boolean fullScreenOk = true;
                   if (Build.VERSION.SDK_INT >= 34) {
                       NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -287,10 +498,22 @@ jobs:
                   }
                   JSObject r = new JSObject();
                   r.put("notifications", notifOk);
+                  r.put("microphone", micOk);
                   r.put("fullScreenIntent", fullScreenOk);
                   r.put("exactAlarm", exactOk);
                   r.put("batteryUnrestricted", batteryOk);
                   r.put("sdkInt", Build.VERSION.SDK_INT);
+                  call.resolve(r);
+              }
+
+              @PluginMethod
+              public void requestMicPermission(PluginCall call) {
+                  boolean granted = ContextCompat.checkSelfPermission(getContext(), Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+                  if (!granted && getActivity() != null) {
+                      ActivityCompat.requestPermissions(getActivity(), new String[]{Manifest.permission.RECORD_AUDIO}, 4022);
+                  }
+                  JSObject r = new JSObject();
+                  r.put("granted", granted);
                   call.resolve(r);
               }
 
@@ -302,7 +525,13 @@ jobs:
                   Uri pkgUri = Uri.parse("package:" + pkg);
                   Intent intent = null;
 
-                  if ("fullscreen".equals(target)) {
+                  if ("microphone".equals(target)) {
+                      if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED && getActivity() != null) {
+                          ActivityCompat.requestPermissions(getActivity(), new String[]{Manifest.permission.RECORD_AUDIO}, 4022);
+                          JSObject r = new JSObject(); r.put("opened", true); call.resolve(r); return;
+                      }
+                      intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkgUri);
+                  } else if ("fullscreen".equals(target)) {
                       if (Build.VERSION.SDK_INT >= 34) {
                           intent = new Intent("android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT", pkgUri);
                       } else if (Build.VERSION.SDK_INT >= 26) {
@@ -323,9 +552,7 @@ jobs:
                   }
 
                   try {
-                      if (intent == null) {
-                          intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkgUri);
-                      }
+                      if (intent == null) intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkgUri);
                       intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                       ctx.startActivity(intent);
                   } catch (Exception e) {
@@ -346,8 +573,68 @@ jobs:
                   List<String> p = new ArrayList<>();
                   if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(getContext(), Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) p.add(Manifest.permission.POST_NOTIFICATIONS);
                   if (ContextCompat.checkSelfPermission(getContext(), Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) p.add(Manifest.permission.ACCESS_FINE_LOCATION);
+                  if (ContextCompat.checkSelfPermission(getContext(), Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) p.add(Manifest.permission.RECORD_AUDIO);
                   if (!p.isEmpty() && getActivity() != null) ActivityCompat.requestPermissions(getActivity(), p.toArray(new String[0]), 4021);
                   JSObject r = new JSObject(); r.put("requested", true); call.resolve(r);
+              }
+
+              @PluginMethod
+              public void schedulePeriodicDhikr(PluginCall call) {
+                  boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled", false));
+                  int intervalMin = Math.max(1, call.getInt("intervalMinutes", 30));
+                  JSArray items = call.getArray("items");
+                  String itemsJson = items != null ? items.toString() : "[]";
+
+                  Context ctx = getContext();
+                  SharedPreferences sp = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+                  sp.edit()
+                      .putBoolean("pd_enabled", enabled)
+                      .putInt("pd_interval_min", intervalMin)
+                      .putString("pd_items_json", itemsJson)
+                      .apply();
+
+                  cancelSingleAlarm(ctx, PERIODIC_DHIKR_ID);
+                  boolean scheduled = false;
+                  if (enabled) {
+                      scheduled = scheduleNextPeriodicDhikr(ctx);
+                  }
+                  JSObject r = new JSObject();
+                  r.put("scheduled", scheduled);
+                  r.put("intervalMinutes", intervalMin);
+                  call.resolve(r);
+              }
+
+              @PluginMethod
+              public void testDhikrNow(PluginCall call) {
+                  String text = call.getString("text", "سبحان الله وبحمده، سبحان الله العظيم");
+                  AdhanAlarmReceiver.showDhikrNotification(getContext(), 31001, "📿 ذكر من منصة تلاوات", text);
+                  JSObject r = new JSObject(); r.put("sent", true); call.resolve(r);
+              }
+
+              public static boolean scheduleNextPeriodicDhikr(Context ctx) {
+                  try {
+                      SharedPreferences sp = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+                      if (!sp.getBoolean("pd_enabled", false)) return false;
+                      int intervalMin = Math.max(1, sp.getInt("pd_interval_min", 30));
+                      JSONArray arr = new JSONArray(sp.getString("pd_items_json", "[]"));
+                      if (arr.length() == 0) return false;
+                      AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+                      if (am == null) return false;
+                      long triggerAt = System.currentTimeMillis() + (intervalMin * 60000L);
+                      scheduleSingleAlarm(ctx, am, PERIODIC_DHIKR_ID, triggerAt, "periodic_dhikr", "📿 ذكر من منصة تلاوات", "", "", "", "", false);
+                      return true;
+                  } catch (Exception e) {
+                      return false;
+                  }
+              }
+
+              public static void cancelSingleAlarm(Context ctx, int id) {
+                  try {
+                      AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+                      if (am == null) return;
+                      PendingIntent pi = PendingIntent.getBroadcast(ctx, id, new Intent(ctx, AdhanAlarmReceiver.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                      am.cancel(pi);
+                  } catch (Exception ignored) {}
               }
 
               @PluginMethod
@@ -382,8 +669,7 @@ jobs:
                       JSONArray a = new JSONArray(js);
                       for (int i = 0; i < a.length(); i++) {
                           int id = a.getJSONObject(i).optInt("id", 0);
-                          PendingIntent pi = PendingIntent.getBroadcast(ctx, id, new Intent(ctx, AdhanAlarmReceiver.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                          am.cancel(pi);
+                          cancelSingleAlarm(ctx, id);
                       }
                   } catch (Exception ignored) {}
               }
@@ -440,16 +726,45 @@ jobs:
           }
           EOF
 
-          # 3) AdhanAlarmReceiver (مستقبل موعد الأذان والتذكيرات)
+          # 3) AdhanAlarmReceiver (مستقبل الأذان + التذكيرات اليومية + الذكر الدوري المتنوع)
           cat << 'EOF' > "$JAVA_DIR/AdhanAlarmReceiver.java"
           package app.tilawat.quran;
+
           import android.app.*;
           import android.content.*;
+          import android.media.RingtoneManager;
           import android.os.Build;
           import androidx.core.app.NotificationCompat;
           import androidx.core.content.ContextCompat;
+          import org.json.JSONArray;
 
           public class AdhanAlarmReceiver extends BroadcastReceiver {
+              public static void showDhikrNotification(Context ctx, int notifId, String title, String body) {
+                  NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                  if (nm == null) return;
+                  if (Build.VERSION.SDK_INT >= 26) {
+                      NotificationChannel ch = new NotificationChannel("tilawat_dhikr_ch", "الأذكار الدورية التلقائية", NotificationManager.IMPORTANCE_HIGH);
+                      ch.enableVibration(true);
+                      ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                      nm.createNotificationChannel(ch);
+                  }
+                  Intent open = new Intent(ctx, MainActivity.class);
+                  open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                  PendingIntent pi = PendingIntent.getActivity(ctx, notifId, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  Notification n = new NotificationCompat.Builder(ctx, "tilawat_dhikr_ch")
+                      .setSmallIcon(ctx.getApplicationInfo().icon)
+                      .setContentTitle(title)
+                      .setContentText(body)
+                      .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+                      .setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))
+                      .setPriority(NotificationCompat.PRIORITY_HIGH)
+                      .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                      .setAutoCancel(true)
+                      .setContentIntent(pi)
+                      .build();
+                  nm.notify(notifId, n);
+              }
+
               @Override
               public void onReceive(Context ctx, Intent it) {
                   int id = it.getIntExtra("id", 1001);
@@ -467,6 +782,20 @@ jobs:
                       svc.putExtra("title", title); svc.putExtra("body", body); svc.putExtra("soundKey", sk);
                       svc.putExtra("prayerKey", pKey); svc.putExtra("prayerLabel", pLabel);
                       ContextCompat.startForegroundService(ctx, svc);
+                  } else if ("periodic_dhikr".equals(type)) {
+                      try {
+                          SharedPreferences sp = ctx.getSharedPreferences(TilawatAdhanPlugin.PREFS_NAME, Context.MODE_PRIVATE);
+                          if (!sp.getBoolean("pd_enabled", false)) return;
+                          JSONArray arr = new JSONArray(sp.getString("pd_items_json", "[]"));
+                          if (arr.length() > 0) {
+                              int cursor = sp.getInt("pd_cursor", 0);
+                              String dhikrText = arr.optString(cursor % arr.length(), "سبحان الله وبحمده، سبحان الله العظيم");
+                              sp.edit().putInt("pd_cursor", (cursor + 1) % arr.length()).apply();
+                              showDhikrNotification(ctx, 31000 + (cursor % 50), "📿 ذكر من منصة تلاوات", dhikrText);
+                          }
+                          TilawatAdhanPlugin.scheduleNextPeriodicDhikr(ctx);
+                      } catch (Exception ignored) {}
+                      return;
                   } else {
                       NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
                       if (nm != null) {
@@ -480,6 +809,7 @@ jobs:
                           Notification n = new NotificationCompat.Builder(ctx, "tilawat_rem_ch")
                               .setSmallIcon(ctx.getApplicationInfo().icon).setContentTitle(title).setContentText(body)
                               .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+                              .setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))
                               .setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true).setContentIntent(pi).build();
                           nm.notify(id, n);
                       }
@@ -492,12 +822,14 @@ jobs:
           }
           EOF
 
-          # 4) AdhanForegroundService (تشغيل الأذان + فتح الشاشة السينمائية فوق القفل عبر FullScreenIntent)
+          # 4) AdhanForegroundService (تشغيل صوت الأذان بضمان 100% عبر AssetFileDescriptor + AudioFocus + Fallback)
           cat << 'EOF' > "$JAVA_DIR/AdhanForegroundService.java"
           package app.tilawat.quran;
+
           import android.app.*;
           import android.content.*;
           import android.content.pm.ServiceInfo;
+          import android.content.res.AssetFileDescriptor;
           import android.media.*;
           import android.net.Uri;
           import android.os.*;
@@ -506,8 +838,13 @@ jobs:
           public class AdhanForegroundService extends Service {
               public static final String ACTION_PLAY = "app.tilawat.quran.PLAY_ADHAN";
               public static final String ACTION_STOP = "app.tilawat.quran.STOP_ADHAN";
+              public static volatile boolean isPlayingNow = false;
+
               private MediaPlayer mp;
               private PowerManager.WakeLock wl;
+              private AudioManager am;
+              private AudioFocusRequest focusRequest;
+              private int prevAlarmVol = -1;
 
               @Override
               public int onStartCommand(Intent it, int flags, int startId) {
@@ -517,8 +854,17 @@ jobs:
                   String sk = (it != null && it.getStringExtra("soundKey") != null) ? it.getStringExtra("soundKey") : "adhan_makkah";
                   String pKey = (it != null && it.getStringExtra("prayerKey") != null) ? it.getStringExtra("prayerKey") : "Isha";
                   String pLabel = (it != null && it.getStringExtra("prayerLabel") != null) ? it.getStringExtra("prayerLabel") : "";
+                  boolean skipLaunch = it != null && it.getBooleanExtra("skipLaunchActivity", false);
 
-                  TilawatAdhanPlugin.savePendingAdhan(this, pKey, pLabel, sk);
+                  if (!skipLaunch) {
+                      TilawatAdhanPlugin.savePendingAdhan(this, pKey, pLabel, sk);
+                  }
+
+                  try {
+                      Intent pauseMedia = new Intent(this, TilawatMediaService.class);
+                      pauseMedia.setAction(TilawatMediaService.ACTION_PAUSE);
+                      startService(pauseMedia);
+                  } catch (Exception ignored) {}
 
                   if (Build.VERSION.SDK_INT >= 26) {
                       NotificationChannel ch = new NotificationChannel("tilawat_adhan_ch", "أذان الصلاة المباشر", NotificationManager.IMPORTANCE_HIGH);
@@ -539,7 +885,7 @@ jobs:
                   Intent stop = new Intent(this, AdhanForegroundService.class); stop.setAction(ACTION_STOP);
                   PendingIntent stopPi = PendingIntent.getService(this, 11, stop, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-                  Notification n = new NotificationCompat.Builder(this, "tilawat_adhan_ch")
+                  NotificationCompat.Builder nb = new NotificationCompat.Builder(this, "tilawat_adhan_ch")
                       .setSmallIcon(getApplicationInfo().icon)
                       .setContentTitle(title)
                       .setContentText(body)
@@ -548,53 +894,148 @@ jobs:
                       .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                       .setOngoing(true)
                       .setContentIntent(fullScreenPi)
-                      .setFullScreenIntent(fullScreenPi, true)
-                      .addAction(0, "⏹ إيقاف الأذان", stopPi)
-                      .build();
+                      .addAction(0, "⏹ إيقاف الأذان", stopPi);
 
-                  if (Build.VERSION.SDK_INT >= 34) startForeground(7771, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-                  else startForeground(7771, n);
+                  if (!skipLaunch) {
+                      nb.setFullScreenIntent(fullScreenPi, true);
+                  }
 
-                  try { startActivity(open); } catch (Exception ignored) {}
+                  if (Build.VERSION.SDK_INT >= 34) startForeground(7771, nb.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+                  else startForeground(7771, nb.build());
 
-                  playRaw(sk);
+                  if (!skipLaunch) {
+                      try { startActivity(open); } catch (Exception ignored) {}
+                  }
+
+                  playRawReliable(sk);
                   return START_NOT_STICKY;
               }
 
               @SuppressWarnings("deprecation")
-              private void playRaw(String sk) {
+              private void ensureAudibleAlarmVolume() {
+                  try {
+                      am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                      if (am == null) return;
+                      int maxAlarm = am.getStreamMaxVolume(AudioManager.STREAM_ALARM);
+                      int curAlarm = am.getStreamVolume(AudioManager.STREAM_ALARM);
+                      if (maxAlarm > 0 && curAlarm < Math.max(1, (int)(maxAlarm * 0.45))) {
+                          prevAlarmVol = curAlarm;
+                          am.setStreamVolume(AudioManager.STREAM_ALARM, Math.max(1, (int)(maxAlarm * 0.78)), 0);
+                      }
+                      if (Build.VERSION.SDK_INT >= 26) {
+                          AudioAttributes attrs = new AudioAttributes.Builder()
+                              .setUsage(AudioAttributes.USAGE_ALARM)
+                              .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                              .build();
+                          focusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                              .setAudioAttributes(attrs)
+                              .build();
+                          am.requestAudioFocus(focusRequest);
+                      } else {
+                          am.requestAudioFocus(null, AudioManager.STREAM_ALARM, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
+                      }
+                  } catch (Exception ignored) {}
+              }
+
+              @SuppressWarnings("deprecation")
+              private void playRawReliable(String sk) {
                   releaseMp();
                   try {
                       PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
                       if (pm != null && wl == null) {
                           wl = pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP, "Tilawat::AdhanScreen");
-                          wl.acquire(180000L);
+                          wl.acquire(210000L);
                       }
-                      int resId = getResources().getIdentifier(sk, "raw", getPackageName());
-                      if (resId == 0) resId = getResources().getIdentifier("adhan_makkah", "raw", getPackageName());
-                      if (resId == 0) { stopAll(); return; }
-                      mp = new MediaPlayer();
-                      mp.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
-                      mp.setDataSource(this, Uri.parse("android.resource://" + getPackageName() + "/" + resId));
-                      mp.setOnCompletionListener(p -> stopAll());
-                      mp.setOnErrorListener((p, w, e) -> { stopAll(); return true; });
-                      mp.prepare(); mp.start();
-                  } catch (Exception e) { stopAll(); }
+                  } catch (Exception ignored) {}
+
+                  ensureAudibleAlarmVolume();
+
+                  int resId = getResources().getIdentifier(sk, "raw", getPackageName());
+                  if (resId == 0) resId = getResources().getIdentifier("adhan_makkah", "raw", getPackageName());
+
+                  if (resId != 0) {
+                      if (tryStartRawWithUsage(resId, AudioAttributes.USAGE_ALARM)) return;
+                      if (tryStartRawWithUsage(resId, AudioAttributes.USAGE_MEDIA)) return;
+                  }
+
+                  try {
+                      Uri defUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+                      if (defUri == null) defUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+                      if (defUri != null) {
+                          mp = new MediaPlayer();
+                          mp.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+                          mp.setDataSource(this, defUri);
+                          mp.setVolume(1.0f, 1.0f);
+                          mp.setOnCompletionListener(p -> stopAll());
+                          mp.setOnErrorListener((p, w, e) -> { stopAll(); return true; });
+                          mp.prepare();
+                          mp.start();
+                          isPlayingNow = true;
+                          return;
+                      }
+                  } catch (Exception ignored) {}
+                  stopAll();
               }
 
-              private void releaseMp() { if (mp != null) { try { if (mp.isPlaying()) mp.stop(); mp.release(); } catch (Exception ignored) {} mp = null; } }
+              private boolean tryStartRawWithUsage(int resId, int usage) {
+                  AssetFileDescriptor afd = null;
+                  try {
+                      afd = getResources().openRawResourceFd(resId);
+                      if (afd == null) return false;
+                      mp = new MediaPlayer();
+                      mp.setAudioAttributes(new AudioAttributes.Builder()
+                          .setUsage(usage)
+                          .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                          .build());
+                      mp.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
+                      afd.close();
+                      afd = null;
+                      mp.setVolume(1.0f, 1.0f);
+                      mp.setOnCompletionListener(p -> stopAll());
+                      mp.setOnErrorListener((p, w, e) -> { stopAll(); return true; });
+                      mp.prepare();
+                      mp.start();
+                      isPlayingNow = true;
+                      return true;
+                  } catch (Exception e) {
+                      if (afd != null) { try { afd.close(); } catch (Exception ignored) {} }
+                      releaseMp();
+                      return false;
+                  }
+              }
+
+              @SuppressWarnings("deprecation")
+              private void releaseMp() {
+                  isPlayingNow = false;
+                  if (mp != null) {
+                      try { if (mp.isPlaying()) mp.stop(); mp.release(); } catch (Exception ignored) {}
+                      mp = null;
+                  }
+                  if (am != null) {
+                      try {
+                          if (Build.VERSION.SDK_INT >= 26 && focusRequest != null) am.abandonAudioFocusRequest(focusRequest);
+                          if (prevAlarmVol >= 0) {
+                              am.setStreamVolume(AudioManager.STREAM_ALARM, prevAlarmVol, 0);
+                              prevAlarmVol = -1;
+                          }
+                      } catch (Exception ignored) {}
+                  }
+              }
+
               private void stopAll() {
                   TilawatAdhanPlugin.clearPendingAdhan(this);
                   releaseMp();
                   if (wl != null && wl.isHeld()) { try { wl.release(); } catch (Exception ignored) {} wl = null; }
-                  stopForeground(true); stopSelf();
+                  stopForeground(true);
+                  stopSelf();
               }
+
               @Override public void onDestroy() { releaseMp(); super.onDestroy(); }
               @Override public IBinder onBind(Intent i) { return null; }
           }
           EOF
 
-          # 5) AdhanBootReceiver (إعادة جدولة الأذان تلقائياً بعد إعادة تشغيل الموبايل)
+          # 5) AdhanBootReceiver (إعادة جدولة الأذان + التذكيرات + الذكر الدوري بعد إعادة التشغيل)
           cat << 'EOF' > "$JAVA_DIR/AdhanBootReceiver.java"
           package app.tilawat.quran;
           import android.content.*;
@@ -604,42 +1045,467 @@ jobs:
                   SharedPreferences sp = ctx.getSharedPreferences(TilawatAdhanPlugin.PREFS_NAME, Context.MODE_PRIVATE);
                   TilawatAdhanPlugin.scheduleAlarmsFromJson(ctx, sp.getString("ns_prayers", "[]"));
                   TilawatAdhanPlugin.scheduleAlarmsFromJson(ctx, sp.getString("ns_reminders", "[]"));
+                  TilawatAdhanPlugin.scheduleNextPeriodicDhikr(ctx);
               }
           }
           EOF
 
-          # 6) حقن الصلاحيات (مع USE_FULL_SCREEN_INTENT و showWhenLocked) داخل AndroidManifest.xml
+          # 6) TilawatMediaService (تشغيل التلاوات الدائم بين الصفحات + إشعار شاشة القفل بـ MediaSession)
+          cat << 'EOF' > "$JAVA_DIR/TilawatMediaService.java"
+          package app.tilawat.quran;
+
+          import android.app.*;
+          import android.content.*;
+          import android.content.pm.ServiceInfo;
+          import android.graphics.Bitmap;
+          import android.graphics.BitmapFactory;
+          import android.media.*;
+          import android.os.*;
+          import android.support.v4.media.MediaMetadataCompat;
+          import android.support.v4.media.session.MediaSessionCompat;
+          import android.support.v4.media.session.PlaybackStateCompat;
+          import androidx.core.app.NotificationCompat;
+
+          public class TilawatMediaService extends Service {
+              public static final String ACTION_PLAY = "app.tilawat.quran.MEDIA_PLAY";
+              public static final String ACTION_PAUSE = "app.tilawat.quran.MEDIA_PAUSE";
+              public static final String ACTION_RESUME = "app.tilawat.quran.MEDIA_RESUME";
+              public static final String ACTION_TOGGLE = "app.tilawat.quran.MEDIA_TOGGLE";
+              public static final String ACTION_NEXT = "app.tilawat.quran.MEDIA_NEXT";
+              public static final String ACTION_PREV = "app.tilawat.quran.MEDIA_PREV";
+              public static final String ACTION_STOP = "app.tilawat.quran.MEDIA_STOP";
+              public static final String ACTION_SEEK = "app.tilawat.quran.MEDIA_SEEK";
+              public static final String ACTION_RATE = "app.tilawat.quran.MEDIA_RATE";
+              public static final String ACTION_META_ONLY = "app.tilawat.quran.MEDIA_META_ONLY";
+
+              private static final String CH_ID = "tilawat_media_ch";
+              private static final int NOTIF_ID = 7788;
+
+              public static volatile boolean active = false;
+              public static volatile boolean playing = false;
+              public static volatile boolean metadataOnly = false;
+              public static volatile String currentUrl = "";
+              public static volatile String currentTitle = "منصة تلاوات";
+              public static volatile String currentArtist = "القرآن الكريم";
+              public static volatile String currentAlbum = "منصة تلاوات";
+              public static volatile int currentPosMs = 0;
+              public static volatile int currentDurMs = 0;
+
+              private MediaPlayer mp;
+              private MediaSessionCompat mediaSession;
+              private PowerManager.WakeLock wakeLock;
+              private Handler posHandler = new Handler(Looper.getMainLooper());
+              private Runnable posTicker = new Runnable() {
+                  @Override
+                  public void run() {
+                      if (mp != null && !metadataOnly) {
+                          try {
+                              if (mp.isPlaying()) {
+                                  currentPosMs = mp.getCurrentPosition();
+                                  int d = mp.getDuration();
+                                  if (d > 0) currentDurMs = d;
+                                  playing = true;
+                              }
+                          } catch (Exception ignored) {}
+                      }
+                      if (active) posHandler.postDelayed(this, 600);
+                  }
+              };
+
+              @Override
+              public void onCreate() {
+                  super.onCreate();
+                  if (Build.VERSION.SDK_INT >= 26) {
+                      NotificationChannel ch = new NotificationChannel(CH_ID, "مشغل التلاوات بالخلفية", NotificationManager.IMPORTANCE_LOW);
+                      ch.setShowBadge(false);
+                      ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                      NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                      if (nm != null) nm.createNotificationChannel(ch);
+                  }
+                  mediaSession = new MediaSessionCompat(this, "TilawatMediaSession");
+                  mediaSession.setCallback(new MediaSessionCompat.Callback() {
+                      @Override public void onPlay() { handleToggleOrResume(true); }
+                      @Override public void onPause() { handleToggleOrResume(false); }
+                      @Override public void onSkipToNext() { emitMediaEventToWeb("next"); }
+                      @Override public void onSkipToPrevious() { emitMediaEventToWeb("prev"); }
+                      @Override public void onStop() { stopPlaybackFully(); }
+                      @Override public void onSeekTo(long pos) { seekToMs((int) pos); }
+                  });
+                  mediaSession.setActive(true);
+              }
+
+              @Override
+              public int onStartCommand(Intent it, int flags, int startId) {
+                  if (it == null || it.getAction() == null) return START_NOT_STICKY;
+                  String act = it.getAction();
+                  if (ACTION_PLAY.equals(act)) {
+                      String url = it.getStringExtra("url");
+                      currentTitle = safeStr(it.getStringExtra("title"), "تلاوة قرآنية");
+                      currentArtist = safeStr(it.getStringExtra("artist"), "منصة تلاوات");
+                      currentAlbum = safeStr(it.getStringExtra("album"), "منصة تلاوات");
+                      int startMs = it.getIntExtra("startMs", 0);
+                      float rate = it.getFloatExtra("rate", 1.0f);
+                      metadataOnly = false;
+                      startNativeAudio(url, startMs, rate);
+                  } else if (ACTION_META_ONLY.equals(act)) {
+                      releasePlayer();
+                      metadataOnly = true;
+                      active = true;
+                      currentTitle = safeStr(it.getStringExtra("title"), "تلاوة قرآنية");
+                      currentArtist = safeStr(it.getStringExtra("artist"), "منصة تلاوات");
+                      currentAlbum = safeStr(it.getStringExtra("album"), "منصة تلاوات");
+                      playing = it.getBooleanExtra("playing", true);
+                      updateMediaNotification();
+                  } else if (ACTION_PAUSE.equals(act)) {
+                      handleToggleOrResume(false);
+                  } else if (ACTION_RESUME.equals(act)) {
+                      handleToggleOrResume(true);
+                  } else if (ACTION_TOGGLE.equals(act)) {
+                      handleToggleOrResume(!playing);
+                  } else if (ACTION_NEXT.equals(act)) {
+                      emitMediaEventToWeb("next");
+                  } else if (ACTION_PREV.equals(act)) {
+                      emitMediaEventToWeb("prev");
+                  } else if (ACTION_SEEK.equals(act)) {
+                      seekToMs(it.getIntExtra("posMs", 0));
+                  } else if (ACTION_RATE.equals(act)) {
+                      setPlaybackRate(it.getFloatExtra("rate", 1.0f));
+                  } else if (ACTION_STOP.equals(act)) {
+                      stopPlaybackFully();
+                  }
+                  return START_NOT_STICKY;
+              }
+
+              private String safeStr(String s, String def) {
+                  return (s != null && !s.trim().isEmpty()) ? s.trim() : def;
+              }
+
+              private void startNativeAudio(String url, final int startMs, final float rate) {
+                  if (url == null || url.isEmpty()) return;
+                  releasePlayer();
+                  currentUrl = url;
+                  currentPosMs = startMs;
+                  currentDurMs = 0;
+                  active = true;
+                  playing = true;
+                  updateMediaNotification();
+
+                  try {
+                      PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                      if (pm != null && wakeLock == null) {
+                          wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Tilawat::MediaPlayback");
+                          wakeLock.acquire(3600000L);
+                      }
+                      mp = new MediaPlayer();
+                      mp.setAudioAttributes(new AudioAttributes.Builder()
+                          .setUsage(AudioAttributes.USAGE_MEDIA)
+                          .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                          .build());
+                      mp.setDataSource(url);
+                      mp.setOnPreparedListener(player -> {
+                          try {
+                              int d = player.getDuration();
+                              if (d > 0) currentDurMs = d;
+                              if (startMs > 0 && (d <= 0 || startMs < d - 500)) player.seekTo(startMs);
+                              if (Build.VERSION.SDK_INT >= 23 && rate > 0.4f && rate <= 2.5f) {
+                                  player.setPlaybackParams(player.getPlaybackParams().setSpeed(rate));
+                              }
+                              player.start();
+                              playing = true;
+                              updateMediaNotification();
+                              posHandler.removeCallbacks(posTicker);
+                              posHandler.postDelayed(posTicker, 400);
+                              emitMediaEventToWeb("play");
+                          } catch (Exception ignored) {}
+                      });
+                      mp.setOnCompletionListener(player -> {
+                          playing = false;
+                          updateMediaNotification();
+                          emitMediaEventToWeb("ended");
+                      });
+                      mp.setOnErrorListener((player, what, extra) -> {
+                          playing = false;
+                          updateMediaNotification();
+                          emitMediaEventToWeb("error");
+                          return true;
+                      });
+                      mp.prepareAsync();
+                  } catch (Exception e) {
+                      playing = false;
+                      updateMediaNotification();
+                  }
+              }
+
+              private void handleToggleOrResume(boolean wantPlay) {
+                  if (metadataOnly) {
+                      playing = wantPlay;
+                      updateMediaNotification();
+                      emitMediaEventToWeb(wantPlay ? "play" : "pause");
+                      return;
+                  }
+                  if (mp != null) {
+                      try {
+                          if (wantPlay && !mp.isPlaying()) {
+                              mp.start();
+                              playing = true;
+                              emitMediaEventToWeb("play");
+                          } else if (!wantPlay && mp.isPlaying()) {
+                              mp.pause();
+                              playing = false;
+                              emitMediaEventToWeb("pause");
+                          }
+                      } catch (Exception ignored) {}
+                  }
+                  updateMediaNotification();
+              }
+
+              private void seekToMs(int ms) {
+                  if (mp != null && !metadataOnly) {
+                      try {
+                          mp.seekTo(Math.max(0, ms));
+                          currentPosMs = Math.max(0, ms);
+                          updateMediaNotification();
+                      } catch (Exception ignored) {}
+                  }
+              }
+
+              private void setPlaybackRate(float rate) {
+                  if (mp != null && !metadataOnly && Build.VERSION.SDK_INT >= 23) {
+                      try {
+                          boolean wasPlaying = mp.isPlaying();
+                          mp.setPlaybackParams(mp.getPlaybackParams().setSpeed(Math.max(0.5f, Math.min(2.0f, rate))));
+                          if (!wasPlaying && mp.isPlaying()) mp.pause();
+                      } catch (Exception ignored) {}
+                  }
+              }
+
+              private void updateMediaNotification() {
+                  if (!active) return;
+                  try {
+                      Bitmap art = BitmapFactory.decodeResource(getResources(), getApplicationInfo().icon);
+                      MediaMetadataCompat.Builder mb = new MediaMetadataCompat.Builder()
+                          .putString(MediaMetadataCompat.METADATA_KEY_TITLE, currentTitle)
+                          .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, currentArtist)
+                          .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, currentAlbum)
+                          .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, currentDurMs > 0 ? currentDurMs : -1);
+                      if (art != null) mb.putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, art);
+                      mediaSession.setMetadata(mb.build());
+
+                      long actions = PlaybackStateCompat.ACTION_PLAY | PlaybackStateCompat.ACTION_PAUSE |
+                          PlaybackStateCompat.ACTION_PLAY_PAUSE | PlaybackStateCompat.ACTION_SKIP_TO_NEXT |
+                          PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS | PlaybackStateCompat.ACTION_STOP |
+                          PlaybackStateCompat.ACTION_SEEK_TO;
+                      PlaybackStateCompat state = new PlaybackStateCompat.Builder()
+                          .setActions(actions)
+                          .setState(playing ? PlaybackStateCompat.STATE_PLAYING : PlaybackStateCompat.STATE_PAUSED, currentPosMs, 1.0f)
+                          .build();
+                      mediaSession.setPlaybackState(state);
+
+                      Intent open = new Intent(this, MainActivity.class);
+                      open.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                      PendingIntent contentPi = PendingIntent.getActivity(this, 80, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+                      PendingIntent prevPi = makeActionPi(ACTION_PREV, 81);
+                      PendingIntent togglePi = makeActionPi(ACTION_TOGGLE, 82);
+                      PendingIntent nextPi = makeActionPi(ACTION_NEXT, 83);
+                      PendingIntent stopPi = makeActionPi(ACTION_STOP, 84);
+
+                      NotificationCompat.Builder nb = new NotificationCompat.Builder(this, CH_ID)
+                          .setSmallIcon(getApplicationInfo().icon)
+                          .setLargeIcon(art)
+                          .setContentTitle(currentTitle)
+                          .setContentText(currentArtist + " • منصة تلاوات")
+                          .setSubText("منصة تلاوات")
+                          .setContentIntent(contentPi)
+                          .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                          .setOngoing(playing)
+                          .setOnlyAlertOnce(true)
+                          .addAction(android.R.drawable.ic_media_previous, "السابق", prevPi)
+                          .addAction(playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play, playing ? "إيقاف مؤقت" : "تشغيل", togglePi)
+                          .addAction(android.R.drawable.ic_media_next, "التالي", nextPi)
+                          .addAction(android.R.drawable.ic_menu_close_clear_cancel, "إغلاق", stopPi)
+                          .setStyle(new androidx.media.app.NotificationCompat.MediaStyle()
+                              .setMediaSession(mediaSession.getSessionToken())
+                              .setShowActionsInCompactView(0, 1, 2));
+
+                      if (Build.VERSION.SDK_INT >= 34) startForeground(NOTIF_ID, nb.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+                      else startForeground(NOTIF_ID, nb.build());
+                  } catch (Exception ignored) {}
+              }
+
+              private PendingIntent makeActionPi(String action, int reqCode) {
+                  Intent i = new Intent(this, TilawatMediaService.class);
+                  i.setAction(action);
+                  return PendingIntent.getService(this, reqCode, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+              }
+
+              private void emitMediaEventToWeb(String evType) {
+                  MainActivity act = MainActivity.currentInstance;
+                  if (act != null) {
+                      act.evalJsSafe("window.dispatchEvent(new CustomEvent('tilawat-native-media',{detail:{type:'" + evType + "',playing:" + playing + "}}));");
+                  }
+              }
+
+              private void releasePlayer() {
+                  posHandler.removeCallbacks(posTicker);
+                  if (mp != null) {
+                      try { if (mp.isPlaying()) mp.stop(); mp.release(); } catch (Exception ignored) {}
+                      mp = null;
+                  }
+              }
+
+              private void stopPlaybackFully() {
+                  releasePlayer();
+                  active = false;
+                  playing = false;
+                  metadataOnly = false;
+                  currentUrl = "";
+                  emitMediaEventToWeb("stop");
+                  if (wakeLock != null && wakeLock.isHeld()) { try { wakeLock.release(); } catch (Exception ignored) {} wakeLock = null; }
+                  stopForeground(true);
+                  stopSelf();
+              }
+
+              @Override
+              public void onDestroy() {
+                  releasePlayer();
+                  if (mediaSession != null) { try { mediaSession.release(); } catch (Exception ignored) {} }
+                  if (wakeLock != null && wakeLock.isHeld()) { try { wakeLock.release(); } catch (Exception ignored) {} wakeLock = null; }
+                  super.onDestroy();
+              }
+
+              @Override public IBinder onBind(Intent i) { return null; }
+          }
+          EOF
+
+          # 7) TilawatMediaPlugin (جسر JavaScript للتحكم في مشغل الخلفية الدائم وإشعار شاشة القفل)
+          cat << 'EOF' > "$JAVA_DIR/TilawatMediaPlugin.java"
+          package app.tilawat.quran;
+
+          import android.content.Intent;
+          import androidx.core.content.ContextCompat;
+          import com.getcapacitor.*;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+
+          @CapacitorPlugin(name = "TilawatMedia")
+          public class TilawatMediaPlugin extends Plugin {
+              @PluginMethod
+              public void play(PluginCall call) {
+                  String url = call.getString("url", "");
+                  if (url == null || url.isEmpty()) { call.reject("Missing url"); return; }
+                  Intent i = new Intent(getContext(), TilawatMediaService.class);
+                  i.setAction(TilawatMediaService.ACTION_PLAY);
+                  i.putExtra("url", url);
+                  i.putExtra("title", call.getString("title", "تلاوة قرآنية"));
+                  i.putExtra("artist", call.getString("artist", "منصة تلاوات"));
+                  i.putExtra("album", call.getString("album", "منصة تلاوات"));
+                  i.putExtra("startMs", (int) (call.getDouble("startSec", 0.0) * 1000.0));
+                  i.putExtra("rate", call.getFloat("rate", 1.0f));
+                  ContextCompat.startForegroundService(getContext(), i);
+                  call.resolve();
+              }
+
+              @PluginMethod
+              public void showMetadataNotification(PluginCall call) {
+                  Intent i = new Intent(getContext(), TilawatMediaService.class);
+                  i.setAction(TilawatMediaService.ACTION_META_ONLY);
+                  i.putExtra("title", call.getString("title", "تلاوة قرآنية"));
+                  i.putExtra("artist", call.getString("artist", "منصة تلاوات"));
+                  i.putExtra("album", call.getString("album", "منصة تلاوات"));
+                  i.putExtra("playing", Boolean.TRUE.equals(call.getBoolean("playing", true)));
+                  ContextCompat.startForegroundService(getContext(), i);
+                  call.resolve();
+              }
+
+              @PluginMethod
+              public void pause(PluginCall call) {
+                  Intent i = new Intent(getContext(), TilawatMediaService.class);
+                  i.setAction(TilawatMediaService.ACTION_PAUSE);
+                  getContext().startService(i);
+                  call.resolve();
+              }
+
+              @PluginMethod
+              public void resume(PluginCall call) {
+                  Intent i = new Intent(getContext(), TilawatMediaService.class);
+                  i.setAction(TilawatMediaService.ACTION_RESUME);
+                  getContext().startService(i);
+                  call.resolve();
+              }
+
+              @PluginMethod
+              public void stop(PluginCall call) {
+                  Intent i = new Intent(getContext(), TilawatMediaService.class);
+                  i.setAction(TilawatMediaService.ACTION_STOP);
+                  getContext().startService(i);
+                  call.resolve();
+              }
+
+              @PluginMethod
+              public void seek(PluginCall call) {
+                  Intent i = new Intent(getContext(), TilawatMediaService.class);
+                  i.setAction(TilawatMediaService.ACTION_SEEK);
+                  i.putExtra("posMs", (int) (call.getDouble("sec", 0.0) * 1000.0));
+                  getContext().startService(i);
+                  call.resolve();
+              }
+
+              @PluginMethod
+              public void setRate(PluginCall call) {
+                  Intent i = new Intent(getContext(), TilawatMediaService.class);
+                  i.setAction(TilawatMediaService.ACTION_RATE);
+                  i.putExtra("rate", call.getFloat("rate", 1.0f));
+                  getContext().startService(i);
+                  call.resolve();
+              }
+
+              @PluginMethod
+              public void getState(PluginCall call) {
+                  JSObject r = new JSObject();
+                  r.put("active", TilawatMediaService.active);
+                  r.put("playing", TilawatMediaService.playing);
+                  r.put("metadataOnly", TilawatMediaService.metadataOnly);
+                  r.put("url", TilawatMediaService.currentUrl);
+                  r.put("title", TilawatMediaService.currentTitle);
+                  r.put("artist", TilawatMediaService.currentArtist);
+                  r.put("currentSec", TilawatMediaService.currentPosMs / 1000.0);
+                  r.put("durationSec", TilawatMediaService.currentDurMs / 1000.0);
+                  call.resolve(r);
+              }
+          }
+          EOF
+
+          # 8) حقن جميع الصلاحيات والخدمات داخل AndroidManifest.xml
           node -e '
             const fs = require("fs");
             const p = "android/app/src/main/AndroidManifest.xml";
             let xml = fs.readFileSync(p, "utf8");
-            const comps = `
-              <receiver android:name=".AdhanAlarmReceiver" android:exported="false" />
-              <receiver android:name=".AdhanBootReceiver" android:exported="true">
-                <intent-filter>
-                  <action android:name="android.intent.action.BOOT_COMPLETED" />
-                  <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
-                  <action android:name="android.intent.action.TIME_SET" />
-                  <action android:name="android.intent.action.TIMEZONE_CHANGED" />
-                </intent-filter>
-              </receiver>
-              <service android:name=".AdhanForegroundService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
-            `;
-            const perms = `
-              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-              <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
-              <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
-              <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
-              <uses-permission android:name="android.permission.WAKE_LOCK" />
-              <uses-permission android:name="android.permission.DISABLE_KEYGUARD" />
-              <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
-              <uses-permission android:name="android.permission.VIBRATE" />
-              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-              <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-            `;
-            xml = xml.replace(/(<activity[^>]*android:name="[^"]*MainActivity"[^>]*)(>)/, `$1 android:showWhenLocked="true" android:turnScreenOn="true"$2`);
+            const comps = [
+              "<receiver android:name=\".AdhanAlarmReceiver\" android:exported=\"false\" />",
+              "<receiver android:name=\".AdhanBootReceiver\" android:exported=\"true\"><intent-filter><action android:name=\"android.intent.action.BOOT_COMPLETED\" /><action android:name=\"android.intent.action.LOCKED_BOOT_COMPLETED\" /><action android:name=\"android.intent.action.TIME_SET\" /><action android:name=\"android.intent.action.TIMEZONE_CHANGED\" /></intent-filter></receiver>",
+              "<service android:name=\".AdhanForegroundService\" android:exported=\"false\" android:foregroundServiceType=\"mediaPlayback\" />",
+              "<service android:name=\".TilawatMediaService\" android:exported=\"false\" android:foregroundServiceType=\"mediaPlayback\" />"
+            ].join("\n");
+            const perms = [
+              "<uses-permission android:name=\"android.permission.INTERNET\" />",
+              "<uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\" />",
+              "<uses-permission android:name=\"android.permission.RECORD_AUDIO\" />",
+              "<uses-permission android:name=\"android.permission.MODIFY_AUDIO_SETTINGS\" />",
+              "<uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\" />",
+              "<uses-permission android:name=\"android.permission.SCHEDULE_EXACT_ALARM\" />",
+              "<uses-permission android:name=\"android.permission.USE_EXACT_ALARM\" />",
+              "<uses-permission android:name=\"android.permission.USE_FULL_SCREEN_INTENT\" />",
+              "<uses-permission android:name=\"android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS\" />",
+              "<uses-permission android:name=\"android.permission.WAKE_LOCK\" />",
+              "<uses-permission android:name=\"android.permission.DISABLE_KEYGUARD\" />",
+              "<uses-permission android:name=\"android.permission.RECEIVE_BOOT_COMPLETED\" />",
+              "<uses-permission android:name=\"android.permission.FOREGROUND_SERVICE\" />",
+              "<uses-permission android:name=\"android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK\" />",
+              "<uses-permission android:name=\"android.permission.VIBRATE\" />",
+              "<uses-permission android:name=\"android.permission.ACCESS_FINE_LOCATION\" />",
+              "<uses-permission android:name=\"android.permission.ACCESS_COARSE_LOCATION\" />"
+            ].join("\n");
+            xml = xml.replace(/(<activity[^>]*android:name="[^"]*MainActivity"[^>]*)(>)/, "$1 android:showWhenLocked=\"true\" android:turnScreenOn=\"true\"$2");
             xml = xml.replace("</application>", comps + "\n    </application>").replace("</manifest>", perms + "\n</manifest>");
             fs.writeFileSync(p, xml);
           '
@@ -680,5 +1546,5 @@ jobs:
         with:
           tag_name: v2.1-adhan-offline
           name: تطبيق منصة تلاوات (المصحف الكامل + الأذان في الخلفية أوفلاين)
-          body: نسخة شاملة تحتوي على المصحف الشريف كاملاً (604 صفحة) + 6 مؤذنين مدمجين أوفلاين + الأذان والتذكيرات اليومية في الخلفية بوضع ملء الشاشة.
+          body: نسخة شاملة تحتوي على المصحف الشريف كاملاً (604 صفحة) + 6 مؤذنين مدمجين أوفلاين + الأذان والتذكيرات والأذكار الدورية في الخلفية + صلاحية المايك للتسميع الصوتي + استمرار التلاوات بين الصفحات وإشعار شاشة القفل.
           files: tilawat-offline.apk
