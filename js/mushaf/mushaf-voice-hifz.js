@@ -2370,6 +2370,22 @@
       }
     }, 4000);
 
+    const isNativeAndroidApk = Boolean(window.Capacitor?.isNativePlatform?.() || window.Capacitor?.Plugins?.TilawatAdhan);
+    if (isNativeAndroidApk) {
+      // في أندرويد نترك المايك حصرياً لـ SpeechRecognition لمنع أي توقف مفاجئ، ونحرّك المؤشر من أحداث الكلام
+      vhMicMeterRaf = setInterval(() => {
+        if (!vhActive) return;
+        const fill = document.getElementById("vhMicLevelFill");
+        const hint = document.getElementById("vhMicLevelHint");
+        const speaking = vhIsSpeaking || (Date.now() - (vhLastActivityTs || 0) < 2500);
+        if (fill) fill.style.width = (speaking ? (55 + Math.floor(Math.random() * 40)) : 8) + "%";
+        if (hint) {
+          hint.textContent = speaking ? "🎙️ صوت واضح" : "🔊 اقرأ بصوت واضح";
+          hint.style.color = speaking ? "#6ee7b7" : "#fcd34d";
+        }
+      }, 320);
+      return;
+    }
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
       navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
         if (!vhActive) { stream.getTracks().forEach((t) => t.stop()); return; }
@@ -2408,7 +2424,7 @@
 
   function stopVhWatchdogAndMeter() {
     clearInterval(vhWatchdogTimer); vhWatchdogTimer = null;
-    if (vhMicMeterRaf) { cancelAnimationFrame(vhMicMeterRaf); vhMicMeterRaf = null; }
+    if (vhMicMeterRaf) { try { cancelAnimationFrame(vhMicMeterRaf); clearInterval(vhMicMeterRaf); } catch {} vhMicMeterRaf = null; }
     if (vhMicStream) { try { vhMicStream.getTracks().forEach((t) => t.stop()); } catch {} vhMicStream = null; }
     if (vhMicAudioCtx) { try { vhMicAudioCtx.close(); } catch {} vhMicAudioCtx = null; }
   }

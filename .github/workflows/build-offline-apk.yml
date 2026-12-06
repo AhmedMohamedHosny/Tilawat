@@ -197,6 +197,7 @@ jobs:
           package app.tilawat.quran;
 
           import android.Manifest;
+          import android.app.AlertDialog;
           import android.content.Intent;
           import android.content.pm.PackageManager;
           import android.os.Build;
@@ -319,36 +320,48 @@ jobs:
                       public void handleOnBackPressed() {
                           WebView wv = (getBridge() != null) ? getBridge().getWebView() : null;
                           if (wv == null) {
-                              handleDoubleTapExit();
+                              showExitConfirmDialog();
                               return;
                           }
                           wv.evaluateJavascript("(function(){try{return window.__tilawatHandleNativeBack ? window.__tilawatHandleNativeBack() : 'none';}catch(e){return 'none';}})()", val -> {
                               String res = val != null ? val.replace("\"", "").trim() : "none";
                               if ("handled".equals(res)) return;
-                              if (wv.canGoBack()) {
-                                  wv.goBack();
-                                  return;
-                              }
+
                               String curUrl = wv.getUrl() != null ? wv.getUrl() : "";
-                              boolean onSubPage = curUrl.contains("mushaf.html") || curUrl.contains("hadith.html") || curUrl.contains("channel.html") || curUrl.contains("hifz-test.html") || curUrl.contains("reels-pro-studio.html");
+                              boolean onSubPage = curUrl.contains("mushaf.html") || curUrl.contains("hadith.html") || curUrl.contains("channel.html") || curUrl.contains("hifz-test.html") || curUrl.contains("reels-pro-studio.html") || curUrl.contains("download.html");
                               if (onSubPage) {
-                                  wv.loadUrl("https://localhost/index.html");
+                                  if (wv.canGoBack()) {
+                                      wv.goBack();
+                                  } else {
+                                      wv.loadUrl("https://localhost/index.html");
+                                  }
                                   return;
                               }
-                              handleDoubleTapExit();
+                              showExitConfirmDialog();
                           });
                       }
                   });
               }
 
-              private void handleDoubleTapExit() {
-                  long now = System.currentTimeMillis();
-                  if (now - lastBackPressMs < 2200L) {
-                      finish();
-                  } else {
-                      lastBackPressMs = now;
-                      Toast.makeText(this, "اضغط مرة أخرى للخروج من منصة تلاوات", Toast.LENGTH_SHORT).show();
-                  }
+              private void showExitConfirmDialog() {
+                  runOnUiThread(() -> {
+                      try {
+                          new AlertDialog.Builder(MainActivity.this)
+                              .setTitle("منصة تلاوات")
+                              .setMessage("هل تود الخروج من تطبيق منصة تلاوات؟")
+                              .setCancelable(true)
+                              .setPositiveButton("نعم، خروج", (dialog, which) -> finish())
+                              .setNegativeButton("البقاء في التطبيق", (dialog, which) -> dialog.dismiss())
+                              .show();
+                      } catch (Exception e) {
+                          long now = System.currentTimeMillis();
+                          if (now - lastBackPressMs < 2200L) finish();
+                          else {
+                              lastBackPressMs = now;
+                              Toast.makeText(MainActivity.this, "اضغط مرة أخرى للخروج من منصة تلاوات", Toast.LENGTH_SHORT).show();
+                          }
+                      }
+                  });
               }
 
               @SuppressWarnings("deprecation")
