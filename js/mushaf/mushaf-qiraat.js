@@ -576,7 +576,7 @@
     return null;
   }
 
-  // ================= 5. محرك محاذاة كلمات السورة بالكامل + مقارنة دقيقة بلا ترحيل (v74) =================
+  // ================= 5. محرك محاذاة كلمات السورة بالكامل + مقارنة دقيقة بلا ترحيل (v75) =================
   let activeRiwayahKey = localStorage.getItem(ACTIVE_RIWAYAH_KEY) || "hafs";
   let activeRiwayahData = null;
   let activeRiwayahIsUsoolMode = false;
@@ -585,12 +585,9 @@
 
   function cleanCompareHaraka(w) {
     let s = String(w || "");
-    // توحيد الهمزة على الكشيدة (ـٔ / ـٕ) قبل إزالة الكشيدة
     s = s.replace(/\u0640([\u064B-\u0652]*)\u0654/g, "ء$1");
     s = s.replace(/\u0640([\u064B-\u0652]*)\u0655/g, "ء$1");
-    // إزالة علامات الوقف والرسم العثماني غير الصوتية (السكون الدائري/رأس الخاء، المدة، الكشيدة، الضبط الإملائي)
     s = s.replace(/[\u06D6-\u06E4\u06E7-\u06ED\u0640\u0652\u06E1\u0653\u0654\u0655\u0656\u0657\u08D3-\u08FF\u200C\u200D]/g, "");
-    // توحيد ألف الوصل والألف الخنجرية وألف المد (آ داخل الكلمة في الرسم العثماني)
     s = s.replace(/ٱ/g, "ا").replace(/\u0670/g, "ا").replace(/آ/g, "ا");
     if (s.length) {
       const head = s[0].replace(/[أإٱ]/g, "ا");
@@ -598,11 +595,8 @@
       s = head + tail;
     }
     s = s.replace(/ى/g, "ي");
-    // إزالة ألف الجماعة الصامتة في آخر الفعل (كانوا ⇄ كانو)
     s = s.replace(/وا$/, "و");
-    // إزالة الشدة على أول حرف في الكلمة فقط لأنها ناتجة عن الإدغام مما قبلها في الرسم العثماني
     s = s.replace(/^(.)([\u064B-\u0650]*)\u0651([\u064B-\u0650]*)/, "$1$2$3");
-    // توحيد ترتيب الحركات والشدة
     s = s.replace(/[\u064B-\u0651]+/g, (m) => m.split("").sort().join(""));
     s = s.replace(/ا+/g, "ا");
     return s.trim();
@@ -641,7 +635,6 @@
       for (const item of surahArr) {
         const toks = tokenizeRiwayahVerseText(item?.text || "");
         for (const t of toks) {
-          // تجاهل أي أرقام آيات أو رموز وقف منفردة داخل نص الرواية
           if (!t || /^[\s٠-٩0-9﴿﴾()\u06DD\u06DE\u06D6-\u06ED]+$/.test(t)) continue;
           if (!skeletonLetters(t)) continue;
           out.push(t);
@@ -679,16 +672,13 @@
     return bestScore >= Math.min(4.5, win * 1.1) ? bestPos : -1;
   }
 
-  // تصنيف الاختلاف الحقيقي فقط بين كلمة الرواية وكلمة حفص المقابلة لها بالظبط
   function classifyWordDiffVsHafs(rwWord, hafsWord, rwKey, nextRwWord = "") {
     if (!rwWord || !hafsWord) return null;
 
-    // 1) الإمالة / التقليل (علامة الإمالة أو التقليل الصريحة في خط مجمع الملك فهد)
     if (/[\u06EA\u06EC\u065C]/.test(rwWord)) {
       return { cls: "rw-diff-imalah", label: rwKey === "warsh" ? "التقليل (بين بين)" : "الإمالة" };
     }
 
-    // 2) صلة ميم الجمع أو هاء الكناية
     const rwHasSilah = /[\u06E5\u06E6]/.test(rwWord) || /(هُمُو|كُمُو|تُمُو|هِمُو)$/.test(rwWord);
     const hfHasSilah = /[\u06E5\u06E6]/.test(hafsWord);
     const nextStartsHamza = /^[أإآءئؤ]/.test(String(nextRwWord || "").trim());
@@ -702,7 +692,6 @@
       return { cls: "rw-diff-silah", label: "صلة ميم الجمع قبل همز القطع" };
     }
 
-    // 3) قواعد ورش الخاصة (مد البدل / مد اللين المهموز / اللامات المغلظة)
     if (rwKey === "warsh") {
       if (/(ءَا|ءُو|ءِي|بِئَا|لَآيَ|لَايَ|ءَامَ|ءَاتَ|أُوتُ|إِيمَ)/.test(rwWord) && /[\u0627\u0670\u0648\u064A]/.test(rwWord)) {
         return { cls: "rw-diff-badal", label: "مد البدل (2 / 4 / 6 حركات)" };
@@ -715,11 +704,9 @@
       }
     }
 
-    // 4) المقارنة الصوتية الدقيقة (تتجاهل كل الفروق الإملائية الصورية وتلتقط الاختلاف الحقيقي فقط)
     const rwPhon = cleanCompareHaraka(rwWord);
     const hfPhon = cleanCompareHaraka(hafsWord);
     if (rwPhon !== hfPhon) {
-      // تحقق إضافي: لو الكلمتين نفس الحروف والحركات الأساسية ولكن فقط اختلاف همزة/ألف إملائية في غير موضع إبدال
       const rwSkel = skeletonLetters(rwWord);
       const hfSkel = skeletonLetters(hafsWord);
       if (rwSkel === hfSkel && rwWord.includes("\u0651") && !hafsWord.includes("\u0651") && !/^(.)\u0651/.test(rwWord)) {
@@ -728,7 +715,6 @@
       return { cls: "rw-diff-farsh", label: "الحرف المخالف لحفص" };
     }
 
-    // 5) الراءات المرققة عند ورش
     if (rwKey === "warsh" && /([\u0650]|ي[\u0652\u06E1])ر[\u064E\u064F]/.test(rwWord) && !/[صضطظقغخ]/.test(rwWord)) {
       return { cls: "rw-diff-ra", label: "الراء المرققة عند ورش" };
     }
@@ -736,7 +722,6 @@
     return null;
   }
 
-  // إبراز مواضع الأصول للروايات الـ 12 الأخرى على نص المصحف الصحيح (دون تعديل حرف واحد من القرآن)
   function classifyUsoolPositionForRiwayah(hafsWord, nextHafsWord, rwKey) {
     const w = String(hafsWord || "").trim();
     const nw = String(nextHafsWord || "").trim();
@@ -747,7 +732,7 @@
         return { cls: "rw-diff-farsh", label: "موضع سكت / همز في هذه الرواية" };
       }
       if (w.includes("\u0653") && /[ءأإؤئ]/.test(w)) {
-        return { cls: "rw-diff-badal", label: rwKey.includes("hamza") || rwKey === "khallad" ? "مد متصل (6 حركات)" : "مد متصل (4 حركات)" };
+        return { cls: "rw-diff-badal", label: (rwKey === "khalaf_hamza" || rwKey === "khallad") ? "مد متصل (6 حركات)" : "مد متصل (4 حركات)" };
       }
       if (/ى\u0670$/.test(w) && !/^(عَلَىٰ|إِلَىٰ|حَتَّىٰ|لَدَىٰ|مَتَىٰ|أَنَّىٰ)$/.test(w)) {
         return { cls: "rw-diff-imalah", label: "موضع إمالة ذوات الياء" };
@@ -806,7 +791,6 @@
     return null;
   }
 
-  // موازنة أسطر طبقة الرواية لتبقى 15 سطراً داخل الإطار بدون أي قص أو سكرول
   function fitRiwayahBoxLines(rwBox) {
     if (!rwBox) return;
     rwBox.style.removeProperty("--page-font-size");
@@ -867,7 +851,7 @@
     const origBox = pageEl.querySelector(".page-lines-box:not(.tajweed-lines-box):not(.riwayah-lines-box)");
     if (!frame || !origBox) return;
 
-    const sig = activeRiwayahKey + "_" + p + (activeRiwayahIsUsoolMode ? "_usool" : "_v74");
+    const sig = activeRiwayahKey + "_" + p + (activeRiwayahIsUsoolMode ? "_usool" : "_v75");
     let rwBox = frame.querySelector(".riwayah-lines-box");
     if (rwBox && rwBox.dataset.renderedSig === sig) {
       requestAnimationFrame(() => fitRiwayahBoxLines(rwBox));
@@ -886,10 +870,9 @@
     cloned.dataset.renderedSig = sig;
 
     const pageDiffs = [];
-
-    // تجميع كلمات الصفحة المنطوقة مرتبةً حسب كل سورة موجودة في هذه الصفحة
     const surahWordElsMap = new Map();
     const allSpokenEls = [];
+
     cloned.querySelectorAll(".qcf-word").forEach((wordEl) => {
       const isPause = wordEl.classList.contains("is-pause-mark");
       const isEnd = wordEl.dataset.wend === "1" && !isPause;
@@ -912,7 +895,6 @@
     });
 
     if (activeRiwayahIsUsoolMode) {
-      // وضع إبراز أصول القراءة للروايات الـ 12 (مع الحفاظ التام على نص QCF الأصلي بدون تغيير حرف واحد)
       for (let i = 0; i < allSpokenEls.length; i++) {
         const el = allSpokenEls[i];
         const hafsText = (el.dataset.wtext || "").trim();
@@ -927,7 +909,6 @@
         }
       }
     } else {
-      // وضع المصحف النصي الكامل للروايات الثمان — بمحاذاة ذكية على مستوى كلمات السورة بلا أي ترحيل آيات!
       surahWordElsMap.forEach((els, sNum) => {
         const surahArr = activeRiwayahData.surahs?.[String(sNum)];
         const rwStream = getFlattenedSurahRwWords(activeRiwayahKey, sNum, surahArr);
@@ -1178,7 +1159,6 @@
       activeRiwayahData = data;
       activeRiwayahIsUsoolMode = false;
     } else {
-      // للروايات الـ 12 الأخرى: فتح المصحف الكامل بوضع إبراز أصول الرواية الملون + قرائها
       activeRiwayahData = null;
       activeRiwayahIsUsoolMode = true;
     }
@@ -1903,7 +1883,118 @@
 
     if (riwayah.isDefaultHafs) {
       const isCur = activeRiwayahKey === "hafs";
-      const isCurrentUsool = activeRiwayahKey === riwayah.key;
+      box.innerHTML =
+        '<div class="qiraat-dl-row">' +
+          '<div>' +
+            '<strong style="color:var(--gold); font-size:13px;">📖 مصحف رواية حفص عن عاصم (الأساسي)</strong>' +
+            '<div style="font-size:11px; color:var(--ui-muted);">مصحف المدينة المنورة الأصلي بخط QCF V2 (15 سطراً)</div>' +
+          '</div>' +
+          (isCur
+            ? '<span class="qiraat-mode-badge ayah">✅ المفتوح حالياً</span>'
+            : '<button type="button" class="qiraat-dl-cta gold" id="btnOpenThisMushaf">📖 العودة لمصحف حفص</button>') +
+        '</div>';
+      document.getElementById("btnOpenThisMushaf")?.addEventListener("click", () => { activateRiwayahMushaf("hafs"); closeTenQiraatModal(); });
+      return;
+    }
+
+    if (riwayah.hasMushafText) {
+      const isDownloaded = downloadedRiwayatSet.has(riwayah.key);
+      const isCurrentActive = activeRiwayahKey === riwayah.key;
+
+      if (isDownloaded) {
+        box.innerHTML =
+          '<div class="qiraat-dl-row">' +
+            '<div>' +
+              '<strong style="color:#34d399; font-size:13px;">✅ مصحف ' + safeEsc(riwayah.name) + ' محفوظ أوفلاين</strong>' +
+              '<div style="font-size:11px; color:var(--ui-muted);">15 سطراً + محاذاة دقيقة + تلوين الاختلافات عن حفص + قراء الرواية</div>' +
+            '</div>' +
+            '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+              (isCurrentActive
+                ? '<span class="qiraat-mode-badge ayah">مفتوح الآن ✓</span>'
+                : '<button type="button" class="qiraat-dl-cta green" id="btnOpenThisMushaf">📖 فتح مصحف ' + safeEsc(riwayah.short) + '</button>') +
+              '<button type="button" class="qiraat-dl-cta danger" id="btnDeleteThisMushaf">حذف</button>' +
+            '</div>' +
+          '</div>';
+
+        document.getElementById("btnOpenThisMushaf")?.addEventListener("click", async () => {
+          const ok = await activateRiwayahMushaf(riwayah.key, false, true);
+          if (ok) closeTenQiraatModal();
+        });
+        document.getElementById("btnDeleteThisMushaf")?.addEventListener("click", async () => {
+          if (activeRiwayahKey === riwayah.key) await activateRiwayahMushaf("hafs", true);
+          await qDbDelete(riwayah.key);
+          loadedMushafMem.delete(riwayah.key);
+          downloadedRiwayatSet.delete(riwayah.key);
+          renderImamsStrip();
+          renderRiwayatAndContent(false);
+          notify("تم حذف مصحف " + riwayah.short + " من الذاكرة.");
+        });
+      } else {
+        box.innerHTML =
+          '<div class="qiraat-dl-row">' +
+            '<div style="flex:1; min-width:170px;">' +
+              '<strong style="color:var(--gold); font-size:13px;">📖 مصحف رواية ' + safeEsc(riwayah.name) + ' الملون</strong>' +
+              '<div style="font-size:11px; color:var(--ui-muted); line-height:1.5;">تصفحه الآن مباشرة بالإنترنت أو نزّله مرة واحدة (' + riwayah.approxSize + ') ليعمل أوفلاين بالكامل.</div>' +
+            '</div>' +
+            '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+              (isCurrentActive
+                ? '<span class="qiraat-mode-badge ayah">مفتوح أونلاين ✓</span>'
+                : '<button type="button" class="qiraat-dl-cta green" id="btnBrowseOnlineMushaf">🌐 تصفح الآن (أونلاين)</button>') +
+              '<button type="button" class="qiraat-dl-cta gold" id="btnDownloadThisMushaf">⬇ تنزيل أوفلاين (' + riwayah.approxSize + ')</button>' +
+            '</div>' +
+          '</div>' +
+          '<div id="qiraatDlProgWrap" class="hidden" style="display:flex; flex-direction:column; gap:4px;">' +
+            '<div style="display:flex; justify-content:space-between; font-size:11px; color:var(--gold);">' +
+              '<span id="qiraatDlProgTxt">جاري التنزيل...</span>' +
+              '<span id="qiraatDlProgPct">0%</span>' +
+            '</div>' +
+            '<div class="offline-progress-track"><div class="offline-progress-fill" id="qiraatDlProgFill"></div></div>' +
+          '</div>';
+
+        document.getElementById("btnBrowseOnlineMushaf")?.addEventListener("click", async (e) => {
+          const btn = e.currentTarget;
+          btn.disabled = true;
+          btn.textContent = "⏳ جاري الفتح...";
+          const ok = await activateRiwayahMushaf(riwayah.key, false, true);
+          if (ok) closeTenQiraatModal();
+          else { btn.disabled = false; btn.textContent = "🌐 تصفح الآن (أونلاين)"; }
+        });
+
+        document.getElementById("btnDownloadThisMushaf")?.addEventListener("click", async (e) => {
+          if (isDownloadingMushaf) return;
+          isDownloadingMushaf = true;
+          const btn = e.currentTarget;
+          btn.disabled = true;
+          btn.textContent = "⏳ جاري التنزيل...";
+          document.getElementById("qiraatDlProgWrap")?.classList.remove("hidden");
+          try {
+            await downloadRiwayahMushaf(riwayah, (pct, msg) => {
+              const fill = document.getElementById("qiraatDlProgFill");
+              const txt = document.getElementById("qiraatDlProgTxt");
+              const pctEl = document.getElementById("qiraatDlProgPct");
+              if (fill) fill.style.width = pct + "%";
+              if (txt) txt.textContent = msg;
+              if (pctEl) pctEl.textContent = pct + "%";
+            });
+            notify("✅ تم حفظ مصحف " + riwayah.short + " أوفلاين بنجاح — جاري فتحه...");
+            renderImamsStrip();
+            renderRiwayatAndContent(false);
+            const ok = await activateRiwayahMushaf(riwayah.key, true, true);
+            if (ok) closeTenQiraatModal();
+          } catch (err) {
+            console.error(err);
+            btn.disabled = false;
+            btn.textContent = "إعادة التنزيل أوفلاين";
+            notify("تعذر تنزيل المصحف، تأكد من الاتصال بالإنترنت.");
+          } finally {
+            isDownloadingMushaf = false;
+          }
+        });
+      }
+      return;
+    }
+
+    const isCurrentUsool = activeRiwayahKey === riwayah.key;
     const pdfSearchUrl = "https://archive.org/search?query=" + encodeURIComponent("مصحف " + riwayah.name + " pdf");
     box.innerHTML =
       '<div class="qiraat-dl-row">' +

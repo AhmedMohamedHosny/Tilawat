@@ -34,8 +34,12 @@
     const svg = playing ? SVG_PAUSE : SVG_PLAY;
     const pp = document.getElementById("playPauseBtn");
     const fullBtn = document.getElementById("fullPlayPauseBtn");
+    const amwBtn = document.getElementById("amwPlayPauseBtn");
+    const drvBtn = document.getElementById("drivePlayPauseBtn");
     if (pp) pp.innerHTML = svg;
     if (fullBtn) fullBtn.innerHTML = svg;
+    if (amwBtn) amwBtn.innerHTML = svg;
+    if (drvBtn) drvBtn.innerHTML = svg;
     document.getElementById("audioPlayerBar")?.classList.toggle("is-playing", Boolean(playing));
     document.getElementById("fullPlayerModal")?.classList.toggle("is-playing", Boolean(playing));
     document.getElementById("showPlayerFab")?.classList.toggle("is-playing", Boolean(playing));
@@ -226,17 +230,56 @@
       });
 
       document.getElementById("playPauseBtn")?.addEventListener("click", (e) => {
-        if (!nativeProxyActive) return;
+        const srcUrl = audioEl.currentSrc || audioEl.src || loadSavedAudioState()?.url || "";
+        const isHttp = Boolean(srcUrl && /^https?:\/\//i.test(srcUrl));
+        if (!nativeProxyActive && !isHttp) return;
         e.stopImmediatePropagation();
-        mediaPlugin.getState().then((st) => {
-          if (st && st.playing) {
-            mediaPlugin.pause().catch(() => {});
+        mediaPlugin.getState().then(async (st) => {
+          if (st && st.active && !st.metadataOnly && st.playing) {
+            await mediaPlugin.pause().catch(() => {});
             syncIndexPlayerButtons(false);
+            const sv = loadSavedAudioState();
+            if (sv) saveAudioState({ ...sv, playing: false });
           } else {
-            mediaPlugin.resume().catch(() => {});
-            syncIndexPlayerButtons(true);
+            const { title, artist } = readCurrentTrackMeta();
+            const sv = loadSavedAudioState();
+            const playUrl = (st && st.url) || srcUrl || (sv && sv.url) || "";
+            const resumeSec = (st && st.currentSec > 0) ? st.currentSec : ((isFinite(audioEl.currentTime) && audioEl.currentTime > 0) ? audioEl.currentTime : (sv?.currentSec || 0));
+            const rate = audioEl.playbackRate || 1.0;
+
+            if (st && st.active && !st.metadataOnly && st.url) {
+              nativeProxyActive = true;
+              await mediaPlugin.resume().catch(() => {});
+              syncIndexPlayerButtons(true);
+              startNativeStatePolling();
+              setTimeout(async () => {
+                try {
+                  const chk = await mediaPlugin.getState();
+                  if (!chk || !chk.playing) {
+                    if (playUrl) {
+                      await mediaPlugin.play({ url: playUrl, title, artist, album: "منصة تلاوات", startSec: resumeSec, rate });
+                    }
+                  }
+                } catch {}
+              }, 450);
+            } else if (playUrl && /^https?:\/\//i.test(playUrl)) {
+              nativeProxyActive = true;
+              try { origPause(); } catch {}
+              saveAudioState({ url: playUrl, title, artist, currentSec: resumeSec, playing: true });
+              await mediaPlugin.play({ url: playUrl, title, artist, album: "منصة تلاوات", startSec: resumeSec, rate }).catch(() => {
+                nativeProxyActive = false;
+                origPlay().catch(() => {});
+              });
+              syncIndexPlayerButtons(true);
+              startNativeStatePolling();
+            } else {
+              nativeProxyActive = false;
+              origPlay().catch(() => {});
+            }
           }
-        }).catch(() => {});
+        }).catch(() => {
+          audioEl.play().catch(() => {});
+        });
       }, true);
 
       function startNativeStatePolling() {

@@ -19,59 +19,91 @@
   const MUEZZINS = [
     {
       id: "adhan_makkah",
-      name: "أذان المسجد الحرام (مكة المكرمة)",
+      name: "أذان المسجد الحرام (الشيخ علي أحمد ملا)",
       short: "المسجد الحرام • مكة",
       local: "assets/adhan/adhan_makkah.mp3",
-      online: "https://cdn.aladhan.com/audio/adhans/a1.mp3",
-      urls: ["https://cdn.aladhan.com/audio/adhans/a1.mp3", "https://www.islamcan.com/audio/adhan/azan1.mp3"]
+      online: "https://www.islamcan.com/audio/adhan/azan1.mp3",
+      urls: ["https://www.islamcan.com/audio/adhan/azan1.mp3"]
     },
     {
       id: "adhan_madinah",
-      name: "أذان المسجد النبوي الشريف",
-      short: "المسجد النبوي",
+      name: "أذان المسجد النبوي الشريف (المشهور)",
+      short: "المسجد النبوي الشريف",
       local: "assets/adhan/adhan_madinah.mp3",
-      online: "https://cdn.aladhan.com/audio/adhans/a2.mp3",
-      urls: ["https://cdn.aladhan.com/audio/adhans/a2.mp3", "https://www.islamcan.com/audio/adhan/azan2.mp3"]
+      online: "https://www.islamcan.com/audio/adhan/azan2.mp3",
+      urls: ["https://www.islamcan.com/audio/adhan/azan2.mp3"]
     },
     {
       id: "adhan_afasy",
       name: "الشيخ مشاري راشد العفاسي",
       short: "مشاري العفاسي",
       local: "assets/adhan/adhan_afasy.mp3",
-      online: "https://cdn.aladhan.com/audio/adhans/a9.mp3",
-      urls: ["https://cdn.aladhan.com/audio/adhans/a9.mp3", "https://www.islamcan.com/audio/adhan/azan19.mp3"]
-    },
-    {
-      id: "adhan_qatami",
-      name: "الشيخ ناصر القطامي",
-      short: "ناصر القطامي",
-      local: "assets/adhan/adhan_qatami.mp3",
-      online: "https://www.islamcan.com/audio/adhan/azan20.mp3",
-      urls: ["https://www.islamcan.com/audio/adhan/azan20.mp3"]
+      online: "https://www.islamcan.com/audio/adhan/azan19.mp3",
+      urls: ["https://www.islamcan.com/audio/adhan/azan19.mp3", "https://cdn.aladhan.com/audio/adhans/a9.mp3"]
     },
     {
       id: "adhan_egypt",
       name: "الأذان المصري الخاشع",
       short: "الأذان المصري",
       local: "assets/adhan/adhan_egypt.mp3",
-      online: "https://cdn.aladhan.com/audio/adhans/a4.mp3",
-      urls: ["https://cdn.aladhan.com/audio/adhans/a4.mp3"]
+      online: "https://cdn.aladhan.com/audio/adhans/a1.mp3",
+      urls: ["https://cdn.aladhan.com/audio/adhans/a1.mp3", "https://www.islamcan.com/audio/adhan/azan3.mp3"]
     },
     {
       id: "adhan_aqsa",
       name: "أذان المسجد الأقصى المبارك",
       short: "المسجد الأقصى",
       local: "assets/adhan/adhan_aqsa.mp3",
-      online: "https://cdn.aladhan.com/audio/adhans/a7.mp3",
-      urls: ["https://cdn.aladhan.com/audio/adhans/a7.mp3"]
+      online: "https://www.islamcan.com/audio/adhan/azan6.mp3",
+      urls: ["https://www.islamcan.com/audio/adhan/azan6.mp3", "https://cdn.aladhan.com/audio/adhans/a7.mp3"]
     },
     {
       id: "adhan_tilawat_calm",
-      name: "أذان قناة تلاوات الخاشع",
-      short: "قناة تلاوات الخاشع",
+      name: "أذان خليجي خاشع (هادئ)",
+      short: "أذان خليجي خاشع",
       local: "assets/adhan/adhan_tilawat_calm.mp3",
-      online: "https://cdn.aladhan.com/audio/adhans/a3.mp3",
-      urls: ["https://cdn.aladhan.com/audio/adhans/a3.mp3"]
+      online: "https://cdn.aladhan.com/audio/adhans/a4.mp3",
+      urls: ["https://cdn.aladhan.com/audio/adhans/a4.mp3"]
+    },
+    {
+      id: "adhan_qatami",
+      name: "الشيخ ناصر القطامي",
+      short: "ناصر القطامي",
+      local: "assets/adhan/adhan_afasy.mp3",
+      archiveQuery: "ناصر القطامي اذان",
+      urls: []
+    },
+    {
+      id: "adhan_madinah_bukhari",
+      name: "الشيخ عصام بخاري (المسجد النبوي)",
+      short: "عصام بخاري • النبوي",
+      local: "assets/adhan/adhan_madinah.mp3",
+      archiveQuery: "عصام بخاري اذان المسجد النبوي",
+      urls: []
+    },
+    {
+      id: "adhan_rifaat",
+      name: "الشيخ محمد رفعت (الأذان المصري التراثي)",
+      short: "محمد رفعت",
+      local: "assets/adhan/adhan_egypt.mp3",
+      archiveQuery: "اذان محمد رفعت",
+      urls: []
+    },
+    {
+      id: "adhan_basit",
+      name: "الشيخ عبد الباسط عبد الصمد",
+      short: "عبد الباسط عبد الصمد",
+      local: "assets/adhan/adhan_egypt.mp3",
+      archiveQuery: "اذان عبد الباسط عبد الصمد",
+      urls: []
+    },
+    {
+      id: "adhan_tobar",
+      name: "الشيخ نصر الدين طوبار",
+      short: "نصر الدين طوبار",
+      local: "assets/adhan/adhan_egypt.mp3",
+      archiveQuery: "اذان نصر الدين طوبار",
+      urls: []
     }
   ];
 
@@ -357,7 +389,35 @@
     });
   }
 
-  function playMuezzinAudio(muezzinId, isTestBtn = false) {
+  let archiveAdhanUrlCache = {};
+  try { archiveAdhanUrlCache = JSON.parse(localStorage.getItem("tilawat_archive_adhan_v1") || "{}"); } catch {}
+
+  async function resolveNamedArchiveAdhan(m) {
+    if (!m || !m.archiveQuery) return null;
+    if (archiveAdhanUrlCache[m.id]) return archiveAdhanUrlCache[m.id];
+    try {
+      const api = "https://archive.org/advancedsearch.php?q=" + encodeURIComponent("(" + m.archiveQuery + ") AND mediatype:audio") + "&fl[]=identifier&fl[]=title&rows=5&output=json";
+      const r = await fetch(api);
+      if (!r.ok) return null;
+      const j = await r.json();
+      const docs = j?.response?.docs || [];
+      for (const d of docs) {
+        const mr = await fetch("https://archive.org/metadata/" + encodeURIComponent(d.identifier) + "/files");
+        if (!mr.ok) continue;
+        const mj = await mr.json();
+        const mp3 = (mj.result || []).find((f) => f.name && f.name.toLowerCase().endsWith(".mp3") && Number(f.size || 0) > 25000);
+        if (mp3) {
+          const url = "https://archive.org/download/" + encodeURIComponent(d.identifier) + "/" + encodeURIComponent(mp3.name);
+          archiveAdhanUrlCache[m.id] = url;
+          try { localStorage.setItem("tilawat_archive_adhan_v1", JSON.stringify(archiveAdhanUrlCache)); } catch {}
+          return url;
+        }
+      }
+    } catch {}
+    return null;
+  }
+
+  async function playMuezzinAudio(muezzinId, isTestBtn = false) {
     const m = MUEZZINS.find((x) => x.id === muezzinId) || MUEZZINS[0];
     if (isTestBtn && isPreviewingId === m.id && !previewAudio.paused) {
       stopPreviewAdhan();
@@ -368,7 +428,7 @@
     if (mainAudio && !mainAudio.paused) mainAudio.pause();
 
     isPreviewingId = m.id;
-    const activeBtn = document.querySelector(`[data-preview-muezzin="${m.id}"]`);
+    const activeBtn = document.querySelector('[data-preview-muezzin="' + m.id + '"]');
     if (activeBtn) {
       activeBtn.textContent = "⏹ إيقاف";
       activeBtn.classList.add("is-playing");
@@ -379,10 +439,21 @@
       qBtn.classList.add("is-playing");
     }
 
-    const isNative = Boolean(window.Capacitor?.isNativePlatform?.());
-    const sources = isNative
-      ? [m.local, ...(m.urls || [m.online])]
-      : [...(m.urls || [m.online]), m.local];
+    const sources = [];
+    if (m.archiveQuery) {
+      toast("⏳ جاري جلب أذان " + m.short + "...");
+      const resolvedUrl = await resolveNamedArchiveAdhan(m);
+      if (isPreviewingId !== m.id) return;
+      if (resolvedUrl) sources.push(resolvedUrl);
+    }
+    if (Array.isArray(m.urls) && m.urls.length) sources.push(...m.urls);
+    else if (m.online) sources.push(m.online);
+    if (m.local) sources.push(m.local);
+
+    // عند عدم وجود إنترنت نبدأ فوراً بالملف الأوفلاين المدمج
+    if (navigator.onLine === false && m.local) {
+      sources.unshift(m.local);
+    }
 
     let idx = 0;
     const tryNext = () => {

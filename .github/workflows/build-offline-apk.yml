@@ -52,30 +52,13 @@ jobs:
             return 1
           }
 
-          # توحيد روابط المؤذنين 100% بالاسم الصحيح (مطابقة حرفياً لـ prayer-adhan-pro.js)
-          fetch_valid_adhan www/assets/adhan/adhan_makkah.mp3 \
-            "https://cdn.aladhan.com/audio/adhans/a1.mp3" \
-            "https://www.islamcan.com/audio/adhan/azan1.mp3" || true
-
-          fetch_valid_adhan www/assets/adhan/adhan_madinah.mp3 \
-            "https://cdn.aladhan.com/audio/adhans/a2.mp3" \
-            "https://www.islamcan.com/audio/adhan/azan2.mp3" || true
-
-          fetch_valid_adhan www/assets/adhan/adhan_afasy.mp3 \
-            "https://cdn.aladhan.com/audio/adhans/a9.mp3" \
-            "https://www.islamcan.com/audio/adhan/azan19.mp3" || true
-
-          fetch_valid_adhan www/assets/adhan/adhan_qatami.mp3 \
-            "https://www.islamcan.com/audio/adhan/azan20.mp3" || true
-
-          fetch_valid_adhan www/assets/adhan/adhan_egypt.mp3 \
-            "https://cdn.aladhan.com/audio/adhans/a4.mp3" || true
-
-          fetch_valid_adhan www/assets/adhan/adhan_aqsa.mp3 \
-            "https://cdn.aladhan.com/audio/adhans/a7.mp3" || true
-
-          fetch_valid_adhan www/assets/adhan/adhan_tilawat_calm.mp3 \
-            "https://cdn.aladhan.com/audio/adhans/a3.mp3" || true
+          # روابط الأذان المصحّحة والمطابقة 100% لأسماء المؤذنين
+          fetch_valid_adhan www/assets/adhan/adhan_makkah.mp3 "https://www.islamcan.com/audio/adhan/azan1.mp3" || true
+          fetch_valid_adhan www/assets/adhan/adhan_madinah.mp3 "https://www.islamcan.com/audio/adhan/azan2.mp3" || true
+          fetch_valid_adhan www/assets/adhan/adhan_afasy.mp3 "https://www.islamcan.com/audio/adhan/azan19.mp3" "https://cdn.aladhan.com/audio/adhans/a9.mp3" || true
+          fetch_valid_adhan www/assets/adhan/adhan_egypt.mp3 "https://cdn.aladhan.com/audio/adhans/a1.mp3" "https://www.islamcan.com/audio/adhan/azan3.mp3" || true
+          fetch_valid_adhan www/assets/adhan/adhan_aqsa.mp3 "https://www.islamcan.com/audio/adhan/azan6.mp3" "https://cdn.aladhan.com/audio/adhans/a7.mp3" || true
+          fetch_valid_adhan www/assets/adhan/adhan_tilawat_calm.mp3 "https://cdn.aladhan.com/audio/adhans/a4.mp3" || true
 
           ls -lh www/assets/adhan/
 
@@ -1295,6 +1278,10 @@ jobs:
                       emitMediaEventToWeb(wantPlay ? "play" : "pause");
                       return;
                   }
+                  if (wantPlay && mp == null && currentUrl != null && !currentUrl.isEmpty()) {
+                      startNativeAudio(currentUrl, currentPosMs, 1.0f);
+                      return;
+                  }
                   if (mp != null) {
                       try {
                           if (wantPlay && !mp.isPlaying()) {
@@ -1481,7 +1468,7 @@ jobs:
               public void resume(PluginCall call) {
                   Intent i = new Intent(getContext(), TilawatMediaService.class);
                   i.setAction(TilawatMediaService.ACTION_RESUME);
-                  getContext().startService(i);
+                  ContextCompat.startForegroundService(getContext(), i);
                   call.resolve();
               }
 
