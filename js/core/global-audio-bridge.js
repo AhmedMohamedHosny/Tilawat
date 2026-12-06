@@ -414,6 +414,19 @@
   }
 
   function bootGlobalBridge() {
+    const dismissIndexPlayer = () => {
+      const a = document.getElementById("audioElement");
+      if (a) { try { a.pause(); a.currentTime = 0; } catch {} }
+      const mp = getMediaPlugin();
+      if (mp && typeof mp.stop === "function") mp.stop().catch(() => {});
+      clearAudioState();
+      document.getElementById("audioPlayerBar")?.classList.add("hidden");
+      document.getElementById("ambientMicroWidget")?.classList.add("hidden");
+      syncIndexPlayerButtons(false);
+    };
+    document.getElementById("closePlayerBarBtn")?.addEventListener("click", dismissIndexPlayer);
+    document.getElementById("amwCloseBtn")?.addEventListener("click", dismissIndexPlayer);
+
     const adhanPl = getAdhanPlugin();
     if (adhanPl && !localStorage.getItem("tilawat_perms_asked_v68")) {
       localStorage.setItem("tilawat_perms_asked_v68", "1");

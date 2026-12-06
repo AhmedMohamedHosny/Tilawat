@@ -2149,8 +2149,132 @@
   }
 
   // ================= 10. SERIALIZED WEB SPEECH ENGINE (FAST HADR + 5 ALTERNATIVES) =================
+  const getNativeSpeechPlugin = () => window.Capacitor?.Plugins?.TilawatSpeech || null;
+  let vhUsingNativeSpeech = false;
+  let vhWebErrorStreak = 0;
+
+  if (!window.__TILAWAT_NATIVE_SPEECH_BOUND__) {
+    window.__TILAWAT_NATIVE_SPEECH_BOUND__ = true;
+    window.addEventListener("tilawat-native-speech", (ev) => {
+      const d = ev?.detail || {};
+      if (!vhActive || vhPausedForAudio || vhTransitioningPage) return;
+
+      if (d.type === "start") {
+        vhListening = true;
+        vhLastActivityTs = Date.now();
+        syncDockHeaderUI();
+        return;
+      }
+      if (d.type === "speech_start") {
+        vhIsSpeaking = true;
+        vhLastActivityTs = Date.now();
+        return;
+      }
+      if (d.type === "speech_end") {
+        vhIsSpeaking = false;
+        vhLastActivityTs = Date.now();
+        return;
+      }
+      if (d.type === "rms") {
+        const rmsDb = Number(d.rms);
+        const fill = document.getElementById("vhMicLevelFill");
+        const hint = document.getElementById("vhMicLevelHint");
+        const pct = Math.min(100, Math.max(6, Math.round(((rmsDb + 2) / 12) * 100)));
+        if (fill) fill.style.width = pct + "%";
+        if (rmsDb > 3.2) {
+          vhQuietSince = Date.now();
+          if (hint) { hint.textContent = "🎙️ صوت واضح"; hint.style.color = "#6ee7b7"; }
+        } else if (Date.now() - vhQuietSince > 5500) {
+          if (hint) { hint.textContent = "🔊 ارفع صوتك قليلاً"; hint.style.color = "#fcd34d"; }
+        }
+        return;
+      }
+      if (d.type === "error") {
+        vhListening = false;
+        vhIsSpeaking = false;
+        syncDockHeaderUI();
+        if (d.code === 9 && typeof showToast === "function") {
+          showToast("يرجى السماح بصلاحية المايكروفون من زر 💡 لتشغيل التسميع الصوتي.");
+        } else if (typeof showToast === "function") {
+          showToast("تأكد من تفعيل خدمات Google الصوتية والاتصال بالإنترنت ثم اضغط زر المايك.");
+        }
+        return;
+      }
+      if (d.type === "partial" || d.type === "final") {
+        const isFinal = d.type === "final";
+        const altsRaw = Array.isArray(d.alternatives) ? d.alternatives.filter(Boolean) : [];
+        if (!altsRaw.length) return;
+        vhLastActivityTs = Date.now();
+        const bestTxt = altsRaw[0];
+        const stripEl = document.getElementById("vhTranscriptStrip");
+        if (stripEl && bestTxt) {
+          stripEl.textContent = "« " + bestTxt.trim().split(/\s+/).slice(-7).join(" ") + " »";
+        }
+        const altsNorm = altsRaw
+          .map((t) => normalizeQuranic(t).split(" ").filter(Boolean))
+          .filter((arr) => arr.length > 0);
+        if (!altsNorm.length) return;
+
+        enqueueVhTask(async () => {
+          if (!vhActive || vhPausedForAudio || vhTransitioningPage) return;
+          if (isFinal) {
+            const hash = normalizeQuranic(bestTxt);
+            const now = Date.now();
+            if (hash && hash === vhLastFinalHash && (now - vhLastFinalTs) < 1500) return;
+            vhLastFinalHash = hash;
+            vhLastFinalTs = now;
+            if (vhLocatingMode) {
+              await processSpokenTokens(bestTxt.split(/\s+/).filter(Boolean), true, altsNorm);
+            } else {
+              const normFinals = altsNorm[0];
+              const unconsumed = stripAlreadyMatchedPrefix(normFinals);
+              const unconsumedAlts = altsNorm.map((toks) => stripAlreadyMatchedPrefix(toks)).filter((t) => t.length > 0);
+              vhUtteranceStartCursor = vhCursorIdx;
+              if (unconsumed.length > 0) {
+                await processSpokenTokens(unconsumed, true, unconsumedAlts);
+                vhUtteranceStartCursor = vhCursorIdx;
+              }
+            }
+          } else {
+            const normPartial = altsNorm[0];
+            const fresh = vhLocatingMode ? normPartial : stripAlreadyMatchedPrefix(normPartial);
+            const partialAlts = altsNorm.map((toks) => (vhLocatingMode ? toks : stripAlreadyMatchedPrefix(toks))).filter((t) => t.length > 0);
+            if (fresh.length > 0) {
+              await processSpokenTokens(fresh, false, partialAlts);
+            }
+          }
+        });
+      }
+    });
+  }
+
   function startSpeechEngine() {
-    if (!SpeechRecClass || !vhActive || vhPausedForAudio || vhTransitioningPage) return;
+    if (!vhActive || vhPausedForAudio || vhTransitioningPage) return;
+    const nativeSpeech = getNativeSpeechPlugin();
+    if (nativeSpeech && typeof nativeSpeech.start === "function") {
+      stopSpeechEngine();
+      vhUsingNativeSpeech = true;
+      vhListening = true;
+      vhLastActivityTs = Date.now();
+      syncDockHeaderUI();
+      nativeSpeech.start({ lang: vhConfig.lang || "ar-SA" }).then((res) => {
+        if (res && res.started === false) {
+          vhListening = false;
+          syncDockHeaderUI();
+          if (res.reason === "permission_required" && typeof showToast === "function") {
+            showToast("اسمح بصلاحية المايكروفون ثم اضغط زر المايك مرة أخرى 🎙️");
+          } else if (res.reason === "unavailable" && typeof showToast === "function") {
+            showToast("يرجى تفعيل تطبيق Google على الهاتف لدعم التعرّف الصوتي.");
+          }
+        }
+      }).catch(() => {
+        vhListening = false;
+        syncDockHeaderUI();
+      });
+      return;
+    }
+    vhUsingNativeSpeech = false;
+    if (!SpeechRecClass) return;
     stopSpeechEngine();
 
     try {
@@ -2166,6 +2290,7 @@
 
       rec.onstart = () => {
         vhListening = true;
+        vhWebErrorStreak = 0;
         vhLastFinalResultIdx = 0;
         vhUtteranceStartCursor = vhCursorIdx;
         syncDockHeaderUI();
@@ -2265,10 +2390,16 @@
         }
         if (vhActive && !vhPausedForAudio && !vhTransitioningPage) {
           vhListening = false;
+          vhWebErrorStreak++;
+          if (vhWebErrorStreak >= 4) {
+            syncDockHeaderUI();
+            if (typeof showToast === "function") showToast("توقف المايك — اضغط أيقونة المايك لإعادة المحاولة.");
+            return;
+          }
           clearTimeout(vhRestartTimer);
           vhRestartTimer = setTimeout(() => {
             if (vhActive && !vhPausedForAudio && !vhTransitioningPage) startSpeechEngine();
-          }, 280);
+          }, 600 * vhWebErrorStreak);
         }
       };
 
@@ -2294,6 +2425,11 @@
 
   function stopSpeechEngine() {
     clearTimeout(vhRestartTimer);
+    const nativeSpeech = getNativeSpeechPlugin();
+    if (vhUsingNativeSpeech && nativeSpeech && typeof nativeSpeech.stop === "function") {
+      nativeSpeech.stop().catch(() => {});
+    }
+    vhUsingNativeSpeech = false;
     vhRestartTimer = null;
     vhListening = false;
     vhIsSpeaking = false;
@@ -2364,7 +2500,9 @@
     vhWatchdogTimer = setInterval(() => {
       if (!vhActive || vhPausedForAudio || vhTransitioningPage) return;
       const idleMs = Date.now() - (vhLastActivityTs || 0);
-      if (!vhListening || idleMs > 14000) {
+      if (vhUsingNativeSpeech) {
+        if (!vhListening && idleMs > 12000) { vhLastActivityTs = Date.now(); startSpeechEngine(); }
+      } else if (!vhListening || idleMs > 16000) {
         vhLastActivityTs = Date.now();
         startSpeechEngine();
       }
@@ -2431,7 +2569,7 @@
 
   function startVoiceHifzSession() {
     try { window.Capacitor?.Plugins?.TilawatAdhan?.requestMicPermission?.(); } catch {}
-    if (!SpeechRecClass) {
+    if (!SpeechRecClass && !getNativeSpeechPlugin()) {
       if (typeof showToast === "function") {
         showToast("متصفحك الحالي لا يدعم التعرف الصوتي — افتح التطبيق على Chrome أو Edge أو Safari.");
       }

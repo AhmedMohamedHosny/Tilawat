@@ -1,6 +1,7 @@
-const APP_CACHE = "tilawat-app-shell-v69";
+const APP_CACHE = "tilawat-app-shell-v70";
 const FONTS_CACHE = "tilawat-mushaf-fonts-v1";
 const HADITH_CACHE = "tilawat-hadith-books-v1";
+const OTA_CACHE = "tilawat-ota-live-v1";
 
 const CORE_ASSETS = [
   './',
@@ -65,7 +66,7 @@ self.addEventListener("activate", (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((k) => k !== APP_CACHE && k !== FONTS_CACHE && k !== HADITH_CACHE)
+          .filter((k) => k !== APP_CACHE && k !== FONTS_CACHE && k !== HADITH_CACHE && k !== OTA_CACHE)
           .map((k) => caches.delete(k))
       )
     ).then(() => self.clients.claim())
@@ -91,7 +92,8 @@ if (
     url.hostname.includes("verses.quran.foundation") ||
     url.hostname.includes("fonts.googleapis.com") ||
     url.hostname.includes("fonts.gstatic.com") ||
-    (url.hostname.includes("cdn.jsdelivr.net") && url.pathname.includes("quran-data-kfgqpc"))
+    (url.hostname.includes("cdn.jsdelivr.net") && (url.pathname.includes("quran-data-kfgqpc") || url.pathname.includes("pdfjs-dist"))) ||
+    (url.hostname.includes("cdnjs.cloudflare.com") && url.pathname.includes("pdf.js"))
   ) {
     event.respondWith(
       caches.open(FONTS_CACHE).then(async (cache) => {
@@ -141,6 +143,9 @@ if (
   if (req.mode === "navigate") {
     event.respondWith(
       (async () => {
+        const otaCache = await caches.open(OTA_CACHE);
+        const otaNav = await otaCache.match(req, { ignoreSearch: true });
+        if (otaNav) return otaNav;
         const cache = await caches.open(APP_CACHE);
         try {
           const fresh = await fetchWithFastTimeout(req, 2500);
@@ -184,7 +189,11 @@ if (
 
   // د) ملفات CSS و JS والصور الداخلية: الكاش أولاً لسرعة الفتح الفورية
   event.respondWith(
-    caches.open(APP_CACHE).then(async (cache) => {
+    (async () => {
+      const otaCache = await caches.open(OTA_CACHE);
+      const otaHit = await otaCache.match(req, { ignoreSearch: true });
+      if (otaHit) return otaHit;
+      const cache = await caches.open(APP_CACHE);
       const cached = await cache.match(req, { ignoreSearch: true });
       if (cached) return cached;
       try {
@@ -194,6 +203,6 @@ if (
       } catch {
         return new Response("", { status: 408 });
       }
-    })
+    })()
   );
 });

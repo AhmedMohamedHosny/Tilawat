@@ -1,7 +1,6 @@
-// ota/ota-updater.js — محرك التحديث الذكي الحي (OTA) داخل مجلد ota/ بدون زحمة في الرئيسية
+// ota/ota-updater.js — محرك التحديث الحي الفعلي للـ APK (TilawatOta) والويب (v70)
 (function () {
   "use strict";
-
   if (window.__TILAWAT_OTA_LOADED__) return;
   window.__TILAWAT_OTA_LOADED__ = true;
 
@@ -15,6 +14,10 @@
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
 
+  function getOtaPlugin() {
+    return window.Capacitor?.Plugins?.TilawatOta || null;
+  }
+
   function getMimeType(filename) {
     const ext = String(filename || "").split(".").pop().toLowerCase();
     if (ext === "html") return "text/html; charset=utf-8";
@@ -26,29 +29,29 @@
     return "text/plain; charset=utf-8";
   }
 
-  function showOtaUpdateBanner(notes) {
+  async function readBakedLocalVersion() {
+    try {
+      const r = await fetch("./ota/version.json", { cache: "no-store" });
+      if (r.ok) {
+        const j = await r.json();
+        return String(j?.version || "").trim();
+      }
+    } catch {}
+    return "";
+  }
+
+  function showOtaUpdateBanner(notes, remoteVer) {
     if (document.getElementById("tilawatOtaBanner")) return;
     const bar = document.createElement("div");
     bar.id = "tilawatOtaBanner";
     bar.style.cssText = [
-      "position:fixed",
-      "top:calc(12px + env(safe-area-inset-top, 0px))",
-      "left:50%",
-      "transform:translateX(-50%)",
-      "z-index:99998",
-      "width:min(92vw, 390px)",
+      "position:fixed", "top:calc(12px + env(safe-area-inset-top, 0px))", "left:50%",
+      "transform:translateX(-50%)", "z-index:99998", "width:min(92vw, 395px)",
       "background:linear-gradient(145deg, rgba(11,36,28,0.97), rgba(5,18,14,0.98))",
-      "border:1px solid rgba(224,190,116,0.52)",
-      "color:#f7f3e8",
-      "padding:10px 12px",
-      "border-radius:16px",
-      "font-family:'IBM Plex Sans Arabic',sans-serif",
-      "display:flex",
-      "align-items:center",
-      "gap:10px",
-      "box-shadow:0 14px 36px rgba(0,0,0,0.55)",
-      "backdrop-filter:blur(12px)",
-      "direction:rtl"
+      "border:1px solid rgba(224,190,116,0.58)", "color:#f7f3e8", "padding:10px 12px",
+      "border-radius:16px", "font-family:'IBM Plex Sans Arabic',sans-serif",
+      "display:flex", "align-items:center", "gap:10px",
+      "box-shadow:0 14px 36px rgba(0,0,0,0.55)", "backdrop-filter:blur(12px)", "direction:rtl"
     ].join(";");
 
     const icon = document.createElement("span");
@@ -57,33 +60,27 @@
 
     const textWrap = document.createElement("div");
     textWrap.style.cssText = "flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;";
-
     const title = document.createElement("div");
-    title.textContent = "تحديث جديد جاهز للتطبيق";
+    title.textContent = "تحديث جديد جاهز (" + (remoteVer || "جديد") + ")";
     title.style.cssText = "font-size:12px;font-weight:800;color:#f4d88c;line-height:1.3;";
-
     const msg = document.createElement("div");
-    msg.textContent = notes || "تحسينات جديدة في الأداء والواجهة";
-    msg.style.cssText = "font-size:11px;font-weight:500;color:rgba(247,243,232,0.82);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;";
+    msg.textContent = notes || "تم تنزيل التحديثات — اضغط تطبيق الآن";
+    msg.style.cssText = "font-size:11px;font-weight:500;color:rgba(247,243,232,0.84);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;";
     textWrap.append(title, msg);
 
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.textContent = "تحديث";
-    btn.style.cssText = [
-      "border:none",
-      "border-radius:10px",
-      "padding:7px 12px",
-      "background:linear-gradient(135deg,#e7c980,#c2933a)",
-      "color:#071510",
-      "font-family:inherit",
-      "font-size:11.5px",
-      "font-weight:900",
-      "cursor:pointer",
-      "white-space:nowrap",
-      "flex-shrink:0"
-    ].join(";");
-    btn.onclick = () => window.location.reload();
+    btn.textContent = "تطبيق الآن";
+    btn.style.cssText = "border:none;border-radius:10px;padding:7px 12px;background:linear-gradient(135deg,#e7c980,#c2933a);color:#071510;font-family:inherit;font-size:11.5px;font-weight:900;cursor:pointer;white-space:nowrap;flex-shrink:0;";
+    btn.onclick = async () => {
+      btn.disabled = true;
+      btn.textContent = "جاري...";
+      const plug = getOtaPlugin();
+      if (plug && typeof plug.reloadApp === "function") {
+        try { await plug.reloadApp(); return; } catch {}
+      }
+      window.location.reload();
+    };
 
     const closeBtn = document.createElement("button");
     closeBtn.type = "button";
@@ -100,18 +97,18 @@
     const clean = String(relPath || "").replace(/^\.?\//, "");
     const ts = Date.now();
     try {
-      const r1 = await fetch(`${GITHUB_RAW_BASE}/${clean}?t=${ts}`, { cache: "no-store" });
+      const r1 = await fetch(GITHUB_RAW_BASE + "/" + clean + "?t=" + ts, { cache: "no-store" });
       if (r1.ok) return await r1.text();
     } catch {}
-    const r2 = await fetch(`${LIVE_ORIGIN}/${clean}?t=${ts}`, { cache: "no-store" });
-    if (r2.ok) return await r2.text();
+    try {
+      const r2 = await fetch(LIVE_ORIGIN + "/" + clean + "?t=" + ts, { cache: "no-store" });
+      if (r2.ok) return await r2.text();
+    } catch {}
     return null;
   }
 
   async function checkAndApplyOtaUpdate() {
     if (isCheckingOta || navigator.onLine === false) return;
-    if (!("caches" in window)) return;
-
     isCheckingOta = true;
     try {
       const verText = await fetchSmartText("ota/version.json");
@@ -120,54 +117,70 @@
       const remoteVer = String(manifest?.version || "").trim();
       if (!remoteVer) return;
 
-      const localVer = localStorage.getItem(OTA_VERSION_KEY) || "";
+      const otaPlugin = getOtaPlugin();
+      const bakedVer = await readBakedLocalVersion();
+      let localVer = "";
+
+      if (otaPlugin && typeof otaPlugin.getVersion === "function") {
+        try {
+          const res = await otaPlugin.getVersion();
+          localVer = String(res?.version || "").trim();
+        } catch {}
+        if (!localVer) localVer = bakedVer || localStorage.getItem(OTA_VERSION_KEY) || "";
+      } else {
+        localVer = localStorage.getItem(OTA_VERSION_KEY) || bakedVer || "";
+      }
+
       if (localVer === remoteVer) return;
 
       const files = Array.isArray(manifest.files) ? manifest.files : [];
       if (!files.length) return;
 
-      const otaCache = await caches.open(OTA_CACHE_NAME);
+      const otaCache = ("caches" in window) ? await caches.open(OTA_CACHE_NAME) : null;
       let updatedCount = 0;
 
-      // تحديث ملفات الكود فقط — مجلد offline-bundle (المصحف 65MB) يبقى ثابتاً دون مساس
       for (const relFile of files) {
         const cleanFile = String(relFile || "").replace(/^\.?\//, "");
         if (!cleanFile || cleanFile.startsWith("offline-bundle/")) continue;
-
         try {
           const bodyText = await fetchSmartText(cleanFile);
-          if (bodyText !== null) {
+          if (bodyText === null) continue;
+
+          // 1) الحفظ الفعلي في ذاكرة أندرويد الداخلية (يُقرأ مباشرة عبر MainActivity.shouldInterceptRequest)
+          if (otaPlugin && typeof otaPlugin.saveFile === "function") {
+            await otaPlugin.saveFile({ path: cleanFile, content: bodyText });
+          }
+
+          // 2) الحفظ في كاش الويب (يُقرأ أولاً في sw.js)
+          if (otaCache) {
             const wrappedRes = new Response(bodyText, {
               status: 200,
               headers: { "Content-Type": getMimeType(cleanFile) }
             });
-            const localUrl = new URL(`./${cleanFile}`, location.origin).href;
+            const localUrl = new URL("./" + cleanFile, location.origin).href;
             await otaCache.put(localUrl, wrappedRes.clone());
             if (cleanFile === "index.html") {
               await otaCache.put(new URL("./", location.origin).href, wrappedRes.clone());
             }
-            updatedCount++;
           }
+          updatedCount++;
         } catch {}
       }
 
       if (updatedCount > 0) {
-        localStorage.setItem(OTA_VERSION_KEY, remoteVer);
-        if (localVer) {
-          showOtaUpdateBanner(manifest.notes || "تم تحديث التطبيق تلقائياً");
+        if (otaPlugin && typeof otaPlugin.setVersion === "function") {
+          await otaPlugin.setVersion({ version: remoteVer }).catch(() => {});
         }
+        localStorage.setItem(OTA_VERSION_KEY, remoteVer);
+        showOtaUpdateBanner(manifest.notes || "تم تنزيل أحدث نسخة بنجاح", remoteVer);
       }
     } catch {
-      // يواصل العمل أوفلاين بصمت عند انقطاع الإنترنت
+      // يواصل العمل أوفلاين بصمت
     } finally {
       isCheckingOta = false;
     }
   }
 
-  window.addEventListener("load", () => {
-    setTimeout(checkAndApplyOtaUpdate, 3000);
-  });
-  window.addEventListener("online", () => {
-    setTimeout(checkAndApplyOtaUpdate, 1500);
-  });
+  window.addEventListener("load", () => setTimeout(checkAndApplyOtaUpdate, 2800));
+  window.addEventListener("online", () => setTimeout(checkAndApplyOtaUpdate, 1500));
 })();

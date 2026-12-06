@@ -765,7 +765,7 @@
 <button type="button" class="dept-tab active" data-dept="all">
           <span class="dept-ico">🏛️</span>
           <span class="dept-name">كل المكتبة</span>
-          <span class="dept-cnt">25 كتاباً ومتناً</span>
+          <span class="dept-cnt">37 كتاباً ومتناً</span>
         </button>
         <button type="button" class="dept-tab" data-dept="hadith">
           <span class="dept-ico">📚</span>
@@ -790,7 +790,7 @@
       </div>
 
       <div class="section-head">
-        <h2 id="deptSectionHeading">مكتبة العلوم الشرعية (21 كتاباً ومتناً)</h2>
+        <h2 id="deptSectionHeading">المكتبة الإسلامية الشاملة (37 كتاباً ومتناً)</h2>
         <span style="font-size:12px; color:var(--muted);">متون التجويد والفقه والعقيدة تعمل أوفلاين 100% فوراً</span>
       </div>
 
@@ -1019,11 +1019,11 @@
   <script>
     // ================= 1. دليل المكتبة الشاملة (21 كتاباً ومتناً في 4 أقسام) =================
 const DEPT_LABELS = {
-      all: "مكتبة العلوم الشرعية (25 كتاباً ومتناً)",
-      hadith: "📚 قسم كتب الحديث والسنة النبوية (14 كتاباً ومتناً)",
-      tajweed: "🎙️ قسم كتب ومتون التجويد والقراءات (4 كتب أوفلاين)",
-      fiqh: "⚖️ قسم كتب الفقه والمواريث (4 كتب)",
-      aqeedah: "🌙 قسم العقيدة والمنظومات والأذكار (3 كتب أوفلاين)"
+      all: "المكتبة الإسلامية الشاملة (37 كتاباً ومتناً)",
+      hadith: "📚 قسم كتب الحديث والسنة النبوية (16 كتاباً ومتناً)",
+      tajweed: "🎙️ قسم التجويد وعلوم القرآن واللغة (7 كتب أوفلاين)",
+      fiqh: "⚖️ قسم الفقه والقواعد والمواريث (5 كتب)",
+      aqeedah: "🌙 قسم العقيدة والسيرة والرقائق والأذكار (8 كتب)"
     };
 
     const DEPT_BADGE = {
@@ -1218,6 +1218,106 @@ const DEPT_LABELS = {
         audioArchive: { id: "shaydzmi1", reciter: "أبو أحمد الشيظمي" },
         desc: "المنظومة الأشهر والأسهل لحفظ أقسام الحديث النبوي الـ 32 من الصحيح والحسن إلى المرسل والشاذ والموضوع (كاملة).",
         approxCount: "34 بيتاً كاملاً + شرح", alwaysSahih: true
+      },
+      {
+        id: "tajweed_guide", dept: "tajweed", builtin: true, isPoem: false,
+        name: "الدليل الميسّر لأحكام التجويد (حفص)", short: "دج",
+        author: "ملخص منهجي معتمد لرواية حفص عن عاصم",
+        desc: "شرح مبسّط ومنظّم للاستعاذة والبسملة وأحكام النون والميم والمدود والتفخيم والقلقلة والسكتات الأربع.",
+        approxCount: "26 مبحثاً أوفلاين", alwaysSahih: true
+      },
+      {
+        id: "usul_tafsir", dept: "tajweed", builtin: true, isPoem: false,
+        name: "الخلاصة في علوم القرآن وأصول التفسير", short: "عف",
+        author: "خلاصة أصول التفسير وعلوم القرآن",
+        desc: "أحسن طرق التفسير، المكي والمدني، أسباب النزول، مراحل جمع القرآن، المحكم والمتشابه، واختلاف السلف.",
+        approxCount: "6 مباحث أوفلاين", alwaysSahih: true
+      },
+      {
+        id: "fadael_suwar", dept: "tajweed", builtin: true, isPoem: false,
+        name: "فضائل سور القرآن الكريم الصحيحة", short: "فض",
+        author: "المستخرج من الصحيحين والسنن",
+        desc: "ما صحّ في فضائل الفاتحة والبقرة وآل عمران وآية الكرسي والكهف والملك والإخلاص والمعوذتين.",
+        approxCount: "8 أبواب صحيحة", alwaysSahih: true
+      },
+      {
+        id: "ajurrumiyyah", dept: "tajweed", builtin: true, isPoem: false,
+        name: "متن المقدمة الآجرومية في النحو", short: "آج",
+        author: "الإمام محمد بن آجروم الصنهاجي (ت 723 هـ)",
+        desc: "المتن الأشهر لتعلم قواعد اللغة العربية والنحو وفهم إعراب القرآن الكريم كاملاً أوفلاين.",
+        approxCount: "9 أبواب أوفلاين", alwaysSahih: true
+      },
+      {
+        id: "fiqh_ibadat", dept: "fiqh", builtin: true, isPoem: false,
+        name: "الفقه الميسر في العبادات", short: "فق",
+        author: "خلاصة الفقه بالأدلة من الكتاب والسنة",
+        desc: "أحكام الطهارة والوضوء والصلاة وسجود السهو والزكاة والصيام ومفسداته والحج والعمرة باختصار متقن.",
+        approxCount: "22 مسألة أوفلاين", alwaysSahih: true
+      },
+      {
+        id: "fiqh_qawaid", dept: "fiqh", builtin: true, isPoem: false,
+        name: "القواعد الفقهية الخمس الكبرى", short: "قك",
+        author: "شرح ميسّر لأمهات القواعد الفقهية",
+        desc: "الأمور بمقاصدها، اليقين لا يزول بالشك، المشقة تجلب التيسير، لا ضرر ولا ضرار، والعادة محكّمة.",
+        approxCount: "10 مسائل أوفلاين", alwaysSahih: true
+      },
+      {
+        id: "qawaid_saadi", dept: "fiqh", builtin: true, isPoem: true,
+        name: "منظومة القواعد الفقهية للسعدي", short: "قس",
+        author: "العلامة عبد الرحمن بن ناصر السعدي",
+        desc: "أشهر وأسهل منظومة شعرية تجمع أهم القواعد الفقهية بأسلوب عذب سهل الحفظ.",
+        approxCount: "16 بيتاً مختاراً", alwaysSahih: true
+      },
+      {
+        id: "tawheed_mukhtar", dept: "aqeedah", builtin: true, isPoem: false,
+        name: "مختصر كتاب التوحيد", short: "تو",
+        author: "أبواب التوحيد بأدلتها من الكتاب والسنة",
+        desc: "فضل التوحيد وتحقيقه والحذر من الشرك والرياء وعبادات القلب (المحبة، التوكل، الخوف والرجاء، الصبر).",
+        approxCount: "8 أبواب أوفلاين", alwaysSahih: true
+      },
+      {
+        id: "wasitiyyah_matn", dept: "aqeedah", builtin: true, isPoem: false,
+        name: "العقيدة الواسطية (خلاصة الأصول)", short: "وس",
+        author: "أصول اعتقاد أهل السنة والجماعة",
+        desc: "قاعدة الأسماء والصفات والوسطية والإيمان بالقدر ومكانة الصحابة الكرام وأخلاق أهل السنة.",
+        approxCount: "8 فصول أوفلاين", alwaysSahih: true
+      },
+      {
+        id: "tahawiyyah_matn", dept: "aqeedah", builtin: true, isPoem: false,
+        name: "متن العقيدة الطحاوية (عيون المسائل)", short: "طح",
+        author: "الإمام أبو جعفر الطحاوي (ت 321 هـ)",
+        desc: "جوامع عقيدة أهل السنة المجمع عليها في التوحيد والنبوة والشفاعة والحوض والرجاء والخوف.",
+        approxCount: "5 فصول أوفلاين", alwaysSahih: true
+      },
+      {
+        id: "seerah_mukhtasar", dept: "aqeedah", builtin: true, isPoem: false,
+        name: "مختصر السيرة النبوية والغزوات", short: "سر",
+        author: "من المولد الشريف إلى حجة الوداع",
+        desc: "محطات السيرة النبوية العطرة في العهدين المكي والمدني: البعثة، الهجرة، بدر، أحد، الأحزاب، الحديبية، والفتح.",
+        approxCount: "9 محطات أوفلاين", alwaysSahih: true
+      },
+      {
+        id: "raqaeq_fawaid", dept: "aqeedah", builtin: true, isPoem: false,
+        name: "عيون الرقائق وتزكية القلوب", short: "رق",
+        author: "مختارات من الداء والدواء والفوائد",
+        desc: "درر إيمانية في حياة القلب والتوبة النصوح والذكر وحفظ الوقت وتدبر القرآن وسلامة الصدر.",
+        approxCount: "9 فوائد أوفلاين", alwaysSahih: true
+      },
+      {
+        id: "mishkat", dept: "hadith", name: "مشكاة المصابيح", short: "مش",
+        author: "الإمام ولي الدين الخطيب التبريزي (ت 741 هـ)",
+        desc: "موسوعة حديثية جامعة تنتقي عيون أحاديث الصحيحين والسنن مرتّبة على الأبواب مع بيان درجاتها.",
+        approxCount: "5,945 حديثاً", alwaysSahih: false,
+        ahmedUrl: "https://cdn.jsdelivr.net/gh/AhmedBaset/hadith-json@main/db/by_book/other_books/mishkat_almasabih.json",
+        fawazUrl: ""
+      },
+      {
+        id: "musnad_ahmad", dept: "hadith", name: "مسند الإمام أحمد بن حنبل", short: "حم",
+        author: "الإمام أحمد بن حنبل الشيباني (ت 241 هـ)",
+        desc: "أضخم دواوين السنة النبوية المسندة على أسماء الصحابة الكرام رضي الله عنهم.",
+        approxCount: "موسوعة مسندة", alwaysSahih: false,
+        ahmedUrl: "https://cdn.jsdelivr.net/gh/AhmedBaset/hadith-json@main/db/by_book/the_9_books/ahmed.json",
+        fawazUrl: ""
       }
     ];
 

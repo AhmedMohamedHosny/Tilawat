@@ -305,8 +305,8 @@
         display: block;
         transition: filter 0.25s ease;
       }
-      .wq-pdf-frame-wrap.mode-dark iframe { filter: invert(0.9) hue-rotate(180deg) contrast(0.95); }
-      .wq-pdf-frame-wrap.mode-sepia iframe { filter: sepia(0.32) brightness(0.95); }
+      .wq-pdf-frame-wrap.mode-dark canvas { filter: invert(0.9) hue-rotate(180deg) contrast(0.95); }
+      .wq-pdf-frame-wrap.mode-sepia canvas { filter: sepia(0.32) brightness(0.95); }
     `;
     document.head.appendChild(st);
   }
@@ -397,14 +397,18 @@
             <strong id="wqPdfModalTitle" style="font-family:'Amiri',serif; font-size:18px; color:var(--gold); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">قارئ الكتاب PDF</strong>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <span id="wqPdfPageCounter" style="font-size:11.5px;color:#6ee7b7;font-weight:700;padding:4px 8px;border-radius:999px;background:rgba(16,185,129,0.16);">—</span>
+            <button type="button" class="chip-btn" id="btnWqPdfZoomOut">−</button>
+            <button type="button" class="chip-btn" id="btnWqPdfZoomIn">+</button>
             <button type="button" class="chip-btn active" data-pdfmode="normal">☀️ عادي</button>
             <button type="button" class="chip-btn" data-pdfmode="sepia">📜 ورقي مريح</button>
             <button type="button" class="chip-btn" data-pdfmode="dark">🌙 ليلي</button>
             <button type="button" class="chip-btn" id="btnCloseWqPdfModal" style="color:var(--danger);">✕ إغلاق</button>
           </div>
         </div>
-        <div class="wq-pdf-frame-wrap" id="wqPdfFrameWrap">
-          <iframe id="wqPdfIframe" title="قارئ PDF"></iframe>
+        <div class="wq-pdf-frame-wrap" id="wqPdfFrameWrap" style="overflow-y:auto;padding:12px;display:flex;flex-direction:column;align-items:center;gap:12px;background:#111a16;">
+          <div id="wqPdfStatusBar" style="color:#f4d88c;font-size:13px;font-weight:700;padding:18px;text-align:center;">جاري تجهيز قارئ PDF...</div>
+          <div id="wqPdfCanvasList" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:12px;"></div>
         </div>
       `;
       document.body.appendChild(pdfModal);
@@ -413,21 +417,270 @@
     }
   }
 
-  function openPdfInViewer(blobOrFile, title) {
-    if (activePdfBlobUrl) URL.revokeObjectURL(activePdfBlobUrl);
-    activePdfBlobUrl = URL.createObjectURL(blobOrFile);
+  let activePdfDoc = null;
+  let activePdfZoom = 1.25;
+  let activePdfObserver = null;
+  let pdfJsLoadingPromise = null;
+
+  function ensurePdfJsLoaded() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if (pdfJsLoadingPromise) return pdfJsLoadingPromise;
+    pdfJsLoadingPromise = new Promise((resolve, reject) => {
+      const urls = [
+        { lib: "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js", worker: "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js" },
+        { lib: "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js", worker: "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js" }
+      ];
+      let idx = 0;
+      function tryLoad() {
+        if (idx >= urls.length) { pdfJsLoadingPromise = null; return reject(new Error("تعذر تحميل محرك PDF.js — تأكد من الإنترنت لأول مرة")); }
+        const item = urls[idx++];
+        const s = document.createElement("script");
+        s.src = item.lib;
+        s.onload = () => {
+          if (window.pdfjsLib) {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = item.worker;
+            resolve(window.pdfjsLib);
+          } else tryLoad();
+        };
+        s.onerror = tryLoad;
+        document.head.appendChild(s);
+      }
+      tryLoad();
+    });
+    return pdfJsLoadingPromise;
+  }
+
+  async function renderPdfPageCanvas(pageNum, slotEl) {
+    if (!activePdfDoc || slotEl.dataset.rendered === "1") return;
+    slotEl.dataset.rendered = "1";
+    try {
+      const page = await activePdfDoc.getPage(pageNum);
+      const wrap = document.getElementById("wqPdfFrameWrap");
+      const maxW = Math.max(280, Math.min(820, (wrap?.clientWidth || window.innerWidth) - 24));
+      const baseVp = page.getViewport({ scale: 1 });
+      const scale = (maxW / baseVp.width) * activePdfZoom;
+      const vp = page.getViewport({ scale });
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(vp.width * dpr);
+      canvas.height = Math.round(vp.height * dpr);
+      canvas.style.cssText = "width:100%;max-width:" + Math.round(vp.width) + "px;height:auto;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.45);background:#fff;display:block;";
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      slotEl.innerHTML = "";
+      slotEl.appendChild(canvas);
+      const badge = document.createElement("div");
+      badge.textContent = "صفحة " + pageNum + " من " + activePdfDoc.numPages;
+      badge.style.cssText = "font-size:10.5px;color:#9bb6ab;text-align:center;margin-top:4px;";
+      slotEl.appendChild(badge);
+    } catch {
+      slotEl.dataset.rendered = "0";
+    }
+  }
+
+  function rebuildPdfPageSlots() {
+    if (!activePdfDoc) return;
+    const listEl = document.getElementById("wqPdfCanvasList");
+    const counterEl = document.getElementById("wqPdfPageCounter");
+    if (!listEl) return;
+    if (activePdfObserver) { try { activePdfObserver.disconnect(); } catch {} }
+    listEl.innerHTML = "";
+    const total = activePdfDoc.numPages;
+    if (counterEl) counterEl.textContent = "صفحة 1 / " + total;
+
+    activePdfObserver = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (en.isIntersecting) {
+          const pNum = Number(en.target.dataset.pageNum);
+          if (counterEl) counterEl.textContent = "صفحة " + pNum + " / " + total;
+          renderPdfPageCanvas(pNum, en.target);
+        }
+      });
+    }, { root: document.getElementById("wqPdfFrameWrap"), rootMargin: "500px 0px" });
+
+    for (let p = 1; p <= total; p++) {
+      const slot = document.createElement("div");
+      slot.dataset.pageNum = String(p);
+      slot.style.cssText = "width:100%;min-height:380px;display:flex;flex-direction:column;align-items:center;justify-content:center;";
+      slot.innerHTML = '<div style="padding:18px;color:#9bb6ab;font-size:12px;">جاري تحميل صفحة ' + p + '...</div>';
+      listEl.appendChild(slot);
+      activePdfObserver.observe(slot);
+    }
+  }
+
+  async function openPdfInViewer(blobOrUrl, title) {
     document.getElementById("wqPdfModalTitle").textContent = title || "قارئ الكتاب PDF";
-    document.getElementById("wqPdfIframe").src = activePdfBlobUrl;
     document.getElementById("wqPdfReaderModal").classList.remove("hidden");
+    const statusBar = document.getElementById("wqPdfStatusBar");
+    const listEl = document.getElementById("wqPdfCanvasList");
+    if (listEl) listEl.innerHTML = "";
+    if (statusBar) { statusBar.style.display = "block"; statusBar.textContent = "⏳ جاري فتح الكتاب داخل قارئ PDF المدمج..."; }
+
+    try {
+      const pdfjs = await ensurePdfJsLoaded();
+      let srcParam;
+      if (typeof blobOrUrl === "string") {
+        srcParam = { url: blobOrUrl, withCredentials: false };
+      } else {
+        const ab = await blobOrUrl.arrayBuffer();
+        srcParam = { data: new Uint8Array(ab) };
+      }
+      if (activePdfDoc) { try { activePdfDoc.destroy(); } catch {} activePdfDoc = null; }
+      activePdfDoc = await pdfjs.getDocument(srcParam).promise;
+      if (statusBar) statusBar.style.display = "none";
+      rebuildPdfPageSlots();
+    } catch (err) {
+      if (statusBar) {
+        statusBar.style.display = "block";
+        statusBar.innerHTML = "⚠️ تعذر عرض الملف مباشرة داخل القارئ (" + esc(err.message || "") + ")<br><small>يمكنك فتحه في المتصفح أو اختيار ملف PDF محفوظ من جهازك.</small>";
+      }
+    }
   }
 
   function closePdfViewer() {
     document.getElementById("wqPdfReaderModal")?.classList.add("hidden");
-    const ifr = document.getElementById("wqPdfIframe");
-    if (ifr) ifr.src = "about:blank";
-    if (activePdfBlobUrl) {
-      URL.revokeObjectURL(activePdfBlobUrl);
-      activePdfBlobUrl = null;
+    if (activePdfObserver) { try { activePdfObserver.disconnect(); } catch {} activePdfObserver = null; }
+    if (activePdfDoc) { try { activePdfDoc.destroy(); } catch {} activePdfDoc = null; }
+    const listEl = document.getElementById("wqPdfCanvasList");
+    if (listEl) listEl.innerHTML = "";
+    if (activePdfBlobUrl) { URL.revokeObjectURL(activePdfBlobUrl); activePdfBlobUrl = null; }
+  }
+
+  async function fetchArchivePdfsForBook(bookTitle) {
+    const cleanQ = cleanBookTitleForSearch(bookTitle).split(/\s+/).slice(0, 5).join(" ");
+    const api = "https://archive.org/advancedsearch.php?q=" + encodeURIComponent("(" + cleanQ + ") AND mediatype:texts") + "&fl[]=identifier&fl[]=title&rows=6&output=json";
+    const r = await fetch(api);
+    if (!r.ok) return [];
+    const j = await r.json();
+    const docs = j?.response?.docs || [];
+    const results = [];
+    for (const d of docs.slice(0, 4)) {
+      try {
+        const mr = await fetch("https://archive.org/metadata/" + encodeURIComponent(d.identifier) + "/files");
+        if (!mr.ok) continue;
+        const mj = await mr.json();
+        const pdfs = (mj.result || []).filter((f) => f.name && f.name.toLowerCase().endsWith(".pdf") && !f.name.toLowerCase().includes("_text.pdf"));
+        pdfs.slice(0, 3).forEach((f) => {
+          const mb = f.size ? (Number(f.size) / (1024 * 1024)).toFixed(1) + " MB" : "";
+          results.push({
+            title: (d.title || cleanQ) + (pdfs.length > 1 ? (" — " + f.name.replace(/\.pdf$/i, "")) : ""),
+            size: mb,
+            url: "https://archive.org/download/" + encodeURIComponent(d.identifier) + "/" + encodeURIComponent(f.name)
+          });
+        });
+        if (results.length >= 6) break;
+      } catch {}
+    }
+    return results;
+  }
+
+  async function openSmartPdfPicker(book) {
+    if (!book) return;
+    // لو الكتاب محفوظ بالفعل أوفلاين افتحه فوراً
+    const localRec = await getLocalPdf(book.id);
+    if (localRec?.blob) {
+      openPdfInViewer(localRec.blob, book.title);
+      return;
+    }
+
+    let modal = document.getElementById("wqSmartPdfModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "wqSmartPdfModal";
+      modal.className = "modal-backdrop hidden";
+      modal.innerHTML = [
+        '<div class="modal-card" style="max-width:520px;">',
+        '  <div class="modal-head" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">',
+        '    <h3 id="wqSmartTitle" style="font-family:\'Amiri\',serif;color:var(--gold);font-size:19px;">جلب ملفات PDF</h3>',
+        '    <button type="button" class="round-btn" id="closeWqSmartModal">✕</button>',
+        '  </div>',
+        '  <div id="wqSmartBody" style="display:flex;flex-direction:column;gap:8px;max-height:58vh;overflow-y:auto;margin-top:10px;"></div>',
+        '  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.1);">',
+        '    <a id="wqSmartExtLink" href="#" target="_blank" rel="noopener" class="act-btn" style="text-decoration:none;flex:1;justify-content:center;">🌐 فتح صفحة الوقفية ↗</a>',
+        '    <button type="button" id="wqSmartAttachBtn" class="act-btn primary" style="flex:1;justify-content:center;">📁 ربط PDF من جهازك</button>',
+        '  </div>',
+        '</div>'
+      ].join("");
+      document.body.appendChild(modal);
+      document.getElementById("closeWqSmartModal")?.addEventListener("click", () => modal.classList.add("hidden"));
+      modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.add("hidden"); });
+    }
+
+    document.getElementById("wqSmartTitle").textContent = "📕 " + book.title;
+    document.getElementById("wqSmartExtLink").href = buildWaqfeyaUrl(book.title);
+    document.getElementById("wqSmartAttachBtn").onclick = () => {
+      modal.classList.add("hidden");
+      pendingUploadBookId = book.id;
+      document.getElementById("wqPdfFileInput")?.click();
+    };
+    const bodyEl = document.getElementById("wqSmartBody");
+    bodyEl.innerHTML = '<div style="text-align:center;padding:24px;color:var(--gold);font-size:13px;">⏳ جاري البحث عن نسخ PDF المباشرة من المكتبة الوقفية وأرشيف الإنترنت...</div>';
+    modal.classList.remove("hidden");
+
+    try {
+      const files = await fetchArchivePdfsForBook(book.title);
+      if (!files.length) {
+        bodyEl.innerHTML = '<div style="text-align:center;padding:18px;color:var(--muted);font-size:13px;line-height:1.8;">لم يتم العثور على رابط PDF مباشر تلقائياً — اضغط «🌐 فتح صفحة الوقفية» لتنزيل الكتاب ثم اربطه من جهازك ليفتح أوفلاين دائماً داخل القارئ المدمج.</div>';
+        return;
+      }
+      bodyEl.innerHTML = files.map((f, idx) =>
+        '<div style="padding:10px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);display:flex;flex-direction:column;gap:7px;">' +
+          '<div style="font-size:13px;font-weight:700;color:var(--text);">' + esc(f.title) + (f.size ? (' <span style="color:#6ee7b7;font-size:11px;">(' + f.size + ')</span>') : '') + '</div>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+            '<button type="button" class="act-btn primary" data-sm-read="' + idx + '" style="flex:1;justify-content:center;">📖 قراءة الآن داخل التطبيق</button>' +
+            '<button type="button" class="act-btn" data-sm-dl="' + idx + '" style="flex:1;justify-content:center;border-color:rgba(16,185,129,0.5);color:#6ee7b7;">⬇️ تحميل وحفظ أوفلاين</button>' +
+          '</div>' +
+        '</div>'
+      ).join("");
+
+      bodyEl.querySelectorAll("[data-sm-read]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const item = files[Number(btn.dataset.smRead)];
+          modal.classList.add("hidden");
+          openPdfInViewer(item.url, book.title);
+        });
+      });
+
+      bodyEl.querySelectorAll("[data-sm-dl]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const item = files[Number(btn.dataset.smDl)];
+          btn.disabled = true;
+          btn.textContent = "⏳ جاري التنزيل 0%...";
+          try {
+            const resp = await fetch(item.url);
+            if (!resp.ok) throw new Error("HTTP " + resp.status);
+            const total = Number(resp.headers.get("content-length") || 0);
+            let blob;
+            if (resp.body && total > 0) {
+              const reader = resp.body.getReader();
+              const chunks = [];
+              let loaded = 0;
+              while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                chunks.push(value);
+                loaded += value.length;
+                btn.textContent = "⏳ تنزيل " + Math.min(99, Math.round((loaded / total) * 100)) + "%...";
+              }
+              blob = new Blob(chunks, { type: "application/pdf" });
+            } else {
+              blob = await resp.blob();
+            }
+            const pdfFile = new File([blob], book.id + ".pdf", { type: "application/pdf" });
+            await saveLocalPdf(book.id, pdfFile);
+            await renderWaqfeyaGrid();
+            modal.classList.add("hidden");
+            openPdfInViewer(pdfFile, book.title);
+          } catch (err) {
+            btn.disabled = false;
+            btn.textContent = "⚠️ فشل — افتح من الوقفية ↗";
+            window.open(item.url, "_blank", "noopener");
+          }
+        });
+      });
+    } catch {
+      bodyEl.innerHTML = '<div style="text-align:center;padding:18px;color:var(--muted);font-size:13px;">تأكد من الاتصال بالإنترنت للبحث عن نسخ PDF المباشرة، أو افتح من جهازك.</div>';
     }
   }
 
@@ -492,7 +745,7 @@
           <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; padding-top:8px; border-top:1px solid rgba(255,255,255,0.07);">
             <span class="dept-pill-mini">${catInfo.ico} ${catInfo.label}</span>
             <div style="display:flex; gap:5px; flex-wrap:wrap;">
-              <a href="${buildWaqfeyaUrl(b.title)}" target="_blank" rel="noopener" class="act-btn primary" style="text-decoration:none;">📕 الوقفية PDF ↗</a>
+              <button type="button" class="act-btn primary" data-wq-smart-pdf="${b.id}">📕 فتح / تحميل PDF</button>
               <a href="${buildShamelaUrl(b.title)}" target="_blank" rel="noopener" class="act-btn" style="text-decoration:none;">📖 قراءة نصية ↗</a>
               ${hasLocal
                 ? `<button type="button" class="act-btn" style="background:rgba(16,185,129,0.18); border-color:#10b981; color:#34d399;" data-wq-open-local="${b.id}">📂 اقرأه أوفلاين ✓</button>
@@ -502,6 +755,13 @@
           </div>
         </article>`;
     }).join("");
+
+    grid.querySelectorAll("[data-wq-smart-pdf]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const meta = WAQFEYA_BOOKS.find((x) => x.id === btn.dataset.wqSmartPdf);
+        if (meta) openSmartPdfPicker(meta);
+      });
+    });
 
     grid.querySelectorAll("[data-wq-attach-pdf]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -599,6 +859,8 @@
     });
 
     document.getElementById("btnCloseWqPdfModal")?.addEventListener("click", closePdfViewer);
+    document.getElementById("btnWqPdfZoomIn")?.addEventListener("click", () => { activePdfZoom = Math.min(2.2, activePdfZoom + 0.2); rebuildPdfPageSlots(); });
+    document.getElementById("btnWqPdfZoomOut")?.addEventListener("click", () => { activePdfZoom = Math.max(0.75, activePdfZoom - 0.2); rebuildPdfPageSlots(); });
     document.querySelectorAll("#wqPdfReaderModal [data-pdfmode]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const wrap = document.getElementById("wqPdfFrameWrap");
