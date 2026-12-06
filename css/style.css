@@ -4848,7 +4848,7 @@ body {
 }
 
 .adhkar-list {
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)) !important;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)) !important;
   gap: 16px !important;
 }
 
@@ -7148,4 +7148,243 @@ input, textarea, select, [contenteditable="true"] {
 .radio-card.playing .radio-card-icon-svg {
   border-color: #e0be74;
   box-shadow: 0 0 0 3px rgba(224, 190, 116, 0.22);
+}
+
+
+/* ================= ADHKAR PRO MOBILE-FIRST FIX + PLAYER CLOSE BTN (v71) ================= */
+#tab-adhkar,
+#adhkarPane {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+
+.adhkar-cats-bar {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  gap: 8px !important;
+  padding: 2px 2px 8px !important;
+  width: 100%;
+  max-width: 100%;
+}
+.adhkar-cats-bar::-webkit-scrollbar { display: none; }
+.adhkar-cats-bar .pill {
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+}
+
+.adhkar-audio-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--gold) 40%, var(--border));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--gold-soft) 50%, var(--surface)), var(--surface));
+}
+.adhkar-audio-play {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: none;
+  background: linear-gradient(135deg, #eccd82, #c4953d);
+  color: #081711;
+  font-size: 16px;
+  font-weight: 900;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+.adhkar-audio-info {
+  flex: 1;
+  min-width: 0;
+}
+.adhkar-audio-info strong {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--gold);
+  margin-bottom: 2px;
+}
+
+.adhkar-list {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)) !important;
+  gap: 14px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  padding-bottom: 135px;
+  box-sizing: border-box;
+}
+
+.dhikr-card {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  padding: 16px 16px 14px !important;
+  border-radius: 18px !important;
+  border: 1px solid color-mix(in srgb, var(--gold) 26%, var(--border)) !important;
+  gap: 12px !important;
+}
+
+.dhikr-body-wrap {
+  width: 100%;
+  min-width: 0;
+}
+
+.dhikr-top-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px !important;
+}
+
+.dhikr-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dhikr-card-title {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--gold);
+  line-height: 1.4;
+}
+
+.dhikr-rem-tag {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text);
+  opacity: 0.85;
+  white-space: nowrap;
+}
+
+.dhikr-text {
+  font-family: "Amiri", serif !important;
+  font-size: var(--adhkar-font, 1.32rem) !important;
+  line-height: 2.15 !important;
+  color: var(--text) !important;
+  font-weight: 600;
+  text-align: right;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  margin: 0 0 12px 0 !important;
+}
+
+.dhikr-text.is-quran {
+  font-family: "Amiri Quran", "Amiri", serif !important;
+  line-height: 2.35 !important;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--gold-soft) 35%, transparent);
+  border: 1px solid color-mix(in srgb, var(--gold) 22%, transparent);
+}
+
+.dhikr-hadith-box {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border-right: 3px solid var(--gold);
+  background: color-mix(in srgb, var(--surface-2, rgba(255,255,255,0.05)) 75%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.dhikr-hadith-txt {
+  font-size: 0.88rem !important;
+  line-height: 1.75 !important;
+  color: var(--text) !important;
+  opacity: 0.92 !important;
+  font-weight: 500;
+}
+
+.dhikr-hadith-src {
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  color: #34d399 !important;
+}
+body.light-theme .dhikr-hadith-src,
+[data-theme="light"] .dhikr-hadith-src {
+  color: #047857 !important;
+}
+
+.dhikr-footer {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  flex-wrap: wrap;
+}
+
+.dhikr-footer-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dhikr-counter-pill {
+  min-width: 92px !important;
+  padding: 7px 16px !important;
+  font-size: 0.9rem !important;
+  font-weight: 800 !important;
+}
+
+/* زر إغلاق المشغّل العائم (✕) ظاهر دائماً على الموبايل والكمبيوتر */
+#closePlayerBarBtn,
+.close-player-btn {
+  display: inline-grid !important;
+  place-items: center;
+  color: #fca5a5 !important;
+  background: rgba(239, 68, 68, 0.14) !important;
+  border: 1px solid rgba(239, 68, 68, 0.35) !important;
+  border-radius: 50% !important;
+  width: 30px !important;
+  height: 30px !important;
+  padding: 0 !important;
+  flex-shrink: 0 !important;
+}
+#closePlayerBarBtn svg,
+.amw-close-btn svg {
+  width: 15px;
+  height: 15px;
+}
+.amw-close-btn {
+  color: #fca5a5 !important;
+  background: rgba(239, 68, 68, 0.16) !important;
+}
+
+@media (max-width: 768px) {
+  .adhkar-list {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+  .adhkar-prog-top {
+    flex-direction: column;
+    align-items: flex-start !important;
+  }
+  .adhkar-prog-tools {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .dhikr-card {
+    padding: 14px 13px !important;
+  }
+  .dhikr-text {
+    font-size: var(--adhkar-font, 1.24rem) !important;
+  }
+  .player-extras #closePlayerBarBtn {
+    display: inline-grid !important;
+  }
 }
