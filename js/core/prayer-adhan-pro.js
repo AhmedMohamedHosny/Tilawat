@@ -19,27 +19,11 @@
   const MUEZZINS = [
     {
       id: "adhan_makkah",
-      name: "مؤذن قناة تلاوات (الحرم المكي)",
-      short: "قناة تلاوات • الحرم المكي",
+      name: "أذان المسجد الحرام (مكة المكرمة)",
+      short: "المسجد الحرام • مكة",
       local: "assets/adhan/adhan_makkah.mp3",
       online: "https://cdn.aladhan.com/audio/adhans/a1.mp3",
       urls: ["https://cdn.aladhan.com/audio/adhans/a1.mp3", "https://www.islamcan.com/audio/adhan/azan1.mp3"]
-    },
-    {
-      id: "adhan_afasy",
-      name: "الشيخ مشاري راشد العفاسي",
-      short: "مشاري العفاسي",
-      local: "assets/adhan/adhan_afasy.mp3",
-      online: "https://cdn.aladhan.com/audio/adhans/a9.mp3",
-      urls: ["https://cdn.aladhan.com/audio/adhans/a9.mp3", "https://www.islamcan.com/audio/adhan/azan19.mp3", "https://cdn.aladhan.com/audio/adhans/a3.mp3"]
-    },
-    {
-      id: "adhan_tilawat_calm",
-      name: "مؤذن قناة تلاوات الخاشع",
-      short: "قناة تلاوات الخاشع",
-      local: "assets/adhan/adhan_tilawat_calm.mp3",
-      online: "https://cdn.aladhan.com/audio/adhans/a3.mp3",
-      urls: ["https://cdn.aladhan.com/audio/adhans/a3.mp3", "https://cdn.aladhan.com/audio/adhans/a1.mp3"]
     },
     {
       id: "adhan_madinah",
@@ -50,12 +34,28 @@
       urls: ["https://cdn.aladhan.com/audio/adhans/a2.mp3", "https://www.islamcan.com/audio/adhan/azan2.mp3"]
     },
     {
+      id: "adhan_afasy",
+      name: "الشيخ مشاري راشد العفاسي",
+      short: "مشاري العفاسي",
+      local: "assets/adhan/adhan_afasy.mp3",
+      online: "https://cdn.aladhan.com/audio/adhans/a9.mp3",
+      urls: ["https://cdn.aladhan.com/audio/adhans/a9.mp3", "https://www.islamcan.com/audio/adhan/azan19.mp3"]
+    },
+    {
+      id: "adhan_qatami",
+      name: "الشيخ ناصر القطامي",
+      short: "ناصر القطامي",
+      local: "assets/adhan/adhan_qatami.mp3",
+      online: "https://www.islamcan.com/audio/adhan/azan20.mp3",
+      urls: ["https://www.islamcan.com/audio/adhan/azan20.mp3"]
+    },
+    {
       id: "adhan_egypt",
       name: "الأذان المصري الخاشع",
       short: "الأذان المصري",
       local: "assets/adhan/adhan_egypt.mp3",
       online: "https://cdn.aladhan.com/audio/adhans/a4.mp3",
-      urls: ["https://cdn.aladhan.com/audio/adhans/a4.mp3", "https://www.islamcan.com/audio/adhan/azan3.mp3"]
+      urls: ["https://cdn.aladhan.com/audio/adhans/a4.mp3"]
     },
     {
       id: "adhan_aqsa",
@@ -63,7 +63,15 @@
       short: "المسجد الأقصى",
       local: "assets/adhan/adhan_aqsa.mp3",
       online: "https://cdn.aladhan.com/audio/adhans/a7.mp3",
-      urls: ["https://cdn.aladhan.com/audio/adhans/a7.mp3", "https://www.islamcan.com/audio/adhan/azan6.mp3"]
+      urls: ["https://cdn.aladhan.com/audio/adhans/a7.mp3"]
+    },
+    {
+      id: "adhan_tilawat_calm",
+      name: "أذان قناة تلاوات الخاشع",
+      short: "قناة تلاوات الخاشع",
+      local: "assets/adhan/adhan_tilawat_calm.mp3",
+      online: "https://cdn.aladhan.com/audio/adhans/a3.mp3",
+      urls: ["https://cdn.aladhan.com/audio/adhans/a3.mp3"]
     }
   ];
 
@@ -1317,6 +1325,7 @@
   const MUEZZIN_EST_DURATION = {
     adhan_makkah: 195,
     adhan_afasy: 175,
+    adhan_qatami: 185,
     adhan_tilawat_calm: 185,
     adhan_madinah: 205,
     adhan_egypt: 215,
@@ -2055,13 +2064,6 @@
           </div>
 
           <div class="tca-bottom">
-            <div class="tca-scene-switcher" id="tcaSceneSwitcher">
-              <button type="button" class="tca-scene-btn" data-tca-scene="Fajr">الفجر</button>
-              <button type="button" class="tca-scene-btn" data-tca-scene="Dhuhr">الظهر</button>
-              <button type="button" class="tca-scene-btn" data-tca-scene="Asr">العصر</button>
-              <button type="button" class="tca-scene-btn" data-tca-scene="Maghrib">المغرب</button>
-              <button type="button" class="tca-scene-btn" data-tca-scene="Isha">العشاء</button>
-            </div>
             <div class="tca-actions-row">
               <button type="button" class="tca-stop-btn" id="tcaStopBtn">
                 ${TP_SVG.stop}<span>إيقاف الأذان والإغلاق</span>

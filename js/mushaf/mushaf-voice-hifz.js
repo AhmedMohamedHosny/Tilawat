@@ -928,6 +928,7 @@
     '    <div style="display:flex;align-items:center;gap:6px;margin-top:4px;"><div style="flex:1;height:4px;border-radius:99px;background:rgba(255,255,255,0.14);overflow:hidden;"><div id="vhMicLevelFill" style="width:6%;height:100%;background:linear-gradient(90deg,#10b981,#eccd82);transition:width 0.1s linear;"></div></div><span id="vhMicLevelHint" style="font-size:9.5px;color:rgba(247,243,232,0.72);white-space:nowrap;">🎙️ جاهز</span></div>',
     '  </div>',
     '  <div class="vh-pill-actions">',
+    '    <button type="button" class="vh-icon-circle" id="vhGoogleDialogBtn" title="التسميع عبر نافذة مايك جوجل الرسمية" style="font-size:13px;background:rgba(224,190,116,0.22);border-color:rgba(224,190,116,0.65);color:#f7e2a8;">🎙️</button>',
     '    <button type="button" class="vh-icon-circle" id="vhHelpGuideBtn" title="دليل التسميع الصوتي وتفعيل المايك" style="font-size:14px;font-weight:800;">💡</button>',
     '    <button type="button" class="vh-icon-circle" id="vhHintBtn" title="تلميح الكلمة الحالية">',
     '      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>',
@@ -2151,107 +2152,139 @@
   // ================= 10. SERIALIZED WEB SPEECH ENGINE (FAST HADR + 5 ALTERNATIVES) =================
   const getNativeSpeechPlugin = () => window.Capacitor?.Plugins?.TilawatSpeech || null;
   let vhUsingNativeSpeech = false;
+  let vhNativeListenerAdded = false;
   let vhWebErrorStreak = 0;
+
+  function handleNativeSpeechEvent(d) {
+    if (!d || !vhActive || vhPausedForAudio || vhTransitioningPage) return;
+
+    if (d.type === "start") {
+      vhListening = true;
+      vhLastActivityTs = Date.now();
+      syncDockHeaderUI();
+      const hint = document.getElementById("vhMicLevelHint");
+      if (hint) { hint.textContent = "🎙️ يستمع الآن..."; hint.style.color = "#6ee7b7"; }
+      return;
+    }
+    if (d.type === "speech_start") {
+      vhIsSpeaking = true;
+      vhLastActivityTs = Date.now();
+      return;
+    }
+    if (d.type === "speech_end") {
+      vhIsSpeaking = false;
+      vhLastActivityTs = Date.now();
+      return;
+    }
+    if (d.type === "rms") {
+      const rmsDb = Number(d.rms);
+      const fill = document.getElementById("vhMicLevelFill");
+      const hint = document.getElementById("vhMicLevelHint");
+      const pct = Math.min(100, Math.max(6, Math.round(((rmsDb + 2) / 12) * 100)));
+      if (fill) fill.style.width = pct + "%";
+      if (rmsDb > 2.5) {
+        vhQuietSince = Date.now();
+        if (hint) { hint.textContent = "🎙️ صوت واضح"; hint.style.color = "#6ee7b7"; }
+      } else if (Date.now() - vhQuietSince > 5500) {
+        if (hint) { hint.textContent = "🔊 ارفع صوتك قليلاً"; hint.style.color = "#fcd34d"; }
+      }
+      return;
+    }
+    if (d.type === "error") {
+      vhListening = false;
+      vhIsSpeaking = false;
+      syncDockHeaderUI();
+      const msg = d.message || (d.code === 9
+        ? "يرجى السماح بصلاحية المايكروفون من زر 💡"
+        : "تعذر المايك الخلفي — اضغط زر «🎙️» الذهبي (مايك جوجل)");
+      const stripEl = document.getElementById("vhTranscriptStrip");
+      if (stripEl) stripEl.textContent = msg;
+      if (typeof showToast === "function") showToast(msg);
+      return;
+    }
+    if (d.type === "partial" || d.type === "final") {
+      const isFinal = d.type === "final";
+      const altsRaw = Array.isArray(d.alternatives) ? d.alternatives.filter(Boolean) : [];
+      if (!altsRaw.length) return;
+      vhLastActivityTs = Date.now();
+      const bestTxt = altsRaw[0];
+      const stripEl = document.getElementById("vhTranscriptStrip");
+      if (stripEl && bestTxt) {
+        stripEl.textContent = "« " + bestTxt.trim().split(/\s+/).slice(-7).join(" ") + " »";
+      }
+      const altsNorm = altsRaw
+        .map((t) => normalizeQuranic(t).split(" ").filter(Boolean))
+        .filter((arr) => arr.length > 0);
+      if (!altsNorm.length) return;
+
+      enqueueVhTask(async () => {
+        if (!vhActive || vhPausedForAudio || vhTransitioningPage) return;
+        if (isFinal) {
+          const hash = normalizeQuranic(bestTxt);
+          const now = Date.now();
+          if (hash && hash === vhLastFinalHash && (now - vhLastFinalTs) < 1500) return;
+          vhLastFinalHash = hash;
+          vhLastFinalTs = now;
+          if (vhLocatingMode) {
+            await processSpokenTokens(bestTxt.split(/\s+/).filter(Boolean), true, altsNorm);
+          } else {
+            const normFinals = altsNorm[0];
+            const unconsumed = stripAlreadyMatchedPrefix(normFinals);
+            const unconsumedAlts = altsNorm.map((toks) => stripAlreadyMatchedPrefix(toks)).filter((t) => t.length > 0);
+            vhUtteranceStartCursor = vhCursorIdx;
+            if (unconsumed.length > 0) {
+              await processSpokenTokens(unconsumed, true, unconsumedAlts);
+              vhUtteranceStartCursor = vhCursorIdx;
+            }
+          }
+        } else {
+          const normPartial = altsNorm[0];
+          const fresh = vhLocatingMode ? normPartial : stripAlreadyMatchedPrefix(normPartial);
+          const partialAlts = altsNorm.map((toks) => (vhLocatingMode ? toks : stripAlreadyMatchedPrefix(toks))).filter((t) => t.length > 0);
+          if (fresh.length > 0) {
+            await processSpokenTokens(fresh, false, partialAlts);
+          }
+        }
+      });
+    }
+  }
 
   if (!window.__TILAWAT_NATIVE_SPEECH_BOUND__) {
     window.__TILAWAT_NATIVE_SPEECH_BOUND__ = true;
-    window.addEventListener("tilawat-native-speech", (ev) => {
-      const d = ev?.detail || {};
-      if (!vhActive || vhPausedForAudio || vhTransitioningPage) return;
+    window.addEventListener("tilawat-native-speech", (ev) => handleNativeSpeechEvent(ev?.detail));
+  }
 
-      if (d.type === "start") {
-        vhListening = true;
-        vhLastActivityTs = Date.now();
-        syncDockHeaderUI();
-        return;
-      }
-      if (d.type === "speech_start") {
-        vhIsSpeaking = true;
-        vhLastActivityTs = Date.now();
-        return;
-      }
-      if (d.type === "speech_end") {
-        vhIsSpeaking = false;
-        vhLastActivityTs = Date.now();
-        return;
-      }
-      if (d.type === "rms") {
-        const rmsDb = Number(d.rms);
-        const fill = document.getElementById("vhMicLevelFill");
-        const hint = document.getElementById("vhMicLevelHint");
-        const pct = Math.min(100, Math.max(6, Math.round(((rmsDb + 2) / 12) * 100)));
-        if (fill) fill.style.width = pct + "%";
-        if (rmsDb > 3.2) {
-          vhQuietSince = Date.now();
-          if (hint) { hint.textContent = "🎙️ صوت واضح"; hint.style.color = "#6ee7b7"; }
-        } else if (Date.now() - vhQuietSince > 5500) {
-          if (hint) { hint.textContent = "🔊 ارفع صوتك قليلاً"; hint.style.color = "#fcd34d"; }
-        }
-        return;
-      }
-      if (d.type === "error") {
-        vhListening = false;
-        vhIsSpeaking = false;
-        syncDockHeaderUI();
-        if (d.code === 9 && typeof showToast === "function") {
-          showToast("يرجى السماح بصلاحية المايكروفون من زر 💡 لتشغيل التسميع الصوتي.");
-        } else if (typeof showToast === "function") {
-          showToast("تأكد من تفعيل خدمات Google الصوتية والاتصال بالإنترنت ثم اضغط زر المايك.");
-        }
-        return;
-      }
-      if (d.type === "partial" || d.type === "final") {
-        const isFinal = d.type === "final";
-        const altsRaw = Array.isArray(d.alternatives) ? d.alternatives.filter(Boolean) : [];
-        if (!altsRaw.length) return;
-        vhLastActivityTs = Date.now();
-        const bestTxt = altsRaw[0];
-        const stripEl = document.getElementById("vhTranscriptStrip");
-        if (stripEl && bestTxt) {
-          stripEl.textContent = "« " + bestTxt.trim().split(/\s+/).slice(-7).join(" ") + " »";
-        }
-        const altsNorm = altsRaw
-          .map((t) => normalizeQuranic(t).split(" ").filter(Boolean))
-          .filter((arr) => arr.length > 0);
-        if (!altsNorm.length) return;
+  function ensureNativeSpeechListener(nativeSpeech) {
+    if (vhNativeListenerAdded || !nativeSpeech || typeof nativeSpeech.addListener !== "function") return;
+    vhNativeListenerAdded = true;
+    try {
+      nativeSpeech.addListener("speech", (data) => handleNativeSpeechEvent(data));
+    } catch {}
+  }
 
-        enqueueVhTask(async () => {
-          if (!vhActive || vhPausedForAudio || vhTransitioningPage) return;
-          if (isFinal) {
-            const hash = normalizeQuranic(bestTxt);
-            const now = Date.now();
-            if (hash && hash === vhLastFinalHash && (now - vhLastFinalTs) < 1500) return;
-            vhLastFinalHash = hash;
-            vhLastFinalTs = now;
-            if (vhLocatingMode) {
-              await processSpokenTokens(bestTxt.split(/\s+/).filter(Boolean), true, altsNorm);
-            } else {
-              const normFinals = altsNorm[0];
-              const unconsumed = stripAlreadyMatchedPrefix(normFinals);
-              const unconsumedAlts = altsNorm.map((toks) => stripAlreadyMatchedPrefix(toks)).filter((t) => t.length > 0);
-              vhUtteranceStartCursor = vhCursorIdx;
-              if (unconsumed.length > 0) {
-                await processSpokenTokens(unconsumed, true, unconsumedAlts);
-                vhUtteranceStartCursor = vhCursorIdx;
-              }
-            }
-          } else {
-            const normPartial = altsNorm[0];
-            const fresh = vhLocatingMode ? normPartial : stripAlreadyMatchedPrefix(normPartial);
-            const partialAlts = altsNorm.map((toks) => (vhLocatingMode ? toks : stripAlreadyMatchedPrefix(toks))).filter((t) => t.length > 0);
-            if (fresh.length > 0) {
-              await processSpokenTokens(fresh, false, partialAlts);
-            }
-          }
-        });
+  async function triggerGoogleSpeechDialog() {
+    const nativeSpeech = getNativeSpeechPlugin();
+    if (!nativeSpeech || typeof nativeSpeech.startDialog !== "function") {
+      if (typeof showToast === "function") showToast("هذه الميزة مخصصة لنسخة تطبيق الأندرويد (APK).");
+      return;
+    }
+    stopSpeechEngine();
+    vhUsingNativeSpeech = true;
+    try {
+      const res = await nativeSpeech.startDialog({ lang: vhConfig.lang || "ar-SA" });
+      if (res && Array.isArray(res.alternatives) && res.alternatives.length) {
+        handleNativeSpeechEvent({ type: "final", alternatives: res.alternatives });
       }
-    });
+    } catch {
+      if (typeof showToast === "function") showToast("اسمح بصلاحية المايكروفون وتأكد من وجود تطبيق Google على الهاتف.");
+    }
   }
 
   function startSpeechEngine() {
     if (!vhActive || vhPausedForAudio || vhTransitioningPage) return;
     const nativeSpeech = getNativeSpeechPlugin();
     if (nativeSpeech && typeof nativeSpeech.start === "function") {
+      ensureNativeSpeechListener(nativeSpeech);
       stopSpeechEngine();
       vhUsingNativeSpeech = true;
       vhListening = true;
@@ -2263,8 +2296,8 @@
           syncDockHeaderUI();
           if (res.reason === "permission_required" && typeof showToast === "function") {
             showToast("اسمح بصلاحية المايكروفون ثم اضغط زر المايك مرة أخرى 🎙️");
-          } else if (res.reason === "unavailable" && typeof showToast === "function") {
-            showToast("يرجى تفعيل تطبيق Google على الهاتف لدعم التعرّف الصوتي.");
+          } else if (typeof showToast === "function") {
+            showToast("اضغط الزر الذهبي «🎙️» (مايك جوجل) للتسميع فوراً.");
           }
         }
       }).catch(() => {
@@ -2493,6 +2526,7 @@
   }
 
   document.getElementById("vhHelpGuideBtn")?.addEventListener("click", openVhHelpGuideModal);
+  document.getElementById("vhGoogleDialogBtn")?.addEventListener("click", triggerGoogleSpeechDialog);
 
   function startVhWatchdogAndMeter() {
     stopVhWatchdogAndMeter();
@@ -2510,7 +2544,8 @@
 
     const isNativeAndroidApk = Boolean(window.Capacitor?.isNativePlatform?.() || window.Capacitor?.Plugins?.TilawatAdhan);
     if (isNativeAndroidApk) {
-      // في أندرويد نترك المايك حصرياً لـ SpeechRecognition لمنع أي توقف مفاجئ، ونحرّك المؤشر من أحداث الكلام
+      if (vhUsingNativeSpeech) return; // في المحرك الأصلي v72 يصلنا مقياس RMS الحقيقي مباشرة من أندرويد
+      // احتياطي إذا لم يعمل المحرك الأصلي
       vhMicMeterRaf = setInterval(() => {
         if (!vhActive) return;
         const fill = document.getElementById("vhMicLevelFill");
