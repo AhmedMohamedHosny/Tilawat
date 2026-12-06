@@ -9719,7 +9719,7 @@ const REAL_LOCAL_VIDEOS = [
     reciterSelect.addEventListener("change", () => {
       const next = reciterSelect.value;
       if (MUSHAF_RECITERS[next]?.fullSurahOnly && ayahQueue.length > 0) {
-        showToast("الشيخ عبد الله القرافي للسورة كاملة فقط، ألغِ تحديد الآيات أولاً.");
+        showToast("هذا القارئ متاح للسورة كاملة فقط، ألغِ تحديد الآيات أولاً.");
         reciterSelect.value = currentReciter;
         return;
       }
@@ -10775,6 +10775,7 @@ document.getElementById("mutashabihatModal")?.addEventListener("click", (e) => {
   <script src="js/mushaf/mushaf-asbab-nuzul.js"></script>
   <script src="js/mushaf/mushaf-tadabbur.js"></script>
   <script src="js/mushaf/mushaf-tajweed.js"></script>
+  <script src="js/mushaf/mushaf-qiraat.js"></script>
   <script src="js/reels/reels-addons.js"></script>
   <script type="module" src="js/reels/studio-cloud-media.js"></script>
   <script src="js/core/global-audio-bridge.js"></script>

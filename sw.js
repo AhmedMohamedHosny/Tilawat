@@ -1,4 +1,4 @@
-const APP_CACHE = "tilawat-app-shell-v72";
+const APP_CACHE = "tilawat-app-shell-v73";
 const FONTS_CACHE = "tilawat-mushaf-fonts-v1";
 const HADITH_CACHE = "tilawat-hadith-books-v1";
 const OTA_CACHE = "tilawat-ota-live-v1";
@@ -92,7 +92,7 @@ if (
     url.hostname.includes("verses.quran.foundation") ||
     url.hostname.includes("fonts.googleapis.com") ||
     url.hostname.includes("fonts.gstatic.com") ||
-    (url.hostname.includes("cdn.jsdelivr.net") && (url.pathname.includes("quran-data-kfgqpc") || url.pathname.includes("pdfjs-dist"))) ||
+    (url.hostname.includes("cdn.jsdelivr.net") && (url.pathname.includes("quran-data-kfgqpc") || url.pathname.includes("Quran-Tajweed-Engine") || url.pathname.includes("pdfjs-dist"))) ||
     (url.hostname.includes("cdnjs.cloudflare.com") && url.pathname.includes("pdf.js"))
   ) {
     event.respondWith(
