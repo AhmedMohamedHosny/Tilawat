@@ -585,21 +585,96 @@
 
   function cleanCompareHaraka(w) {
     let s = String(w || "");
+    // 1) تحويل تنوين KFGQPC المفتوح (\u08F0-\u08F2) إلى تنوين قياسي قبل التنظيف
+    s = s.replace(/\u08F0/g, "\u064B").replace(/\u08F1/g, "\u064C").replace(/\u08F2/g, "\u064D");
+    // 2) توحيد الياء الفارسية والكاف والهاء المستخدمة في خطوط مجمع الملك فهد
+    s = s.replace(/\u06CC/g, "ي").replace(/[\u06A9\u06AA]/g, "ك").replace(/[\u06C1\u06D5]/g, "ه");
+    // 3) توحيد الهمزة على الكشيدة (ـٔ / ـٕ)
     s = s.replace(/\u0640([\u064B-\u0652]*)\u0654/g, "ء$1");
     s = s.replace(/\u0640([\u064B-\u0652]*)\u0655/g, "ء$1");
+    // 4) معالجة الألف الخنجرية فوق الألف المقصورة (ىٰ -> ى) قبل استبدال الخنجرية
+    s = s.replace(/ى\u0670/g, "ى").replace(/\u0670ى/g, "ى");
+    // 5) إزالة علامات الوقف والرسم العثماني الصورية غير الصوتية
     s = s.replace(/[\u06D6-\u06E4\u06E7-\u06ED\u0640\u0652\u06E1\u0653\u0654\u0655\u0656\u0657\u08D3-\u08FF\u200C\u200D]/g, "");
-    s = s.replace(/ٱ/g, "ا").replace(/\u0670/g, "ا").replace(/آ/g, "ا");
-    if (s.length) {
-      const head = s[0].replace(/[أإٱ]/g, "ا");
-      const tail = s.slice(1).replace(/[أإؤئ]/g, "ء");
-      s = head + tail;
-    }
+    // 6) توحيد ألف الوصل والألف الخنجرية والهمز الممدود (مع إبقاء ؤ/ئ -> ء لالتقاط إبدال مؤمنين ⇄ مومنين)
+    s = s.replace(/ٱ/g, "ا").replace(/\u0670/g, "ا");
+    s = s.replace(/ء\u064E?ا/g, "ا");
+    s = s.replace(/[أإآ]/g, "ا");
+    s = s.replace(/[ؤئ]/g, "ء");
     s = s.replace(/ى/g, "ي");
+    // 7) إزالة الفتحة الزائدة على ألف (اَلْ ⇄ ٱلْ)
+    s = s.replace(/^ا\u064E(ل)/, "ا$1");
+    s = s.replace(/^([وفبلك][\u064E\u0650]?)ا\u064E(ل)/, "$1ا$2");
+    // 8) إزالة الحركة الزائدة قبل حرف المد المجانس (ذٰلِكَ == ذَٰلِكَ، كِتابُ == كِتَابُ، تَكْفُرونَ == تَكْفُرُونَ)
+    s = s.replace(/\u064Eا/g, "ا");
+    s = s.replace(/\u064Fو(?![\u064B-\u0651])/g, "و");
+    s = s.replace(/\u0650ي(?![\u064B-\u0651])/g, "ي");
+    // 9) ألف الجماعة الصامتة وألف التنوين
     s = s.replace(/وا$/, "و");
+    s = s.replace(/\u064Bا$/, "\u064B").replace(/ا\u064B$/, "\u064B");
+    // 10) الشدة على أول حرف في الكلمة الناتجة عن إدغام الكلمة السابقة فقط
     s = s.replace(/^(.)([\u064B-\u0650]*)\u0651([\u064B-\u0650]*)/, "$1$2$3");
+    // 11) توحيد ترتيب الحركات وتقليص الألف المكررة
     s = s.replace(/[\u064B-\u0651]+/g, (m) => m.split("").sort().join(""));
     s = s.replace(/ا+/g, "ا");
     return s.trim();
+  }
+
+  function splitArabicClusters(word) {
+    const m = String(word || "").match(/[^\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF][\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF]*/g);
+    return m || [];
+  }
+
+  function cleanSingleCluster(c) {
+    let s = String(c || "");
+    s = s.replace(/\u08F0/g, "\u064B").replace(/\u08F1/g, "\u064C").replace(/\u08F2/g, "\u064D");
+    s = s.replace(/\u06CC/g, "ي").replace(/[\u06A9\u06AA]/g, "ك").replace(/[\u06C1\u06D5]/g, "ه");
+    s = s.replace(/[\u06D6-\u06E4\u06E7-\u06ED\u0640\u0652\u06E1\u0653\u0654\u0655\u0656\u0657\u08D3-\u08FF\u200C\u200D]/g, "");
+    s = s.replace(/[ٱأإآ]/g, "ا").replace(/\u0670/g, "").replace(/ى/g, "ي");
+    s = s.replace(/[\u064B-\u0651]+/g, (m) => m.split("").sort().join(""));
+    return s;
+  }
+
+  // تلوين الحرف المخالف فقط داخل الكلمة بدون كسر اتصال الحروف العربية (مطابق لمصحف ورش وشعبة)
+  function buildLetterDiffHtml(rwWord, hafsWord, cls) {
+    const rc = splitArabicClusters(rwWord);
+    const hc = splitArabicClusters(hafsWord);
+    if (!rc.length) return safeEsc(rwWord);
+
+    if (cls === "rw-diff-silah") {
+      const cut = Math.max(0, rc.length - (/[وۥۦ]/.test(rc[rc.length - 1]) ? 2 : 1));
+      return safeEsc(rc.slice(0, cut).join("")) + '<span class="rw-diff-char ' + cls + '">' + safeEsc(rc.slice(cut).join("")) + '</span>';
+    }
+    if (cls === "rw-diff-badal" || cls === "rw-diff-imalah" || cls === "rw-diff-ra" || cls === "rw-diff-lam" || cls === "rw-diff-leen") {
+      // تلوين الموضع المستهدف بدقة
+      const targetIdx = rc.findIndex((cl) => {
+        if (cls === "rw-diff-badal") return /[ءأإآئؤ]/.test(cl) || /[\u0653]/.test(cl);
+        if (cls === "rw-diff-imalah") return /[\u06EA\u06EC\u065Cى]/.test(cl);
+        if (cls === "rw-diff-ra") return /ر/.test(cl);
+        if (cls === "rw-diff-lam") return /ل/.test(cl);
+        if (cls === "rw-diff-leen") return /[وي]/.test(cl);
+        return false;
+      });
+      if (targetIdx >= 0) {
+        const endIdx = Math.min(rc.length, targetIdx + (cls === "rw-diff-badal" ? 2 : 1));
+        return safeEsc(rc.slice(0, targetIdx).join("")) +
+          '<span class="rw-diff-char ' + cls + '">' + safeEsc(rc.slice(targetIdx, endIdx).join("")) + '</span>' +
+          safeEsc(rc.slice(endIdx).join(""));
+      }
+    }
+
+    let p = 0;
+    while (p < rc.length && p < hc.length && cleanSingleCluster(rc[p]) === cleanSingleCluster(hc[p])) p++;
+    let sf = 0;
+    while (sf < (rc.length - p) && sf < (hc.length - p) && cleanSingleCluster(rc[rc.length - 1 - sf]) === cleanSingleCluster(hc[hc.length - 1 - sf])) sf++;
+
+    const midEnd = rc.length - sf;
+    if (midEnd <= p || (p === 0 && sf === 0)) {
+      return '<span class="rw-diff-char ' + cls + '">' + safeEsc(rwWord) + '</span>';
+    }
+    return safeEsc(rc.slice(0, p).join("")) +
+      '<span class="rw-diff-char ' + cls + '">' + safeEsc(rc.slice(p, midEnd).join("")) + '</span>' +
+      safeEsc(rc.slice(midEnd).join(""));
   }
 
   function skeletonLetters(w) {
@@ -851,7 +926,7 @@
     const origBox = pageEl.querySelector(".page-lines-box:not(.tajweed-lines-box):not(.riwayah-lines-box)");
     if (!frame || !origBox) return;
 
-    const sig = activeRiwayahKey + "_" + p + (activeRiwayahIsUsoolMode ? "_usool" : "_v75");
+    const sig = activeRiwayahKey + "_" + p + (activeRiwayahIsUsoolMode ? "_usool" : "_v76");
     let rwBox = frame.querySelector(".riwayah-lines-box");
     if (rwBox && rwBox.dataset.renderedSig === sig) {
       requestAnimationFrame(() => fitRiwayahBoxLines(rwBox));
@@ -950,7 +1025,8 @@
             const nextRwWord = (rwCur >= 0 && rwCur < rwStream.length) ? rwStream[rwCur] : "";
             const diff = classifyWordDiffVsHafs(rwWord, hafsText, activeRiwayahKey, nextRwWord);
             if (diff) {
-              wordEl.classList.add("rw-diff-word", diff.cls);
+              wordEl.classList.add("rw-diff-word", "has-char-diff");
+              wordEl.innerHTML = buildLetterDiffHtml(rwWord, hafsText, diff.cls);
               wordEl.dataset.diffLabel = diff.label;
               wordEl.dataset.hafsOrig = hafsText;
               wordEl.dataset.rwWord = rwWord;
@@ -1446,6 +1522,8 @@
       .riwayah-lines-box .qcf-word.rw-end-qcf { font-size: 0.94em; color: var(--mushaf-accent); }
 
       /* ألوان تلوين الاختلافات عن رواية حفص (نهاري — مطابقة لمصاحف القراءات الملونة) */
+      .riwayah-lines-box .rw-diff-char { display: inline; padding: 0; margin: 0; border: none; background: transparent; }
+      .riwayah-lines-box .rw-diff-word.has-char-diff { color: inherit !important; background: transparent !important; border: none !important; padding: 0 !important; }
       .riwayah-lines-box .rw-diff-word {
         border-radius: 4px;
         padding: 0 1px;

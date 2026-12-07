@@ -52,13 +52,13 @@ jobs:
             return 1
           }
 
-          # روابط الأذان المصحّحة والمطابقة 100% لأسماء المؤذنين
-          fetch_valid_adhan www/assets/adhan/adhan_makkah.mp3 "https://www.islamcan.com/audio/adhan/azan1.mp3" || true
-          fetch_valid_adhan www/assets/adhan/adhan_madinah.mp3 "https://www.islamcan.com/audio/adhan/azan2.mp3" || true
-          fetch_valid_adhan www/assets/adhan/adhan_afasy.mp3 "https://www.islamcan.com/audio/adhan/azan19.mp3" "https://cdn.aladhan.com/audio/adhans/a9.mp3" || true
-          fetch_valid_adhan www/assets/adhan/adhan_egypt.mp3 "https://cdn.aladhan.com/audio/adhans/a1.mp3" "https://www.islamcan.com/audio/adhan/azan3.mp3" || true
-          fetch_valid_adhan www/assets/adhan/adhan_aqsa.mp3 "https://www.islamcan.com/audio/adhan/azan6.mp3" "https://cdn.aladhan.com/audio/adhans/a7.mp3" || true
+          # روابط الأذان المصحّحة والمطابقة 100% (v76)
+          fetch_valid_adhan www/assets/adhan/adhan_afasy.mp3 "https://cdn.aladhan.com/audio/adhans/a9.mp3" || true
+          fetch_valid_adhan www/assets/adhan/adhan_egypt.mp3 "https://cdn.aladhan.com/audio/adhans/a1.mp3" || true
           fetch_valid_adhan www/assets/adhan/adhan_tilawat_calm.mp3 "https://cdn.aladhan.com/audio/adhans/a4.mp3" || true
+          fetch_valid_adhan www/assets/adhan/adhan_aqsa.mp3 "https://cdn.aladhan.com/audio/adhans/a7.mp3" || true
+          fetch_valid_adhan www/assets/adhan/adhan_makkah.mp3 "https://media.blubrry.com/muslim_central_quran/podcasts.qurancentral.com/adhan/adhan-makkah.mp3" "https://cdn.aladhan.com/audio/adhans/a2.mp3" || true
+          fetch_valid_adhan www/assets/adhan/adhan_madinah.mp3 "https://media.blubrry.com/muslim_central_quran/podcasts.qurancentral.com/adhan/adhan-madinah.mp3" "https://cdn.aladhan.com/audio/adhans/a3.mp3" || true
 
           ls -lh www/assets/adhan/
 
@@ -1725,7 +1725,7 @@ jobs:
                   destroyRecognizer();
                   try {
                       Context ctx = getActivity() != null ? getActivity() : getContext();
-                      ComponentName comp = !triedDefaultFallback ? resolveBestRecognitionService(ctx) : null;
+                      ComponentName comp = triedDefaultFallback ? resolveBestRecognitionService(ctx) : null;
                       if (comp != null) {
                           recognizer = SpeechRecognizer.createSpeechRecognizer(ctx, comp);
                       } else {
@@ -1796,6 +1796,7 @@ jobs:
                       it.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
                       it.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 6000);
                       it.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 4500);
+                      it.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, ctx.getPackageName());
                       recognizer.startListening(it);
                   } catch (Exception e) {
                       consecutiveErrors++;

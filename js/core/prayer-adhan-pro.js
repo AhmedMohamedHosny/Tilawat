@@ -18,28 +18,36 @@
   // ================= 1. قائمة المؤذنين (مدمجة أوفلاين في APK + احتياطي أونلاين) =================
   const MUEZZINS = [
     {
-      id: "adhan_makkah",
-      name: "أذان المسجد الحرام (الشيخ علي أحمد ملا)",
-      short: "المسجد الحرام • مكة",
-      local: "assets/adhan/adhan_makkah.mp3",
-      online: "https://www.islamcan.com/audio/adhan/azan1.mp3",
-      urls: ["https://www.islamcan.com/audio/adhan/azan1.mp3"]
-    },
-    {
-      id: "adhan_madinah",
-      name: "أذان المسجد النبوي الشريف (المشهور)",
-      short: "المسجد النبوي الشريف",
-      local: "assets/adhan/adhan_madinah.mp3",
-      online: "https://www.islamcan.com/audio/adhan/azan2.mp3",
-      urls: ["https://www.islamcan.com/audio/adhan/azan2.mp3"]
-    },
-    {
       id: "adhan_afasy",
       name: "الشيخ مشاري راشد العفاسي",
       short: "مشاري العفاسي",
       local: "assets/adhan/adhan_afasy.mp3",
-      online: "https://www.islamcan.com/audio/adhan/azan19.mp3",
-      urls: ["https://www.islamcan.com/audio/adhan/azan19.mp3", "https://cdn.aladhan.com/audio/adhans/a9.mp3"]
+      online: "https://cdn.aladhan.com/audio/adhans/a9.mp3",
+      urls: ["https://cdn.aladhan.com/audio/adhans/a9.mp3"]
+    },
+    {
+      id: "adhan_makkah",
+      name: "أذان المسجد الحرام (مكة المكرمة)",
+      short: "المسجد الحرام • مكة",
+      local: "assets/adhan/adhan_makkah.mp3",
+      online: "https://media.blubrry.com/muslim_central_quran/podcasts.qurancentral.com/adhan/adhan-makkah.mp3",
+      urls: [
+        "https://media.blubrry.com/muslim_central_quran/podcasts.qurancentral.com/adhan/adhan-makkah.mp3",
+        "https://www.islamcan.com/audio/adhan/azan1.mp3",
+        "https://cdn.aladhan.com/audio/adhans/a2.mp3"
+      ]
+    },
+    {
+      id: "adhan_madinah",
+      name: "أذان المسجد النبوي الشريف",
+      short: "المسجد النبوي",
+      local: "assets/adhan/adhan_madinah.mp3",
+      online: "https://media.blubrry.com/muslim_central_quran/podcasts.qurancentral.com/adhan/adhan-madinah.mp3",
+      urls: [
+        "https://media.blubrry.com/muslim_central_quran/podcasts.qurancentral.com/adhan/adhan-madinah.mp3",
+        "https://www.islamcan.com/audio/adhan/azan2.mp3",
+        "https://cdn.aladhan.com/audio/adhans/a3.mp3"
+      ]
     },
     {
       id: "adhan_egypt",
@@ -47,15 +55,7 @@
       short: "الأذان المصري",
       local: "assets/adhan/adhan_egypt.mp3",
       online: "https://cdn.aladhan.com/audio/adhans/a1.mp3",
-      urls: ["https://cdn.aladhan.com/audio/adhans/a1.mp3", "https://www.islamcan.com/audio/adhan/azan3.mp3"]
-    },
-    {
-      id: "adhan_aqsa",
-      name: "أذان المسجد الأقصى المبارك",
-      short: "المسجد الأقصى",
-      local: "assets/adhan/adhan_aqsa.mp3",
-      online: "https://www.islamcan.com/audio/adhan/azan6.mp3",
-      urls: ["https://www.islamcan.com/audio/adhan/azan6.mp3", "https://cdn.aladhan.com/audio/adhans/a7.mp3"]
+      urls: ["https://cdn.aladhan.com/audio/adhans/a1.mp3"]
     },
     {
       id: "adhan_tilawat_calm",
@@ -66,27 +66,28 @@
       urls: ["https://cdn.aladhan.com/audio/adhans/a4.mp3"]
     },
     {
+      id: "adhan_aqsa",
+      name: "أذان المسجد الأقصى المبارك",
+      short: "المسجد الأقصى",
+      local: "assets/adhan/adhan_aqsa.mp3",
+      online: "https://cdn.aladhan.com/audio/adhans/a7.mp3",
+      urls: ["https://cdn.aladhan.com/audio/adhans/a7.mp3"]
+    },
+    {
       id: "adhan_qatami",
       name: "الشيخ ناصر القطامي",
       short: "ناصر القطامي",
-      local: "assets/adhan/adhan_afasy.mp3",
-      archiveQuery: "ناصر القطامي اذان",
-      urls: []
-    },
-    {
-      id: "adhan_madinah_bukhari",
-      name: "الشيخ عصام بخاري (المسجد النبوي)",
-      short: "عصام بخاري • النبوي",
-      local: "assets/adhan/adhan_madinah.mp3",
-      archiveQuery: "عصام بخاري اذان المسجد النبوي",
-      urls: []
+      local: "assets/adhan/adhan_tilawat_calm.mp3",
+      online: "https://media.blubrry.com/muslim_central_quran/podcasts.qurancentral.com/adhan/nasser-al-qatami-adhan.mp3",
+      archiveQuery: '"ناصر القطامي" اذان',
+      urls: ["https://media.blubrry.com/muslim_central_quran/podcasts.qurancentral.com/adhan/nasser-al-qatami-adhan.mp3"]
     },
     {
       id: "adhan_rifaat",
-      name: "الشيخ محمد رفعت (الأذان المصري التراثي)",
+      name: "الشيخ محمد رفعت",
       short: "محمد رفعت",
       local: "assets/adhan/adhan_egypt.mp3",
-      archiveQuery: "اذان محمد رفعت",
+      archiveQuery: '"محمد رفعت" اذان',
       urls: []
     },
     {
@@ -94,15 +95,15 @@
       name: "الشيخ عبد الباسط عبد الصمد",
       short: "عبد الباسط عبد الصمد",
       local: "assets/adhan/adhan_egypt.mp3",
-      archiveQuery: "اذان عبد الباسط عبد الصمد",
+      archiveQuery: '"عبد الباسط" اذان',
       urls: []
     },
     {
-      id: "adhan_tobar",
-      name: "الشيخ نصر الدين طوبار",
-      short: "نصر الدين طوبار",
-      local: "assets/adhan/adhan_egypt.mp3",
-      archiveQuery: "اذان نصر الدين طوبار",
+      id: "adhan_custom",
+      name: "📁 صوت أذان خاص من جهازك (MP3)",
+      short: "أذانك المخصص",
+      isCustomLocal: true,
+      local: "assets/adhan/adhan_afasy.mp3",
       urls: []
     }
   ];
@@ -389,14 +390,47 @@
     });
   }
 
+  // مسح الكاش القديم للأذان من الإصدارات السابقة
+  try { localStorage.removeItem("tilawat_archive_adhan_v1"); } catch {}
   let archiveAdhanUrlCache = {};
-  try { archiveAdhanUrlCache = JSON.parse(localStorage.getItem("tilawat_archive_adhan_v1") || "{}"); } catch {}
+  try { archiveAdhanUrlCache = JSON.parse(localStorage.getItem("tilawat_archive_adhan_v2") || "{}"); } catch {}
+
+  const CUSTOM_ADHAN_DB = "TilawatCustomAdhanDB";
+  let activeCustomAdhanUrl = null;
+
+  function openCustomAdhanDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(CUSTOM_ADHAN_DB, 1);
+      req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains("audio")) req.result.createObjectStore("audio"); };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  async function saveCustomAdhanBlob(file) {
+    const db = await openCustomAdhanDB();
+    return new Promise((res, rej) => {
+      const tx = db.transaction("audio", "readwrite");
+      tx.objectStore("audio").put({ blob: file, name: file.name }, "custom_adhan");
+      tx.oncomplete = () => res(true);
+      tx.onerror = () => rej(tx.error);
+    });
+  }
+  async function loadCustomAdhanBlob() {
+    try {
+      const db = await openCustomAdhanDB();
+      return new Promise((res) => {
+        const req = db.transaction("audio", "readonly").objectStore("audio").get("custom_adhan");
+        req.onsuccess = () => res(req.result || null);
+        req.onerror = () => res(null);
+      });
+    } catch { return null; }
+  }
 
   async function resolveNamedArchiveAdhan(m) {
     if (!m || !m.archiveQuery) return null;
     if (archiveAdhanUrlCache[m.id]) return archiveAdhanUrlCache[m.id];
     try {
-      const api = "https://archive.org/advancedsearch.php?q=" + encodeURIComponent("(" + m.archiveQuery + ") AND mediatype:audio") + "&fl[]=identifier&fl[]=title&rows=5&output=json";
+      const api = "https://archive.org/advancedsearch.php?q=" + encodeURIComponent(m.archiveQuery + " AND mediatype:audio") + "&fl[]=identifier&fl[]=title&rows=6&output=json";
       const r = await fetch(api);
       if (!r.ok) return null;
       const j = await r.json();
@@ -405,11 +439,19 @@
         const mr = await fetch("https://archive.org/metadata/" + encodeURIComponent(d.identifier) + "/files");
         if (!mr.ok) continue;
         const mj = await mr.json();
-        const mp3 = (mj.result || []).find((f) => f.name && f.name.toLowerCase().endsWith(".mp3") && Number(f.size || 0) > 25000);
+        // التأكد أن الملف MP3 قصير (أذان فعلي أقل من 6 دقائق وليس محاضرة طويلة!)
+        const mp3 = (mj.result || []).find((f) => {
+          if (!f.name || !f.name.toLowerCase().endsWith(".mp3")) return false;
+          const sz = Number(f.size || 0);
+          const dur = Number(f.length || 0);
+          if (sz < 20000 || sz > 9 * 1024 * 1024) return false;
+          if (dur > 360) return false;
+          return true;
+        });
         if (mp3) {
           const url = "https://archive.org/download/" + encodeURIComponent(d.identifier) + "/" + encodeURIComponent(mp3.name);
           archiveAdhanUrlCache[m.id] = url;
-          try { localStorage.setItem("tilawat_archive_adhan_v1", JSON.stringify(archiveAdhanUrlCache)); } catch {}
+          try { localStorage.setItem("tilawat_archive_adhan_v2", JSON.stringify(archiveAdhanUrlCache)); } catch {}
           return url;
         }
       }
@@ -417,12 +459,15 @@
     return null;
   }
 
+  let previewLoadTimeout = null;
   async function playMuezzinAudio(muezzinId, isTestBtn = false) {
     const m = MUEZZINS.find((x) => x.id === muezzinId) || MUEZZINS[0];
     if (isTestBtn && isPreviewingId === m.id && !previewAudio.paused) {
+      clearTimeout(previewLoadTimeout);
       stopPreviewAdhan();
       return;
     }
+    clearTimeout(previewLoadTimeout);
     stopPreviewAdhan();
     const mainAudio = document.getElementById("audioElement");
     if (mainAudio && !mainAudio.paused) mainAudio.pause();
@@ -440,31 +485,67 @@
     }
 
     const sources = [];
-    if (m.archiveQuery) {
-      toast("⏳ جاري جلب أذان " + m.short + "...");
-      const resolvedUrl = await resolveNamedArchiveAdhan(m);
-      if (isPreviewingId !== m.id) return;
-      if (resolvedUrl) sources.push(resolvedUrl);
-    }
-    if (Array.isArray(m.urls) && m.urls.length) sources.push(...m.urls);
-    else if (m.online) sources.push(m.online);
-    if (m.local) sources.push(m.local);
-
-    // عند عدم وجود إنترنت نبدأ فوراً بالملف الأوفلاين المدمج
-    if (navigator.onLine === false && m.local) {
-      sources.unshift(m.local);
+    if (m.isCustomLocal) {
+      const rec = await loadCustomAdhanBlob();
+      if (rec?.blob) {
+        if (activeCustomAdhanUrl) URL.revokeObjectURL(activeCustomAdhanUrl);
+        activeCustomAdhanUrl = URL.createObjectURL(rec.blob);
+        sources.push(activeCustomAdhanUrl);
+      } else {
+        stopPreviewAdhan();
+        let inp = document.getElementById("tpCustomAdhanInput");
+        if (!inp) {
+          inp = document.createElement("input");
+          inp.type = "file";
+          inp.accept = "audio/*";
+          inp.id = "tpCustomAdhanInput";
+          inp.style.display = "none";
+          document.body.appendChild(inp);
+          inp.addEventListener("change", async (ev) => {
+            const f = ev.target.files?.[0];
+            ev.target.value = "";
+            if (!f) return;
+            await saveCustomAdhanBlob(f);
+            settings.muezzinId = "adhan_custom";
+            saveSettings();
+            toast("✅ تم حفظ صوت الأذان الخاص بك أوفلاين: " + f.name);
+            playMuezzinAudio("adhan_custom", true);
+          });
+        }
+        inp.click();
+        return;
+      }
+    } else {
+      if (Array.isArray(m.urls) && m.urls.length) sources.push(...m.urls);
+      else if (m.online) sources.push(m.online);
+      if (m.archiveQuery) {
+        const resolvedUrl = await resolveNamedArchiveAdhan(m);
+        if (isPreviewingId !== m.id) return;
+        if (resolvedUrl) sources.push(resolvedUrl);
+      }
+      if (m.local) sources.push(m.local);
+      if (navigator.onLine === false && m.local) sources.unshift(m.local);
     }
 
     let idx = 0;
     const tryNext = () => {
+      clearTimeout(previewLoadTimeout);
       if (isPreviewingId !== m.id) return;
       if (idx >= sources.length) {
         stopPreviewAdhan();
-        toast("تعذر تشغيل صوت الأذان — تأكد من الاتصال بالإنترنت.");
+        toast("تعذر تشغيل صوت الأذان — تأكد من الاتصال بالإنترنت أو اختر مؤذناً آخر.");
         return;
       }
-      previewAudio.src = sources[idx++];
+      const nextUrl = sources[idx++];
+      previewAudio.src = nextUrl;
       previewAudio.load();
+      // مؤقت أمان 4.5 ثانية حتى لا يعلق أي سيرفر بطيء
+      previewLoadTimeout = setTimeout(() => {
+        if (isPreviewingId === m.id && previewAudio.paused && previewAudio.readyState < 2) {
+          tryNext();
+        }
+      }, 4500);
+      previewAudio.onplaying = () => clearTimeout(previewLoadTimeout);
       previewAudio.play().catch(() => tryNext());
     };
     previewAudio.onerror = () => tryNext();

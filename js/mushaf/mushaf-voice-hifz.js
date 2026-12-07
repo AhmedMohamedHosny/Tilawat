@@ -2153,20 +2153,31 @@
   const getNativeSpeechPlugin = () => window.Capacitor?.Plugins?.TilawatSpeech || null;
   let vhUsingNativeSpeech = false;
   let vhNativeListenerAdded = false;
+  let vhNativeConfirmed = false;
+  let vhNativeReadyTimer = null;
+  let vhPreferWebSpeech = false;
   let vhWebErrorStreak = 0;
+
+  function clearNativeReadyTimer() {
+    if (vhNativeReadyTimer) { clearTimeout(vhNativeReadyTimer); vhNativeReadyTimer = null; }
+  }
 
   function handleNativeSpeechEvent(d) {
     if (!d || !vhActive || vhPausedForAudio || vhTransitioningPage) return;
 
     if (d.type === "start") {
+      clearNativeReadyTimer();
+      vhNativeConfirmed = true;
       vhListening = true;
       vhLastActivityTs = Date.now();
       syncDockHeaderUI();
       const hint = document.getElementById("vhMicLevelHint");
-      if (hint) { hint.textContent = "🎙️ يستمع الآن..."; hint.style.color = "#6ee7b7"; }
+      if (hint) { hint.textContent = "🎙️ يستمع الآن (اقرأ)..."; hint.style.color = "#6ee7b7"; }
       return;
     }
     if (d.type === "speech_start") {
+      clearNativeReadyTimer();
+      vhNativeConfirmed = true;
       vhIsSpeaking = true;
       vhLastActivityTs = Date.now();
       return;
@@ -2177,12 +2188,14 @@
       return;
     }
     if (d.type === "rms") {
+      clearNativeReadyTimer();
+      vhNativeConfirmed = true;
       const rmsDb = Number(d.rms);
       const fill = document.getElementById("vhMicLevelFill");
       const hint = document.getElementById("vhMicLevelHint");
       const pct = Math.min(100, Math.max(6, Math.round(((rmsDb + 2) / 12) * 100)));
       if (fill) fill.style.width = pct + "%";
-      if (rmsDb > 2.5) {
+      if (rmsDb > 2.2) {
         vhQuietSince = Date.now();
         if (hint) { hint.textContent = "🎙️ صوت واضح"; hint.style.color = "#6ee7b7"; }
       } else if (Date.now() - vhQuietSince > 5500) {
@@ -2191,18 +2204,28 @@
       return;
     }
     if (d.type === "error") {
+      clearNativeReadyTimer();
+      vhUsingNativeSpeech = false;
       vhListening = false;
       vhIsSpeaking = false;
+      // إذا فشل المايك الخلفي الأصلي وكان متصفح WebView يدعم SpeechRecClass ننتقل له فوراً زي الأول!
+      if (d.code !== 9 && SpeechRecClass && !vhPreferWebSpeech) {
+        vhPreferWebSpeech = true;
+        startSpeechEngine();
+        return;
+      }
       syncDockHeaderUI();
       const msg = d.message || (d.code === 9
-        ? "يرجى السماح بصلاحية المايكروفون من زر 💡"
-        : "تعذر المايك الخلفي — اضغط زر «🎙️» الذهبي (مايك جوجل)");
+        ? "اسمح بصلاحية المايكروفون من زر 💡 ثم اضغط المايك"
+        : "اضغط زر «🎙️» الذهبي (مايك جوجل) للتسميع فوراً");
       const stripEl = document.getElementById("vhTranscriptStrip");
       if (stripEl) stripEl.textContent = msg;
       if (typeof showToast === "function") showToast(msg);
       return;
     }
     if (d.type === "partial" || d.type === "final") {
+      clearNativeReadyTimer();
+      vhNativeConfirmed = true;
       const isFinal = d.type === "final";
       const altsRaw = Array.isArray(d.alternatives) ? d.alternatives.filter(Boolean) : [];
       if (!altsRaw.length) return;
@@ -2265,9 +2288,15 @@
   async function triggerGoogleSpeechDialog() {
     const nativeSpeech = getNativeSpeechPlugin();
     if (!nativeSpeech || typeof nativeSpeech.startDialog !== "function") {
-      if (typeof showToast === "function") showToast("هذه الميزة مخصصة لنسخة تطبيق الأندرويد (APK).");
+      if (SpeechRecClass) {
+        vhPreferWebSpeech = true;
+        startSpeechEngine();
+        return;
+      }
+      if (typeof showToast === "function") showToast("افتح التطبيق على Chrome أو آخر نسخة APK للتعرف الصوتي.");
       return;
     }
+    clearNativeReadyTimer();
     stopSpeechEngine();
     vhUsingNativeSpeech = true;
     try {
@@ -2282,32 +2311,78 @@
 
   function startSpeechEngine() {
     if (!vhActive || vhPausedForAudio || vhTransitioningPage) return;
+    clearNativeReadyTimer();
     const nativeSpeech = getNativeSpeechPlugin();
-    if (nativeSpeech && typeof nativeSpeech.start === "function") {
+
+    // في APK نجرّب المحرك الأصلي بدون stop مسبق (لمنع التعارض) مع مؤقت أمان 2.5 ثانية للانتقال التلقائي لمحرك المتصفح زي الأول
+    if (nativeSpeech && typeof nativeSpeech.start === "function" && !vhPreferWebSpeech) {
       ensureNativeSpeechListener(nativeSpeech);
-      stopSpeechEngine();
+      if (vhRecognition) {
+        const oldR = vhRecognition;
+        vhRecognition = null;
+        try { oldR.onend = null; oldR.stop(); } catch {}
+      }
       vhUsingNativeSpeech = true;
+      vhNativeConfirmed = false;
       vhListening = true;
       vhLastActivityTs = Date.now();
       syncDockHeaderUI();
+      const hint = document.getElementById("vhMicLevelHint");
+      if (hint) { hint.textContent = "⏳ جاري تشغيل المايك..."; hint.style.color = "#fcd34d"; }
+
       nativeSpeech.start({ lang: vhConfig.lang || "ar-SA" }).then((res) => {
+        if (!vhActive) return;
         if (res && res.started === false) {
+          clearNativeReadyTimer();
+          vhUsingNativeSpeech = false;
           vhListening = false;
-          syncDockHeaderUI();
-          if (res.reason === "permission_required" && typeof showToast === "function") {
-            showToast("اسمح بصلاحية المايكروفون ثم اضغط زر المايك مرة أخرى 🎙️");
-          } else if (typeof showToast === "function") {
-            showToast("اضغط الزر الذهبي «🎙️» (مايك جوجل) للتسميع فوراً.");
+          if (res.reason === "permission_required") {
+            syncDockHeaderUI();
+            if (typeof showToast === "function") showToast("اسمح بصلاحية المايكروفون ثم اضغط زر المايك 🎙️");
+          } else if (SpeechRecClass) {
+            vhPreferWebSpeech = true;
+            startSpeechEngine();
+          } else {
+            syncDockHeaderUI();
+            triggerGoogleSpeechDialog();
           }
         }
       }).catch(() => {
-        vhListening = false;
-        syncDockHeaderUI();
+        clearNativeReadyTimer();
+        vhUsingNativeSpeech = false;
+        if (SpeechRecClass) {
+          vhPreferWebSpeech = true;
+          startSpeechEngine();
+        } else {
+          vhListening = false;
+          syncDockHeaderUI();
+        }
       });
+
+      // مؤقت الأمان: لو لم يصل onReadyForSpeech أو صوت خلال 2.5 ثانية نحول فوراً لمحرك المتصفح (زي الأول) أو مايك جوجل
+      vhNativeReadyTimer = setTimeout(() => {
+        if (!vhActive || !vhUsingNativeSpeech || vhNativeConfirmed) return;
+        try { nativeSpeech.stop().catch(() => {}); } catch {}
+        vhUsingNativeSpeech = false;
+        if (SpeechRecClass) {
+          vhPreferWebSpeech = true;
+          startSpeechEngine();
+        } else {
+          vhListening = false;
+          syncDockHeaderUI();
+          triggerGoogleSpeechDialog();
+        }
+      }, 2600);
       return;
     }
+
     vhUsingNativeSpeech = false;
-    if (!SpeechRecClass) return;
+    if (!SpeechRecClass) {
+      if (nativeSpeech && typeof nativeSpeech.startDialog === "function") {
+        triggerGoogleSpeechDialog();
+      }
+      return;
+    }
     stopSpeechEngine();
 
     try {
@@ -2603,7 +2678,7 @@
   }
 
   function startVoiceHifzSession() {
-    try { window.Capacitor?.Plugins?.TilawatAdhan?.requestMicPermission?.(); } catch {}
+    vhPreferWebSpeech = false;
     if (!SpeechRecClass && !getNativeSpeechPlugin()) {
       if (typeof showToast === "function") {
         showToast("متصفحك الحالي لا يدعم التعرف الصوتي — افتح التطبيق على Chrome أو Edge أو Safari.");
