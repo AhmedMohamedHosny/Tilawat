@@ -236,7 +236,43 @@
     document.head.appendChild(style);
   }
 
-  // ================= 2. HLS.JS LOADER FOR HARAMAIN LIVE TV =================
+  // ================= 2. محرك بث الحرمين الشريفين متعدد المصادر (v79) =================
+  const HARAM_CHANNELS_CONFIG = [
+    {
+      key: "makkah",
+      name: "قناة القرآن الكريم • المسجد الحرام (مكة)",
+      short: "بث مكة المكرمة 🕋",
+      badge: "مكة المكرمة",
+      icon: "🕋",
+      hlsUrls: [
+        "https://win.holol.com/live/quran/playlist.m3u8",
+        "https://shls-live-ak.akamaized.net/out/v1/018298e68416455eb1a6369454e1d089/index.m3u8",
+        "https://live.kwikmotion.com/sbaquranlive/sbaquran.smil/playlist.m3u8"
+      ],
+      radioUrl: "https://backup.qurango.net/radio/tarateel",
+      youtubeWatch: "https://www.youtube.com/results?search_query=%D8%A8%D8%AB+%D9%85%D8%A8%D8%A7%D8%B4%D8%B1+%D9%82%D9%86%D8%A7%D8%A9+%D8%A7%D9%84%D9%82%D8%B1%D8%A2%D9%86+%D8%A7%D9%84%D9%83%D8%B1%D9%8A%D9%85+%D9%85%D9%83%D8%A9&sp=EgJAAQ%253D%253D"
+    },
+    {
+      key: "madinah",
+      name: "قناة السنة النبوية • المسجد النبوي (المدينة)",
+      short: "بث المدينة المنورة 🕌",
+      badge: "المدينة المنورة",
+      icon: "🕌",
+      hlsUrls: [
+        "https://win.holol.com/live/sunnah/playlist.m3u8",
+        "https://shls-live-ak.akamaized.net/out/v1/8394847a3f154a988172b9b24e386d42/index.m3u8",
+        "https://live.kwikmotion.com/sbasunnahlive/sbasunnah.smil/playlist.m3u8"
+      ],
+      radioUrl: "https://backup.qurango.net/radio/mixed",
+      youtubeWatch: "https://www.youtube.com/results?search_query=%D8%A8%D8%AB+%D9%85%D8%A8%D8%A7%D8%B4%D8%B1+%D9%82%D9%86%D8%A7%D8%A9+%D8%A7%D9%84%D8%B3%D9%86%D8%A9+%D8%A7%D9%84%D9%86%D8%A8%D9%88%D9%8A%D8%A9+%D8%A7%D9%84%D9%85%D8%AF%D9%8A%D9%86%D8%A9&sp=EgJAAQ%253D%253D"
+    }
+  ];
+
+  let activeHaramChannelKey = "makkah";
+  let activeHaramSourceIdx = 0;
+  let haramPlayTimeout = null;
+  let haramAudioBackupEl = null;
+
   function ensureHlsJs() {
     if (window.Hls) return Promise.resolve(true);
     if (hlsLoadedPromise) return hlsLoadedPromise;
@@ -251,6 +287,7 @@
   }
 
   function stopHaramTv() {
+    clearTimeout(haramPlayTimeout);
     const vid = document.getElementById("haramLiveVideoEl");
     if (activeHlsInstance) {
       try { activeHlsInstance.destroy(); } catch {}
@@ -261,92 +298,163 @@
       vid.removeAttribute("src");
       vid.load();
     }
+    if (haramAudioBackupEl) {
+      try { haramAudioBackupEl.pause(); haramAudioBackupEl.removeAttribute("src"); } catch {}
+    }
+    document.getElementById("haramAudioFallbackOverlay")?.classList.add("hidden");
   }
 
-  async function playHaramStream(url, name) {
+  function startHaramRadioFallback(ch) {
+    const status = document.getElementById("haramTvNowLabel");
+    const ov = document.getElementById("haramAudioFallbackOverlay");
+    const ovTitle = document.getElementById("haramAudioFallbackTitle");
+    if (!haramAudioBackupEl) haramAudioBackupEl = new Audio();
+    haramAudioBackupEl.src = ch.radioUrl;
+    haramAudioBackupEl.play().catch(() => {});
+    if (ovTitle) ovTitle.textContent = ch.icon + " البث الصوتي الحي — " + ch.badge;
+    if (ov) ov.classList.remove("hidden");
+    if (status) status.textContent = "🎙️ يعمل الآن بالبث الصوتي الحي (" + ch.badge + ") — يمكنك فتح الفيديو المباشر على يوتيوب";
+  }
+
+  async function playHaramChannel(chKey, forcedSourceIdx = 0) {
+    const ch = HARAM_CHANNELS_CONFIG.find((c) => c.key === chKey) || HARAM_CHANNELS_CONFIG[0];
     const vid = document.getElementById("haramLiveVideoEl");
     const status = document.getElementById("haramTvNowLabel");
-    if (!vid || !url) return;
+    const ytLink = document.getElementById("haramYoutubeDirectBtn");
+    if (!vid || !ch) return;
 
-    // إيقاف أي تلاوة صوتية أو تفسير صوتي أثناء مشاهدة البث الحي
+    activeHaramChannelKey = ch.key;
+    activeHaramSourceIdx = forcedSourceIdx;
+    if (ytLink) ytLink.href = ch.youtubeWatch;
+
     document.getElementById("atafsirAudioEl")?.pause();
     stopHaramTv();
-    if (status) status.textContent = `⏳ جاري تشغيل ${name}...`;
+
+    const urls = ch.hlsUrls.filter(Boolean);
+    if (forcedSourceIdx >= urls.length) {
+      startHaramRadioFallback(ch);
+      return;
+    }
+
+    const url = urls[forcedSourceIdx];
+    const serverLabel = "سيرفر " + (forcedSourceIdx + 1) + "/" + urls.length;
+    if (status) status.textContent = "⏳ جاري الاتصال بـ " + ch.short + " (" + serverLabel + ")...";
+
+    const tryNextServer = () => {
+      clearTimeout(haramPlayTimeout);
+      if (activeHaramChannelKey !== ch.key) return;
+      if (forcedSourceIdx + 1 < urls.length) {
+        playHaramChannel(ch.key, forcedSourceIdx + 1);
+      } else {
+        startHaramRadioFallback(ch);
+      }
+    };
+
+    // مؤقت أمان 7 ثوانٍ للانتقال التلقائي للسيرفر التالي إذا تأخر البث
+    haramPlayTimeout = setTimeout(() => {
+      if (activeHaramChannelKey === ch.key && vid.readyState < 2) {
+        tryNextServer();
+      }
+    }, 7000);
+
+    vid.onplaying = () => {
+      clearTimeout(haramPlayTimeout);
+      if (status) status.textContent = "📺 بث مباشر الآن: " + ch.name;
+    };
 
     if (vid.canPlayType("application/vnd.apple.mpegurl")) {
       vid.src = url;
-      vid.play().then(() => {
-        if (status) status.textContent = `📺 يُعرض الآن: ${name}`;
-      }).catch(() => {
-        if (status) status.textContent = `📺 ${name} — اضغط زر التشغيل ▶`;
+      vid.onerror = tryNextServer;
+      vid.play().catch(() => {
+        if (status) status.textContent = "📺 " + ch.short + " جاهز — اضغط زر التشغيل ▶";
       });
       return;
     }
 
     const ok = await ensureHlsJs();
     if (ok && window.Hls && window.Hls.isSupported()) {
-      const hls = new window.Hls({ enableWorker: true, lowLatencyMode: true });
+      // enableWorker: false ضروري جداً ليعمل HLS بنجاح داخل Android WebView بدون أي خطأ!
+      const hls = new window.Hls({
+        enableWorker: false,
+        lowLatencyMode: false,
+        maxBufferLength: 16,
+        manifestLoadingTimeOut: 6500
+      });
       activeHlsInstance = hls;
       hls.loadSource(url);
       hls.attachMedia(vid);
       hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
+        clearTimeout(haramPlayTimeout);
         vid.play().then(() => {
-          if (status) status.textContent = `📺 يُعرض الآن: ${name}`;
+          if (status) status.textContent = "📺 بث مباشر الآن: " + ch.name;
         }).catch(() => {
-          if (status) status.textContent = `📺 ${name} — اضغط زر التشغيل ▶`;
+          if (status) status.textContent = "📺 " + ch.short + " جاهز — اضغط زر التشغيل ▶";
         });
       });
       hls.on(window.Hls.Events.ERROR, (_, data) => {
-        if (data?.fatal && status) status.textContent = "تعذر تشغيل البث حالياً — جرّب القناة الأخرى أو أعد المحاولة.";
+        if (!data?.fatal) return;
+        if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
+          try { hls.recoverMediaError(); return; } catch {}
+        }
+        tryNextServer();
       });
     } else {
       vid.src = url;
-      vid.play().catch(() => {});
-      if (status) status.textContent = `📺 ${name}`;
+      vid.onerror = tryNextServer;
+      vid.play().catch(() => tryNextServer());
     }
   }
 
   async function loadHaramLiveChannels() {
-    if (tvChannelsLoaded) return;
-    tvChannelsLoaded = true;
     const grid = document.getElementById("haramTvChannelsGrid");
     if (!grid) return;
 
-    const fallbackChannels = [
-      { id: 3, name: "قناة القرآن الكريم (بث مباشر من مكة المكرمة)", url: "https://win.holol.com/live/quran/playlist.m3u8" },
-      { id: 4, name: "قناة السنة النبوية (بث مباشر من المدينة المنورة)", url: "https://win.holol.com/live/sunnah/playlist.m3u8" }
-    ];
-
-    let channels = fallbackChannels;
-    try {
-      const res = await fetch(LIVE_TV_API);
-      if (res.ok) {
-        const json = await res.json();
-        if (Array.isArray(json.livetv) && json.livetv.length) {
-          channels = json.livetv;
+    if (!tvChannelsLoaded) {
+      tvChannelsLoaded = true;
+      // دمج أحدث روابط mp3quran.net/api/v3/live-tv في مقدمة سيرفرات مكة والمدينة
+      try {
+        const res = await fetch(LIVE_TV_API);
+        if (res.ok) {
+          const json = await res.json();
+          const apiList = Array.isArray(json.livetv) ? json.livetv : [];
+          apiList.forEach((item) => {
+            if (!item?.url) return;
+            const n = String(item.name || "");
+            if (n.includes("القرآن") || n.includes("مكة")) {
+              if (!HARAM_CHANNELS_CONFIG[0].hlsUrls.includes(item.url)) HARAM_CHANNELS_CONFIG[0].hlsUrls.unshift(item.url);
+            } else if (n.includes("السنة") || n.includes("المدينة")) {
+              if (!HARAM_CHANNELS_CONFIG[1].hlsUrls.includes(item.url)) HARAM_CHANNELS_CONFIG[1].hlsUrls.unshift(item.url);
+            }
+          });
         }
-      }
-    } catch {}
+      } catch {}
+    }
 
-    grid.innerHTML = channels.map((ch, idx) => `
-      <button type="button" class="haram-ch-btn ${idx === 0 ? "active" : ""}" data-tv-url="${safeEsc(ch.url)}" data-tv-name="${safeEsc(ch.name)}">
-        <div>
-          <strong style="display:block; font-size:14px; color:#e0be74;">${idx === 0 ? "🕋" : "🕌"} ${safeEsc(ch.name)}</strong>
-          <span style="font-size:11.5px; opacity:0.75;">بث تلفزيوني مباشر 24 ساعة (HD)</span>
-        </div>
-        <span style="font-size:12px; font-weight:700; color:#34d399;">تشغيل ▶</span>
-      </button>
-    `).join("");
+    grid.innerHTML = HARAM_CHANNELS_CONFIG.map((ch) =>
+      '<button type="button" class="haram-ch-btn ' + (ch.key === activeHaramChannelKey ? "active" : "") + '" data-tv-key="' + ch.key + '">' +
+        '<div>' +
+          '<strong style="display:block; font-size:14px; color:#e0be74;">' + ch.icon + ' ' + safeEsc(ch.name) + '</strong>' +
+          '<span style="font-size:11.5px; opacity:0.78;">بث مباشر 24 ساعة • تبديل سيرفرات تلقائي + بديل صوتي</span>' +
+        '</div>' +
+        '<span style="font-size:12px; font-weight:800; color:#34d399;">تشغيل ▶</span>' +
+      '</button>'
+    ).join("");
 
-    grid.querySelectorAll("[data-tv-url]").forEach((btn) => {
+    grid.querySelectorAll("[data-tv-key]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        grid.querySelectorAll("[data-tv-url]").forEach((b) => b.classList.remove("active"));
+        grid.querySelectorAll("[data-tv-key]").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
-        playHaramStream(btn.dataset.tvUrl, btn.dataset.tvName);
+        playHaramChannel(btn.dataset.tvKey, 0);
       });
     });
 
-    if (channels[0]?.url) playHaramStream(channels[0].url, channels[0].name);
+    document.getElementById("haramSwitchServerBtn")?.addEventListener("click", () => {
+      const ch = HARAM_CHANNELS_CONFIG.find((c) => c.key === activeHaramChannelKey) || HARAM_CHANNELS_CONFIG[0];
+      const nextIdx = (activeHaramSourceIdx + 1) % (ch.hlsUrls.length + 1);
+      playHaramChannel(ch.key, nextIdx);
+    });
+
+    playHaramChannel(activeHaramChannelKey, 0);
   }
 
   // ================= 3. AUDIO TAFSIR (الخلاصة من تفسير الطبري) =================
@@ -484,19 +592,28 @@
     // ج) إضافة المحتوى (panes) داخل #tab-islamic
     if (!document.getElementById("ipane-livetv")) {
       tabIslamic.insertAdjacentHTML("beforeend", `
-        <!-- 5. البث المباشر من الحرمين الشريفين (مكة والمدينة) -->
+        <!-- 5. البث المباشر من الحرمين الشريفين (مكة والمدينة — v79 متعدد السيرفرات) -->
         <div class="islamic-pane hidden" id="ipane-livetv">
           <div class="haram-tv-stage">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
               <div>
-                <h3 style="margin:0; color:#e0be74; font-size:17px;">🕋 البث التلفزيوني المباشر من الحرمين الشريفين</h3>
-                <div id="haramTvNowLabel" style="font-size:12px; opacity:0.78; margin-top:2px;">اختر قناة مكة أو المدينة للمشاهدة الحية 24/7</div>
+                <h3 style="margin:0; color:#e0be74; font-size:17px;">🕋 البث المباشر من المسجد الحرام والمسجد النبوي</h3>
+                <div id="haramTvNowLabel" style="font-size:12px; opacity:0.82; margin-top:3px;">اختر قناة مكة أو المدينة للمشاهدة الحية 24/7</div>
               </div>
-              <button type="button" class="radio-cat-pill" id="btnStopHaramTv" style="border-color:rgba(248,113,113,0.5); color:#fca5a5;">⏹ إيقاف البث</button>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="radio-cat-pill" id="haramSwitchServerBtn">📡 سيرفر بديل</button>
+                <a id="haramYoutubeDirectBtn" href="https://www.youtube.com/results?search_query=مباشر+قناة+القرآن+الكريم" target="_blank" rel="noopener" class="radio-cat-pill" style="text-decoration:none; border-color:rgba(248,113,113,0.55); color:#fca5a5;">▶️ يوتيوب مباشر ↗</a>
+                <button type="button" class="radio-cat-pill" id="btnStopHaramTv" style="border-color:rgba(248,113,113,0.45); color:#fca5a5;">⏹ إيقاف</button>
+              </div>
             </div>
             <div class="haram-tv-video-wrap">
               <span class="haram-live-dot">مباشر LIVE</span>
               <video id="haramLiveVideoEl" controls playsinline></video>
+              <div id="haramAudioFallbackOverlay" class="hidden" style="position:absolute; inset:0; background:radial-gradient(circle at center, rgba(14,52,38,0.96), rgba(5,16,12,0.98)); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; padding:18px; z-index:4;">
+                <div style="font-size:42px;">🕋</div>
+                <strong id="haramAudioFallbackTitle" style="color:#f4d88c; font-size:16px;">البث الصوتي الحي من الحرمين</strong>
+                <div style="font-size:12px; color:rgba(247,243,232,0.8); max-width:340px;">سيرفرات الفيديو محجوبة مؤقتاً على شبكتك — يعمل الآن البث الصوتي المباشر، أو اضغط «يوتيوب مباشر ↗» بالأعلى لمشاهدة الفيديو HD.</div>
+              </div>
             </div>
             <div class="haram-tv-channels" id="haramTvChannelsGrid">
               <p style="opacity:0.7; font-size:13px;">جاري تحميل قنوات البث الحي...</p>

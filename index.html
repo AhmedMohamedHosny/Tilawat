@@ -94,6 +94,55 @@
 
         <div class="hero-resume-card" id="homeLastPlayedCard"></div>
       </div>
+
+      <!-- شريط الاختصارات الإسلامية السريعة (v79) -->
+      <div class="home-quick-hub" id="homeQuickHub">
+        <a class="qh-tile" href="mushaf.html" style="text-decoration:none;">
+          <span class="qh-ico">📖</span>
+          <strong>المصحف</strong>
+          <small>604 صفحة</small>
+        </a>
+        <button type="button" class="qh-tile" data-qh-islamic="qibla">
+          <span class="qh-ico">🧭</span>
+          <strong>القبلة</strong>
+          <small>بوصلة حية</small>
+        </button>
+        <button type="button" class="qh-tile" data-qh-islamic="mosque">
+          <span class="qh-ico">🕌</span>
+          <strong>أقرب مسجد</strong>
+          <small>بالخريطة</small>
+        </button>
+        <button type="button" class="qh-tile" data-qh-islamic="livetv">
+          <span class="qh-ico">🕋</span>
+          <strong>بث الحرمين</strong>
+          <small>مكة والمدينة</small>
+        </button>
+        <button type="button" class="qh-tile" data-go-tab="adhkar">
+          <span class="qh-ico">🤲</span>
+          <strong>الأذكار</strong>
+          <small>والمسبحة</small>
+        </button>
+        <a class="qh-tile" href="hadith.html" style="text-decoration:none;">
+          <span class="qh-ico">📚</span>
+          <strong>المكتبة</strong>
+          <small>37 كتاباً</small>
+        </a>
+      </div>
+
+      <!-- بطاقة آية وهدى اليوم المتجددة أوفلاين (v79) -->
+      <div class="card daily-ayah-spotlight" id="homeDailyAyahCard">
+        <div class="das-head">
+          <span class="das-badge">✨ آية وهداية اليوم</span>
+          <div class="das-actions">
+            <button type="button" class="chip-btn" id="dasNextBtn" title="آية أخرى">آية أخرى ↻</button>
+            <button type="button" class="chip-btn" id="dasCopyBtn" title="نسخ">نسخ</button>
+            <button type="button" class="chip-btn" id="dasShareBtn" title="مشاركة">مشاركة</button>
+          </div>
+        </div>
+        <p class="das-ayah" id="dasAyahText"></p>
+        <div class="das-ref" id="dasAyahRef"></div>
+        <div class="das-tafsir" id="dasAyahTafsir"></div>
+      </div>
 <!-- آخر وقوف ومتابعة القراءة في المصحف الشريف -->
       <div class="home-block">
         <div class="home-block-head">
@@ -739,53 +788,107 @@
         <div class="prayer-times-grid" id="prayerTimesGrid"></div>
       </div>
 
-      <!-- 3. اتجاه القبلة -->
+      <!-- 3. اتجاه القبلة الاحترافي (v79) -->
       <div class="islamic-pane hidden" id="ipane-qibla">
-        <div class="card qibla-card">
-          <h3>اتجاه القبلة نحو الكعبة المشرفة</h3>
-          <p class="muted" id="qiblaStatusText">اضغط لتحديد موقعك وتفعيل البوصلة</p>
+        <div class="card qibla-card qibla-pro-card" id="qiblaProCard">
+          <div class="qibla-pro-head">
+            <div>
+              <h3>🧭 اتجاه القبلة نحو الكعبة المشرفة</h3>
+              <p class="muted" id="qiblaStatusText">اضغط «تفعيل البوصلة» وحدّد موقعك لتوجيهك خطوة بخطوة</p>
+            </div>
+            <button type="button" class="chip-btn" id="qiblaCalibrateBtn" title="طريقة معايرة البوصلة">معايرة ∞</button>
+          </div>
 
-          <div class="qibla-compass-wrap">
-            <div class="qibla-dial" id="qiblaCompassDial">
-              <span class="compass-dir n">ش</span>
-              <span class="compass-dir s">ج</span>
-              <span class="compass-dir e">شر</span>
-              <span class="compass-dir w">غ</span>
-              <div class="qibla-needle" id="qiblaCompassNeedle">
-                <div class="qibla-kaaba-icon">🕋</div>
+          <!-- شريط التوجيه اللحظي (لف لليمين / لف لليسار / تم الضبط) -->
+          <div class="qibla-guidance-banner" id="qiblaGuidanceBanner">
+            <span class="qgb-arrow" id="qiblaGuideArrow">🧭</span>
+            <span class="qgb-text" id="qiblaGuideText">فعّل البوصلة الحية لبدء التوجيه والاهتزاز عند القبلة</span>
+          </div>
+
+          <!-- قرص البوصلة SVG الاحترافي 360° + ميزان التسطيح -->
+          <div class="qibla-compass-wrap qibla-pro-wrap">
+            <div class="qibla-aim-pointer" aria-hidden="true">▼</div>
+            <div class="qibla-ring-glow" id="qiblaRingGlow">
+              <div class="qibla-dial qibla-pro-dial" id="qiblaCompassDial">
+                <svg class="qibla-ticks-svg" id="qiblaTicksSvg" viewBox="0 0 260 260" aria-hidden="true"></svg>
+                <span class="compass-dir n">ش</span>
+                <span class="compass-dir s">ج</span>
+                <span class="compass-dir e">شر</span>
+                <span class="compass-dir w">غ</span>
+                <div class="qibla-needle qibla-pro-needle" id="qiblaCompassNeedle">
+                  <div class="qibla-kaaba-icon">🕋</div>
+                  <div class="qibla-arrow-beam"></div>
+                </div>
+              </div>
+              <!-- ميزان تسطيح الهاتف في المنتصف -->
+              <div class="qibla-level-well" title="ميزان استواء الهاتف">
+                <div class="qibla-level-bubble" id="qiblaLevelBubble"></div>
               </div>
             </div>
           </div>
 
-          <div class="qibla-metrics">
+          <div class="qibla-metrics qibla-pro-metrics">
             <div class="kpi-card">
-              <span class="kpi-label">زاوية القبلة من الشمال</span>
+              <span class="kpi-label">زاوية القبلة</span>
               <span class="kpi-value" id="qiblaAngleValue">—°</span>
             </div>
             <div class="kpi-card">
-              <span class="kpi-label">المسافة إلى مكة</span>
+              <span class="kpi-label">اتجاه هاتفك</span>
+              <span class="kpi-value" id="qiblaHeadingValue">—°</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">المسافة لمكة</span>
               <span class="kpi-value" id="qiblaDistanceValue">— كم</span>
             </div>
           </div>
 
-          <button class="btn-primary" id="enableCompassBtn">تفعيل البوصلة والموقع 🧭</button>
+          <div class="qibla-controls-row">
+            <button type="button" class="btn-primary" id="enableCompassBtn">🧭 تفعيل البوصلة والموقع الحي</button>
+            <label class="qibla-vib-toggle">
+              <input type="checkbox" id="qiblaVibToggle" checked />
+              <span>اهتزاز وصوت عند القبلة</span>
+            </label>
+          </div>
+
+          <!-- تجربة يدوية عند فتح التطبيق من الكمبيوتر بدون حساس جيروسكوب -->
+          <div class="qibla-sim-wrap" id="qiblaSimWrap">
+            <span class="surah-meta">معاينة يدوية للبوصلة (للكمبيوتر):</span>
+            <input type="range" id="qiblaSimSlider" min="0" max="359" value="0" aria-label="تدوير البوصلة يدوياً" />
+          </div>
         </div>
       </div>
 
-      <!-- 4. أقرب مسجد -->
+      <!-- 4. أقرب مسجد المطوّر بالخريطة التفاعلية (v79) -->
       <div class="islamic-pane hidden" id="ipane-mosque">
-        <div class="card mosque-head-card">
-          <div>
-            <h3>أقرب المساجد حولك</h3>
-            <p class="muted">يعرض أقرب المساجد لموقعك الحالي مع المسافة ورابط التوجيه المباشر</p>
+        <div class="card mosque-head-card mosque-pro-head">
+          <div style="flex:1; min-width:200px;">
+            <h3>🕌 أقرب المساجد حولك</h3>
+            <p class="muted" id="mosqueStatusSub">يعرض أقرب المساجد لموقعك مع الخريطة ووقت المشي والاتجاه المباشر</p>
           </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="btn-primary" id="findMosquesBtn">البحث عن أقرب مسجد 📍</button>
-            <button class="btn-outline" id="openMapsMosquesBtn">فتح في خرائط جوجل ↗</button>
+          <div class="mosque-head-actions">
+            <button type="button" class="btn-primary" id="findMosquesBtn">📍 ابحث حولي الآن</button>
+            <button type="button" class="btn-outline" id="openMapsMosquesBtn">خرائط جوجل ↗</button>
+          </div>
+          <div class="mosque-radius-bar" id="mosqueRadiusBar">
+            <span class="surah-meta">نطاق البحث:</span>
+            <button type="button" class="chip-btn" data-mradius="1000">1 كم</button>
+            <button type="button" class="chip-btn active" data-mradius="2500">2.5 كم</button>
+            <button type="button" class="chip-btn" data-mradius="5000">5 كم</button>
+            <button type="button" class="chip-btn" data-mradius="10000">10 كم</button>
           </div>
         </div>
-        <div class="admin-list" id="mosquesList">
-          <p class="empty-state">اضغط «البحث عن أقرب مسجد» لتحديد المساجد القريبة منك.</p>
+
+        <!-- خريطة حية مدمجة للمسجد المحدد أو موقعك -->
+        <div class="card mosque-map-card hidden" id="mosqueMapCard">
+          <div class="mosque-map-head">
+            <strong id="mosqueMapTitle">🗺️ موقعك والمساجد القريبة</strong>
+            <a id="mosqueMapDirLink" class="chip-btn" href="#" target="_blank" rel="noopener" style="text-decoration:none;">توجيه مباشر ↗</a>
+          </div>
+          <iframe id="mosqueMapIframe" class="mosque-map-iframe" title="خريطة المساجد القريبة" loading="lazy"></iframe>
+        </div>
+
+        <div class="mosque-pro-list" id="mosquesList">
+          <p class="empty-state">اضغط «📍 ابحث حولي الآن» لتحديد أقرب المساجد مع المسافة ووقت المشي والخريطة.</p>
         </div>
       </div>
     </section>

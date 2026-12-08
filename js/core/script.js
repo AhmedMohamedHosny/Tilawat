@@ -6652,8 +6652,57 @@ document.getElementById("testAdhanBtn")?.addEventListener("click", (e) => {
   }
 });
 
-// ================= 25. QIBLA COMPASS =================
+// ================= 25. PRO QIBLA COMPASS (توجيه حي + اهتزاز + ميزان تسطيح + تنعيم فلكي v79) =================
 let qiblaBearingDeg = 136;
+let qiblaCompassActive = false;
+let qiblaSmoothedHeading = null;
+let qiblaAlignedState = false;
+let qiblaLastVibMs = 0;
+let qiblaOrientationBound = false;
+
+function buildQiblaCompassTicksSvg() {
+  const svg = document.getElementById("qiblaTicksSvg");
+  if (!svg || svg.dataset.built === "1") return;
+  svg.dataset.built = "1";
+  let parts = '<circle cx="130" cy="130" r="122" fill="none" stroke="rgba(224,190,116,0.22)" stroke-width="1.5"/>';
+  parts += '<circle cx="130" cy="130" r="92" fill="none" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3 5" stroke-width="1"/>';
+  for (let deg = 0; deg < 360; deg += 5) {
+    const isMajor = deg % 30 === 0;
+    const isMed = deg % 15 === 0;
+    const len = isMajor ? 13 : (isMed ? 8 : 4);
+    const rOut = 122;
+    const rIn = rOut - len;
+    const rad = ((deg - 90) * Math.PI) / 180;
+    const x1 = (130 + rOut * Math.cos(rad)).toFixed(1);
+    const y1 = (130 + rOut * Math.sin(rad)).toFixed(1);
+    const x2 = (130 + rIn * Math.cos(rad)).toFixed(1);
+    const y2 = (130 + rIn * Math.sin(rad)).toFixed(1);
+    const stroke = isMajor ? "rgba(224,190,116,0.85)" : "rgba(255,255,255,0.25)";
+    const sw = isMajor ? "2" : "1";
+    parts += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + stroke + '" stroke-width="' + sw + '"/>';
+  }
+  svg.innerHTML = parts;
+}
+
+function playQiblaAlignedChime() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const ctx = new AC();
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.14);
+    g.gain.setValueAtTime(0.08, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.32);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.34);
+    setTimeout(() => { try { ctx.close(); } catch {} }, 450);
+  } catch {}
+}
 
 function computeQiblaBearing(lat, lng) {
   const rad = Math.PI / 180;
@@ -6664,7 +6713,6 @@ function computeQiblaBearing(lat, lng) {
   const x = Math.cos(phi1) * Math.tan(phi2) - Math.sin(phi1) * Math.cos(dLambda);
   const brng = (Math.atan2(y, x) / rad + 360) % 360;
 
-  // المسافة بالكيلومتر (Haversine)
   const R = 6371;
   const dLat = phi2 - phi1;
   const a = Math.sin(dLat / 2) ** 2 + Math.cos(phi1) * Math.cos(phi2) * Math.sin(dLambda / 2) ** 2;
@@ -6672,30 +6720,133 @@ function computeQiblaBearing(lat, lng) {
   return { brng: Math.round(brng), distKm };
 }
 
+function updateQiblaVisualHeading(headingDeg) {
+  if (typeof headingDeg !== "number" || isNaN(headingDeg)) return;
+  const normH = ((headingDeg % 360) + 360) % 360;
+  if (qiblaSmoothedHeading === null) {
+    qiblaSmoothedHeading = normH;
+  } else {
+    let diff = normH - qiblaSmoothedHeading;
+    if (diff > 180) diff -= 360;
+    if (diff < -180) diff += 360;
+    if (Math.abs(diff) > 0.6) {
+      qiblaSmoothedHeading = (qiblaSmoothedHeading + diff * 0.22 + 360) % 360;
+    }
+  }
+
+  const smoothH = qiblaSmoothedHeading;
+  const dial = document.getElementById("qiblaCompassDial");
+  if (dial) dial.style.transform = "rotate(" + (-smoothH).toFixed(1) + "deg)";
+
+  const hVal = document.getElementById("qiblaHeadingValue");
+  if (hVal) hVal.textContent = Math.round(smoothH) + "°";
+
+  // حساب الفرق الموقّع: موجب = لف لليمين، سالب = لف لليسار
+  const delta = ((qiblaBearingDeg - smoothH + 540) % 360) - 180;
+  const absDelta = Math.abs(delta);
+  const isAlignedNow = absDelta <= 5.5;
+  const isCloseNow = absDelta <= 16;
+
+  const card = document.getElementById("qiblaProCard");
+  const ring = document.getElementById("qiblaRingGlow");
+  const banner = document.getElementById("qiblaGuidanceBanner");
+  const arrowEl = document.getElementById("qiblaGuideArrow");
+  const txtEl = document.getElementById("qiblaGuideText");
+
+  card?.classList.toggle("is-qibla-aligned", isAlignedNow);
+  ring?.classList.toggle("is-aligned", isAlignedNow);
+  ring?.classList.toggle("is-close", !isAlignedNow && isCloseNow);
+  banner?.classList.toggle("aligned", isAlignedNow);
+
+  if (isAlignedNow) {
+    if (arrowEl) arrowEl.textContent = "✅";
+    if (txtEl) txtEl.textContent = "ممتاز! أنت الآن متجه نحو الكعبة المشرفة تماماً 🕋";
+    if (!qiblaAlignedState) {
+      qiblaAlignedState = true;
+      const vibOn = document.getElementById("qiblaVibToggle")?.checked !== false;
+      const now = Date.now();
+      if (vibOn && now - qiblaLastVibMs > 1800) {
+        qiblaLastVibMs = now;
+        try { if (navigator.vibrate) navigator.vibrate([55, 50, 90]); } catch {}
+        playQiblaAlignedChime();
+      }
+    }
+  } else {
+    if (absDelta > 8.5) qiblaAlignedState = false;
+    const degInt = Math.round(absDelta);
+    if (delta > 0) {
+      if (arrowEl) arrowEl.textContent = "↪️";
+      if (txtEl) txtEl.textContent = "لف التليفون لليمين (" + degInt + "°) نحو الكعبة";
+    } else {
+      if (arrowEl) arrowEl.textContent = "↩️";
+      if (txtEl) txtEl.textContent = "لف التليفون لليسار (" + degInt + "°) نحو الكعبة";
+    }
+  }
+}
+
+function handleCompassMove(e) {
+  let heading = null;
+  if (typeof e.webkitCompassHeading === "number" && !isNaN(e.webkitCompassHeading)) {
+    heading = e.webkitCompassHeading;
+  } else if (typeof e.alpha === "number" && !isNaN(e.alpha)) {
+    // في أندرويد: deviceorientationabsolute يعطي زاوية حقيقية مقارنة بالشمال المغناطيسي
+    heading = (360 - e.alpha) % 360;
+  }
+
+  // تحديث ميزان تسطيح الهاتف (Spirit Level)
+  const bubble = document.getElementById("qiblaLevelBubble");
+  if (bubble && typeof e.beta === "number" && typeof e.gamma === "number") {
+    const bx = Math.max(-14, Math.min(14, (e.gamma || 0) * 0.45));
+    const by = Math.max(-14, Math.min(14, (e.beta || 0) * 0.45));
+    bubble.style.transform = "translate(" + bx.toFixed(1) + "px, " + by.toFixed(1) + "px)";
+    const isFlat = Math.abs(e.beta) < 18 && Math.abs(e.gamma) < 18;
+    bubble.classList.toggle("is-flat", isFlat);
+  }
+
+  if (heading === null) return;
+  qiblaCompassActive = true;
+  const simWrap = document.getElementById("qiblaSimWrap");
+  if (simWrap) simWrap.style.display = "none";
+  updateQiblaVisualHeading(heading);
+}
+
 function initQiblaBearing() {
+  buildQiblaCompassTicksSvg();
   const { brng, distKm } = computeQiblaBearing(userCoords.lat, userCoords.lng);
   qiblaBearingDeg = brng;
-  document.getElementById("qiblaAngleValue").textContent = `${brng}°`;
-  document.getElementById("qiblaDistanceValue").textContent = `${distKm} كم`;
+  const angEl = document.getElementById("qiblaAngleValue");
+  const distEl = document.getElementById("qiblaDistanceValue");
+  if (angEl) angEl.textContent = brng + "°";
+  if (distEl) distEl.textContent = distKm + " كم";
   const needle = document.getElementById("qiblaCompassNeedle");
-  if (needle) needle.style.transform = `rotate(${brng}deg)`;
-  document.getElementById("qiblaStatusText").textContent = `حسب موقعك (${userCoords.label}) — وجّه أعلى الهاتف نحو الشمال أو فعّل البوصلة الحية`;
+  if (needle) needle.style.transform = "rotate(" + brng + "deg)";
+  const stEl = document.getElementById("qiblaStatusText");
+  if (stEl) stEl.textContent = "موقعك: " + userCoords.label + " • ضع الهاتف أفقياً ولفّه حتى يهتز عند القبلة";
 }
 
 document.getElementById("enableCompassBtn")?.addEventListener("click", async () => {
+  const btn = document.getElementById("enableCompassBtn");
+  if (btn) btn.textContent = "⏳ جاري تحديد الموقع وتفعيل البوصلة...";
   await requestUserLocation();
   initQiblaBearing();
 
   const startOrientation = () => {
-    window.addEventListener("deviceorientationabsolute", handleCompassMove, true);
-    window.addEventListener("deviceorientation", handleCompassMove, true);
-    document.getElementById("qiblaStatusText").textContent = "البوصلة الحية مفعّلة — أدِر هاتفك حتى تشير الكعبة للأعلى";
+    if (!qiblaOrientationBound) {
+      qiblaOrientationBound = true;
+      window.addEventListener("deviceorientationabsolute", handleCompassMove, true);
+      window.addEventListener("deviceorientation", handleCompassMove, true);
+    }
+    const stEl = document.getElementById("qiblaStatusText");
+    if (stEl) stEl.textContent = "✅ البوصلة الحية مفعّلة — لف التليفون ببطء وسيهتز عند القبلة";
+    if (btn) btn.textContent = "🔄 تحديث الموقع والبوصلة";
+    if (typeof showToast === "function") showToast("🧭 البوصلة الحية شغّالة — لف الهاتف نحو الكعبة");
   };
 
   if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
     try {
       const state = await DeviceOrientationEvent.requestPermission();
       if (state === "granted") startOrientation();
+      else showToast("يرجى السماح بصلاحية حساسات الاتجاه في المتصفح.");
     } catch {
       showToast("اسمح بالوصول لحساسات الحركة لتفعيل البوصلة.");
     }
@@ -6704,65 +6855,214 @@ document.getElementById("enableCompassBtn")?.addEventListener("click", async () 
   }
 });
 
-function handleCompassMove(e) {
-  const heading = e.webkitCompassHeading ?? (typeof e.alpha === "number" ? 360 - e.alpha : null);
-  if (heading === null || isNaN(heading)) return;
-  const dial = document.getElementById("qiblaCompassDial");
-  if (dial) dial.style.transform = `rotate(${-heading}deg)`;
-}
-
-// ================= 26. NEAREST MOSQUES (أقرب مسجد) =================
-document.getElementById("openMapsMosquesBtn")?.addEventListener("click", async () => {
-  await requestUserLocation();
-  window.open(`https://www.google.com/maps/search/مسجد/@${userCoords.lat},${userCoords.lng},15z`, "_blank");
+document.getElementById("qiblaCalibrateBtn")?.addEventListener("click", () => {
+  showToast("💡 لمعايرة البوصلة: حرّك هاتفك في الهواء على شكل رقم (8) بالإنجليزية مرتين بعيداً عن المعادن والمغناطيس.");
 });
 
-document.getElementById("findMosquesBtn")?.addEventListener("click", async () => {
+document.getElementById("qiblaSimSlider")?.addEventListener("input", (e) => {
+  qiblaSmoothedHeading = null;
+  updateQiblaVisualHeading(Number(e.target.value) || 0);
+});
+
+// ================= 26. NEAREST MOSQUES PRO (خريطة مدمجة + نطاق بحث + 3 سيرفرات + وقت المشي v79) =================
+let activeMosqueRadius = 2500;
+
+function getCardinalDirAr(fromLat, fromLng, toLat, toLng) {
+  const rad = Math.PI / 180;
+  const dLng = (toLng - fromLng) * rad;
+  const y = Math.sin(dLng) * Math.cos(toLat * rad);
+  const x = Math.cos(fromLat * rad) * Math.sin(toLat * rad) - Math.sin(fromLat * rad) * Math.cos(toLat * rad) * Math.cos(dLng);
+  const brng = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+  const dirs = ["⬆ شمال", "↗ شمال شرق", "➡ شرق", "↘ جنوب شرق", "⬇ جنوب", "↙ جنوب غرب", "⬅ غرب", "↖ شمال غرب"];
+  return dirs[Math.round(brng / 45) % 8];
+}
+
+function updateMosqueEmbeddedMap(lat, lng, label) {
+  const card = document.getElementById("mosqueMapCard");
+  const ifr = document.getElementById("mosqueMapIframe");
+  const ttl = document.getElementById("mosqueMapTitle");
+  const dirLink = document.getElementById("mosqueMapDirLink");
+  if (!card || !ifr) return;
+  const delta = 0.008;
+  const bbox = [lng - delta, lat - delta, lng + delta, lat + delta].map((v) => v.toFixed(5)).join("%2C");
+  ifr.src = "https://www.openstreetmap.org/export/embed.html?bbox=" + bbox + "&layer=mapnik&marker=" + lat.toFixed(6) + "%2C" + lng.toFixed(6);
+  if (ttl) ttl.textContent = "🗺️ " + (label || "الموقع على الخريطة");
+  if (dirLink) dirLink.href = "https://www.google.com/maps/dir/?api=1&destination=" + lat + "," + lng;
+  card.classList.remove("hidden");
+}
+
+async function fetchMosquesWithMirrors(lat, lng, radiusMeters) {
+  const queryStr =
+    "[out:json][timeout:14];(" +
+    'node["amenity"="place_of_worship"]["religion"="muslim"](around:' + radiusMeters + "," + lat + "," + lng + ");" +
+    'way["amenity"="place_of_worship"]["religion"="muslim"](around:' + radiusMeters + "," + lat + "," + lng + ");" +
+    'node["building"="mosque"](around:' + radiusMeters + "," + lat + "," + lng + ");" +
+    ");out center 35;";
+  const mirrors = [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter"
+  ];
+  for (const endpoint of mirrors) {
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 9500);
+      const res = await fetch(endpoint + "?data=" + encodeURIComponent(queryStr), { signal: ctrl.signal });
+      clearTimeout(t);
+      if (!res.ok) continue;
+      const json = await res.json();
+      if (json && Array.isArray(json.elements)) return json.elements;
+    } catch {}
+  }
+  throw new Error("All Overpass mirrors unavailable");
+}
+
+async function runMosqueSearch() {
   const listEl = document.getElementById("mosquesList");
+  const subEl = document.getElementById("mosqueStatusSub");
   if (!listEl) return;
-  listEl.innerHTML = `<p class="empty-state">جاري تحديد موقعك والبحث عن أقرب المساجد...</p>`;
+  listEl.innerHTML = '<p class="empty-state">⏳ جاري تحديد موقعك والبحث عن أقرب المساجد في نطاق ' + (activeMosqueRadius / 1000) + ' كم...</p>';
   await requestUserLocation();
+  updateMosqueEmbeddedMap(userCoords.lat, userCoords.lng, "موقعك الحالي (" + userCoords.label + ")");
 
   try {
-    const queryStr = `[out:json][timeout:15];(node["amenity"="place_of_worship"]["religion"="muslim"](around:2500,${userCoords.lat},${userCoords.lng});way["amenity"="place_of_worship"]["religion"="muslim"](around:2500,${userCoords.lat},${userCoords.lng}););out center 20;`;
-    const res = await fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(queryStr)}`);
-    const json = await res.json();
-    const items = (json.elements || [])
+    const rawEls = await fetchMosquesWithMirrors(userCoords.lat, userCoords.lng, activeMosqueRadius);
+    const seen = new Set();
+    const items = rawEls
       .map((el) => {
         const lat = el.lat ?? el.center?.lat;
         const lng = el.lon ?? el.center?.lon;
         if (!lat || !lng) return null;
         const name = el.tags?.["name:ar"] || el.tags?.name || "مسجد قريب";
+        const key = name + "_" + lat.toFixed(4) + "_" + lng.toFixed(4);
+        if (seen.has(key)) return null;
+        seen.add(key);
         const dLat = (lat - userCoords.lat) * 111320;
         const dLng = (lng - userCoords.lng) * 111320 * Math.cos((userCoords.lat * Math.PI) / 180);
         const distM = Math.round(Math.hypot(dLat, dLng));
-        return { name, lat, lng, distM };
+        const walkMin = Math.max(1, Math.round(distM / 78));
+        const driveMin = Math.max(1, Math.round(distM / 450));
+        const dirTxt = getCardinalDirAr(userCoords.lat, userCoords.lng, lat, lng);
+        return { name, lat, lng, distM, walkMin, driveMin, dirTxt };
       })
       .filter(Boolean)
       .sort((a, b) => a.distM - b.distM)
-      .slice(0, 15);
+      .slice(0, 20);
 
     if (!items.length) {
-      listEl.innerHTML = `<p class="empty-state">لم نجد مساجد مسجلة في نطاق 2.5 كم — اضغط «فتح في خرائط جوجل» للبحث الشامل.</p>`;
+      if (subEl) subEl.textContent = "لم تظهر مساجد مسجلة في نطاق " + (activeMosqueRadius / 1000) + " كم — جرّب توسيع النطاق أو افتح خرائط جوجل";
+      listEl.innerHTML = '<p class="empty-state">لم نجد مساجد في هذا النطاق — جرّب «5 كم» أو «10 كم» أو اضغط «خرائط جوجل ↗».</p>';
       return;
     }
 
+    if (subEl) subEl.textContent = "✅ تم العثور على " + items.length + " مسجداً حول " + userCoords.label;
+    updateMosqueEmbeddedMap(items[0].lat, items[0].lng, "⭐ الأقرب: " + items[0].name);
+
     listEl.innerHTML = items
-      .map(
-        (m) => `
-        <div class="admin-row">
-          <div>
-            <strong>${escapeSafe(m.name)}</strong>
-            <div class="surah-meta">يبعد حوالي ${m.distM < 1000 ? `${m.distM} متر` : `${(m.distM / 1000).toFixed(1)} كم`}</div>
-          </div>
-          <a class="chip-btn" href="https://www.google.com/maps/dir/?api=1&destination=${m.lat},${m.lng}" target="_blank" rel="noopener" style="text-decoration:none;">الاتجاه ↗</a>
-        </div>`
-      )
+      .map((m, idx) => {
+        const distLabel = m.distM < 1000 ? (m.distM + " متر") : ((m.distM / 1000).toFixed(1) + " كم");
+        return (
+          '<div class="mosque-item-card ' + (idx === 0 ? "is-closest" : "") + '">' +
+            '<div class="mosque-item-main">' +
+              '<div class="mosque-title-row">' +
+                '<strong>🕌 ' + escapeSafe(m.name) + '</strong>' +
+                (idx === 0 ? '<span class="mosque-closest-badge">⭐ الأقرب إليك</span>' : '') +
+              '</div>' +
+              '<div class="mosque-meta-pills">' +
+                '<span>📏 ' + distLabel + '</span>' +
+                '<span>🚶 ' + m.walkMin + ' د مشياً</span>' +
+                '<span>🚗 ' + m.driveMin + ' د بالسيارة</span>' +
+                '<span>' + m.dirTxt + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="mosque-item-actions">' +
+              '<button type="button" class="chip-btn" data-mfocus-lat="' + m.lat + '" data-mfocus-lng="' + m.lng + '" data-mfocus-name="' + escapeSafe(m.name) + '">🗺️ خريطة</button>' +
+              '<a class="chip-btn mosque-go-btn" href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=' + m.lat + "," + m.lng + '" target="_blank" rel="noopener" style="text-decoration:none;">التوجيه ↗</a>' +
+            '</div>' +
+          '</div>'
+        );
+      })
       .join("");
+
+    listEl.querySelectorAll("[data-mfocus-lat]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        updateMosqueEmbeddedMap(Number(btn.dataset.mfocusLat), Number(btn.dataset.mfocusLng), btn.dataset.mfocusName);
+        document.getElementById("mosqueMapCard")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+    });
   } catch {
-    listEl.innerHTML = `<p class="empty-state">تعذر الاتصال بخدمة الخرائط الآن، استخدم زر «فتح في خرائط جوجل» بالأعلى.</p>`;
+    listEl.innerHTML = '<p class="empty-state">تعذر الاتصال بخدمة الخرائط الآن — اضغط زر «خرائط جوجل ↗» بالأعلى لعرض جميع المساجد فوراً.</p>';
   }
+}
+
+document.getElementById("openMapsMosquesBtn")?.addEventListener("click", async () => {
+  await requestUserLocation();
+  window.open("https://www.google.com/maps/search/مسجد/@" + userCoords.lat + "," + userCoords.lng + ",15z", "_blank");
 });
+document.getElementById("findMosquesBtn")?.addEventListener("click", runMosqueSearch);
+document.querySelectorAll("#mosqueRadiusBar [data-mradius]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    activeMosqueRadius = Number(btn.dataset.mradius) || 2500;
+    document.querySelectorAll("#mosqueRadiusBar [data-mradius]").forEach((b) => b.classList.toggle("active", b === btn));
+    runMosqueSearch();
+  });
+});
+
+// ================= 26B. اختصارات الرئيسية + بطاقة آية وهدى اليوم أوفلاين (v79) =================
+const DAILY_AYAHS_CURATED = [
+  { t: "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ", ref: "سورة الرعد • آية ٢٨", exp: "سكون القلب الحقيقي وراحته لا تكون إلا بذكر الله والأنس بقربه والرضا بقضائه." },
+  { t: "وَمَن يَتَّقِ اللَّهَ يَجْعَل لَّهُ مَخْرَجًا ۝ وَيَرْزُقْهُ مِنْ حَيْثُ لَا يَحْتَسِبُ", ref: "سورة الطلاق • آية ٢-٣", exp: "التقوى مفتاح الفرج في كل ضيق، وسبب للرزق المبارك من أبواب لم تكن في الحسبان." },
+  { t: "فَإِنَّ مَعَ الْعُسْرِ يُسْرًا ۝ إِنَّ مَعَ الْعُسْرِ يُسْرًا", ref: "سورة الشرح • آية ٥-٦", exp: "كل شدة محاطة بيسرين؛ فلا يدوم ضيق على عبد أحسن الظن بربه وصبر." },
+  { t: "وَإِذَا سَأَلَكَ عِبَادِي عَنِّي فَإِنِّي قَرِيبٌ ۖ أُجِيبُ دَعْوَةَ الدَّاعِ إِذَا دَعَانِ", ref: "سورة البقرة • آية ١٨٦", exp: "أقرب ما يكون العبد من ربه حين يرفع يديه بصدق ويقين؛ بلا حجاب ولا واسطة." },
+  { t: "وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰ", ref: "سورة الضحى • آية ٥", exp: "وعد كريم بالعوض والرضا لكل مؤمن صبر واحتسب وثبت على طاعة ربه." },
+  { t: "مَنْ عَمِلَ صَالِحًا مِّن ذَكَرٍ أَوْ أُنثَىٰ وَهُوَ مُؤْمِنٌ فَلَنُحْيِيَنَّهُ حَيَاةً طَيِّبَةً", ref: "سورة النحل • آية ٩٧", exp: "الحياة الطيبة هي القناعة والسكينة وبركة الرزق، مع الأجر العظيم في الآخرة." },
+  { t: "فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ", ref: "سورة البقرة • آية ١٥٢", exp: "شرف عظيم أن يذكرك الله في الملأ الأعلى كلما تحرّك لسانك وقلبك بذكره." },
+  { t: "وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ", ref: "سورة الطلاق • آية ٣", exp: "من فوّض أمره لله صادقاً مع الأخذ بالأسباب، كفاه الله كل ما أهمّه وأصلح شأنه." },
+  { t: "وَالَّذِينَ جَاهَدُوا فِينَا لَنَهْدِيَنَّهُمْ سُبُلَنَا ۚ وَإِنَّ اللَّهَ لَمَعَ الْمُحْسِنِينَ", ref: "سورة العنكبوت • آية ٦٩", exp: "كل خطوة تجاهد فيها نفسك وهواك لله، يفتح الله لك بها أبواب الهداية والثبات." },
+  { t: "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ", ref: "سورة البقرة • آية ٢٠١", exp: "أكثر دعاء النبي ﷺ؛ يجمع خيري الدنيا والآخرة في كلمات مباركة." },
+  { t: "قُلْ يَا عِبَادِيَ الَّذِينَ أَسْرَفُوا عَلَىٰ أَنفُسِهِمْ لَا تَقْنَطُوا مِن رَّحْمَةِ اللَّهِ", ref: "سورة الزمر • آية ٥٣", exp: "باب التوبة مفتوح دائماً؛ رحمة الله أوسع من كل ذنب لمن أقبل تائباً صادقاً." },
+  { t: "وَقُل رَّبِّ زِدْنِي عِلْمًا", ref: "سورة طه • آية ١١٤", exp: "لم يأمر الله نبيه بطلب الزيادة من شيء في القرآن إلا من العلم النافع." }
+];
+
+let dailyAyahCursor = (new Date().getDate() + new Date().getMonth()) % DAILY_AYAHS_CURATED.length;
+function renderHomeDailyAyah() {
+  const item = DAILY_AYAHS_CURATED[dailyAyahCursor] || DAILY_AYAHS_CURATED[0];
+  const tEl = document.getElementById("dasAyahText");
+  const rEl = document.getElementById("dasAyahRef");
+  const eEl = document.getElementById("dasAyahTafsir");
+  if (tEl) tEl.textContent = "﴿ " + item.t + " ﴾";
+  if (rEl) rEl.textContent = item.ref;
+  if (eEl) eEl.textContent = item.exp;
+}
+renderHomeDailyAyah();
+
+document.getElementById("dasNextBtn")?.addEventListener("click", () => {
+  dailyAyahCursor = (dailyAyahCursor + 1) % DAILY_AYAHS_CURATED.length;
+  renderHomeDailyAyah();
+});
+document.getElementById("dasCopyBtn")?.addEventListener("click", async () => {
+  const item = DAILY_AYAHS_CURATED[dailyAyahCursor];
+  try { await navigator.clipboard.writeText("﴿ " + item.t + " ﴾\n[" + item.ref + "]\n" + item.exp); showToast("تم نسخ الآية ✓"); } catch {}
+});
+document.getElementById("dasShareBtn")?.addEventListener("click", async () => {
+  const item = DAILY_AYAHS_CURATED[dailyAyahCursor];
+  const full = "﴿ " + item.t + " ﴾\n[" + item.ref + "]\n" + item.exp + "\n— منصة تلاوات";
+  if (navigator.share) { try { await navigator.share({ title: "آية اليوم", text: full }); return; } catch {} }
+  try { await navigator.clipboard.writeText(full); showToast("تم نسخ الآية للمشاركة ✓"); } catch {}
+});
+
+document.querySelectorAll("[data-qh-islamic]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const sub = btn.dataset.qhIslamic;
+    switchTab("islamic");
+    setTimeout(() => {
+      const targetSubBtn = document.querySelector('#islamicSubNav [data-isub="' + sub + '"]');
+      if (targetSubBtn) targetSubBtn.click();
+      else if (typeof switchIslamicSubTab === "function") switchIslamicSubTab(sub);
+    }, 60);
+  });
+});
+
 // ================= WEB AUDIO API VOLUME BOOSTER + EQ PRESETS (PRO ENGINE) =================
 let boosterCtx = null;
 let boosterSource = null;

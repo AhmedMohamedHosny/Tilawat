@@ -7388,3 +7388,341 @@ body.light-theme .dhikr-hadith-src,
     display: inline-grid !important;
   }
 }
+
+
+/* ================= V79 PRO ISLAMIC SUITE (QIBLA + MOSQUES + HOME HUB + POLISH) ================= */
+.home-quick-hub {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0 18px;
+}
+@media (max-width: 768px) {
+  .home-quick-hub {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+.qh-tile {
+  background: linear-gradient(155deg, color-mix(in srgb, var(--surface) 88%, var(--gold-soft)), var(--surface));
+  border: 1px solid color-mix(in srgb, var(--gold) 28%, var(--border));
+  border-radius: 16px;
+  padding: 12px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  text-align: center;
+  color: var(--text);
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+}
+.qh-tile:hover, .qh-tile:active {
+  transform: translateY(-2px);
+  border-color: var(--gold);
+  box-shadow: 0 8px 20px rgba(212, 175, 55, 0.16);
+}
+.qh-ico { font-size: 1.45rem; line-height: 1.2; }
+.qh-tile strong { font-size: 0.84rem; font-weight: 800; color: var(--text); }
+.qh-tile small { font-size: 0.68rem; color: var(--muted); }
+
+/* بطاقة آية وهداية اليوم */
+.daily-ayah-spotlight {
+  margin-bottom: 18px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--gold) 38%, var(--border));
+  border-right: 4px solid var(--gold);
+  background: linear-gradient(155deg, color-mix(in srgb, var(--gold-soft) 45%, var(--surface)), var(--surface));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.das-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.das-badge {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold-soft) 75%, transparent);
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+.das-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.das-ayah {
+  font-family: "Amiri Quran", "Amiri", serif;
+  font-size: 1.38rem;
+  line-height: 2.15;
+  color: var(--text);
+  margin: 0;
+  text-align: center;
+}
+.das-ref {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--gold);
+  text-align: left;
+}
+.das-tafsir {
+  font-size: 0.86rem;
+  line-height: 1.75;
+  color: var(--text);
+  opacity: 0.88;
+  padding: 9px 12px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+}
+
+/* بوصلة القبلة الاحترافية */
+.qibla-pro-card {
+  max-width: 560px !important;
+  padding: 18px !important;
+  border: 1px solid color-mix(in srgb, var(--gold) 35%, var(--border));
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.qibla-pro-card.is-qibla-aligned {
+  border-color: #10b981 !important;
+  box-shadow: 0 0 32px rgba(16, 185, 129, 0.28) !important;
+}
+.qibla-pro-head {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: right;
+}
+.qibla-guidance-banner {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--gold-soft) 55%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--border));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--text);
+  transition: all 0.22s ease;
+}
+.qibla-guidance-banner.aligned {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: #34d399;
+  color: #6ee7b7;
+}
+.qgb-arrow { font-size: 1.25rem; }
+
+.qibla-pro-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 0 6px !important;
+}
+.qibla-aim-pointer {
+  font-size: 1.05rem;
+  color: var(--gold);
+  margin-bottom: -4px;
+  z-index: 6;
+  text-shadow: 0 0 10px rgba(224, 190, 116, 0.7);
+}
+.qibla-ring-glow {
+  position: relative;
+  padding: 8px;
+  border-radius: 50%;
+  border: 2.5px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.qibla-ring-glow.is-close {
+  border-color: #fbbf24;
+  box-shadow: 0 0 22px rgba(251, 191, 36, 0.32);
+}
+.qibla-ring-glow.is-aligned {
+  border-color: #10b981;
+  box-shadow: 0 0 34px rgba(16, 185, 129, 0.65);
+}
+.qibla-pro-dial {
+  width: 256px !important;
+  height: 256px !important;
+  transition: transform 0.08s linear !important;
+}
+.qibla-ticks-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.qibla-pro-needle::before {
+  display: none !important;
+}
+.qibla-arrow-beam {
+  width: 5px;
+  height: 82px;
+  border-radius: 99px;
+  margin-top: 28px;
+  background: linear-gradient(180deg, #eccd82 0%, rgba(16, 185, 129, 0.7) 75%, transparent 100%);
+  box-shadow: 0 0 12px rgba(224, 190, 116, 0.55);
+}
+.qibla-ring-glow.is-aligned .qibla-arrow-beam {
+  background: linear-gradient(180deg, #34d399 0%, #10b981 75%, transparent 100%);
+  box-shadow: 0 0 18px rgba(52, 211, 153, 0.85);
+}
+.qibla-level-well {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(224, 190, 116, 0.45);
+  background: rgba(5, 18, 13, 0.72);
+  display: grid;
+  place-items: center;
+  z-index: 5;
+}
+.qibla-level-bubble {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #fbbf24;
+  transition: transform 0.1s linear, background 0.2s ease;
+}
+.qibla-level-bubble.is-flat {
+  background: #34d399;
+  box-shadow: 0 0 8px #34d399;
+}
+.qibla-pro-metrics {
+  grid-template-columns: repeat(3, 1fr) !important;
+}
+.qibla-controls-row {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.qibla-vib-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  cursor: pointer;
+}
+.qibla-vib-toggle input { accent-color: var(--gold); width: 16px; height: 16px; }
+.qibla-sim-wrap {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+.qibla-sim-wrap input { flex: 1; accent-color: var(--gold); }
+
+/* أقرب مسجد المطوّر */
+.mosque-pro-head {
+  flex-direction: column !important;
+  align-items: stretch !important;
+}
+.mosque-head-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mosque-radius-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+.mosque-radius-bar .chip-btn.active {
+  background: var(--gold);
+  color: #071510;
+  border-color: transparent;
+  font-weight: 800;
+}
+.mosque-map-card {
+  margin-bottom: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mosque-map-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+  color: var(--gold);
+}
+.mosque-map-iframe {
+  width: 100%;
+  height: 230px;
+  border: 1px solid color-mix(in srgb, var(--gold) 28%, var(--border));
+  border-radius: 13px;
+  background: #0b1f18;
+}
+.mosque-pro-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 40px;
+}
+.mosque-item-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 13px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  transition: border-color 0.2s ease, transform 0.16s ease;
+}
+.mosque-item-card.is-closest {
+  border-color: color-mix(in srgb, var(--gold) 65%, var(--border));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--gold-soft) 50%, var(--surface)), var(--surface));
+}
+.mosque-item-main { flex: 1; min-width: 210px; display: flex; flex-direction: column; gap: 6px; }
+.mosque-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mosque-closest-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.2);
+  color: #34d399;
+  border: 1px solid rgba(52, 211, 153, 0.4);
+}
+.mosque-meta-pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.mosque-item-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.mosque-go-btn {
+  background: linear-gradient(135deg, #eccd82, #c19442) !important;
+  color: #071510 !important;
+  border-color: transparent !important;
+  font-weight: 800 !important;
+}
