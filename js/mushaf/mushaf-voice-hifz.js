@@ -933,6 +933,7 @@
     '    <button type="button" class="vh-icon-circle" id="vhHintBtn" title="تلميح الكلمة الحالية">',
     '      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>',
     '    </button>',
+    '    <button type="button" class="vh-icon-circle" id="vhLockCurrentPageBtn" title="ابدأ التسميع فوراً من أول هذه الصفحة" style="font-size:13px;">📍</button>',
     '    <button type="button" class="vh-icon-circle" id="vhRelocateBtn" title="الانتقال لقراءة آية أخرى">',
     '      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>',
     '    </button>',
@@ -1340,47 +1341,91 @@
   }
 
   function findFullIndexMatches(cache, words, minNeeded, allowStartShift = true) {
-    const sSkels = words.map(toQuranSkeleton);
-    const sPhons = sSkels.map(toPhoneticRoot);
-    const maxStartShift = allowStartShift ? Math.max(0, words.length - minNeeded) : 0;
+    // نجرب العبارة كاملة أولاً، ولو فيها كلمة أخيرة ناقصة/مقطوعة نجرب بدون آخر كلمة، ثم آخر 6 كلمات
+    const probes = [words];
+    if (words.length >= 4) probes.push(words.slice(0, -1));
+    if (words.length >= 7) probes.push(words.slice(-6));
+    if (words.length >= 7) probes.push(words.slice(-6, -1));
 
-    for (let sStart = 0; sStart <= maxStartShift; sStart++) {
-      const neededFromHere = words.length - sStart;
-      if (neededFromHere < minNeeded) break;
+    for (const probe of probes) {
+      if (probe.length < minNeeded) continue;
+      const sSkels = probe.map(toQuranSkeleton);
+      const sPhons = sSkels.map(toPhoneticRoot);
+      const maxStartShift = allowStartShift ? Math.max(0, probe.length - minNeeded) : 0;
 
-      const firstSkel = sSkels[sStart];
-      const firstPhon = sPhons[sStart];
-      const hits = [];
+      for (let sStart = 0; sStart <= maxStartShift; sStart++) {
+        const neededFromHere = probe.length - sStart;
+        if (neededFromHere < minNeeded) break;
 
-      for (let i = 0; i < cache.length; i++) {
-        const item = cache[i];
-        const len = item.words.length;
-        for (let pos = 0; pos < len; pos++) {
-          if (!locateTokensMatch(firstSkel, firstPhon, item.skels[pos], item.phons[pos])) continue;
-          const res = matchAcrossAyahs(cache, i, pos, words, sSkels, sPhons, sStart);
-          if (res.sPtr === words.length && res.matched >= minNeeded) {
-            hits.push(res);
+        const firstSkel = sSkels[sStart];
+        const firstPhon = sPhons[sStart];
+        const hits = [];
+
+        for (let i = 0; i < cache.length; i++) {
+          const item = cache[i];
+          const len = item.words.length;
+          for (let pos = 0; pos < len; pos++) {
+            if (!locateTokensMatch(firstSkel, firstPhon, item.skels[pos], item.phons[pos])) continue;
+            const res = matchAcrossAyahs(cache, i, pos, probe, sSkels, sPhons, sStart);
+            // قبول التطابق إذا وصل لآخر العبارة أو تبقّت كلمة واحدة فقط بشرط مطابقة 3 كلمات على الأقل
+            const reachedEnd = res.sPtr === probe.length || (res.sPtr >= probe.length - 1 && res.matched >= Math.max(3, minNeeded));
+            if (reachedEnd && res.matched >= minNeeded) {
+              hits.push(res);
+            }
           }
         }
-      }
 
-      if (hits.length > 0) {
-        const uniqueMap = new Map();
-        for (const c of hits) {
-          const key = c.startAyahIdx + ":" + c.startTokIdx;
-          const prev = uniqueMap.get(key);
-          if (!prev || c.mismatches < prev.mismatches || (c.mismatches === prev.mismatches && c.matched > prev.matched)) {
-            uniqueMap.set(key, c);
+        if (hits.length > 0) {
+          const uniqueMap = new Map();
+          for (const c of hits) {
+            const key = c.startAyahIdx + ":" + c.startTokIdx;
+            const prev = uniqueMap.get(key);
+            if (!prev || c.mismatches < prev.mismatches || (c.mismatches === prev.mismatches && c.matched > prev.matched)) {
+              uniqueMap.set(key, c);
+            }
           }
+          const deduped = Array.from(uniqueMap.values());
+          const minMis = Math.min(...deduped.map((c) => c.mismatches));
+          const closeList = deduped.filter((c) => c.mismatches <= minMis + (probe.length <= 4 ? 1 : 0));
+          const bestStrict = deduped.filter((c) => c.mismatches === minMis);
+          return { bestStrict, closeList, minMis };
         }
-        const deduped = Array.from(uniqueMap.values());
-        const minMis = Math.min(...deduped.map((c) => c.mismatches));
-        const closeList = deduped.filter((c) => c.mismatches <= minMis + (words.length <= 4 ? 1 : 0));
-        const bestStrict = deduped.filter((c) => c.mismatches === minMis);
-        return { bestStrict, closeList, minMis };
       }
     }
     return { bestStrict: [], closeList: [], minMis: 99 };
+  }
+
+  function tryQuickLocateOnCurrentPage(cleanWords, minNeeded) {
+    const pageWordsNow = collectCurrentPageWords();
+    if (pageWordsNow.length < minNeeded || cleanWords.length < minNeeded) return null;
+
+    const testSlices = [cleanWords];
+    if (cleanWords.length >= 4) testSlices.push(cleanWords.slice(0, -1));
+    if (cleanWords.length >= 6) testSlices.push(cleanWords.slice(-5));
+
+    for (const slice of testSlices) {
+      if (slice.length < minNeeded) continue;
+      const localHits = [];
+      for (let i = 0; i <= pageWordsNow.length - slice.length; i++) {
+        let mismatches = 0;
+        let matched = 0;
+        for (let k = 0; k < slice.length; k++) {
+          const score = quranWordSimilarity(slice[k], pageWordsNow[i + k].dataset.wtext || "");
+          if (score >= 0.72) matched++;
+          else {
+            mismatches++;
+            if (mismatches > (slice.length >= 5 ? 1 : 0)) break;
+          }
+        }
+        if (matched >= minNeeded && mismatches <= (slice.length >= 5 ? 1 : 0)) {
+          localHits.push({ startIdx: i, len: slice.length, mismatches });
+        }
+      }
+      if (localHits.length === 1) {
+        return { pageWordsNow, hit: localHits[0] };
+      }
+    }
+    return null;
   }
 
   async function tryAutoLocateAyah(spokenWords, isFinal = false) {
@@ -1405,76 +1450,67 @@
     }
 
     const hasMuqattaah = cleanWords.some((w) => MUQATTAAT_SET.has(w));
-    const minNeeded = isFinal ? (hasMuqattaah ? 2 : 3) : (hasMuqattaah ? 3 : 4);
+    const minNeeded = isFinal ? (hasMuqattaah ? 2 : 2) : (hasMuqattaah ? 2 : 3);
     if (cleanWords.length < minNeeded) return false;
 
     vhLocateBusy = true;
     try {
-      const idxData = typeof ensureFullSearchIndex === "function" ? await ensureFullSearchIndex() : null;
-
-      if (!Array.isArray(idxData) || !idxData.length) {
-        const pageWordsNow = collectCurrentPageWords();
-        if (pageWordsNow.length < minNeeded) return false;
-        const localHits = [];
-        for (let i = 0; i <= pageWordsNow.length - cleanWords.length; i++) {
-          let ok = true;
-          for (let k = 0; k < cleanWords.length; k++) {
-            if (quranWordSimilarity(cleanWords[k], pageWordsNow[i + k].dataset.wtext || "") < 0.74) {
-              ok = false;
-              break;
-            }
-          }
-          if (ok) localHits.push(i);
+      // 1) فحص فوري للصفحة المفتوحة حالياً أولاً (0 مللي ثانية — لو تقرأ من الصفحة التي أمامك)
+      const localFound = tryQuickLocateOnCurrentPage(cleanWords, Math.max(3, minNeeded));
+      if (localFound && (isFinal || localFound.hit.len >= 3)) {
+        vhPageWords = localFound.pageWordsNow;
+        const { startIdx, len } = localFound.hit;
+        vhRecentMatchedNorms = [];
+        for (let k = 0; k < len; k++) {
+          vhPageWords[startIdx + k].classList.add("vh-correct");
+          vhSessionStats.correctWords++;
+          const wn = normalizeQuranic(vhPageWords[startIdx + k].dataset.wtext || "");
+          if (wn) vhRecentMatchedNorms.push(wn);
         }
-        if (localHits.length === 1) {
-          vhPageWords = pageWordsNow;
-          const startIdx = localHits[0];
-          vhRecentMatchedNorms = [];
-          for (let k = 0; k < cleanWords.length; k++) {
-            vhPageWords[startIdx + k].classList.add("vh-correct");
-            vhSessionStats.correctWords++;
-            const wn = normalizeQuranic(vhPageWords[startIdx + k].dataset.wtext || "");
-            if (wn) vhRecentMatchedNorms.push(wn);
-          }
-          vhCursorIdx = Math.min(vhPageWords.length, startIdx + cleanWords.length);
-          vhUtteranceStartCursor = vhCursorIdx;
-          vhWordsMatchedSinceLock = cleanWords.length;
-          vhLocatingMode = false;
-          vhLocateAmbiguityMsg = "";
-          vhLocateBuffer = [];
-          playVhTone("locate");
-          updateCursorHighlight();
-          if (vhCursorIdx >= vhPageWords.length) handlePageCompleted([]);
-          return true;
-        }
-        if (localHits.length > 1) {
-          vhLocateAmbiguityMsg = "متشابهات (" + localHits.length + " مواضع في الصفحة) — أكمل للتحديد...";
-          syncDockHeaderUI();
-        }
-        return false;
+        vhCursorIdx = Math.min(vhPageWords.length, startIdx + len);
+        vhUtteranceStartCursor = vhCursorIdx;
+        vhWordsMatchedSinceLock = len;
+        vhLocatingMode = false;
+        vhLocateAmbiguityMsg = "";
+        vhLocateBuffer = [];
+        playVhTone("locate");
+        updateCursorHighlight();
+        if (vhCursorIdx >= vhPageWords.length) handlePageCompleted([]);
+        return true;
       }
+
+      // 2) البحث الشامل في المصحف الكامل (6,236 آية) للانتقال التلقائي لأي سورة وصفحة
+      const idxData = typeof ensureFullSearchIndex === "function" ? await ensureFullSearchIndex() : null;
+      if (!Array.isArray(idxData) || !idxData.length) return false;
 
       const cache = buildVhSearchCache(idxData);
       const { bestStrict, closeList, minMis } = findFullIndexMatches(cache, cleanWords, minNeeded, true);
       if (!bestStrict.length) return false;
 
-      if (bestStrict.length === 1 && (closeList.length === 1 || (isFinal && minMis === 0 && cleanWords.length >= 4))) {
+      // قفل فوري عند وجود آية فريدة مطابقة (حتى من 3 كلمات في interim أو 2-3 في final)
+      if (bestStrict.length === 1 && (closeList.length === 1 || (minMis === 0 && bestStrict[0].matched >= 3))) {
         const win = bestStrict[0];
-        if (!isFinal && (win.mismatches > 0 || win.matched < 4)) return false;
+        if (!isFinal && win.matched < 3) return false;
         await jumpAndLockToTarget(cache[win.startAyahIdx], win.startTokIdx, cache[win.endAyahIdx], win.endTokIdx, false);
+        return true;
+      }
+
+      // لو أحد الاحتمالات موجود في الصفحة المفتوحة حالياً نفضّله فوراً
+      const onCurPage = bestStrict.find((c) => cache[c.startAyahIdx].p === currentPage);
+      if (onCurPage && (isFinal || onCurPage.matched >= 4)) {
+        await jumpAndLockToTarget(cache[onCurPage.startAyahIdx], onCurPage.startTokIdx, cache[onCurPage.endAyahIdx], onCurPage.endTokIdx, false);
         return true;
       }
 
       const displayList = closeList.length > 1 ? closeList : bestStrict;
       const maxMatched = Math.max(...bestStrict.map((c) => c.matched));
-      if (maxMatched < 18) {
+      if (maxMatched < 12) {
         vhLocateAmbiguityMsg = formatMutashabihatStatus(displayList, cache);
         syncDockHeaderUI();
         return false;
       }
 
-      const onCurPage = bestStrict.find((c) => cache[c.startAyahIdx].p === currentPage);
-      const pick = onCurPage || bestStrict[0];
+      const pick = bestStrict[0];
       await jumpAndLockToTarget(cache[pick.startAyahIdx], pick.startTokIdx, cache[pick.endAyahIdx], pick.endTokIdx, false);
       return true;
     } finally {
@@ -2294,7 +2330,9 @@
         startSpeechEngine();
         return;
       }
-      if (typeof showToast === "function") showToast("افتح التطبيق على Chrome أو آخر نسخة APK للتعرف الصوتي.");
+      vhConfig.lang = vhConfig.lang === "ar-EG" ? "ar-SA" : "ar-EG";
+      if (typeof showToast === "function") showToast("تم تبديل لغة التعرّف إلى " + (vhConfig.lang === "ar-EG" ? "العربية (مصر)" : "العربية (السعودية)") + " ✓");
+      startSpeechEngine();
       return;
     }
     clearNativeReadyTimer();
@@ -2402,12 +2440,38 @@
         vhWebErrorStreak = 0;
         vhLastFinalResultIdx = 0;
         vhUtteranceStartCursor = vhCursorIdx;
+        vhLastActivityTs = Date.now();
         syncDockHeaderUI();
+        const hint = document.getElementById("vhMicLevelHint");
+        if (hint) { hint.textContent = "🎙️ يستمع الآن..."; hint.style.color = "#6ee7b7"; }
       };
-      rec.onsoundstart = () => { vhIsSpeaking = true; vhLastActivityTs = Date.now(); };
-      rec.onspeechstart = () => { vhIsSpeaking = true; vhLastActivityTs = Date.now(); };
-      rec.onspeechend = () => { vhIsSpeaking = false; vhLastActivityTs = Date.now(); };
-      rec.onsoundend = () => { vhIsSpeaking = false; };
+      rec.onsoundstart = () => {
+        vhIsSpeaking = true;
+        vhLastActivityTs = Date.now();
+        const fill = document.getElementById("vhMicLevelFill");
+        const hint = document.getElementById("vhMicLevelHint");
+        if (fill) fill.style.width = "62%";
+        if (hint) { hint.textContent = "🎙️ صوت واضح"; hint.style.color = "#6ee7b7"; }
+      };
+      rec.onspeechstart = () => {
+        vhIsSpeaking = true;
+        vhLastActivityTs = Date.now();
+        const fill = document.getElementById("vhMicLevelFill");
+        const hint = document.getElementById("vhMicLevelHint");
+        if (fill) fill.style.width = "84%";
+        if (hint) { hint.textContent = "🎙️ جاري التعرّف..."; hint.style.color = "#6ee7b7"; }
+      };
+      rec.onspeechend = () => {
+        vhIsSpeaking = false;
+        vhLastActivityTs = Date.now();
+        const fill = document.getElementById("vhMicLevelFill");
+        if (fill) fill.style.width = "14%";
+      };
+      rec.onsoundend = () => {
+        vhIsSpeaking = false;
+        const fill = document.getElementById("vhMicLevelFill");
+        if (fill) fill.style.width = "8%";
+      };
 
       rec.onresult = (event) => {
         if (!vhActive || vhPausedForAudio || vhTransitioningPage) return;
@@ -2493,22 +2557,30 @@
         if (err === "not-allowed" || err === "service-not-allowed") {
           vhListening = false;
           vhIsSpeaking = false;
+          vhWebErrorStreak = 99;
           syncDockHeaderUI();
-          if (typeof showToast === "function") showToast("يرجى السماح بصلاحية المايكروفون (اضغط 💡 للتفعيل المباشر).");
+          const msg = "يرجى السماح بصلاحية المايكروفون في المتصفح ثم اضغط زر المايك.";
+          const stripEl = document.getElementById("vhTranscriptStrip");
+          if (stripEl) stripEl.textContent = msg;
+          if (typeof showToast === "function") showToast(msg);
           return;
         }
-        if (vhActive && !vhPausedForAudio && !vhTransitioningPage) {
+        // تجاهل الصمت العادي أو الإلغاء المؤقت — سيعيد rec.onend التشغيل بهدوء بدون زيادة عداد الأخطاء
+        if (err === "no-speech" || err === "aborted") {
+          return;
+        }
+        vhWebErrorStreak++;
+        const stripEl = document.getElementById("vhTranscriptStrip");
+        if (err === "network") {
+          if (stripEl) stripEl.textContent = "⚠️ تعذر الاتصال بخدمة التعرّف الصوتي (تأكد من الإنترنت)";
+        } else if (err === "audio-capture") {
+          if (stripEl) stripEl.textContent = "⚠️ لا يوجد مايكروفون متاح — أغلق أي برنامج يستخدم المايك";
+        }
+        if (vhWebErrorStreak >= 5) {
           vhListening = false;
-          vhWebErrorStreak++;
-          if (vhWebErrorStreak >= 4) {
-            syncDockHeaderUI();
-            if (typeof showToast === "function") showToast("توقف المايك — اضغط أيقونة المايك لإعادة المحاولة.");
-            return;
-          }
-          clearTimeout(vhRestartTimer);
-          vhRestartTimer = setTimeout(() => {
-            if (vhActive && !vhPausedForAudio && !vhTransitioningPage) startSpeechEngine();
-          }, 600 * vhWebErrorStreak);
+          vhIsSpeaking = false;
+          syncDockHeaderUI();
+          if (typeof showToast === "function") showToast("توقف المايك — اضغط أيقونة المايك لإعادة المحاولة.");
         }
       };
 
@@ -2516,11 +2588,12 @@
         vhListening = false;
         vhIsSpeaking = false;
         syncDockHeaderUI();
-        if (vhActive && !vhPausedForAudio && !vhTransitioningPage && vhRecognition === rec) {
+        if (vhActive && !vhPausedForAudio && !vhTransitioningPage && vhRecognition === rec && vhWebErrorStreak < 5) {
           clearTimeout(vhRestartTimer);
+          const delay = vhWebErrorStreak > 0 ? (450 * vhWebErrorStreak) : 160;
           vhRestartTimer = setTimeout(() => {
             if (vhActive && !vhPausedForAudio && !vhTransitioningPage) startSpeechEngine();
-          }, 180);
+          }, delay);
         }
       };
 
@@ -2607,68 +2680,43 @@
   function startVhWatchdogAndMeter() {
     stopVhWatchdogAndMeter();
     vhLastActivityTs = Date.now();
+    // مراقب لطيف يعيد التشغيل فقط إذا توقف المحرك فعلياً (بدون قطع الجلسة النشطة أبداً)
     vhWatchdogTimer = setInterval(() => {
       if (!vhActive || vhPausedForAudio || vhTransitioningPage) return;
+      if (vhWebErrorStreak >= 5) return;
       const idleMs = Date.now() - (vhLastActivityTs || 0);
-      if (vhUsingNativeSpeech) {
-        if (!vhListening && idleMs > 12000) { vhLastActivityTs = Date.now(); startSpeechEngine(); }
-      } else if (!vhListening || idleMs > 16000) {
+      if (!vhListening && idleMs > 4500) {
         vhLastActivityTs = Date.now();
         startSpeechEngine();
       }
-    }, 4000);
+    }, 3500);
 
-    const isNativeAndroidApk = Boolean(window.Capacitor?.isNativePlatform?.() || window.Capacitor?.Plugins?.TilawatAdhan);
-    if (isNativeAndroidApk) {
-      if (vhUsingNativeSpeech) return; // في المحرك الأصلي v72 يصلنا مقياس RMS الحقيقي مباشرة من أندرويد
-      // احتياطي إذا لم يعمل المحرك الأصلي
-      vhMicMeterRaf = setInterval(() => {
-        if (!vhActive) return;
-        const fill = document.getElementById("vhMicLevelFill");
-        const hint = document.getElementById("vhMicLevelHint");
-        const speaking = vhIsSpeaking || (Date.now() - (vhLastActivityTs || 0) < 2500);
-        if (fill) fill.style.width = (speaking ? (55 + Math.floor(Math.random() * 40)) : 8) + "%";
-        if (hint) {
-          hint.textContent = speaking ? "🎙️ صوت واضح" : "🔊 اقرأ بصوت واضح";
-          hint.style.color = speaking ? "#6ee7b7" : "#fcd34d";
+    // ⚠️ مهم جداً: لا نفتح getUserMedia أبداً بالتوازي مع SpeechRecognition لأن Chrome/Edge يسحب المايك من التعرّف الصوتي!
+    // نحرّك الشريط بسلاسة اعتماداً على أحداث الصوت والتعرّف الفعلية فقط (بدون أي تعارض هاردوير)
+    vhMicMeterRaf = setInterval(() => {
+      if (!vhActive) return;
+      if (vhUsingNativeSpeech && vhNativeConfirmed) return; // في APK يصلنا RMS حقيقي من أندرويد
+      const fill = document.getElementById("vhMicLevelFill");
+      const hint = document.getElementById("vhMicLevelHint");
+      const recentResult = (Date.now() - (vhLastActivityTs || 0)) < 1800;
+      const speaking = vhIsSpeaking || recentResult;
+      if (fill) {
+        const pct = speaking ? (48 + Math.floor(Math.random() * 44)) : (vhListening ? 10 : 4);
+        fill.style.width = pct + "%";
+      }
+      if (hint) {
+        if (!vhListening) {
+          hint.textContent = "⏸ متوقف — اضغط المايك";
+          hint.style.color = "#fca5a5";
+        } else if (speaking) {
+          hint.textContent = "🎙️ يستمع ويسجّل...";
+          hint.style.color = "#6ee7b7";
+        } else {
+          hint.textContent = "🎙️ جاهز — اقرأ الآن";
+          hint.style.color = "#fcd34d";
         }
-      }, 320);
-      return;
-    }
-    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-      navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
-        if (!vhActive) { stream.getTracks().forEach((t) => t.stop()); return; }
-        vhMicStream = stream;
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        vhMicAudioCtx = new AC();
-        const src = vhMicAudioCtx.createMediaStreamSource(stream);
-        const analyser = vhMicAudioCtx.createAnalyser();
-        analyser.fftSize = 256;
-        src.connect(analyser);
-        const data = new Uint8Array(analyser.frequencyBinCount);
-        vhQuietSince = Date.now();
-        const tick = () => {
-          if (!vhActive || !vhMicAudioCtx) return;
-          analyser.getByteTimeDomainData(data);
-          let sum = 0;
-          for (let i = 0; i < data.length; i++) { const v = (data[i] - 128) / 128; sum += v * v; }
-          const rms = Math.sqrt(sum / data.length);
-          const pct = Math.min(100, Math.max(5, Math.round(rms * 380)));
-          const fill = document.getElementById("vhMicLevelFill");
-          const hint = document.getElementById("vhMicLevelHint");
-          if (fill) fill.style.width = pct + "%";
-          if (rms > 0.025) {
-            vhQuietSince = Date.now();
-            if (hint) { hint.textContent = "🎙️ صوت واضح"; hint.style.color = "#6ee7b7"; }
-          } else if (Date.now() - vhQuietSince > 5000) {
-            if (hint) { hint.textContent = "🔊 ارفع صوتك قليلاً"; hint.style.color = "#fcd34d"; }
-          }
-          vhMicMeterRaf = requestAnimationFrame(tick);
-        };
-        vhMicMeterRaf = requestAnimationFrame(tick);
-      }).catch(() => {});
-    }
+      }
+    }, 260);
   }
 
   function stopVhWatchdogAndMeter() {
@@ -2840,6 +2888,7 @@
       stopSpeechEngine();
     } else {
       vhPausedForAudio = false;
+      vhWebErrorStreak = 0;
       vhLastActivityTs = Date.now();
       startSpeechEngine();
       if (vhConfig.silenceAutoHint) startSilenceMonitor();
@@ -2851,6 +2900,28 @@
     unlockVhAudioAndHaptics();
     const cur = vhPageWords[vhCursorIdx];
     if (cur) revealHintWord(cur, vhConfig.silenceWhisper);
+  });
+
+  document.getElementById("vhLockCurrentPageBtn")?.addEventListener("click", () => {
+    if (!vhActive) return;
+    unlockVhAudioAndHaptics();
+    vhPageWords = collectCurrentPageWords();
+    clearVhWordClasses();
+    vhCursorIdx = 0;
+    vhUtteranceStartCursor = 0;
+    vhWordsMatchedSinceLock = 0;
+    vhLocatingMode = false;
+    vhLocateBuffer = [];
+    vhRecentMatchedNorms = [];
+    vhLocateAmbiguityMsg = "";
+    vhLastLocateKey = "";
+    vhTrailingPrefix = "";
+    vhCarryOverTokens = [];
+    playVhTone("locate");
+    updateCursorHighlight();
+    const stripEl = document.getElementById("vhTranscriptStrip");
+    if (stripEl) stripEl.textContent = "📍 ابدأ التلاوة من أول كلمة في الصفحة...";
+    if (typeof showToast === "function") showToast("📍 تم التثبيت على بداية الصفحة الحالية — ابدأ التلاوة!");
   });
 
   document.getElementById("vhRelocateBtn")?.addEventListener("click", () => {
