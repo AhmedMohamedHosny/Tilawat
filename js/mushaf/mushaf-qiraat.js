@@ -585,57 +585,80 @@
 
   function cleanCompareHaraka(w) {
     let s = String(w || "");
-    // 1) تحويل تنوين KFGQPC المفتوح (\u08F0-\u08F2) إلى تنوين قياسي قبل التنظيف
+    // 1) تحويل تنوين KFGQPC المفتوح (\u08F0-\u08F2) والحروف الخاصة
     s = s.replace(/\u08F0/g, "\u064B").replace(/\u08F1/g, "\u064C").replace(/\u08F2/g, "\u064D");
-    // 2) توحيد الياء الفارسية والكاف والهاء المستخدمة في خطوط مجمع الملك فهد
     s = s.replace(/\u06CC/g, "ي").replace(/[\u06A9\u06AA]/g, "ك").replace(/[\u06C1\u06D5]/g, "ه");
-    // 3) توحيد الهمزة على الكشيدة (ـٔ / ـٕ)
+    // 2) الهمزة على الكشيدة
     s = s.replace(/\u0640([\u064B-\u0652]*)\u0654/g, "ء$1");
     s = s.replace(/\u0640([\u064B-\u0652]*)\u0655/g, "ء$1");
-    // 4) معالجة الألف الخنجرية فوق الألف المقصورة (ىٰ -> ى) قبل استبدال الخنجرية
-    s = s.replace(/ى\u0670/g, "ى").replace(/\u0670ى/g, "ى");
-    // 5) إزالة علامات الوقف والرسم العثماني الصورية غير الصوتية
-    s = s.replace(/[\u06D6-\u06E4\u06E7-\u06ED\u0640\u0652\u06E1\u0653\u0654\u0655\u0656\u0657\u08D3-\u08FF\u200C\u200D]/g, "");
-    // 6) توحيد ألف الوصل والألف الخنجرية والهمز الممدود (مع إبقاء ؤ/ئ -> ء لالتقاط إبدال مؤمنين ⇄ مومنين)
+    // 3) ىٰ تُنطق ألفاً (نَادَىٰنَا == نَادَانَا)
+    s = s.replace(/ى\u0670/g, "ا").replace(/\u0670ى/g, "ا");
+    // 4) إزالة كافة علامات الرسم العثماني الصورية غير الصوتية (بما فيها علامات الوصل والتنوين المتتابع في KFGQPC)
+    s = s.replace(/[\u0610-\u061A\u0652-\u065F\u06D6-\u06E4\u06E7-\u06ED\u08D3-\u08FF\u0640\u200C-\u200F]/g, "");
+    // 5) توحيد ألف الوصل والألف الخنجرية
     s = s.replace(/ٱ/g, "ا").replace(/\u0670/g, "ا");
     s = s.replace(/ء\u064E?ا/g, "ا");
     s = s.replace(/[أإآ]/g, "ا");
     s = s.replace(/[ؤئ]/g, "ء");
     s = s.replace(/ى/g, "ي");
-    // 7) إزالة الفتحة الزائدة على ألف (اَلْ ⇄ ٱلْ)
-    s = s.replace(/^ا\u064E(ل)/, "ا$1");
-    s = s.replace(/^([وفبلك][\u064E\u0650]?)ا\u064E(ل)/, "$1ا$2");
-    // 8) إزالة الحركة الزائدة قبل حرف المد المجانس (ذٰلِكَ == ذَٰلِكَ، كِتابُ == كِتَابُ، تَكْفُرونَ == تَكْفُرُونَ)
+    // 6) إزالة أي حركة على ألف الوصل في أول الكلمة (علامات الابتداء في قالون وورش على ٱلْيَوْمَ، ٱللَّهِ، ٱبْنُوا)
+    s = s.replace(/^ا[\u064E\u064F\u0650]+/, "ا");
+    s = s.replace(/^([وفبلك][\u064E\u0650]?)ا[\u064E\u064F\u0650]+(ل)/, "$1ا$2");
+    // 7) إزالة الحركة الزائدة قبل حرف المد المجانس
     s = s.replace(/\u064Eا/g, "ا");
     s = s.replace(/\u064Fو(?![\u064B-\u0651])/g, "و");
     s = s.replace(/\u0650ي(?![\u064B-\u0651])/g, "ي");
-    // 9) ألف الجماعة الصامتة وألف التنوين
+    // 8) ألف الجماعة الصامتة وألف التنوين وتنوين الحركتين المكررتين
     s = s.replace(/وا$/, "و");
     s = s.replace(/\u064Bا$/, "\u064B").replace(/ا\u064B$/, "\u064B");
-    // 10) الشدة على أول حرف في الكلمة الناتجة عن إدغام الكلمة السابقة فقط
+    s = s.replace(/\u064E\u064E/g, "\u064B").replace(/\u064F\u064F/g, "\u064C").replace(/\u0650\u0650/g, "\u064D");
+    // 9) الشدة على أول حرف في الكلمة الناتجة عن إدغام الكلمة السابقة فقط
     s = s.replace(/^(.)([\u064B-\u0650]*)\u0651([\u064B-\u0650]*)/, "$1$2$3");
-    // 11) توحيد ترتيب الحركات وتقليص الألف المكررة
     s = s.replace(/[\u064B-\u0651]+/g, (m) => m.split("").sort().join(""));
     s = s.replace(/ا+/g, "ا");
     return s.trim();
   }
 
+  function isOnlyTanweenNotationDiff(rwClean, hfClean, rwRaw, hfRaw) {
+    if (rwClean === hfClean) return true;
+    const stripEndTanween = (x) =>
+      x.replace(/[\u064B]ا?$/, "\u064E")
+       .replace(/ا$/, "")
+       .replace(/\u064C$/, "\u064F")
+       .replace(/\u064D$/, "\u0650")
+       .replace(/[\u064E\u064F\u0650]$/, "");
+    // لو الكلمتين متطابقتين في كل شيء واختلف فقط رسم التنوين في آخر حرف (تنوين الإدغام/الإخفاء في KFGQPC)
+    const hasTanweenMark = (raw) => /[\u064B-\u064D\u08F0-\u08F2\u06E2\u06E8\u0658\u065C-\u065F]/.test(raw);
+    if (hasTanweenMark(hfRaw) && stripEndTanween(rwClean) === stripEndTanween(hfClean)) {
+      const lastVowel = (x) => {
+        if (/[\u064B\u064E]ا?$/.test(x)) return "a";
+        if (/[\u064C\u064F]$/.test(x)) return "u";
+        if (/[\u064D\u0650]$/.test(x)) return "i";
+        return "";
+      };
+      const va = lastVowel(rwClean);
+      const vb = lastVowel(hfClean);
+      if (!va || !vb || va === vb) return true;
+    }
+    return false;
+  }
+
   function splitArabicClusters(word) {
-    const m = String(word || "").match(/[^\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF][\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF]*/g);
+    const m = String(word || "").match(/[^\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF][\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF]*/g);
     return m || [];
   }
 
-  function cleanSingleCluster(c) {
+  function cleanSingleCluster(c, isFirst = false) {
     let s = String(c || "");
     s = s.replace(/\u08F0/g, "\u064B").replace(/\u08F1/g, "\u064C").replace(/\u08F2/g, "\u064D");
     s = s.replace(/\u06CC/g, "ي").replace(/[\u06A9\u06AA]/g, "ك").replace(/[\u06C1\u06D5]/g, "ه");
-    s = s.replace(/[\u06D6-\u06E4\u06E7-\u06ED\u0640\u0652\u06E1\u0653\u0654\u0655\u0656\u0657\u08D3-\u08FF\u200C\u200D]/g, "");
+    s = s.replace(/[\u0610-\u061A\u0652-\u065F\u06D6-\u06E4\u06E7-\u06ED\u08D3-\u08FF\u0640\u200C-\u200F]/g, "");
     s = s.replace(/[ٱأإآ]/g, "ا").replace(/\u0670/g, "").replace(/ى/g, "ي");
+    if (isFirst && s.startsWith("ا")) s = "ا";
     s = s.replace(/[\u064B-\u0651]+/g, (m) => m.split("").sort().join(""));
     return s;
   }
 
-  // تلوين الحرف المخالف فقط داخل الكلمة بدون كسر اتصال الحروف العربية (مطابق لمصحف ورش وشعبة)
   function buildLetterDiffHtml(rwWord, hafsWord, cls) {
     const rc = splitArabicClusters(rwWord);
     const hc = splitArabicClusters(hafsWord);
@@ -646,10 +669,9 @@
       return safeEsc(rc.slice(0, cut).join("")) + '<span class="rw-diff-char ' + cls + '">' + safeEsc(rc.slice(cut).join("")) + '</span>';
     }
     if (cls === "rw-diff-badal" || cls === "rw-diff-imalah" || cls === "rw-diff-ra" || cls === "rw-diff-lam" || cls === "rw-diff-leen") {
-      // تلوين الموضع المستهدف بدقة
-      const targetIdx = rc.findIndex((cl) => {
+      const targetIdx = rc.findIndex((cl, idx) => {
         if (cls === "rw-diff-badal") return /[ءأإآئؤ]/.test(cl) || /[\u0653]/.test(cl);
-        if (cls === "rw-diff-imalah") return /[\u06EA\u06EC\u065Cى]/.test(cl);
+        if (cls === "rw-diff-imalah") return idx > 0 && /[\u06EA\u06EC\u065Cى]/.test(cl);
         if (cls === "rw-diff-ra") return /ر/.test(cl);
         if (cls === "rw-diff-lam") return /ل/.test(cl);
         if (cls === "rw-diff-leen") return /[وي]/.test(cl);
@@ -664,9 +686,9 @@
     }
 
     let p = 0;
-    while (p < rc.length && p < hc.length && cleanSingleCluster(rc[p]) === cleanSingleCluster(hc[p])) p++;
+    while (p < rc.length && p < hc.length && cleanSingleCluster(rc[p], p === 0) === cleanSingleCluster(hc[p], p === 0)) p++;
     let sf = 0;
-    while (sf < (rc.length - p) && sf < (hc.length - p) && cleanSingleCluster(rc[rc.length - 1 - sf]) === cleanSingleCluster(hc[hc.length - 1 - sf])) sf++;
+    while (sf < (rc.length - p) && sf < (hc.length - p) && cleanSingleCluster(rc[rc.length - 1 - sf], false) === cleanSingleCluster(hc[hc.length - 1 - sf], false)) sf++;
 
     const midEnd = rc.length - sf;
     if (midEnd <= p || (p === 0 && sf === 0)) {
@@ -750,10 +772,16 @@
   function classifyWordDiffVsHafs(rwWord, hafsWord, rwKey, nextRwWord = "") {
     if (!rwWord || !hafsWord) return null;
 
-    if (/[\u06EA\u06EC\u065C]/.test(rwWord)) {
+    // 1) الإمالة / التقليل / التسهيل — لا يُفحص على ألف الوصل في أول الكلمة أبداً!
+    const nonInitialPart = splitArabicClusters(rwWord).slice(1).join("");
+    if (/[\u06EA\u06EC\u065C]/.test(nonInitialPart)) {
+      if (rwKey === "qaloon" || rwKey === "bazzi" || rwKey === "qunbul") {
+        return { cls: "rw-diff-farsh", label: "تسهيل / إدخال همز" };
+      }
       return { cls: "rw-diff-imalah", label: rwKey === "warsh" ? "التقليل (بين بين)" : "الإمالة" };
     }
 
+    // 2) صلة ميم الجمع أو هاء الكناية
     const rwHasSilah = /[\u06E5\u06E6]/.test(rwWord) || /(هُمُو|كُمُو|تُمُو|هِمُو)$/.test(rwWord);
     const hfHasSilah = /[\u06E5\u06E6]/.test(hafsWord);
     const nextStartsHamza = /^[أإآءئؤ]/.test(String(nextRwWord || "").trim());
@@ -767,6 +795,7 @@
       return { cls: "rw-diff-silah", label: "صلة ميم الجمع قبل همز القطع" };
     }
 
+    // 3) قواعد ورش الخاصة
     if (rwKey === "warsh") {
       if (/(ءَا|ءُو|ءِي|بِئَا|لَآيَ|لَايَ|ءَامَ|ءَاتَ|أُوتُ|إِيمَ)/.test(rwWord) && /[\u0627\u0670\u0648\u064A]/.test(rwWord)) {
         return { cls: "rw-diff-badal", label: "مد البدل (2 / 4 / 6 حركات)" };
@@ -779,9 +808,10 @@
       }
     }
 
+    // 4) المقارنة الصوتية الصارمة (تتجاهل رسم همزة الوصل وتنوين الإدغام الصوري في KFGQPC)
     const rwPhon = cleanCompareHaraka(rwWord);
     const hfPhon = cleanCompareHaraka(hafsWord);
-    if (rwPhon !== hfPhon) {
+    if (!isOnlyTanweenNotationDiff(rwPhon, hfPhon, rwWord, hafsWord)) {
       const rwSkel = skeletonLetters(rwWord);
       const hfSkel = skeletonLetters(hafsWord);
       if (rwSkel === hfSkel && rwWord.includes("\u0651") && !hafsWord.includes("\u0651") && !/^(.)\u0651/.test(rwWord)) {
@@ -790,6 +820,7 @@
       return { cls: "rw-diff-farsh", label: "الحرف المخالف لحفص" };
     }
 
+    // 5) الراء المرققة عند ورش
     if (rwKey === "warsh" && /([\u0650]|ي[\u0652\u06E1])ر[\u064E\u064F]/.test(rwWord) && !/[صضطظقغخ]/.test(rwWord)) {
       return { cls: "rw-diff-ra", label: "الراء المرققة عند ورش" };
     }
@@ -926,7 +957,7 @@
     const origBox = pageEl.querySelector(".page-lines-box:not(.tajweed-lines-box):not(.riwayah-lines-box)");
     if (!frame || !origBox) return;
 
-    const sig = activeRiwayahKey + "_" + p + (activeRiwayahIsUsoolMode ? "_usool" : "_v76");
+    const sig = activeRiwayahKey + "_" + p + (activeRiwayahIsUsoolMode ? "_usool" : "_v77");
     let rwBox = frame.querySelector(".riwayah-lines-box");
     if (rwBox && rwBox.dataset.renderedSig === sig) {
       requestAnimationFrame(() => fitRiwayahBoxLines(rwBox));
@@ -1152,37 +1183,70 @@
   }
 
   function renderBottomLegendBarForRiwayah(riwayah) {
+    // إخفاء البانر العلوي القديم نهائياً حتى لا يغطي أبداً على تلاوة القارئ!
+    document.getElementById("activeRiwayahBanner")?.classList.add("hidden");
+
     let bar = document.getElementById("riwayahColorLegendBar");
     if (!bar) {
       bar = document.createElement("div");
       bar.id = "riwayahColorLegendBar";
-      bar.className = "rw-bottom-legend-bar hidden";
+      bar.className = "rw-mini-dock hidden";
       bar.innerHTML =
-        '<div class="rw-legend-inner">' +
-          '<div class="rw-legend-grid" id="rwLegendGrid"></div>' +
-          '<span class="rw-legend-mini-lbl" id="rwLegendMiniLbl">🎨 دليل الألوان</span>' +
-          '<button type="button" class="rw-legend-toggle-btn" id="rwLegendToggleBtn" title="طي / فتح دليل الألوان">⌄</button>' +
-        '</div>';
+        '<div class="rw-mini-popover hidden" id="rwMiniPopover">' +
+          '<div class="rw-mini-pop-head">' +
+            '<strong id="rwMiniPopTitle">دليل ألوان الرواية</strong>' +
+            '<button type="button" class="rw-mini-pop-x" id="rwMiniPopClose">✕</button>' +
+          '</div>' +
+          '<div class="rw-mini-pop-colors" id="rwLegendGrid"></div>' +
+          '<div class="rw-mini-pop-actions">' +
+            '<button type="button" id="rwPopGuideBtn" class="rw-pop-btn gold">📘 دليل الاختلافات</button>' +
+            '<button type="button" id="rwPopSwitchBtn" class="rw-pop-btn">🔄 تغيير</button>' +
+            '<button type="button" id="rwPopHafsBtn" class="rw-pop-btn danger">↩ حفص</button>' +
+          '</div>' +
+        '</div>' +
+        '<button type="button" class="rw-mini-pill-btn" id="rwLegendToggleBtn" title="دليل ألوان وخيارات الرواية">' +
+          '<span class="rw-mini-dot-tri"></span>' +
+          '<span id="rwLegendMiniLbl">قالون</span>' +
+          '<span id="rwMiniChevron">▴</span>' +
+        '</button>';
       document.getElementById("mushafApp")?.appendChild(bar);
-      document.getElementById("rwLegendToggleBtn")?.addEventListener("click", () => {
-        const col = bar.classList.toggle("collapsed");
-        document.getElementById("rwLegendToggleBtn").textContent = col ? "⌃" : "⌄";
+
+      const pop = document.getElementById("rwMiniPopover");
+      const togglePop = (forceClose = false) => {
+        const isClosed = forceClose ? true : !pop.classList.contains("hidden");
+        pop.classList.toggle("hidden", isClosed);
+        const ch = document.getElementById("rwMiniChevron");
+        if (ch) ch.textContent = isClosed ? "▴" : "▾";
+      };
+      document.getElementById("rwLegendToggleBtn")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        togglePop(false);
+      });
+      document.getElementById("rwMiniPopClose")?.addEventListener("click", () => togglePop(true));
+      document.getElementById("rwPopGuideBtn")?.addEventListener("click", () => { togglePop(true); openActiveRiwayahGuideModal(); });
+      document.getElementById("rwPopSwitchBtn")?.addEventListener("click", () => { togglePop(true); document.getElementById("headerQiraatBtn")?.click(); });
+      document.getElementById("rwPopHafsBtn")?.addEventListener("click", () => { togglePop(true); activateRiwayahMushaf("hafs"); });
+      document.addEventListener("click", (e) => {
+        if (!bar.contains(e.target)) togglePop(true);
       });
     }
 
     if (!riwayah || riwayah.key === "hafs") {
       bar.classList.add("hidden");
+      document.getElementById("rwMiniPopover")?.classList.add("hidden");
       return;
     }
 
     const items = getLegendItemsForRiwayah(riwayah.key);
     const grid = document.getElementById("rwLegendGrid");
     const mini = document.getElementById("rwLegendMiniLbl");
-    if (mini) mini.textContent = "🎨 ألوان " + riwayah.short;
+    const popTitle = document.getElementById("rwMiniPopTitle");
+    if (mini) mini.textContent = riwayah.short;
+    if (popTitle) popTitle.textContent = "🎨 " + riwayah.name;
     if (grid) {
       grid.innerHTML = items.map((it) => {
         const def = DIFF_LEGEND.find((d) => d.cls === it.cls) || DIFF_LEGEND[0];
-        return '<span class="rw-legend-chip"><span class="rw-legend-dot" style="background:' + def.colorLight + ';"></span><span>' + it.label + '</span></span>';
+        return '<span class="rw-pop-color-item"><span class="rw-legend-dot" style="background:' + def.colorLight + ';"></span><span>' + it.label + '</span></span>';
       }).join("");
     }
     bar.classList.remove("hidden");
@@ -1650,6 +1714,116 @@
         text-overflow: clip !important;
         font-size: 11px !important;
       }
+
+
+      /* إخفاء البانر العلوي القديم تماماً لعدم تغطية القارئ، ووضع كبسولة صغيرة أنيقة في الزاوية */
+      .active-riwayah-banner { display: none !important; }
+      .rw-mini-dock {
+        position: fixed;
+        bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+        left: 10px;
+        z-index: 66;
+        direction: rtl;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 6px;
+        transition: bottom 0.22s ease;
+      }
+      #mushafApp:not(.controls-hidden) .rw-mini-dock {
+        bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+      }
+      .rw-mini-dock.hidden { display: none !important; }
+      .rw-mini-pill-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 11px;
+        border-radius: 999px;
+        border: 1px solid rgba(224, 190, 116, 0.55);
+        background: rgba(7, 23, 17, 0.92);
+        color: #f4d88c;
+        font-family: inherit;
+        font-size: 11px;
+        font-weight: 800;
+        cursor: pointer;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.38);
+        backdrop-filter: blur(8px);
+      }
+      .rw-mini-dot-tri {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: conic-gradient(#e11d8a 0 120deg, #0891b2 120deg 240deg, #b45309 240deg 360deg);
+        flex-shrink: 0;
+      }
+      .rw-mini-popover {
+        width: min(290px, calc(100vw - 24px));
+        background: rgba(8, 24, 18, 0.97);
+        border: 1px solid rgba(224, 190, 116, 0.45);
+        border-radius: 14px;
+        padding: 10px;
+        color: #f4efe4;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .rw-mini-popover.hidden { display: none !important; }
+      .rw-mini-pop-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        font-size: 12px;
+        color: #f4d88c;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+        padding-bottom: 6px;
+      }
+      .rw-mini-pop-x {
+        border: none;
+        background: rgba(255, 255, 255, 0.08);
+        color: #fff;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        font-size: 11px;
+        cursor: pointer;
+      }
+      .rw-mini-pop-colors {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px 8px;
+      }
+      .rw-pop-color-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .rw-mini-pop-actions {
+        display: flex;
+        gap: 5px;
+        flex-wrap: wrap;
+        padding-top: 6px;
+        border-top: 1px solid rgba(255, 255, 255, 0.09);
+      }
+      .rw-pop-btn {
+        flex: 1;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.07);
+        color: #f4efe4;
+        border-radius: 9px;
+        padding: 5px 7px;
+        font-family: inherit;
+        font-size: 10.5px;
+        font-weight: 800;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .rw-pop-btn.gold { background: linear-gradient(135deg, #eccd82, #c19442); color: #081913; border: none; }
+      .rw-pop-btn.danger { background: rgba(239, 68, 68, 0.2); border-color: rgba(239, 68, 68, 0.45); color: #fecaca; }
 
       /* الشريط العائم للرواية النشطة + زر الدليل */
       .active-riwayah-banner {

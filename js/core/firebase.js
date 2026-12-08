@@ -239,3 +239,16 @@ export async function updateGroupKhatmahPart(khatmahId, juzNum, partData) {
     [`parts.${juzNum}`]: partData
   });
 }
+// --- إعدادات وأصوات الأذان السحابية للمشرف (تتزامن تلقائياً لجميع المستخدمين) ---
+export async function fetchCloudAdhanConfig() {
+  try {
+    const snap = await getDoc(doc(db, "settings", "adhan_muezzins"));
+    return snap.exists() ? snap.data() : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveCloudAdhanConfig(data) {
+  await setDoc(doc(db, "settings", "adhan_muezzins"), { ...data, updatedAt: serverTimestamp() }, { merge: true });
+}

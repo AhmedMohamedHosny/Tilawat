@@ -16,7 +16,8 @@
   const LOC_ASKED_KEY = "tilawat_loc_prompted_v2";
 
   // ================= 1. قائمة المؤذنين (مدمجة أوفلاين في APK + احتياطي أونلاين) =================
-  const MUEZZINS = [
+  const CLOUD_ADHAN_CACHE_KEY = "tilawat_cloud_adhan_overrides_v1";
+  const DEFAULT_MUEZZINS = [
     {
       id: "adhan_afasy",
       name: "الشيخ مشاري راشد العفاسي",
@@ -24,30 +25,6 @@
       local: "assets/adhan/adhan_afasy.mp3",
       online: "https://cdn.aladhan.com/audio/adhans/a9.mp3",
       urls: ["https://cdn.aladhan.com/audio/adhans/a9.mp3"]
-    },
-    {
-      id: "adhan_makkah",
-      name: "أذان المسجد الحرام (مكة المكرمة)",
-      short: "المسجد الحرام • مكة",
-      local: "assets/adhan/adhan_makkah.mp3",
-      online: "https://media.blubrry.com/muslim_central_quran/podcasts.qurancentral.com/adhan/adhan-makkah.mp3",
-      urls: [
-        "https://media.blubrry.com/muslim_central_quran/podcasts.qurancentral.com/adhan/adhan-makkah.mp3",
-        "https://www.islamcan.com/audio/adhan/azan1.mp3",
-        "https://cdn.aladhan.com/audio/adhans/a2.mp3"
-      ]
-    },
-    {
-      id: "adhan_madinah",
-      name: "أذان المسجد النبوي الشريف",
-      short: "المسجد النبوي",
-      local: "assets/adhan/adhan_madinah.mp3",
-      online: "https://media.blubrry.com/muslim_central_quran/podcasts.qurancentral.com/adhan/adhan-madinah.mp3",
-      urls: [
-        "https://media.blubrry.com/muslim_central_quran/podcasts.qurancentral.com/adhan/adhan-madinah.mp3",
-        "https://www.islamcan.com/audio/adhan/azan2.mp3",
-        "https://cdn.aladhan.com/audio/adhans/a3.mp3"
-      ]
     },
     {
       id: "adhan_egypt",
@@ -58,12 +35,20 @@
       urls: ["https://cdn.aladhan.com/audio/adhans/a1.mp3"]
     },
     {
-      id: "adhan_tilawat_calm",
-      name: "أذان خليجي خاشع (هادئ)",
-      short: "أذان خليجي خاشع",
-      local: "assets/adhan/adhan_tilawat_calm.mp3",
-      online: "https://cdn.aladhan.com/audio/adhans/a4.mp3",
-      urls: ["https://cdn.aladhan.com/audio/adhans/a4.mp3"]
+      id: "adhan_makkah",
+      name: "أذان المسجد الحرام (مكة المكرمة)",
+      short: "المسجد الحرام • مكة",
+      local: "assets/adhan/adhan_makkah.mp3",
+      online: "https://cdn.aladhan.com/audio/adhans/a2.mp3",
+      urls: ["https://cdn.aladhan.com/audio/adhans/a2.mp3"]
+    },
+    {
+      id: "adhan_madinah",
+      name: "أذان المسجد النبوي الشريف",
+      short: "المسجد النبوي",
+      local: "assets/adhan/adhan_madinah.mp3",
+      online: "https://cdn.aladhan.com/audio/adhans/a3.mp3",
+      urls: ["https://cdn.aladhan.com/audio/adhans/a3.mp3"]
     },
     {
       id: "adhan_aqsa",
@@ -77,26 +62,9 @@
       id: "adhan_qatami",
       name: "الشيخ ناصر القطامي",
       short: "ناصر القطامي",
-      local: "assets/adhan/adhan_tilawat_calm.mp3",
-      online: "https://media.blubrry.com/muslim_central_quran/podcasts.qurancentral.com/adhan/nasser-al-qatami-adhan.mp3",
-      archiveQuery: '"ناصر القطامي" اذان',
-      urls: ["https://media.blubrry.com/muslim_central_quran/podcasts.qurancentral.com/adhan/nasser-al-qatami-adhan.mp3"]
-    },
-    {
-      id: "adhan_rifaat",
-      name: "الشيخ محمد رفعت",
-      short: "محمد رفعت",
-      local: "assets/adhan/adhan_egypt.mp3",
-      archiveQuery: '"محمد رفعت" اذان',
-      urls: []
-    },
-    {
-      id: "adhan_basit",
-      name: "الشيخ عبد الباسط عبد الصمد",
-      short: "عبد الباسط عبد الصمد",
-      local: "assets/adhan/adhan_egypt.mp3",
-      archiveQuery: '"عبد الباسط" اذان',
-      urls: []
+      local: "assets/adhan/adhan_afasy.mp3",
+      online: "https://cdn.aladhan.com/audio/adhans/a4.mp3",
+      urls: ["https://cdn.aladhan.com/audio/adhans/a4.mp3"]
     },
     {
       id: "adhan_custom",
@@ -107,6 +75,121 @@
       urls: []
     }
   ];
+
+  let cloudAdhanConfig = { overrides: {}, extra: [] };
+  try {
+    const cached = JSON.parse(localStorage.getItem(CLOUD_ADHAN_CACHE_KEY) || "null");
+    if (cached && typeof cached === "object") cloudAdhanConfig = { overrides: cached.overrides || {}, extra: Array.isArray(cached.extra) ? cached.extra : [] };
+  } catch {}
+
+  let MUEZZINS = [];
+  function rebuildMuezzinsList() {
+    const overrides = cloudAdhanConfig.overrides || {};
+    const extra = Array.isArray(cloudAdhanConfig.extra) ? cloudAdhanConfig.extra : [];
+    const base = DEFAULT_MUEZZINS.map((m) => {
+      const ov = overrides[m.id];
+      if (ov && ov.url) {
+        return { ...m, name: ov.name || m.name, online: ov.url, urls: [ov.url, ...(m.urls || [])], hasCloudCustom: true };
+      }
+      return { ...m };
+    });
+    const customRow = base.pop();
+    const extrasMapped = extra
+      .filter((x) => x && x.id && x.url)
+      .map((x) => ({
+        id: x.id,
+        name: x.name || "مؤذن إضافي",
+        short: x.short || x.name || "مؤذن",
+        local: "assets/adhan/adhan_afasy.mp3",
+        online: x.url,
+        urls: [x.url],
+        isAdminExtra: true,
+        hasCloudCustom: true
+      }));
+    MUEZZINS = [...base, ...extrasMapped, customRow];
+  }
+  rebuildMuezzinsList();
+
+  async function syncCloudAdhanFromFirestore() {
+    const api = window.__TILAWAT_CLOUD_ADHAN__;
+    if (!api || typeof api.load !== "function") return;
+    try {
+      const data = await api.load();
+      if (data && (data.overrides || data.extra)) {
+        cloudAdhanConfig = {
+          overrides: data.overrides || {},
+          extra: Array.isArray(data.extra) ? data.extra : []
+        };
+        try { localStorage.setItem(CLOUD_ADHAN_CACHE_KEY, JSON.stringify(cloudAdhanConfig)); } catch {}
+        rebuildMuezzinsList();
+        if (typeof syncModalState === "function") syncModalState();
+      }
+    } catch {}
+  }
+
+  function isCurrentUserAdhanAdmin() {
+    return Boolean(window.__TILAWAT_IS_ADMIN__);
+  }
+
+  function triggerAdminUploadForMuezzin(targetId, isNewExtra = false) {
+    const api = window.__TILAWAT_CLOUD_ADHAN__;
+    if (!api || !isCurrentUserAdhanAdmin()) {
+      toast("هذه الميزة متاحة لحساب المشرف فقط.");
+      return;
+    }
+    let newName = "";
+    if (isNewExtra) {
+      newName = (prompt("اكتب اسم المؤذن الجديد (مثال: الشيخ علي ملا - الحرم المكي):") || "").trim();
+      if (!newName) return;
+    }
+    let inp = document.getElementById("tpAdminAdhanAudioFileInp");
+    if (!inp) {
+      inp = document.createElement("input");
+      inp.type = "file";
+      inp.accept = "audio/*";
+      inp.id = "tpAdminAdhanAudioFileInp";
+      inp.style.display = "none";
+      document.body.appendChild(inp);
+    }
+    inp.onchange = async (ev) => {
+      const file = ev.target.files?.[0];
+      ev.target.value = "";
+      if (!file) return;
+      const progEl = document.getElementById("tpAdminAdhanUploadStatus");
+      if (progEl) { progEl.style.display = "block"; progEl.textContent = "⏳ جاري رفع صوت الأذان للسحابة 0%..."; }
+      toast("⏳ جاري رفع ملف الأذان للسحابة...");
+      try {
+        const cloudUrl = await api.uploadAudio(file, (pct) => {
+          if (progEl) progEl.textContent = "⏳ جاري رفع صوت الأذان للسحابة " + pct + "%...";
+        });
+        if (isNewExtra) {
+          const newId = "adhan_admin_" + Date.now();
+          cloudAdhanConfig.extra = [...(cloudAdhanConfig.extra || []), { id: newId, name: newName, short: newName, url: cloudUrl }];
+          await api.save(cloudAdhanConfig);
+          try { localStorage.setItem(CLOUD_ADHAN_CACHE_KEY, JSON.stringify(cloudAdhanConfig)); } catch {}
+          rebuildMuezzinsList();
+          settings.muezzinId = newId;
+          saveSettings();
+          syncModalState();
+          toast("✅ تم رفع وإضافة «" + newName + "» لجميع المستخدمين بنجاح!");
+          playMuezzinAudio(newId, true);
+        } else {
+          cloudAdhanConfig.overrides = { ...(cloudAdhanConfig.overrides || {}), [targetId]: { url: cloudUrl } };
+          await api.save(cloudAdhanConfig);
+          try { localStorage.setItem(CLOUD_ADHAN_CACHE_KEY, JSON.stringify(cloudAdhanConfig)); } catch {}
+          rebuildMuezzinsList();
+          syncModalState();
+          toast("✅ تم تحديث صوت المؤذن لجميع المستخدمين بنجاح!");
+          playMuezzinAudio(targetId, true);
+        }
+      } catch (err) {
+        toast("❌ تعذر الرفع: " + (err?.message || "تأكد من الإنترنت"));
+      } finally {
+        if (progEl) progEl.style.display = "none";
+      }
+    };
+    inp.click();
+  }
 
   const CALC_METHODS = {
     egypt: { name: "الهيئة المصرية العامة للمساحة", fajr: 19.5, isha: 17.5, ishaMin: null },
@@ -1226,21 +1309,35 @@
     refreshNativePermsStatusUI();
     const list = document.getElementById("tpMuezzinsList");
     if (list) {
-      list.innerHTML = MUEZZINS.map((m) => `
-        <div class="tp-muezzin-row ${settings.muezzinId === m.id ? "selected" : ""}" data-pick-muezzin="${m.id}">
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span style="color:${settings.muezzinId === m.id ? "#e0be74" : "rgba(255,255,255,0.35)"};">${settings.muezzinId === m.id ? "●" : "○"}</span>
-            <strong style="font-size:13px;">${m.name}</strong>
-          </div>
-          <button type="button" class="tp-mini-btn ${isPreviewingId === m.id ? "is-playing" : ""}" data-preview-muezzin="${m.id}">
-            ${isPreviewingId === m.id ? "⏹ إيقاف" : "▶ استماع"}
-          </button>
-        </div>
-      `).join("");
+      const adminOn = isCurrentUserAdhanAdmin();
+      list.innerHTML =
+        '<div id="tpAdminAdhanUploadStatus" style="display:none; padding:8px 10px; border-radius:10px; background:rgba(16,185,129,0.16); border:1px solid rgba(52,211,153,0.45); color:#6ee7b7; font-size:11.5px; font-weight:800; text-align:center;"></div>' +
+        MUEZZINS.map((m) =>
+          '<div class="tp-muezzin-row ' + (settings.muezzinId === m.id ? "selected" : "") + '" data-pick-muezzin="' + m.id + '">' +
+            '<div style="display:flex; align-items:center; gap:7px; min-width:0; flex:1;">' +
+              '<span style="color:' + (settings.muezzinId === m.id ? "#e0be74" : "rgba(255,255,255,0.35)") + ';">' + (settings.muezzinId === m.id ? "●" : "○") + '</span>' +
+              '<strong style="font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + m.name + (m.hasCloudCustom ? ' <span style="color:#6ee7b7; font-size:10px;">✓ مرفوع</span>' : '') + '</strong>' +
+            '</div>' +
+            '<div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">' +
+              (adminOn && !m.isCustomLocal
+                ? '<button type="button" class="tp-mini-btn" data-admin-upload-muezzin="' + m.id + '" style="border-color:rgba(224,190,116,0.55); color:#f4d88c;" title="رفع ملف صوتي جديد لهذا المؤذن (يظهر للجميع)">☁️ رفع صوت</button>'
+                : '') +
+              (adminOn && m.isAdminExtra
+                ? '<button type="button" class="tp-mini-btn" data-admin-del-muezzin="' + m.id + '" style="color:#fca5a5; border-color:rgba(239,68,68,0.4);" title="حذف المؤذن">🗑️</button>'
+                : '') +
+              '<button type="button" class="tp-mini-btn ' + (isPreviewingId === m.id ? "is-playing" : "") + '" data-preview-muezzin="' + m.id + '">' +
+                (isPreviewingId === m.id ? "⏹ إيقاف" : "▶ استماع") +
+              '</button>' +
+            '</div>' +
+          '</div>'
+        ).join("") +
+        (adminOn
+          ? '<button type="button" class="tp-mini-btn" id="tpAdminAddNewMuezzinBtn" style="width:100%; padding:10px; border-radius:12px; background:linear-gradient(135deg, rgba(224,190,116,0.2), rgba(16,185,129,0.14)); border-color:rgba(224,190,116,0.55); color:#f4d88c; font-weight:800; font-size:12.5px; margin-top:4px;">➕ إضافة مؤذن جديد (رفع صوت MP3 للمشرف)</button>'
+          : '');
 
       list.querySelectorAll("[data-pick-muezzin]").forEach((row) => {
         row.addEventListener("click", (e) => {
-          if (e.target.closest("[data-preview-muezzin]")) return;
+          if (e.target.closest("[data-preview-muezzin]") || e.target.closest("[data-admin-upload-muezzin]") || e.target.closest("[data-admin-del-muezzin]")) return;
           settings.muezzinId = row.dataset.pickMuezzin;
           saveSettings();
           syncModalState();
@@ -1254,6 +1351,35 @@
           e.stopPropagation();
           playMuezzinAudio(btn.dataset.previewMuezzin, true);
         });
+      });
+
+      list.querySelectorAll("[data-admin-upload-muezzin]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          triggerAdminUploadForMuezzin(btn.dataset.adminUploadMuezzin, false);
+        });
+      });
+
+      list.querySelectorAll("[data-admin-del-muezzin]").forEach((btn) => {
+        btn.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          const delId = btn.dataset.adminDelMuezzin;
+          if (!confirm("هل تريد حذف هذا المؤذن من التطبيق للجميع؟")) return;
+          cloudAdhanConfig.extra = (cloudAdhanConfig.extra || []).filter((x) => x.id !== delId);
+          try {
+            await window.__TILAWAT_CLOUD_ADHAN__?.save?.(cloudAdhanConfig);
+            localStorage.setItem(CLOUD_ADHAN_CACHE_KEY, JSON.stringify(cloudAdhanConfig));
+            if (settings.muezzinId === delId) { settings.muezzinId = "adhan_afasy"; saveSettings(); }
+            rebuildMuezzinsList();
+            syncModalState();
+            toast("تم حذف المؤذن ✓");
+          } catch { toast("تعذر الحذف."); }
+        });
+      });
+
+      document.getElementById("tpAdminAddNewMuezzinBtn")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        triggerAdminUploadForMuezzin(null, true);
       });
     }
   }
@@ -2315,6 +2441,9 @@
       setTimeout(() => syncNativePrayerAlarms(true), 2000);
     }
   }
+
+  window.addEventListener("tilawat-admin-changed", () => { syncCloudAdhanFromFirestore(); if (typeof syncModalState === "function") syncModalState(); });
+  setTimeout(syncCloudAdhanFromFirestore, 1200);
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initPrayerAdhanPro);

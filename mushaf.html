@@ -160,53 +160,54 @@
     }
 
 /* شريط الكبسولات في الصف الثاني — سحب أفقي ناعم بدون أي قص للأطراف */
+    /* شريط أدوات المصحف — أيقونات واضحة فقط مع التفاف تلقائي لإظهار كل الأدوات */
     .header-tools-strip {
       width: 100%;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      justify-content: flex-start;
+      justify-content: center;
       gap: 6px;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
-      padding: 2px 4px;
-    }
-    .header-tools-strip::-webkit-scrollbar { display: none; }
-    @media (min-width: 640px) {
-      .header-tools-strip { justify-content: center; }
+      overflow: visible;
+      padding: 4px 6px 2px;
     }
 
     .header-chip-btn {
       flex: 0 0 auto;
-      height: 31px;
-      border-radius: 999px;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
       border: 1px solid rgba(255, 255, 255, 0.14);
       background: rgba(255, 255, 255, 0.06);
       color: var(--ui-text);
       font-family: inherit;
-      font-size: 11px;
-      font-weight: 600;
+      font-size: 14px;
+      font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
-      padding: 0 11px;
-      white-space: nowrap;
+      gap: 0;
+      padding: 0;
+      position: relative;
       transition: all 0.16s ease;
+    }
+    .header-tools-strip .header-chip-btn > span:not(.pro-menu-dot):not(.chip-ico-only) {
+      display: none !important;
     }
 
     .header-chip-btn svg {
-      width: 13px;
-      height: 13px;
+      width: 16px;
+      height: 16px;
       color: var(--gold);
       flex-shrink: 0;
     }
 
     .header-chip-btn:hover {
-      background: rgba(224, 190, 116, 0.16);
+      background: rgba(224, 190, 116, 0.18);
       border-color: var(--gold);
       color: var(--gold);
+      transform: translateY(-1px);
     }
 
     .header-chip-btn.wbw-on {

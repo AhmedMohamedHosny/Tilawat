@@ -674,6 +674,8 @@ subscribeAuth(async (user) => {
   if (user) {
     // 1. تفعيل زر لوحة التحكم فوراً للأدمن (كمبيوتر وموبايل)
     const admin = isAdminUser(user);
+    window.__TILAWAT_IS_ADMIN__ = admin;
+    window.dispatchEvent(new CustomEvent("tilawat-admin-changed", { detail: { admin } }));
     adminNavBtn?.classList.toggle("hidden", !admin);
     mobileAdminNavBtn?.classList.toggle("hidden", !admin);
     if (admin) {
@@ -765,6 +767,8 @@ updateSettingsAccountUI(user, resolvedName, admin);
     }
   } else {
 updateSettingsAccountUI(null, "", false);
+    window.__TILAWAT_IS_ADMIN__ = false;
+    window.dispatchEvent(new CustomEvent("tilawat-admin-changed", { detail: { admin: false } }));
     adminNavBtn?.classList.add("hidden");
     mobileAdminNavBtn?.classList.add("hidden");
     favorites = [];
@@ -7498,3 +7502,33 @@ if ("serviceWorker" in navigator) {
       .catch((err) => console.log("Service Worker registration failed:", err));
   });
 }
+
+
+// جسر رفع وحفظ أصوات الأذان للمشرف (Cloudinary + Firestore)
+window.__TILAWAT_CLOUD_ADHAN__ = {
+  load: () => fetchCloudAdhanConfig(),
+  save: (data) => saveCloudAdhanConfig(data),
+  uploadAudio: async (file, onProgress) => {
+    return new Promise((resolve, reject) => {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("upload_preset", "tilawat");
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", "https://api.cloudinary.com/v1_1/ng39glhi/video/upload");
+      xhr.upload.onprogress = (ev) => {
+        if (ev.lengthComputable && typeof onProgress === "function") {
+          onProgress(Math.round((ev.loaded / ev.total) * 100));
+        }
+      };
+      xhr.onload = () => {
+        try {
+          const j = JSON.parse(xhr.responseText || "{}");
+          if (xhr.status >= 200 && xhr.status < 300 && j.secure_url) resolve(j.secure_url);
+          else reject(new Error(j?.error?.message || "فشل الرفع السحابي"));
+        } catch { reject(new Error("استجابة غير صالحة")); }
+      };
+      xhr.onerror = () => reject(new Error("تعذر الاتصال بالإنترنت أثناء الرفع"));
+      xhr.send(fd);
+    });
+  }
+};
