@@ -1,6 +1,6 @@
 {
-  "version": "v79",
-  "notes": "تطوير بوصلة القبلة الاحترافية بالتوجيه اللحظي والاهتزاز وميزان التسطيح + تطوير أقرب مسجد بالخريطة ووقت المشي + إصلاح بث الحرمين متعدد السيرفرات + اختصارات الرئيسية وآية اليوم",
+  "version": "v80",
+  "notes": "إصلاح ألوان التجويد في الوضع الداكن (حروف بيضاء ناصعة + ألوان زاهية) + إضافة أسماء الله الحسنى 99 وحالتك اليوم ومتابع العبادات اليومي وصقل شامل للـ UI/UX",
   "files": [
     "channel-admin.html",
     "channel.html",
@@ -21,6 +21,7 @@
     "js/core/global-audio-bridge.js",
     "js/core/notifications-reminders.js",
     "js/core/prayer-adhan-pro.js",
+    "js/core/pro-ux-suite.js",
     "js/core/protect.js",
     "js/core/schedule.js",
     "js/core/script.js",

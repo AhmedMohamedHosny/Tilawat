@@ -67,33 +67,36 @@
       }
       .header-chip-btn.tj-on svg { color: #fff !important; }
 
-      /* تفعيل لوحة ألوان الخط الفاتحة أو الداكنة تلقائياً حسب ثيم المصحف */
+      /* تفعيل ألوان التجويد بوضوح تام في الوضع الفاتح والداكن (v80) */
       .mushaf-app.tajweed-active .page-lines-box {
         font-palette: light;
       }
-      .mushaf-app.tajweed-active[data-dark-paper="1"] .page-lines-box {
-        font-palette: dark;
+      /* في الوضع الداكن: تحويل الحروف الأساسية السوداء في خط QCF V4 إلى أبيض ناصع مع الحفاظ على كل ألوان التجويد زاهية */
+      .mushaf-app.tajweed-active[data-dark-paper="1"] .page-lines-box:not(.riwayah-lines-box) .qcf-word,
+      .mushaf-app.tajweed-active[data-dark-paper="1"] .bismillah-line.qcf-bismillah {
+        filter: invert(0.95) hue-rotate(180deg) brightness(1.08) saturate(1.22);
+        will-change: filter;
+      }
+      .mushaf-app.tajweed-active[data-dark-paper="1"] .page-lines-box:not(.riwayah-lines-box) .qcf-word.ayah-playing,
+      .mushaf-app.tajweed-active[data-dark-paper="1"] .page-lines-box:not(.riwayah-lines-box) .qcf-word.ayah-selected {
+        background: transparent !important;
+        box-shadow: inset 0 -2.5px 0 #1f418b;
       }
 
-      /* شريط مفتاح ألوان التجويد مدمج أسفل شريط الصوت مباشرة (لا يغطي القارئ أبداً) */
+      /* شريط مفتاح ألوان التجويد مدمج أسفل شريط الصوت مباشرة بدون أي قص على الموبايل */
       .tj-legend-bar {
         max-width: 820px;
         margin: 0 auto;
-        padding: 5px 12px 7px;
-        border-top: 1px solid rgba(255, 255, 255, 0.07);
+        padding: 5px 10px 7px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        justify-content: flex-start;
-        gap: 8px;
-        overflow-x: auto;
-        scrollbar-width: none;
+        justify-content: center;
+        gap: 6px 9px;
         font-size: 10.5px;
-        font-weight: 600;
+        font-weight: 700;
         color: var(--ui-text, #f7f3e8);
-      }
-      .tj-legend-bar::-webkit-scrollbar { display: none; }
-      @media (min-width: 640px) {
-        .tj-legend-bar { justify-content: center; }
       }
 
       .tj-dot {
@@ -330,7 +333,7 @@
         <span class="tj-dot"><i style="background:#22c55e;"></i>غنة وإخفاء</span>
         <span class="tj-dot"><i style="background:#3b82f6;"></i>قلقلة</span>
         <span class="tj-dot"><i style="background:#94a3b8;"></i>لا يُلفظ</span>
-        <button type="button" class="tj-guide-open-btn" id="btnOpenTjGuide">📘 دليل الألوان</button>
+        <button type="button" class="tj-guide-open-btn" id="btnOpenTjGuide">📘 الدليل</button>
       `;
       topControls.appendChild(bar);
       document.getElementById("btnOpenTjGuide")?.addEventListener("click", openTajweedGuideModal);
@@ -351,8 +354,11 @@
       obs.observe(slider, { childList: true });
     }
 
-    document.getElementById("quickNightBtn")?.addEventListener("click", () => setTimeout(syncDarkPaperFlag, 50));
-    document.getElementById("mushafThemesList")?.addEventListener("click", () => setTimeout(syncDarkPaperFlag, 50));
+    document.getElementById("quickNightBtn")?.addEventListener("click", () => setTimeout(syncDarkPaperFlag, 40));
+    document.getElementById("mushafThemesList")?.addEventListener("click", () => setTimeout(syncDarkPaperFlag, 40));
+    const tjThemeObserver = new MutationObserver(() => syncDarkPaperFlag());
+    tjThemeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["style", "data-theme"] });
+    syncDarkPaperFlag();
 
     if (tajweedActive) {
       setTimeout(() => setTajweedMode(true, true), 350);

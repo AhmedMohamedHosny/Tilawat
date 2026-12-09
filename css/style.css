@@ -7726,3 +7726,221 @@ body.light-theme .dhikr-hadith-src,
   border-color: transparent !important;
   font-weight: 800 !important;
 }
+
+
+/* ================= V80 GLOBAL UI/UX POLISH + ASMA 99 + DAILY TRACKER + MOODS ================= */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+html {
+  scroll-behavior: smooth;
+}
+.tab-section.active {
+  animation: tilawatTabFadeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes tilawatTabFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* تحسين شريط الاختصارات ليصبح 4×2 متناسقاً */
+.home-quick-hub {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+@media (min-width: 960px) {
+  .home-quick-hub {
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+  }
+}
+
+/* تنسيق بطاقتي متابع العبادات وحالتك اليوم */
+.home-pro-dual-wrap {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.daily-tracker-card,
+.mood-serenity-card {
+  padding: 15px 16px;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--gold) 28%, var(--border));
+  background: linear-gradient(155deg, color-mix(in srgb, var(--surface) 90%, var(--gold-soft)), var(--surface));
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.dtc-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dtc-head strong {
+  display: block;
+  font-size: 0.96rem;
+  color: var(--gold);
+}
+.dtc-pills-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.dtc-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 50%, var(--surface));
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.dtc-pill:active { transform: scale(0.95); }
+.dtc-pill.done {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: #34d399;
+  color: #6ee7b7;
+}
+[data-theme="light"] .dtc-pill.done {
+  color: #047857;
+}
+
+/* حالتك اليوم */
+.mood-chips-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+@media (max-width: 440px) {
+  .mood-chips-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.mood-chip-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 6px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 45%, var(--surface));
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.mood-chip-btn.active {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 28%, var(--surface)), var(--surface));
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.mood-result-panel {
+  padding: 12px 13px;
+  border-radius: 14px;
+  border-right: 3px solid var(--gold);
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: tilawatTabFadeIn 0.22s ease;
+}
+.mrp-ayah {
+  font-family: "Amiri Quran", "Amiri", serif;
+  font-size: 1.18rem;
+  line-height: 2;
+  color: var(--gold);
+}
+.mrp-ayah small { font-family: inherit; font-size: 0.74rem; opacity: 0.85; }
+.mrp-hadith { font-size: 0.82rem; line-height: 1.75; color: var(--text); opacity: 0.9; }
+.mrp-dua { font-size: 0.84rem; line-height: 1.8; color: #6ee7b7; }
+[data-theme="light"] .mrp-dua { color: #047857; }
+.mrp-actions { display: flex; gap: 6px; justify-content: flex-end; }
+
+/* أسماء الله الحسنى 99 */
+.asma99-head-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.asma99-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 11px;
+  padding-bottom: 90px;
+}
+.asma99-card {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--surface) 88%, var(--gold-soft)), var(--surface));
+  border: 1px solid color-mix(in srgb, var(--gold) 25%, var(--border));
+  border-radius: 16px;
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: transform 0.16s ease, border-color 0.2s ease;
+}
+.asma99-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--gold);
+}
+.asma99-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.asma99-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--gold-soft) 80%, transparent);
+  color: var(--gold);
+  font-size: 0.74rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+.asma99-name {
+  font-family: "Amiri Quran", "Amiri", serif;
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: var(--gold);
+  text-align: center;
+  line-height: 1.5;
+}
+.asma99-meaning {
+  font-size: 0.8rem;
+  line-height: 1.65;
+  color: var(--text);
+  opacity: 0.88;
+  text-align: center;
+  margin: 0;
+}
+
+/* زر الصعود السلس للأعلى */
+.scroll-top-fab {
+  position: fixed;
+  left: 14px;
+  bottom: calc(140px + env(safe-area-inset-bottom, 0px));
+  z-index: 62;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, var(--border));
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  color: var(--gold);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(8px);
+  transition: transform 0.16s ease, opacity 0.2s ease;
+}
+.scroll-top-fab:active { transform: scale(0.92); }
+.scroll-top-fab.hidden { display: none !important; }
