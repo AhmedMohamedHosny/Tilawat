@@ -398,7 +398,32 @@ server: "",
   {"id":"tablawi","name":"الشيخ محمد محمود الطبلاوي","short":"الطبلاوي","style":"المصحف المرتل","school":"مصرية","country":"مصر","avatar":"","initials":"مط","bio":"رحمه الله؛ نقيب القراء الأسبق وأحد عمالقة دولة التلاوة المصرية.","server":"https://server12.mp3quran.net/tblawi/","apiMatch":["الطبلاوي"]},
   {"id":"neana","name":"الشيخ أحمد نعينع","short":"أحمد نعينع","style":"المصحف المرتل","school":"مصرية","country":"مصر","avatar":"","initials":"أن","bio":"طبيب القراء المصريين؛ أداء مصري أصيل يجمع بين الرصانة والعذوبة.","server":"https://server11.mp3quran.net/ahmad_nu/","apiMatch":["أحمد نعينع","احمد نعينع"]},
   {"id":"salama","name":"الشيخ ياسر سلامة","short":"ياسر سلامة","style":"مصحف الحدر للمراجعة","school":"مصرية","country":"مصر","avatar":"","initials":"يس","bio":"مصحف الحدر المتقن السريع؛ مثالي لحفاظ القرآن في المراجعة اليومية السريعة.","server":"https://server12.mp3quran.net/salamah/Rewayat-Hafs-A-n-Assem/","apiMatch":["ياسر سلامة","ياسر سلامه"]},
-  {"id":"alaqmi","name":"الشيخ أكرم العلاقمي","short":"أكرم العلاقمي","style":"المصحف المرتل","school":"مصرية","country":"مصر","avatar":"","initials":"أع","bio":"صوت مصري هادئ ونديّ من الأصوات المتقنة غير المشهورة بكثرة.","server":"https://server9.mp3quran.net/akrm/","apiMatch":["أكرم العلاقمي","اكرم العلاقمي"]}
+  {"id":"alaqmi","name":"الشيخ أكرم العلاقمي","short":"أكرم العلاقمي","style":"المصحف المرتل","school":"مصرية","country":"مصر","avatar":"","initials":"أع","bio":"صوت مصري هادئ ونديّ من الأصوات المتقنة غير المشهورة بكثرة.","server":"https://server9.mp3quran.net/akrm/","apiMatch":["أكرم العلاقمي","اكرم العلاقمي"]},
+  {"id":"hasan_saleh","name":"الشيخ حسن صالح","short":"حسن صالح","style":"المصحف المرتل","school":"مصرية","country":"مصر","avatar":"","initials":"حص","bio":"قارئ مصري أزهري من البحيرة، يتميز بصوت شجيّ دافئ وهادئ يفيض بالخشوع والطمأنينة.","server":"https://server16.mp3quran.net/h_saleh/Rewayat-Hafs-A-n-Assem/","apiMatch":["حسن صالح","حسن محمد صالح"]},
+  {"id":"ahmed_amer","name":"الشيخ أحمد عامر","short":"أحمد عامر","style":"المصحف المرتل","school":"مصرية","country":"مصر","avatar":"","initials":"أع","bio":"رحمه الله؛ من أعذب الأصوات المصرية الهادئة المتزنة، ترتيله مريح جداً للاستماع والختمات.","server":"https://server10.mp3quran.net/Aamer/","apiMatch":["أحمد عامر","احمد عامر"]},
+  {"id":"suwaisi","name":"الشيخ علي حجاج السويسي","short":"علي السويسي","style":"المصحف المرتل","school":"مصرية","country":"مصر","avatar":"","initials":"عس","bio":"قارئ مصري متقن للتجويد نقي الصوت وواضح المخارج من الكنوز المصرية الهادئة.","server":"https://server9.mp3quran.net/hajjaj/","apiMatch":["علي حجاج السويسي","السويسي"]},
+  {"id":"lahoni","name":"الشيخ مصطفى اللاهوني","short":"مصطفى اللاهوني","style":"المصحف المرتل","school":"مصرية","country":"مصر","avatar":"","initials":"مل","bio":"قارئ مصري متقن بنبرة وقورة هادئة ومخارج حروف منضبطة تعين على التدبر والحفظ.","server":"https://server6.mp3quran.net/lahoni/","apiMatch":["مصطفى اللاهوني","اللاهوني"]},
+  {"id":"abdulhakam","name":"الشيخ محمود عبد الحكم","short":"محمود عبد الحكم","style":"المصحف المرتل","school":"مصرية","country":"مصر","avatar":"","initials":"مع","bio":"من أعلام الجيل الذهبي المصري؛ صوت وقور خاشع يجمع بين الهيبة والسكينة.","server":"https://server11.mp3quran.net/m_abdelhakam/","apiMatch":["محمود عبد الحكم","محمود عبدالحكم"]},
+  {"id":"mahmoud_minsh","name":"الشيخ محمود صديق المنشاوي","short":"محمود المنشاوي","style":"المصحف المرتل","school":"مصرية","country":"مصر","avatar":"","initials":"مم","bio":"شقيق الشيخ محمد صديق المنشاوي؛ صوت نديّ خاشع يحمل عبق المدرسة المنشاوية الأصيلة.","server":"https://server10.mp3quran.net/m_minsh/","apiMatch":["محمود صديق المنشاوي"]},
+  {"id":"saeed_abdullah","name":"الشيخ محمد عبد الحكيم سعيد العبد الله","short":"محمد العبد الله","style":"المصحف المرتل","school":"مصرية","country":"مصر","avatar":"","initials":"مع","bio":"عالم قراءات مصري متقن، يتميز بالترتيل المنضبط الواضح المثالي للمراجعة والتثبيت.","server":"https://server9.mp3quran.net/abdullah/","apiMatch":["محمد عبدالحكيم سعيد","سعيد العبدالله","العبدالله"]},
+  {"id":"hamdi_zamel","name":"الشيخ حمدي الزامل","short":"حمدي الزامل","style":"تلاوات مصرية نادرة","school":"مصرية","country":"مصر","avatar":"","initials":"حز","bio":"رحمه الله؛ من أجمل الأصوات النادرة في تاريخ مصر، يجمع بين شجن المنشاوي وعذوبة مصطفى إسماعيل.","server":"","apiMatch":["حمدي الزامل","الزامل"],"archiveQuery":"حمدي الزامل"},
+  {"id":"bahtimi","name":"الشيخ كامل يوسف البهتيمي","short":"البهتيمي","style":"تلاوات مصرية عريقة","school":"مصرية","country":"مصر","avatar":"","initials":"كب","bio":"رحمه الله؛ حنجرة ذهبية قوية ونادرة في الخشوع والتصوير الصوتي لمعاني القرآن.","server":"","apiMatch":["كامل يوسف البهتيمي","البهتيمي"],"archiveQuery":"كامل يوسف البهتيمي"},
+  {"id":"sayed_saeed","name":"الشيخ سيد سعيد","short":"سيد سعيد","style":"سلطان قراء سورة يوسف","school":"مصرية","country":"مصر","avatar":"","initials":"سس","bio":"من أعظم قراء المحافل في مصر، لُقّب بسلطان القراء بأسلوبه الفريد المؤثر.","server":"","apiMatch":["سيد سعيد"],"archiveQuery":"الشيخ سيد سعيد"},
+  {"id":"shuaisha","name":"الشيخ أبو العينين شعيشع","short":"شعيشع","style":"دولة التلاوة المصرية","school":"مصرية","country":"مصر","avatar":"","initials":"أش","bio":"رحمه الله؛ من عمالقة الجيل الأول ونقيب القراء الأسبق، اشتهر بصوته الشجي المهيب.","server":"","apiMatch":["أبو العينين شعيشع","ابو العينين شعيشع","شعيشع"],"archiveQuery":"أبو العينين شعيشع"},
+  {"id":"refaat","name":"الشيخ محمد رفعت","short":"محمد رفعت","style":"قيثارة السماء","school":"مصرية","country":"مصر","avatar":"","initials":"مر","bio":"رحمه الله؛ قيثارة السماء وأول من صدح بالقرآن عبر الإذاعة المصرية بروحانية لا تُضاهى.","server":"https://server14.mp3quran.net/refat/","apiMatch":["محمد رفعت"],"archiveQuery":"الشيخ محمد رفعت"},
+  {"id":"tantawi","name":"الشيخ محمد عبد الوهاب الطنطاوي","short":"الطنطاوي","style":"تلاوات مصرية خاشعة","school":"مصرية","country":"مصر","avatar":"","initials":"مط","bio":"رحمه الله؛ أداء مصري عذب وحنون قريب جداً من القلب يفيض بالخشوع والتدبر.","server":"","apiMatch":["محمد عبد الوهاب الطنطاوي","الطنطاوي"],"archiveQuery":"محمد عبد الوهاب الطنطاوي"},
+  {"id":"sayyad","name":"الشيخ شعبان الصياد","short":"شعبان الصياد","style":"دولة التلاوة المصرية","school":"مصرية","country":"مصر","avatar":"","initials":"شص","bio":"رحمه الله؛ صوت جهوري دافئ ومؤثر جداً من أبرز أعلام إذاعة القرآن الكريم بمصر.","server":"","apiMatch":["شعبان الصياد","الصياد"],"archiveQuery":"شعبان الصياد"},
+  {"id":"ghalwash","name":"الشيخ راغب مصطفى غلوش","short":"راغب غلوش","style":"المرتل والمجود","school":"مصرية","country":"مصر","avatar":"","initials":"رغ","bio":"رحمه الله؛ صوت متزن وهادئ وعذب من عمالقة القراء المصريين في الإذاعة والمحافل.","server":"","apiMatch":["راغب مصطفى غلوش","غلوش"],"archiveQuery":"راغب مصطفى غلوش"},
+  {"id":"shahat","name":"الشيخ الشحات محمد أنور","short":"الشحات أنور","style":"دولة التلاوة المصرية","school":"مصرية","country":"مصر","avatar":"","initials":"شأ","bio":"رحمه الله؛ أحد أركان المدرسة المصرية في طول النفس وجمال الوقف والابتداء.","server":"","apiMatch":["الشحات محمد أنور","الشحات أنور"],"archiveQuery":"الشحات محمد أنور"},
+  {"id":"mahmoud_shahat","name":"الشيخ محمود الشحات أنور","short":"محمود الشحات","style":"تلاوات مصرية مميزة","school":"مصرية","country":"مصر","isYouth":true,"avatar":"","initials":"مش","bio":"نجل الشيخ الشحات أنور؛ يتميز بحنجرة قوية وإبداع متفرد في المقامات والوقف والابتداء.","server":"","apiMatch":["محمود الشحات أنور","محمود الشحات"],"archiveQuery":"محمود الشحات أنور"},
+  {"id":"anwar_shahat","name":"الشيخ أنور الشحات أنور","short":"أنور الشحات","style":"تلاوات مصرية مميزة","school":"مصرية","country":"مصر","isYouth":true,"avatar":"","initials":"أش","bio":"امتداد أصيل لمدرسة الشحات أنور بنبرة عذبة وقوية ومؤثرة في المحافل.","server":"","apiMatch":["أنور الشحات أنور","أنور الشحات"],"archiveQuery":"أنور الشحات أنور"},
+  {"id":"laithi","name":"الشيخ محمد الليثي","short":"محمد الليثي","style":"دولة التلاوة المصرية","school":"مصرية","country":"مصر","avatar":"","initials":"مل","bio":"رحمه الله؛ عُرف ببراعته الفائقة في التنقل بين المقامات والخشوع في التلاوات المحفلية.","server":"","apiMatch":["محمد الليثي","الليثي"],"archiveQuery":"الشيخ محمد الليثي"},
+  {"id":"tarouti","name":"الشيخ عبد الفتاح الطاروطي","short":"الطاروطي","style":"تلاوة مصرية إذاعية","school":"مصرية","country":"مصر","avatar":"","initials":"عط","bio":"من أبرز قراء الإذاعة المصرية المعاصرين، يجمع بين القوة والصفاء وإتقان التجويد.","server":"","apiMatch":["عبد الفتاح الطاروطي","عبدالفتاح الطاروطي","الطاروطي"],"archiveQuery":"عبد الفتاح الطاروطي"},
+  {"id":"shabib","name":"الشيخ محمد أحمد شبيب","short":"محمد شبيب","style":"دولة التلاوة المصرية","school":"مصرية","country":"مصر","avatar":"","initials":"مش","bio":"رحمه الله؛ من أعلام المدرسة المصرية الأصيلة ذوي الصوت الرخيم المؤثر.","server":"","apiMatch":["محمد أحمد شبيب","شبيب"],"archiveQuery":"محمد أحمد شبيب"},
+  {"id":"abdulrahman_mossad","name":"القارئ عبد الرحمن مسعد","short":"عبد الرحمن مسعد","style":"تلاوة شبابية هادئة","school":"مصرية","country":"مصر","isYouth":true,"avatar":"","initials":"عم","bio":"من أرقّ وأهدأ الأصوات الشابة المصرية؛ تلاواته مريحة جداً للقلب قبل النوم وأثناء المذاكرة.","server":"https://server16.mp3quran.net/a_mosad/Rewayat-Hafs-A-n-Assem/","apiMatch":["عبدالرحمن مسعد","عبد الرحمن مسعد"],"archiveQuery":"عبد الرحمن مسعد"},
+  {"id":"mohamed_tarek","name":"القارئ محمد طارق","short":"محمد طارق","style":"تلاوة شبابية خاشعة","school":"مصرية","country":"مصر","isYouth":true,"avatar":"","initials":"مط","bio":"قارئ مصري شاب بنبرة ناعمة هادئة ومؤثرة محبوبة جداً بين الشباب.","server":"","apiMatch":["محمد طارق"],"archiveQuery":"القارئ محمد طارق قرآن"},
+  {"id":"mohamed_hisham","name":"القارئ محمد هشام","short":"محمد هشام","style":"تلاوة شبابية ندية","school":"مصرية","country":"مصر","isYouth":true,"avatar":"","initials":"مه","bio":"صوت مصري شاب نقي وخاشع من الكنوز الشبابية الهادئة التي تريح القلوب.","server":"","apiMatch":["محمد هشام"],"archiveQuery":"القارئ محمد هشام قرآن"},
+  {"id":"mamdouh_amer","name":"القارئ ممدوح عامر","short":"ممدوح عامر","style":"تلاوة مصرية شجية","school":"مصرية","country":"مصر","isYouth":true,"avatar":"","initials":"مع","bio":"صوت مصري شجي جداً ومتمكن من النغمة المصرية الأصيلة والأداء الخاشع.","server":"","apiMatch":["ممدوح عامر"],"archiveQuery":"الشيخ ممدوح عامر قرآن"}
 ];
 
 const DEFAULT_RECITERS_COUNT = RECITERS.length;
@@ -2084,6 +2109,11 @@ resolveArchiveReciterSurah("mandour", 1);
   }
   if ((track.reciterId === "kaseb" || track.reciterId === "mandour") && derivedSurahId) {
     track.audioUrl = await resolveArchiveReciterSurah(track.reciterId, derivedSurahId);
+  } else if (recObj && !recObj.server && recObj.archiveQuery && derivedSurahId) {
+    showToast("⏳ جاري البحث عن التلاوة في الأرشيف الصوتي...");
+    const dynUrl = await resolveDynamicArchiveSurah(recObj, derivedSurahId);
+    if (dynUrl) track.audioUrl = dynUrl;
+    else showToast("هذه السورة غير متوفرة حالياً في الأرشيف لهذا القارئ — جرّب سورة أخرى أو تلاواته الخاشعة.");
   }
   // فحص هل السورة محفوظة أوفلاين داخل التطبيق وتشغيلها بدون إنترنت
   const offlineBlobUrl = await getOfflineTrackBlobUrl(track.trackKey);
@@ -2364,6 +2394,7 @@ function renderRecitersDirectory() {
     if (reciterDirFilter === "all") return true;
     if (reciterDirFilter === "fav") return favoriteReciters.includes(r.id);
     if (reciterDirFilter === "followed") return followedReciters.includes(r.id);
+    if (reciterDirFilter === "شباب") return isYouthReciter(r);
     return r.school === reciterDirFilter;
   });
 
@@ -3558,7 +3589,8 @@ function renderHomePage() {
 
   // --- 4: القراء المميزون والأصوات النادرة مع زر «عرض المزيد» + زر رفع الصورة للمشرف ---
   const recGrid = document.getElementById("homeRecitersGrid");
-  const allOrderedRecs = getOrderedReciters();
+  mountHomeRecitersFilterPills();
+  const allOrderedRecs = getFilteredHomeReciters();
   const visibleHomeRecs = allOrderedRecs.slice(0, homeRecitersVisibleCount);
   const isHomeAdm = isReciterPhotoAdmin();
 
@@ -8197,3 +8229,91 @@ window.__TILAWAT_KHATMAH_BRIDGE__ = {
     playQueue(queue, startIdx, Number(startTimeSec) || 0);
   }
 };
+
+
+// ================= v98: تبويب «القراء الشباب» + فلاتر سريعة في الرئيسية + دعم السور المتاحة والأرشيف =================
+const YOUTH_RECITER_IDS = new Set([
+  "obada", "islam", "kaseb", "mandour", "abdulrahman_mossad", "mohamed_tarek",
+  "mohamed_hisham", "mamdouh_amer", "sherif", "mahmoud_shahat", "anwar_shahat",
+  "haitham", "peshawa", "hazza", "raad", "nufais", "omar_d", "mansour",
+  "yousef_abkr", "imadi", "kalo", "wadee", "badr", "salman", "diban"
+]);
+let homeReciterQuickFilter = "all";
+
+function isYouthReciter(r) {
+  return Boolean(r && (r.isYouth || YOUTH_RECITER_IDS.has(r.id)));
+}
+
+function mountHomeRecitersFilterPills() {
+  const recGrid = document.getElementById("homeRecitersGrid");
+  if (!recGrid) return;
+  let bar = document.getElementById("homeRecitersFilterPills");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "homeRecitersFilterPills";
+    bar.className = "filter-group";
+    bar.style.cssText = "margin-bottom:12px; display:flex; gap:7px; flex-wrap:wrap;";
+    bar.innerHTML = [
+      '<button type="button" class="pill active" data-hrec-f="all">الكل (' + RECITERS.length + ')</button>',
+      '<button type="button" class="pill" data-hrec-f="شباب">القراء الشباب ✨</button>',
+      '<button type="button" class="pill" data-hrec-f="مصرية">المدرسة المصرية</button>',
+      '<button type="button" class="pill" data-hrec-f="نادرة">أصوات نادرة وهادئة</button>',
+      '<button type="button" class="pill" data-hrec-f="حجازية">الحرمين والخليج</button>'
+    ].join("");
+    recGrid.insertAdjacentElement("beforebegin", bar);
+    bar.querySelectorAll("[data-hrec-f]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        homeReciterQuickFilter = btn.dataset.hrecF || "all";
+        homeRecitersVisibleCount = 8;
+        bar.querySelectorAll("[data-hrec-f]").forEach((b) => b.classList.toggle("active", b === btn));
+        renderHomePage();
+      });
+    });
+  } else {
+    const allBtn = bar.querySelector('[data-hrec-f="all"]');
+    if (allBtn) allBtn.textContent = "الكل (" + RECITERS.length + ")";
+    bar.querySelectorAll("[data-hrec-f]").forEach((b) => b.classList.toggle("active", b.dataset.hrecF === homeReciterQuickFilter));
+  }
+}
+
+function getFilteredHomeReciters() {
+  const ordered = getOrderedReciters();
+  if (homeReciterQuickFilter === "all") return ordered;
+  if (homeReciterQuickFilter === "شباب") return ordered.filter(isYouthReciter);
+  return ordered.filter((r) => r.school === homeReciterQuickFilter);
+}
+
+// جلب تلقائي ذكي من Archive.org للقراء الكلاسيكيين والشباب الذين لم يُضافوا بعد في MP3Quran
+const dynamicArchiveCache = JSON.parse(localStorage.getItem("tilawat_dyn_archive_v1") || "{}");
+async function resolveDynamicArchiveSurah(reciter, surahId) {
+  if (!reciter || !reciter.archiveQuery) return "";
+  const map = dynamicArchiveCache[reciter.id] || (dynamicArchiveCache[reciter.id] = {});
+  if (map[surahId]) return map[surahId];
+  try {
+    const q = encodeURIComponent(`title:("${reciter.archiveQuery}") AND mediatype:audio`);
+    const sRes = await fetch(`https://archive.org/advancedsearch.php?q=${q}&fl[]=identifier&rows=6&output=json`);
+    if (!sRes.ok) return "";
+    const sJson = await sRes.json();
+    const docs = sJson?.response?.docs || [];
+    const pad = String(surahId).padStart(3, "0");
+    const sObj = SURAHS.find((x) => x.id === Number(surahId));
+    const norm = (str = "") => String(str).replace(/[\u064B-\u065F\u0670]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").trim();
+    const sName = sObj ? norm(sObj.name) : "";
+
+    for (const d of docs) {
+      if (!d.identifier) continue;
+      const fRes = await fetch(`https://archive.org/metadata/${d.identifier}/files`);
+      if (!fRes.ok) continue;
+      const fJson = await fRes.json();
+      const files = (fJson.result || []).filter((f) => f.name && /\.(mp3|m4a|ogg)$/i.test(f.name));
+      const hit = files.find((f) => f.name.includes(pad) || (sName && norm(f.name).includes(sName)));
+      if (hit) {
+        const url = `https://archive.org/download/${d.identifier}/${encodeURIComponent(hit.name)}`;
+        map[surahId] = url;
+        try { localStorage.setItem("tilawat_dyn_archive_v1", JSON.stringify(dynamicArchiveCache)); } catch {}
+        return url;
+      }
+    }
+  } catch {}
+  return "";
+}
