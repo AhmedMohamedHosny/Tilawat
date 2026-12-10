@@ -30,6 +30,10 @@
     moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
     coin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 10.5c0-1.1 1.3-2 3-2s3 .9 3 2-1.3 2-3 2-3 .9-3 2 1.3 2 3 2 3-.9 3-2"/></svg>',
     heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/></svg>',
+    kaaba: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 4.5v11L12 22l-9-4.5v-11L12 2z"/><path d="M3 6.5L12 11l9-4.5M12 11v11"/></svg>',
+    shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5.2-3.4 9.2-8 10-4.6-.8-8-4.8-8-10V6l8-4z"/><path d="M9 12l2 2 4-4"/></svg>',
+    users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    compass: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>',
     archBg: '<svg class="fpro-arch-bg" viewBox="0 0 400 130" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="fqGeoPat" width="42" height="42" patternUnits="userSpaceOnUse"><path d="M21 0L42 21L21 42L0 21Z" fill="none" stroke="rgba(224,190,116,0.1)" stroke-width="1"/><circle cx="21" cy="21" r="4.2" fill="none" stroke="rgba(224,190,116,0.09)" stroke-width="0.9"/></pattern></defs><rect width="400" height="130" fill="url(#fqGeoPat)"/></svg>'
   };
 
@@ -40,7 +44,11 @@
     { key: "siyam", label: "الصيام", icon: "moon" },
     { key: "zakah", label: "الزكاة", icon: "coin" },
     { key: "quran", label: "القرآن والذكر", icon: "bookOpen" },
-    { key: "muamalat", label: "المعاملات والأسرة", icon: "heart" }
+    { key: "muamalat", label: "المعاملات", icon: "heart" },
+    { key: "hajj", label: "الحج والعمرة", icon: "kaaba" },
+    { key: "aqeedah", label: "العقيدة", icon: "shield" },
+    { key: "family", label: "الأسرة والزواج", icon: "users" },
+    { key: "adab", label: "الآداب والنوازل", icon: "compass" }
   ];
 
   const SYSTEM_PROMPT = [
@@ -1012,7 +1020,7 @@
       body.innerHTML =
         '<div class="fpro-msg bot">' +
           '<div class="fpro-sec-hd">' + SVG.starSeal + '<span>اسأل أي سؤال شرعي بالكتابة أو بصوتك</span></div>' +
-          '<div class="fpro-sec-tx">اكتب سؤالك بأسلوبك (بالعامية أو الفصحى) وسأبحث لك في موسوعة الـ <strong>120 فتوى</strong> وفي المصادر السنية الموثوقة (<strong>إسلام ويب، الإسلام سؤال وجواب، ابن باز، ابن عثيمين، واللجنة الدائمة</strong>) مع إمكانية الاستماع بصوت طبيعي.</div>' +
+          '<div class="fpro-sec-tx">اكتب سؤالك بأسلوبك (بالعامية أو الفصحى) وسأبحث لك في موسوعة الـ <strong>185+ فتوى</strong> وفي المصادر السنية الموثوقة (<strong>إسلام ويب، الإسلام سؤال وجواب، ابن باز، ابن عثيمين، واللجنة الدائمة</strong>) مع إمكانية الاستماع بصوت طبيعي.</div>' +
         '</div>';
       return;
     }
@@ -1207,7 +1215,7 @@
       '    <div class="fpro-sub-controls" id="fproSubControls">',
       '      <div class="fpro-search-box">',
       SVG.search,
-      '        <input type="search" id="fproBankSearchInp" placeholder="ابحث في 120 فتوى (مثال: السهو، الحائض، الزكاة، التقسيط)..." autocomplete="off" />',
+      '        <input type="search" id="fproBankSearchInp" placeholder="ابحث في 185+ فتوى (مثال: السهو، الحائض، الزكاة، التقسيط)..." autocomplete="off" />',
       '      </div>',
       '      <div class="fpro-cats" id="fproCatsRow"></div>',
       '    </div>',

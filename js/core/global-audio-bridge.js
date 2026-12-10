@@ -272,6 +272,23 @@
               });
               syncIndexPlayerButtons(true);
               startNativeStatePolling();
+              clearTimeout(window.__tilawatPlayWatchdog);
+              window.__tilawatPlayWatchdog = setTimeout(async () => {
+                try {
+                  const chk = await mediaPlugin.getState();
+                  const stuckAtZero = !chk || !chk.active || !chk.playing || (chk.currentSec === 0 && chk.durationSec === 0);
+                  if (stuckAtZero && nativeProxyActive) {
+                    nativeProxyActive = false;
+                    mediaPlugin.stop().catch(() => {});
+                    audioEl.src = playUrl;
+                    try { audioEl.load(); } catch {}
+                    if (resumeSec > 0) {
+                      audioEl.addEventListener("loadedmetadata", () => { try { audioEl.currentTime = Math.min(resumeSec, audioEl.duration || resumeSec); } catch {} }, { once: true });
+                    }
+                    origPlay().then(() => syncIndexPlayerButtons(true)).catch(() => syncIndexPlayerButtons(false));
+                  }
+                } catch {}
+              }, 2600);
             } else {
               nativeProxyActive = false;
               origPlay().catch(() => {});
@@ -307,6 +324,20 @@
               currentSec: st.currentSec,
               playing: st.playing
             });
+            // syncLastPlayedFromNative
+            if (st.url && Math.floor(st.currentSec || 0) % 5 === 0) {
+              try {
+                const prevLp = JSON.parse(localStorage.getItem("last_played_track") || "{}");
+                localStorage.setItem("last_played_track", JSON.stringify({
+                  ...prevLp,
+                  title: st.title || prevLp.title || "تلاوة قرآنية",
+                  subtitle: st.artist || prevLp.subtitle || "منصة تلاوات",
+                  audioUrl: st.url,
+                  time: Math.floor(st.currentSec || 0),
+                  updatedAt: Date.now()
+                }));
+              } catch {}
+            }
           } catch {}
         }, 700);
       }
@@ -315,7 +346,16 @@
         const t = ev?.detail?.type;
         if (t === "next" || t === "ended") document.getElementById("nextBtn")?.click();
         else if (t === "prev") document.getElementById("prevBtn")?.click();
-        else if (t === "stop") {
+        else if (t === "error") {
+          nativeProxyActive = false;
+          const sv = loadSavedAudioState();
+          const fallbackUrl = (sv && sv.url) || audioEl.currentSrc || audioEl.src || "";
+          if (fallbackUrl) {
+            audioEl.src = fallbackUrl;
+            try { audioEl.load(); } catch {}
+            origPlay().then(() => syncIndexPlayerButtons(true)).catch(() => syncIndexPlayerButtons(false));
+          } else { syncIndexPlayerButtons(false); }
+        } else if (t === "stop") {
           nativeProxyActive = false;
           clearAudioState();
           syncIndexPlayerButtons(false);

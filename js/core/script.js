@@ -1921,6 +1921,9 @@ function playQueue(queue, index, startTime = 0) {
 async function loadAndPlayTrack(startTime = 0) {
   const track = currentPlaylist[currentTrackIndex];
   if (!track) return;
+  window.__TILAWAT_NEEDS_FRESH_LOAD__ = false;
+  try { localStorage.setItem("last_played_track", JSON.stringify({ ...track, time: Math.floor(startTime || 0), updatedAt: Date.now() })); } catch {}
+  if (typeof boosterCtx !== "undefined" && boosterCtx && boosterCtx.state === "suspended") { try { boosterCtx.resume(); } catch {} }
 if (track.reciterId) {
     reciterListens[track.reciterId] = (reciterListens[track.reciterId] || 0) + 1;
     localStorage.setItem("reciter_listens", JSON.stringify(reciterListens));
@@ -2059,10 +2062,33 @@ resetABRepeat(false);
   renderSurahs();
 }
 
-playPauseBtn.addEventListener("click", () => {
-  if (audioEl.paused) audioEl.play();
-  else audioEl.pause();
+playPauseBtn.addEventListener("click", async () => {
+  if (typeof boosterCtx !== "undefined" && boosterCtx && boosterCtx.state === "suspended") {
+    try { await boosterCtx.resume(); } catch {}
+  }
+  if (audioEl.paused) {
+    const needsFresh = Boolean(window.__TILAWAT_NEEDS_FRESH_LOAD__ || !audioEl.src || audioEl.error || audioEl.readyState === 0);
+    if (needsFresh && currentPlaylist.length && currentPlaylist[currentTrackIndex]) {
+      const resumeSec = Number(window.__TILAWAT_RESTORED_SEC__ || audioEl.currentTime || 0);
+      window.__TILAWAT_RESTORED_SEC__ = 0;
+      await loadAndPlayTrack(resumeSec);
+      return;
+    }
+    audioEl.play().catch(async () => {
+      if (currentPlaylist.length && currentPlaylist[currentTrackIndex]) {
+        await loadAndPlayTrack(audioEl.currentTime || 0);
+      }
+    });
+  } else {
+    audioEl.pause();
+  }
 });
+window.__TILAWAT_RESUME_FRESH__ = (sec = 0) => {
+  if (currentPlaylist.length && currentPlaylist[currentTrackIndex]) {
+    window.__TILAWAT_RESTORED_SEC__ = 0;
+    return loadAndPlayTrack(sec);
+  }
+};
 
 audioEl.addEventListener("play", () => syncPlayingStateUI(true));
 audioEl.addEventListener("pause", () => {
@@ -4480,36 +4506,55 @@ if (!e.key) return;
 });
 
 // --- استعادة آخر موضع استماع تلقائياً عند تحديث الصفحة ---
-function restoreLastPlayerState() {
+async function restoreLastPlayerState() {
   let saved = null;
-  try {
-    saved = JSON.parse(localStorage.getItem("last_played_track") || "null");
-  } catch {
-    saved = null;
+  let gSaved = null;
+  try { saved = JSON.parse(localStorage.getItem("last_played_track") || "null"); } catch {}
+  try { gSaved = JSON.parse(localStorage.getItem("tilawat_global_audio_state_v1") || "null"); } catch {}
+  if ((!saved || !saved.audioUrl) && gSaved && gSaved.url) {
+    saved = {
+      trackKey: "restored-" + Date.now(),
+      title: gSaved.title || "تلاوة قرآنية",
+      subtitle: gSaved.artist || "منصة تلاوات",
+      reciterName: gSaved.artist || "منصة تلاوات",
+      audioUrl: gSaved.url,
+      time: Number(gSaved.currentSec || 0)
+    };
+  } else if (saved && gSaved && gSaved.url && (gSaved.updatedAt || 0) > (saved.updatedAt || 0)) {
+    saved.audioUrl = gSaved.url;
+    saved.title = gSaved.title || saved.title;
+    saved.subtitle = gSaved.artist || saved.subtitle;
+    saved.time = Number(gSaved.currentSec || saved.time || 0);
   }
   if (!saved || !saved.audioUrl) return;
 
   currentPlaylist = [saved];
   currentTrackIndex = 0;
+  window.__TILAWAT_NEEDS_FRESH_LOAD__ = true;
+  window.__TILAWAT_RESTORED_SEC__ = Number(saved.time || 0);
   playerBar.classList.remove("hidden");
   document.getElementById("playerTitle").textContent = saved.title;
   document.getElementById("playerSub").textContent = saved.subtitle || saved.reciterName || "منصة تلاوات";
   updateProPlayerTrackUI(saved);
 
-  audioEl.src = saved.audioUrl;
-  audioEl.addEventListener(
-    "loadedmetadata",
-    () => {
-      if (saved.time && audioEl.duration) {
-        audioEl.currentTime = Math.min(saved.time, audioEl.duration - 1);
-      }
-      seekBar.value = audioEl.duration ? (audioEl.currentTime / audioEl.duration) * 100 : 0;
-      currentTimeEl.textContent = formatTime(audioEl.currentTime);
-      totalDurationEl.textContent = formatTime(audioEl.duration || 0);
-      updateWaveformsProgress();
-    },
-    { once: true }
-  );
+  let resolvedSrc = saved.audioUrl;
+  try {
+    if (saved.trackKey) {
+      const offlineBlob = await getOfflineTrackBlobUrl(saved.trackKey);
+      if (offlineBlob) resolvedSrc = offlineBlob;
+    }
+  } catch {}
+  audioEl.src = resolvedSrc;
+  try { audioEl.load(); } catch {}
+  audioEl.addEventListener("loadedmetadata", () => {
+    if (saved.time && audioEl.duration) {
+      audioEl.currentTime = Math.min(saved.time, Math.max(0, audioEl.duration - 1));
+    }
+    seekBar.value = audioEl.duration ? (audioEl.currentTime / audioEl.duration) * 100 : 0;
+    currentTimeEl.textContent = formatTime(audioEl.currentTime);
+    totalDurationEl.textContent = formatTime(audioEl.duration || 0);
+    updateWaveformsProgress();
+  }, { once: true });
 }
 // ================= 19. LIVE TOUCH SWIPE GESTURES =================
 function initPlayerSwipeGestures() {

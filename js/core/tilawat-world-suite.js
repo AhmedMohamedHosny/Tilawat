@@ -154,7 +154,7 @@
     document.getElementById("tilawatWorldSuiteCss")?.remove();
     const css = [
       "/* === 1) مختارات الخشوع اليومية أعلى الرئيسية === */",
-      ".tws-khashia-wrap {",
+      ".tws-khashia-wrap { max-width: 100%; overflow: hidden; box-sizing: border-box;",
       "  margin: 0 0 18px; padding: 15px; border-radius: 20px;",
       "  background: linear-gradient(145deg, color-mix(in srgb, var(--gold-soft, rgba(212,175,100,0.15)) 60%, var(--surface)), var(--surface));",
       "  border: 1px solid color-mix(in srgb, var(--gold, #d4af64) 40%, var(--border));",
@@ -183,8 +183,8 @@
       ".tws-mini-btn.active svg, .tws-mini-btn:hover svg { color: #061b14; }",
       "",
       ".tws-khashia-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }",
-      "@media (max-width: 640px) { .tws-khashia-grid { grid-template-columns: 1fr; } }",
-      ".tws-kh-card {",
+      "@media (max-width: 640px) { .tws-khashia-grid { grid-template-columns: minmax(0, 1fr); } }",
+      ".tws-kh-card { width: 100%; max-width: 100%; min-width: 0; overflow: hidden; box-sizing: border-box;",
       "  border-radius: 16px; padding: 12px;",
       "  background: color-mix(in srgb, var(--bg) 48%, var(--surface));",
       "  border: 1px solid var(--border); display: flex; align-items: center; gap: 11px;",
@@ -201,7 +201,7 @@
       ".tws-kh-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }",
       ".tws-kh-badge { font-size: 0.68rem; font-weight: 800; color: #34d399; }",
       "[data-theme='light'] .tws-kh-badge { color: #047857; }",
-      ".tws-kh-title { font-size: 0.88rem; font-weight: 800; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }",
+      ".tws-kh-title { font-size: 0.86rem; font-weight: 800; color: var(--text); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; word-break: break-word; }",
       ".tws-kh-sub { font-size: 0.75rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }",
       ".tws-kh-play {",
       "  width: 38px; height: 38px; border-radius: 50%; border: none; flex-shrink: 0;",
