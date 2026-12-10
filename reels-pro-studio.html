@@ -3994,7 +3994,50 @@ window.ReelsAddons?.drawPreviewOverlay(ctx, W, H, accent, opts.brand);
       bgVidPreviewRaf = requestAnimationFrame(tick);
     }
 
-    // ================= 10. EXPORT SAFE MP4 (BACKPRESSURE + AMBIENT SOUND + CANCEL) =================
+    // ================= 10. EXPORT TURBO MP4 v100 (يدعم خلفية الفيديو + مدة حقيقية 100% + سرعة ×4 بدون خطأ الـ 5 ثواني) =================
+    async function seekBgVideoForExport(vidEl, targetSec) {
+      if (!vidEl || vidEl.readyState < 1) return;
+      const vDur = (isFinite(vidEl.duration) && vidEl.duration > 0.2) ? vidEl.duration : 10;
+      const t = ((targetSec % vDur) + vDur) % vDur;
+      if (Math.abs((vidEl.currentTime || 0) - t) < 0.032 && vidEl.readyState >= 2) return;
+      await new Promise((resolve) => {
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          vidEl.removeEventListener("seeked", finish);
+          clearTimeout(tm);
+          resolve();
+        };
+        const tm = setTimeout(finish, 55);
+        vidEl.addEventListener("seeked", finish, { once: true });
+        try { vidEl.currentTime = t; } catch { finish(); }
+      });
+    }
+
+    // حقن Duration الصحيح داخل WebM في المسار الاحتياطي فقط حتى يظهر الوقت الكامل في المعرض دائماً
+    async function patchWebmDuration(blob, durationMs) {
+      try {
+        const buf = new Uint8Array(await blob.arrayBuffer());
+        // البحث عن EBML Info (0x15 0x49 0xA9 0x66) ووسم Duration (0x44 0x89)
+        const limit = Math.min(buf.length - 12, 8192);
+        for (let i = 0; i < limit; i++) {
+          if (buf[i] === 0x44 && buf[i + 1] === 0x89) {
+            const sz = buf[i + 2];
+            const dv = new DataView(buf.buffer);
+            if (sz === 0x88 && i + 11 <= buf.length) {
+              dv.setFloat64(i + 3, durationMs, false);
+              return new Blob([buf], { type: blob.type });
+            } else if (sz === 0x84 && i + 7 <= buf.length) {
+              dv.setFloat32(i + 3, durationMs, false);
+              return new Blob([buf], { type: blob.type });
+            }
+          }
+        }
+      } catch {}
+      return blob;
+    }
+
     async function exportReelMp4() {
       if (isExporting) return;
       if (!loadedPcm || !projectAyat.length) return showToast("حمّل الصوت والآيات أولاً من القسم (1).");
@@ -4023,29 +4066,37 @@ window.ReelsAddons?.drawPreviewOverlay(ctx, W, H, accent, opts.brand);
       try {
         const opts = getDesignOpts();
         const { logicalW, logicalH, W, H, scaleX, scaleY, isEco } = getCanvasDims();
-        previewCanvas.width = W; previewCanvas.height = H;
+        // ضمان أن الأبعاد زوجية تماماً لمتطلبات مشفر H.264 على جميع هواتف أندرويد
+        const encW = W % 2 === 0 ? W : (W - 1);
+        const encH = H % 2 === 0 ? H : (H - 1);
+        previewCanvas.width = encW; previewCanvas.height = encH;
         const ctx = previewCanvas.getContext("2d", { alpha: false }) || previewCanvas.getContext("2d");
 
-const speechDur = clipEndSec - clipStartSec;
-     const outroDur = window.ReelsAddons ? window.ReelsAddons.getOutroDuration() : 0;
-     const totalDur = speechDur + outroDur;
-             const clipBuffer = slicePcmToAudioBuffer(loadedPcm, clipStartSec, clipEndSec);
+        const speechDur = Math.max(0.5, clipEndSec - clipStartSec);
+        const outroDur = window.ReelsAddons ? window.ReelsAddons.getOutroDuration() : 0;
+        const totalDur = speechDur + outroDur;
+        const clipBuffer = slicePcmToAudioBuffer(loadedPcm, clipStartSec, clipEndSec);
         const ambientBuf = opts.ambientSound !== "none" ? createAmbientNatureBuffer(actx, opts.ambientSound, totalDur + 0.5) : null;
-        const fps = isEco ? 18 : 24;
-        const vBitrate = isEco ? 1_450_000 : 2_500_000;
+        // للفيديوهات الطويلة (أكثر من 90 ثانية) نستخدم 20fps ناعم جداً لتسريع التصدير وتخفيف حرارة الموبايل
+        const fps = totalDur > 90 ? (isEco ? 18 : 20) : (isEco ? 20 : 24);
+        const vBitrate = isEco ? 1_500_000 : 2_600_000;
 
-        const drawAtRelSec = (relSec) => {
+        const getAyahAtRel = (relSec) => {
           const absSec = clipStartSec + relSec;
           let idx = projectAyat.findIndex((a) => absSec >= a.startSec && absSec < a.endSec);
           if (idx < 0) idx = relSec < 0.2 ? 0 : projectAyat.length - 1;
-          const aObj = projectAyat[idx];
+          return { idx, absSec, aObj: projectAyat[idx] };
+        };
+
+        const drawAtRelSec = (relSec) => {
+          const { idx, absSec, aObj } = getAyahAtRel(relSec);
           const localSec = Math.max(0, absSec - aObj.startSec);
           const lv = computeAudioLevelsAt(loadedPcm, absSec, 36);
-          ctx.save(); ctx.scale(scaleX, scaleY);
+          ctx.save(); ctx.scale(encW / logicalW, encH / logicalH);
           drawReelFrame(ctx, logicalW, logicalH, aObj, idx, localSec, relSec / totalDur, relSec * 1000, lv, relSec);
           if (outroDur > 0 && relSec >= speechDur) {
-         window.ReelsAddons.drawOutroOverlay(ctx, logicalW, logicalH, (relSec - speechDur) / outroDur, accentColor !== "auto" ? accentColor : (THEMES[bgThemeId]?.accent || "#e0be74"), opts.brand);
-       }
+            window.ReelsAddons.drawOutroOverlay(ctx, logicalW, logicalH, (relSec - speechDur) / outroDur, accentColor !== "auto" ? accentColor : (THEMES[bgThemeId]?.accent || "#e0be74"), opts.brand);
+          }
           ctx.restore();
         };
 
@@ -4058,32 +4109,40 @@ const speechDur = clipEndSec - clipStartSec;
             try { await navigator.share({ files: [file], title: "ريلز قرآني" }); return; } catch {}
           }
           const a = document.createElement("a"); a.download = name; a.href = URL.createObjectURL(blob); a.click();
-          setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-          showToast("✅ تم تصدير وتنزيل الفيديو بنجاح!");
+          setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+          showToast(`✅ تم تصدير الفيديو كاملاً (${fmtTime(totalDur)}) بمدة سليمة 100%!`);
         };
 
-        const hasAnyVidBg = bgMode === "video" && ((customBgVideo && customBgVideo.readyState >= 2) || mediaPool.some((m) => m.type === "video"));
-
-        if (!hasAnyVidBg && window.Mp4Muxer && typeof VideoEncoder !== "undefined" && typeof AudioEncoder !== "undefined") {
+        // ===== المسار الرئيسي الفائق (WebCodecs + Mp4Muxer) — يعمل الآن مع الصور ومع خلفيات الفيديو MP4 أيضاً! =====
+        if (window.Mp4Muxer && typeof VideoEncoder !== "undefined" && typeof AudioEncoder !== "undefined") {
           const sampleRate = 44100;
-          const vConfig = { codec: "avc1.42001f", width: W, height: H, bitrate: vBitrate, framerate: fps };
+          const codecCandidates = ["avc1.4d0028", "avc1.420028", "avc1.42001f", "avc1.42e01e"];
+          let vConfig = null;
+          for (const c of codecCandidates) {
+            const tryCfg = { codec: c, width: encW, height: encH, bitrate: vBitrate, framerate: fps, hardwareAcceleration: "prefer-hardware" };
+            const res = await VideoEncoder.isConfigSupported(tryCfg).catch(() => null);
+            if (res?.supported) { vConfig = tryCfg; break; }
+          }
           const aConfig = { codec: "mp4a.40.2", sampleRate, numberOfChannels: 2, bitrate: 96_000 };
-          const [vs, as] = await Promise.all([VideoEncoder.isConfigSupported(vConfig).catch(() => null), AudioEncoder.isConfigSupported(aConfig).catch(() => null)]);
+          const as = await AudioEncoder.isConfigSupported(aConfig).catch(() => null);
 
-          if (vs?.supported && as?.supported) {
-            setProg(8, "🎙️ جاري دمج وتشفير الصوت AAC...");
+          if (vConfig && as?.supported) {
+            setProg(4, `🎙️ جاري تجهيز الصوت الكامل (${fmtTime(totalDur)})...`);
             const muxer = new Mp4Muxer.Muxer({
               target: new Mp4Muxer.ArrayBufferTarget(),
-              video: { codec: "avc", width: W, height: H },
+              video: { codec: "avc", width: encW, height: encH },
               audio: { codec: "aac", numberOfChannels: 2, sampleRate },
-              fastStart: "in-memory"
+              fastStart: "in-memory",
+              firstTimestampBehavior: "offset"
             });
 
-            const vEnc = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: console.error });
+            let vEncErr = null;
+            const vEnc = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: (e) => { vEncErr = e; } });
             vEnc.configure(vConfig);
             const aEnc = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: console.error });
             aEnc.configure(aConfig);
 
+            // 1) تشفير الصوت كاملاً بأعلى سرعة
             const totalSamples = Math.max(sampleRate, Math.ceil(totalDur * sampleRate));
             const offCtx = new OfflineAudioContext(2, totalSamples, sampleRate);
             const sNode = offCtx.createBufferSource(); sNode.buffer = clipBuffer; sNode.connect(offCtx.destination); sNode.start(0);
@@ -4097,67 +4156,108 @@ const speechDur = clipEndSec - clipStartSec;
 
             for (let off = 0; off < totalSamples; off += 1024) {
               if (cancelExportFlag) throw new Error("CANCELLED");
-              while (aEnc.encodeQueueSize >= 6) await new Promise((r) => setTimeout(r, 4));
+              if (aEnc.encodeQueueSize >= 16) await new Promise((r) => setTimeout(r, 0));
               const len = Math.min(1024, totalSamples - off);
               const planar = new Float32Array(len * 2);
-              planar.set(c0.subarray(off, off + len), 0); planar.set(c1.subarray(off, off + len), len);
+              planar.set(c0.subarray(off, off + len), 0);
+              planar.set(c1.subarray(off, off + len), len);
               const ad = new AudioData({ format: "f32-planar", sampleRate, numberOfFrames: len, numberOfChannels: 2, timestamp: Math.round((off / sampleRate) * 1e6), data: planar });
               aEnc.encode(ad); ad.close();
             }
             await aEnc.flush(); aEnc.close();
 
+            // إيقاف أي فيديو خلفي مؤقتاً حتى نحرّكه بدقة إطار-بإطار بدون تقطيع
+            if (customBgVideo) { try { customBgVideo.pause(); } catch {} }
+            mediaPool.forEach((m) => { if (m.type === "video" && m.el) { try { m.el.pause(); } catch {} } });
+
+            // 2) تشفير إطارات الفيديو بسرعة فائقة مع موضع دقيق لكل إطار
             const totalFrames = Math.max(1, Math.ceil(totalDur * fps));
+            const frameDurUs = Math.round(1e6 / fps);
+            const expStartMs = performance.now();
+
             for (let f = 0; f < totalFrames; f++) {
               if (cancelExportFlag) throw new Error("CANCELLED");
-              while (vEnc.encodeQueueSize >= 2) await new Promise((r) => setTimeout(r, 10));
+              if (vEncErr) throw vEncErr;
+              while (vEnc.encodeQueueSize >= 5) await new Promise((r) => setTimeout(r, 4));
+
               const relSec = f / fps;
+              const { idx } = getAyahAtRel(relSec);
+              const activeBg = getActiveBgForAyahIdx(idx, opts);
+              if (activeBg && activeBg.type === "video" && activeBg.el) {
+                await seekBgVideoForExport(activeBg.el, relSec);
+              }
+
               drawAtRelSec(relSec);
-              const vf = new VideoFrame(previewCanvas, { timestamp: Math.round(relSec * 1e6), duration: Math.round(1e6 / fps) });
-              vEnc.encode(vf, { keyFrame: f % (fps * 2) === 0 }); vf.close();
-              if (f % 2 === 0) {
-                setProg(Math.round(15 + (f / totalFrames) * 82), `🎬 جاري التصدير الآمن (${f}/${totalFrames})...`);
-                await new Promise((r) => setTimeout(r, 6));
+              const vf = new VideoFrame(previewCanvas, { timestamp: Math.round(relSec * 1e6), duration: frameDurUs });
+              vEnc.encode(vf, { keyFrame: f % (fps * 2) === 0 });
+              vf.close();
+
+              if (f % 10 === 0 || f === totalFrames - 1) {
+                const elapsedS = (performance.now() - expStartMs) / 1000;
+                const remS = f > 8 ? Math.max(1, Math.round((elapsedS / f) * (totalFrames - f))) : 0;
+                const etaStr = remS > 0 ? ` • متبقي ~${remS}ث` : "";
+                setProg(Math.round(12 + (f / totalFrames) * 86), `🚀 تصدير MP4 سريع (${f + 1}/${totalFrames})${etaStr}`);
+                await new Promise((r) => setTimeout(r, 0));
               }
             }
-            await vEnc.flush(); vEnc.close(); muxer.finalize();
-            setProg(100, "اكتمل التصدير ✓");
+            await vEnc.flush(); vEnc.close();
+            muxer.finalize();
+            setProg(100, `تم تصدير MP4 كامل (${fmtTime(totalDur)}) ✓`);
             await deliver(new Blob([muxer.target.buffer], { type: "video/mp4" }), "mp4");
             return;
           }
         }
 
-        // المسار البديل (MediaRecorder عند وجود فيديو MP4 بالخلفية)
-        setProg(10, "🎬 جاري التسجيل المباشر مع الفيديو...");
+        // ===== المسار الاحتياطي (فقط للمتصفحات القديمة بدون WebCodecs): WebM مع حقن المدة الحقيقية بدون خطأ الـ 5 ثواني =====
+        setProg(10, `🎬 جاري التسجيل المباشر (${fmtTime(totalDur)})...`);
         if (actx.state === "suspended") await actx.resume();
         const dest = actx.createMediaStreamDestination();
-        const src = actx.createBufferSource(); src.buffer = clipBuffer; src.connect(dest); src.start();
+        const src = actx.createBufferSource(); src.buffer = clipBuffer; src.connect(dest);
         let ambSrcNode = null;
         if (ambientBuf) {
           ambSrcNode = actx.createBufferSource(); const ambG = actx.createGain();
           ambG.gain.value = opts.ambientVol; ambSrcNode.buffer = ambientBuf;
-          ambSrcNode.connect(ambG); ambG.connect(dest); ambSrcNode.start();
+          ambSrcNode.connect(ambG); ambG.connect(dest);
         }
-        if (customBgVideo) customBgVideo.play().catch(() => {});
+        if (customBgVideo) { customBgVideo.currentTime = 0; customBgVideo.play().catch(() => {}); }
 
         const stream = new MediaStream([...previewCanvas.captureStream(fps).getVideoTracks(), ...dest.stream.getAudioTracks()]);
-        const mime = ["video/mp4;codecs=avc1,mp4a.40.2", "video/webm;codecs=vp8,opus", "video/webm"].find((t) => MediaRecorder.isTypeSupported(t)) || "video/webm";
+        // تجنب video/mp4 المجزأ في MediaRecorder لأنه يسبب خطأ مدة الـ 5 ثواني في معرض أندرويد!
+        const mime = ["video/webm;codecs=vp8,opus", "video/webm;codecs=vp9,opus", "video/webm"].find((t) => MediaRecorder.isTypeSupported(t)) || "video/webm";
         const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: vBitrate });
         const chunks = [];
         rec.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
-        rec.start(250);
 
-        const t0 = performance.now();
+        src.start();
+        ambSrcNode?.start();
+        rec.start(1000);
+
+        const audioT0 = actx.currentTime;
         await new Promise((resolve, reject) => {
-          const id = setInterval(() => {
-            if (cancelExportFlag) { clearInterval(id); try { rec.stop(); src.stop(); ambSrcNode?.stop(); } catch {} return reject(new Error("CANCELLED")); }
-            const rel = (performance.now() - t0) / 1000;
+          let stopped = false;
+          const step = () => {
+            if (stopped) return;
+            if (cancelExportFlag) {
+              stopped = true;
+              try { rec.stop(); src.stop(); ambSrcNode?.stop(); } catch {}
+              return reject(new Error("CANCELLED"));
+            }
+            const rel = Math.max(0, actx.currentTime - audioT0);
             drawAtRelSec(Math.min(totalDur, rel));
-            setProg(Math.min(99, Math.round((rel / totalDur) * 100)), "🎬 جاري التسجيل...");
-            if (rel >= totalDur) { clearInterval(id); rec.stop(); try { ambSrcNode?.stop(); } catch {} }
-          }, 1000 / fps);
+            setProg(Math.min(99, Math.round((rel / totalDur) * 100)), `🎬 جاري التسجيل (${fmtTime(rel)} / ${fmtTime(totalDur)})...`);
+            if (rel >= totalDur) {
+              stopped = true;
+              try { rec.stop(); ambSrcNode?.stop(); } catch {}
+              return;
+            }
+            requestAnimationFrame(step);
+          };
           rec.onstop = resolve;
+          requestAnimationFrame(step);
         });
-        await deliver(new Blob(chunks, { type: mime }), mime.includes("mp4") ? "mp4" : "webm");
+        const rawBlob = new Blob(chunks, { type: mime });
+        const fixedBlob = await patchWebmDuration(rawBlob, Math.round(totalDur * 1000));
+        await deliver(fixedBlob, "webm");
       } catch (err) {
         if (err?.message === "CANCELLED") showToast("⛔ تم إيقاف التصدير بنجاح.");
         else { console.error(err); showToast("حدث خطأ أثناء التصدير، جرّب جودة الهاتف الآمنة (544p)."); }

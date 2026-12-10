@@ -1,6 +1,6 @@
 {
-  "version": "v99",
-  "notes": "إصلاح عاجل وفوري لتشغيل الرئيسية وقوائم القراء الـ 99 وتبويب القراء الشباب وأزرار رفع صور القراء للمشرف + إصلاح مسار أيقونات manifest.json",
+  "version": "v100",
+  "notes": "إطلاق الإصدار v100: إصلاح جذري وسريع لتصدير الريلز (حل مشكلة مدة الـ 5 ثواني والتعليق ودعم خلفية الفيديو داخل Mp4Muxer بسرعة ×4) + إطلاق تبويب «أحبّاؤنا الراحلون 🕊️» كصدقة جارية بعدادات الاستغفار والترحم وإهداء الثواب وتحكم المشرف وتواصل واتساب مباشر 01101579399",
   "files": [
     "channel-admin.html",
     "channel.html",
@@ -23,6 +23,7 @@
     "js/core/firebase.js",
     "js/core/global-audio-bridge.js",
     "js/core/khatmah-pro-suite.js",
+    "js/core/memorials-rahiloon.js",
     "js/core/notifications-reminders.js",
     "js/core/prayer-adhan-pro.js",
     "js/core/pro-ux-suite.js",

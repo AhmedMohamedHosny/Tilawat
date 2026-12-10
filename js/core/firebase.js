@@ -368,3 +368,34 @@ export async function saveReciterAvatarOverride(reciterId, avatarUrl) {
     { merge: true }
   );
 }
+
+// --- قسم أحبّاؤنا الراحلون (صدقة جارية • عدادات استغفار وترحم لحظية v100) ---
+export function subscribeMemorials(callback) {
+  const q = query(collection(db, "memorials"), orderBy("createdAt", "desc"));
+  return onSnapshot(q, (snap) => {
+    callback(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+  }, () => callback([]));
+}
+
+export async function createMemorialItem(data) {
+  await addDoc(collection(db, "memorials"), {
+    ...data,
+    istighfarCount: 0,
+    rahmaCount: 0,
+    fatihaCount: 0,
+    createdAt: serverTimestamp()
+  });
+}
+
+export async function updateMemorialItem(id, data) {
+  await updateDoc(doc(db, "memorials", id), { ...data, updatedAt: serverTimestamp() });
+}
+
+export async function deleteMemorialItem(id) {
+  await deleteDoc(doc(db, "memorials", id));
+}
+
+export async function incrementMemorialStat(id, fieldName) {
+  if (!["istighfarCount", "rahmaCount", "fatihaCount"].includes(fieldName)) return;
+  await updateDoc(doc(db, "memorials", id), { [fieldName]: increment(1) });
+}

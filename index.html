@@ -39,6 +39,7 @@
         <a class="nav-btn" href="hadith.html" style="text-decoration:none;">المكتبة</a>
         <a class="nav-btn" href="channel.html" style="text-decoration:none;">قناة تلاوات 🔴</a>
         <button class="nav-btn" data-tab="ramadaniyat">رمضانيات</button>
+        <button class="nav-btn" data-tab="memorials">الراحلون 🕊️</button>
         <button class="nav-btn" data-tab="reciters">القراء</button>
         <button class="nav-btn" data-tab="reels">ريلز</button>
         <a class="nav-btn" href="reels-pro-studio.html" style="text-decoration:none;">صانع الريلز 🎬</a>
@@ -1295,7 +1296,12 @@
         </div>
       </div>
     </section>
-      <section class="tab-section" id="tab-ramadaniyat">
+      <!-- TAB: MEMORIALS (أحبّاؤنا الراحلون • صدقة جارية) -->
+    <section class="tab-section" id="tab-memorials">
+      <div id="memorialsSectionRoot" class="mem-shell"></div>
+    </section>
+
+    <section class="tab-section" id="tab-ramadaniyat">
       <div id="ramadaniyatPageRoot"></div>
     </section>
   </main>
@@ -1992,6 +1998,10 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="9" y1="7" x2="16" y2="7"/><line x1="9" y1="11" x2="16" y2="11"/></svg>
       <span>المكتبة</span>
     </a>
+    <button class="bottom-nav-item" data-tab="memorials">
+      <span class="bnav-icon">🕊️</span>
+      <span>الراحلون</span>
+    </button>
     <button class="bottom-nav-item" data-tab="ramadaniyat">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
       <span>رمضانيات</span>
@@ -2146,5 +2156,6 @@
   <script src="js/core/tilawat-world-suite.js"></script>
   <script src="js/core/admin-super-control.js"></script>
   <script src="js/core/khatmah-pro-suite.js"></script>
+  <script src="js/core/memorials-rahiloon.js"></script>
 </body>
 </html>

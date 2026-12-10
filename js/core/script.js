@@ -39,7 +39,12 @@ getUserProfileData,
   subscribeFatwaAdminOverrides,
   saveFatwaAdminOverrides,
   subscribeReciterAvatars,
-  saveReciterAvatarOverride
+  saveReciterAvatarOverride,
+  subscribeMemorials,
+  createMemorialItem,
+  updateMemorialItem,
+  deleteMemorialItem,
+  incrementMemorialStat
 } from "./firebase.js";
 import { initDashboard } from "./dashboard.js";
 
@@ -8483,4 +8488,13 @@ window.__TILAWAT_KHATMAH_BRIDGE__ = {
     }));
     playQueue(queue, startIdx, Number(startTimeSec) || 0);
   }
+};
+
+// جسر قسم أحبّاؤنا الراحلون (v100)
+window.__TILAWAT_MEMORIALS_BRIDGE__ = {
+  subscribeMemorials,
+  createMemorialItem,
+  updateMemorialItem,
+  deleteMemorialItem,
+  incrementMemorialStat
 };
