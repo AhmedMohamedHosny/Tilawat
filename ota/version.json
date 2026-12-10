@@ -1,6 +1,6 @@
 {
-  "version": "v86",
-  "notes": "ترقية «اسأل فقيهاً»: موسوعة 120 فتوى موثّقة بسهم منسدل في 6 أقسام + قراءة بصوت عربي طبيعي حقيقي + تصميم SVG إسلامي فاخر بمصادر إسلام ويب والإسلام سؤال وجواب وابن باز وابن عثيمين",
+  "version": "v87",
+  "notes": "إضافة مختارات الخشوع اليومية (تلاوتان عشوائيتان يومياً أعلى الرئيسية) + نظام المراجعة المتباعدة الذكية للحفاظ + نبض الأمة العالمي وختمة الصدقة الجارية عن متوفى",
   "files": [
     "channel-admin.html",
     "channel.html",
@@ -27,6 +27,7 @@
     "js/core/protect.js",
     "js/core/schedule.js",
     "js/core/script.js",
+    "js/core/tilawat-world-suite.js",
     "js/library/library-books-data.js",
     "js/library/waqfeya-library.js",
     "js/mushaf/mushaf-asbab-nuzul.js",

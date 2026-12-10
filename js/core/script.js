@@ -23,7 +23,9 @@ getUserProfileData,
   subscribeGroupKhatmah,
   updateGroupKhatmahPart,
   subscribeSiteBanner,
-  updateUserDisplayName
+  updateUserDisplayName,
+  subscribeUmmahPulse,
+  incrementUmmahPulse
 } from "./firebase.js";
 import { initDashboard } from "./dashboard.js";
 
@@ -1140,6 +1142,8 @@ async function loadDynamicContent() {
     } catch (e) {
       console.warn("Custom reciters load warning:", e);
     }
+    window.__TILAWAT_KHASHIA_LIST__ = khashiaList;
+    window.dispatchEvent(new CustomEvent("tilawat-khashia-ready", { detail: { list: khashiaList } }));
     renderKhashia();
     renderReels();
     renderHomePage();
@@ -7831,4 +7835,27 @@ window.__TILAWAT_CLOUD_ADHAN__ = {
       xhr.send(fd);
     });
   }
+};
+
+// جسر مختارات الخشوع ونبض الأمة وختمة الصدقة الجارية (v87)
+window.__TILAWAT_PLAY_KHASHIA_ITEM__ = (k) => {
+  if (!k || !k.audioUrl) return;
+  const track = {
+    trackKey: "khashia-" + k.id,
+    reciterId: k.reciterId || "khashia",
+    reciterName: k.reciter || "تلاوة خاشعة",
+    title: k.title || "تلاوة خاشعة",
+    subtitle: k.subtitle || k.reciter || "مختارات الخشوع اليومية",
+    audioUrl: k.audioUrl,
+    filename: (k.title || "khashia") + ".mp3"
+  };
+  playQueue([track], 0);
+};
+window.__TILAWAT_UMMAH_BRIDGE__ = {
+  subscribeUmmahPulse,
+  incrementUmmahPulse,
+  createGroupKhatmah,
+  subscribeGroupKhatmah,
+  updateGroupKhatmahPart,
+  openGroupKhatmahRoom
 };

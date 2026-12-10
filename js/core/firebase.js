@@ -252,3 +252,20 @@ export async function fetchCloudAdhanConfig() {
 export async function saveCloudAdhanConfig(data) {
   await setDoc(doc(db, "settings", "adhan_muezzins"), { ...data, updatedAt: serverTimestamp() }, { merge: true });
 }
+
+// --- نبض الأمة اليومي (عداد ذِكر عالمي مشترك عبر Firestore) ---
+export function subscribeUmmahPulse(dateKey, callback) {
+  return onSnapshot(
+    doc(db, "settings", "ummah_pulse_" + dateKey),
+    (snap) => callback(snap.exists() ? snap.data() : { count: 0 }),
+    () => callback({ count: 0 })
+  );
+}
+
+export async function incrementUmmahPulse(dateKey, delta = 1, meta = {}) {
+  await setDoc(
+    doc(db, "settings", "ummah_pulse_" + dateKey),
+    { ...meta, count: increment(delta), updatedAt: serverTimestamp() },
+    { merge: true }
+  );
+}
