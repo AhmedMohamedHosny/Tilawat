@@ -1343,6 +1343,18 @@
                 <option value="off">بدون تتبع كلمات</option>
               </select>
             </div>
+            <div class="field" style="grid-column: 1 / -1; padding:8px 10px; border-radius:11px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.28);">
+              <label style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                <span>⏱️ ضبط تزامن الكلمة بالمللي (تأخير ← 0 → تقديم):</span>
+                <span id="karaokeOffsetVal" style="color:#6ee7b7; font-weight:800; direction:ltr;">0.00ث</span>
+              </label>
+              <div style="display:flex; align-items:center; gap:6px; margin-top:4px;">
+                <button type="button" class="btn" id="btnKOffsetMinus" style="padding:3px 8px; font-size:11px;">−0.05ث</button>
+                <input type="range" id="karaokeOffsetSlider" min="-0.60" max="0.60" step="0.02" value="0" style="flex:1; accent-color:#34d399;" />
+                <button type="button" class="btn" id="btnKOffsetPlus" style="padding:3px 8px; font-size:11px;">+0.05ث</button>
+                <button type="button" class="btn" id="btnKOffsetReset" style="padding:3px 8px; font-size:11px;">0</button>
+              </div>
+            </div>
             <div class="field">
               <label>قالب الإطار:</label>
               <select id="layoutStyleSelect" class="sel">
@@ -1435,7 +1447,8 @@
             <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
               <span style="font-size:11px; color:#a7f3d0; font-weight:700;" id="wbwProgressHint">اضغط الزر مع كل كلمة ينطقها الشيخ (أو Space)</span>
               <div style="display:flex; gap:5px;">
-                <button type="button" class="btn" id="btnWbwAutoDist" style="padding:4px 8px; font-size:11px;">⚡ تلقائي</button>
+                <button type="button" class="btn green" id="btnWbwSmartQdcSync" style="padding:4px 9px; font-size:11px;">🎯 مزامنة ذكية (صوت + QDC)</button>
+                <button type="button" class="btn" id="btnWbwAutoDist" style="padding:4px 8px; font-size:11px;">⚡ صوتي</button>
                 <button type="button" class="btn" id="btnWbwTestAyah" style="padding:4px 8px; font-size:11px; color:var(--gold);">▶ جرّب الآية</button>
               </div>
             </div>
@@ -1913,24 +1926,253 @@ let activeFocusAyahIdx = 0;
       drawWaveform();
     }
 
-    function autoDistributeWordsForAyah(aObj) {
-      const dur = Math.max(0.4, aObj.endSec - aObj.startSec);
-      const words = aObj.words;
-      if (!words.length) { aObj.wordTimes = []; return; }
-      // وزن كل كلمة بناءً على طولها ومضاعفة حروف المد (ا، و، ي) لتقدير طبيعي جداً
-      const weights = words.map((w) => {
-        const clean = w.replace(/[\u064B-\u065F\u0670]/g, "");
-        const maddCount = (clean.match(/[اويآى]/g) || []).length;
-        return Math.max(2, clean.length + maddCount * 0.8);
+    // ================= محرك مزامنة الكلمات فائق الدقة (PCM Voiced-Energy + QDC Millisecond Segments v96) =================
+    const QDC_RECITER_IDS_MAP = {
+      afs: 7,
+      minsh: 9,
+      minsh_m: 8,
+      husary: 6,
+      basit: 2,
+      sudais: 3
+    };
+    const qdcWordSegmentsCache = new Map();
+
+    // دمج رموز الوقف المنفصلة (ۖ ۗ ۘ ۙ ۚ ۛ ۜ ۞ ۩) مع الكلمة السابقة لها حتى لا تسرق توقيتاً أو تُزيح فهرس QDC
+    function splitQuranAyahWordsClean(rawText) {
+      const raw = String(rawText || "").trim().split(/\s+/).filter(Boolean);
+      const out = [];
+      const pauseOnlyRx = /^[\u06D6-\u06ED\u06DE\u06E9۝]+$/;
+      for (let i = 0; i < raw.length; i++) {
+        if (pauseOnlyRx.test(raw[i]) && out.length > 0) {
+          out[out.length - 1] = out[out.length - 1] + " " + raw[i];
+        } else if (!pauseOnlyRx.test(raw[i])) {
+          out.push(raw[i]);
+        }
+      }
+      return out;
+    }
+
+    // تحليل الطاقة الصوتية الحقيقية (RMS) للآية: قص السكوت في البداية والنهاية + بناء منحنى الصوت الفعلي لتفادي التسريع أثناء السكتات!
+    function buildAyahVoicedEnvelope(startSec, endSec) {
+      const dur = Math.max(0.3, endSec - startSec);
+      if (!loadedPcm || !loadedPcm.channels || !loadedPcm.channels.length) {
+        return { speechStart: 0, speechEnd: dur, curve: null, frameSec: 0.025 };
+      }
+      const sr = loadedPcm.sampleRate;
+      const ch = loadedPcm.channels[0];
+      const s0 = Math.max(0, Math.floor(startSec * sr));
+      const s1 = Math.min(ch.length, Math.floor(endSec * sr));
+      const frameSec = 0.025; // 25ms دقة عالية
+      const frameSamples = Math.max(64, Math.floor(sr * frameSec));
+      const nFrames = Math.max(1, Math.floor((s1 - s0) / frameSamples));
+
+      const rmsArr = new Float32Array(nFrames);
+      let maxRms = 0;
+      for (let f = 0; f < nFrames; f++) {
+        const base = s0 + f * frameSamples;
+        let sum = 0;
+        let cnt = 0;
+        for (let k = 0; k < frameSamples; k += 4) {
+          const v = ch[base + k] || 0;
+          sum += v * v;
+          cnt++;
+        }
+        const r = Math.sqrt(sum / Math.max(1, cnt));
+        rmsArr[f] = r;
+        if (r > maxRms) maxRms = r;
+      }
+
+      if (maxRms < 0.004) {
+        return { speechStart: 0, speechEnd: dur, curve: null, frameSec };
+      }
+
+      // عتبة الكلام الحقيقي (تتجاهل همس الخلفية وتلتقط بداية نطق الحرف بدقة)
+      const speechThresh = Math.max(0.008, maxRms * 0.095);
+      let firstVoiced = 0;
+      for (let f = 0; f < nFrames; f++) {
+        if (rmsArr[f] >= speechThresh) { firstVoiced = Math.max(0, f - 1); break; }
+      }
+      let lastVoiced = nFrames - 1;
+      for (let f = nFrames - 1; f >= firstVoiced; f--) {
+        if (rmsArr[f] >= speechThresh) { lastVoiced = Math.min(nFrames - 1, f + 2); break; }
+      }
+
+      const speechStart = Number((firstVoiced * frameSec).toFixed(3));
+      const speechEnd = Number(Math.max(speechStart + 0.25, Math.min(dur, (lastVoiced + 1) * frameSec)).toFixed(3));
+
+      // منحنى تراكمي للوقت المنطوق: السكتات الوسطى (أخذ النفس) تأخذ وزناً ضئيلاً جداً (0.06) فيقف التلوين حتى يعود صوت الشيخ!
+      const spanFrames = Math.max(1, lastVoiced - firstVoiced + 1);
+      const curve = new Float32Array(spanFrames + 1);
+      let acc = 0;
+      const pauseThresh = Math.max(0.007, maxRms * 0.075);
+      for (let i = 0; i < spanFrames; i++) {
+        const r = rmsArr[firstVoiced + i];
+        const voicedW = r >= pauseThresh ? (0.72 + 0.28 * Math.min(1, r / (maxRms * 0.6))) : 0.06;
+        acc += voicedW;
+        curve[i + 1] = acc;
+      }
+      const totalV = acc || 1;
+      for (let i = 0; i <= spanFrames; i++) curve[i] /= totalV;
+
+      return { speechStart, speechEnd, curve, frameSec, firstVoiced, spanFrames };
+    }
+
+    // تحويل نسبة تقدم (0..1) إلى الثانية الفعلية داخل الآية وفق منحنى الصوت الحي
+    function mapFracToVoicedLocalSec(frac, env) {
+      const f = Math.max(0, Math.min(1, Number(frac) || 0));
+      if (!env || !env.curve || env.spanFrames < 2) {
+        return env ? (env.speechStart + f * Math.max(0.2, env.speechEnd - env.speechStart)) : 0;
+      }
+      const c = env.curve;
+      let lo = 0, hi = env.spanFrames;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (c[mid] < f) lo = mid + 1;
+        else hi = mid;
+      }
+      const prevIdx = Math.max(0, lo - 1);
+      const c0 = c[prevIdx], c1 = c[lo];
+      const sub = c1 > c0 ? ((f - c0) / (c1 - c0)) : 0;
+      const framePos = prevIdx + sub;
+      return env.speechStart + framePos * env.frameSec;
+    }
+
+    // وزن تجويدي دقيق لكل كلمة (حروف المد + علامة المد ٓ + الشدّة والغنّة + طول الحروف)
+    function computeQuranicWordWeights(words) {
+      return words.map((w, idx) => {
+        const noPause = w.replace(/[\u06D6-\u06ED\u06DE\u06E9۝]/g, "").trim();
+        const clean = noPause.replace(/[\u064B-\u065F\u0670]/g, "");
+        const maddMark = (noPause.match(/\u0653/g) || []).length; // مد واجب/جائز 4-6 حركات
+        const daggerAlif = (noPause.match(/\u0670/g) || []).length;
+        const shaddah = (noPause.match(/\u0651/g) || []).length;
+        const ghunnah = (noPause.match(/[نم]\u0651/g) || []).length;
+        const maddLetters = (clean.match(/[اويآى]/g) || []).length;
+        const isLast = idx === words.length - 1;
+        // الكلمة الأخيرة غالباً فيها مد عارض للسكون
+        return Math.max(2.2, clean.length + maddLetters * 0.75 + daggerAlif * 0.8 + maddMark * 3.4 + shaddah * 0.55 + ghunnah * 1.4 + (isLast ? 1.5 : 0));
       });
+    }
+
+    function autoDistributeWordsForAyah(aObj) {
+      const dur = Math.max(0.35, aObj.endSec - aObj.startSec);
+      const words = aObj.words;
+      if (!words || !words.length) { aObj.wordTimes = []; return; }
+
+      const env = buildAyahVoicedEnvelope(aObj.startSec, aObj.endSec);
+      const weights = computeQuranicWordWeights(words);
       const sumW = weights.reduce((a, b) => a + b, 0) || 1;
+
       let acc = 0;
       aObj.wordTimes = weights.map((w) => {
-        const t = (acc / sumW) * dur;
+        const frac = acc / sumW;
         acc += w;
-        return Number(t.toFixed(2));
+        const t = mapFracToVoicedLocalSec(frac, env);
+        return Number(Math.max(0, Math.min(dur - 0.05, t)).toFixed(2));
       });
       aObj.wordSynced = false;
+    }
+
+    async function fetchQdcChapterSegments(qdcReciterId, surahNum) {
+      const key = qdcReciterId + "_" + surahNum;
+      if (qdcWordSegmentsCache.has(key)) return qdcWordSegmentsCache.get(key);
+      try {
+        const res = await fetch(`https://api.quran.com/api/v4/chapter_recitations/${qdcReciterId}/${surahNum}?segments=true`);
+        if (!res.ok) return null;
+        const j = await res.json();
+        const ts = j?.audio_file?.timestamps || null;
+        if (Array.isArray(ts) && ts.length) {
+          qdcWordSegmentsCache.set(key, ts);
+          return ts;
+        }
+      } catch {}
+      return null;
+    }
+
+    // مزامنة ذكية فورية للكلمات: تجلب توقيتات QDC الحقيقية بالمللي ثانية وتُحاذيها بدقة مع الطاقة الصوتية الفعلية للشيخ!
+    async function syncAllWordsWithQdcAndPcm(forceOverwriteManual = false, showMsg = false) {
+      if (!projectAyat || !projectAyat.length) return;
+      const srcKey = document.getElementById("audioSourceSelect")?.value || "";
+      const exactQdcId = QDC_RECITER_IDS_MAP[srcKey] || 0;
+      const qdcIdToUse = exactQdcId || 7; // القارئ نفسه إن وُجد في QDC وإلا العفاسي كقالب نسب تجويد حقيقي
+      const surahNum = projectAyat[0].surah;
+      const tsList = await fetchQdcChapterSegments(qdcIdToUse, surahNum);
+
+      let syncedCount = 0;
+      for (let idx = 0; idx < projectAyat.length; idx++) {
+        const a = projectAyat[idx];
+        if (!a || !a.words || !a.words.length) continue;
+        if (a.wordSynced && !forceOverwriteManual) continue;
+
+        const dur = Math.max(0.35, a.endSec - a.startSec);
+        const env = buildAyahVoicedEnvelope(a.startSec, a.endSec);
+        const activeSpan = Math.max(0.25, env.speechEnd - env.speechStart);
+        const vKey = `${a.surah}:${a.ayah}`;
+        const tsEntry = Array.isArray(tsList) ? tsList.find((t) => t.verse_key === vKey) : null;
+        const segs = Array.isArray(tsEntry?.segments)
+          ? tsEntry.segments.filter((s) => Array.isArray(s) && s.length >= 3 && isFinite(s[1]) && isFinite(s[2]))
+          : [];
+
+        if (segs.length >= 2) {
+          // تجميع توقيت بداية كل كلمة حسب رقمها (1-based)
+          const byWord = new Map();
+          let minMs = Infinity, maxMs = 0;
+          for (const seg of segs) {
+            const wPos = Number(seg[0]);
+            const sMs = Number(seg[1]);
+            const eMs = Number(seg[2]);
+            if (wPos < 1) continue;
+            if (!byWord.has(wPos) || sMs < byWord.get(wPos).s) {
+              byWord.set(wPos, { s: sMs, e: eMs });
+            } else {
+              byWord.get(wPos).e = Math.max(byWord.get(wPos).e, eMs);
+            }
+            if (sMs < minMs) minMs = sMs;
+            if (eMs > maxMs) maxMs = eMs;
+          }
+
+          const segSpanMs = Math.max(200, maxMs - minMs);
+          const nWords = a.words.length;
+          const orderedStarts = [];
+          for (let w = 0; w < nWords; w++) {
+            // مطابقة فهرس الكلمة حتى لو اختلف عدد الكلمات بفارق كلمة واحدة بين الإملائي والعثماني
+            const qPos = Math.max(1, Math.min(byWord.size || nWords, Math.round((w / Math.max(1, nWords - 1)) * Math.max(0, (byWord.size || nWords) - 1)) + 1));
+            const item = byWord.get(w + 1) || byWord.get(qPos);
+            const frac = item ? Math.max(0, Math.min(0.98, (item.s - minMs) / segSpanMs)) : (w / Math.max(1, nWords));
+            orderedStarts.push(frac);
+          }
+
+          // ضمان الترتيب التصاعدي الصارم + إسقاط النسب على الصوت الحقيقي للشيخ
+          let prevT = -1;
+          a.wordTimes = orderedStarts.map((frac, wIdx) => {
+            let t;
+            if (exactQdcId) {
+              // لنفس القارئ في QDC: النسب الزمنية مطابقة مباشرة لنفس القارئ داخل نافذة الكلام الحقيقية!
+              t = env.speechStart + frac * activeSpan;
+            } else {
+              // لقارئ آخر أو ملف مرفوع: نُدمج نسب التجويد من QDC مع منحنى الصوت الحي (يقف في السكتات)!
+              t = mapFracToVoicedLocalSec(frac, env);
+            }
+            if (wIdx === 0) t = env.speechStart;
+            if (t <= prevT) t = prevT + 0.04;
+            t = Math.max(0, Math.min(dur - 0.04, t));
+            prevT = t;
+            return Number(t.toFixed(2));
+          });
+          a.wordSynced = Boolean(exactQdcId);
+          syncedCount++;
+        } else {
+          autoDistributeWordsForAyah(a);
+        }
+      }
+
+      renderAyatListUI();
+      populateWbwAyahSelector();
+      saveProjectTimings();
+      if (showMsg) {
+        showToast(exactQdcId
+          ? `🎯 تمت المزامنة الدقيقة بالمللي ثانية من QDC + تحليل الصوت (${syncedCount} آية) ✓`
+          : `🎯 تمت المزامنة الذكية بالصوت الفعلي + نسب التجويد (${syncedCount || projectAyat.length} آية) ✓`);
+      }
     }
 
     function distributeAyatInsideClip(useVad = true) {
@@ -2125,7 +2367,7 @@ const READY_VIDEOS = [
           text: txt,
           tafsir: tafsirMap.get(a) || "",
           enTrans: enMap.get(a) || "",
-          words: txt.split(/\s+/).filter(Boolean),
+          words: splitQuranAyahWordsClean(txt),
           startSec: 0,
           endSec: 4,
           wordTimes: [],
@@ -2543,7 +2785,8 @@ let audioFetchAbort = null;
           hideAudioRingProgress();
           badge.textContent = `⚡ جاهز فوراً (${fmtTime(loadedPcm.duration)}) ✓`;
           badge.classList.add("ok");
-          showToast(`⚡ تم جلب ${totalCount} آيات بصوت ${rec.name} مضبوطة بالمللي بدون قص!`);
+          showToast(`⚡ تم جلب ${totalCount} آيات بصوت ${rec.name} — جاري ضبط تزامن الكلمات بالمللي...`);
+          syncAllWordsWithQdcAndPcm(false, false);
           return;
         }
 
@@ -2604,6 +2847,7 @@ let audioFetchAbort = null;
         badge.textContent = `جاهز (${fmtTime(loadedPcm.duration)}) ✓`;
         badge.classList.add("ok");
         showToast(`✅ تم تحميل صوت ${rec?.name || "الملف"} — اضغط «🎯 قفز ذكي» أو اسحب الموجة!`);
+        syncAllWordsWithQdcAndPcm(false, false);
       } catch (err) {
         hideAudioRingProgress();
         if (err?.name === "AbortError") {
@@ -3173,7 +3417,7 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
         return;
       }
 
-      const localSec = Number(Math.max(0, getCurrentPlaySec() - a.startSec).toFixed(2));
+      const localSec = Number(Math.max(0, getCurrentPlaySec() - a.startSec - 0.08).toFixed(2));
       a.wordTimes[wbwTapWordIdx] = localSec;
       wbwTapWordIdx++;
 
@@ -3194,6 +3438,7 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
     function getDesignOpts() {
       return {
         karaokeStyle: document.getElementById("karaokeStyleSelect").value,
+        karaokeOffset: Number(document.getElementById("karaokeOffsetSlider")?.value || 0),
         layoutStyle: document.getElementById("layoutStyleSelect").value,
         motionFx: document.getElementById("motionFxSelect").value,
         eqStyle: document.getElementById("eqStyleSelect").value,
@@ -3517,8 +3762,9 @@ if (window.ReelsAddons) {
 
       let activeWordIdx = -1;
       if (ayahObj && opts.karaokeStyle !== "off" && ayahObj.wordTimes && ayahObj.wordTimes.length) {
+        const effLocalSec = localSec + (opts.karaokeOffset || 0);
         for (let i = 0; i < ayahObj.wordTimes.length; i++) {
-          if (localSec >= ayahObj.wordTimes[i]) activeWordIdx = i; else break;
+          if (effLocalSec >= ayahObj.wordTimes[i]) activeWordIdx = i; else break;
         }
       }
 
@@ -4179,7 +4425,34 @@ document.getElementById("btnWaveSlowToggle")?.addEventListener("click", (e) => {
       autoDistributeWordsForAyah(a);
       renderWbwChips();
       saveProjectTimings();
-      showToast("تم توزيع الكلمات تلقائياً.");
+      showToast("⚡ تم إعادة التوزيع وفق الطاقة الصوتية الحقيقية للآية ✓");
+    });
+    document.getElementById("btnWbwSmartQdcSync")?.addEventListener("click", async () => {
+      const btn = document.getElementById("btnWbwSmartQdcSync");
+      if (btn) btn.disabled = true;
+      await syncAllWordsWithQdcAndPcm(true, true);
+      if (btn) btn.disabled = false;
+    });
+    const syncKOffsetUI = () => {
+      const sl = document.getElementById("karaokeOffsetSlider");
+      const lb = document.getElementById("karaokeOffsetVal");
+      if (!sl || !lb) return;
+      const v = Number(sl.value || 0);
+      lb.textContent = (v > 0 ? "+" : "") + v.toFixed(2) + "ث";
+      renderStaticPreview();
+    };
+    document.getElementById("karaokeOffsetSlider")?.addEventListener("input", syncKOffsetUI);
+    document.getElementById("btnKOffsetMinus")?.addEventListener("click", () => {
+      const sl = document.getElementById("karaokeOffsetSlider");
+      if (sl) { sl.value = String(Math.max(-0.6, Number((Number(sl.value) - 0.05).toFixed(2)))); syncKOffsetUI(); }
+    });
+    document.getElementById("btnKOffsetPlus")?.addEventListener("click", () => {
+      const sl = document.getElementById("karaokeOffsetSlider");
+      if (sl) { sl.value = String(Math.min(0.6, Number((Number(sl.value) + 0.05).toFixed(2)))); syncKOffsetUI(); }
+    });
+    document.getElementById("btnKOffsetReset")?.addEventListener("click", () => {
+      const sl = document.getElementById("karaokeOffsetSlider");
+      if (sl) { sl.value = "0"; syncKOffsetUI(); }
     });
     document.getElementById("btnWbwTestAyah").addEventListener("click", () => {
       const a = projectAyat[wbwSelectedAyahIdx];
