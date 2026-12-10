@@ -1035,3 +1035,125 @@
     setTimeout(mountWorldSuite, 160);
   }
 })();
+
+
+// ================= v90: مزامنة تحكم المشرف الشامل في «مختارات الخشوع» و«نبض الأمة» =================
+(function () {
+  if (window.__TILAWAT_WORLD_ADMIN_SYNC_V90__) return;
+  window.__TILAWAT_WORLD_ADMIN_SYNC_V90__ = true;
+
+  let adminKhashiaCfg = null;
+  let adminPulseCfg = null;
+  let lastAdminResetAt = 0;
+
+  function applyAdminKhashiaOverride() {
+    const wrap = document.getElementById("twsDailyKhashiaWrap");
+    const grid = document.getElementById("twsDailyKhashiaGrid");
+    if (!wrap || !grid) return;
+
+    if (adminKhashiaCfg && adminKhashiaCfg.hidden) {
+      wrap.classList.add("hidden");
+      return;
+    }
+
+    const list = Array.isArray(window.__TILAWAT_KHASHIA_LIST__) ? window.__TILAWAT_KHASHIA_LIST__ : [];
+    if (!list.length) return;
+
+    if (adminKhashiaCfg && adminKhashiaCfg.mode === "manual") {
+      const ids = [adminKhashiaCfg.pick1, adminKhashiaCfg.pick2].filter(Boolean);
+      const picked = ids.map((id) => list.find((k) => String(k.id) === String(id))).filter(Boolean);
+      if (picked.length > 0) {
+        // لو المشرف اختار تلاوة واحدة فقط نكمل الثانية تلقائياً
+        if (picked.length === 1 && list.length > 1) {
+          const other = list.find((x) => String(x.id) !== String(picked[0].id));
+          if (other) picked.push(other);
+        }
+        wrap.classList.remove("hidden");
+        const esc = (s) => String(s || "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+        const svgPlay = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>';
+        const svgWave = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v16M8 8v8M16 7v10M4 11v2M20 10v4"/></svg>';
+        grid.innerHTML = picked.slice(0, 2).map((k, idx) =>
+          '<article class="tws-kh-card" data-tws-admin-kh="' + idx + '">' +
+            '<div class="tws-kh-cover">' + (k.coverUrl ? '<img src="' + esc(k.coverUrl) + '" alt="" loading="lazy" />' : svgWave) + '</div>' +
+            '<div class="tws-kh-info">' +
+              '<span class="tws-kh-badge">مختارة بعناية اليوم</span>' +
+              '<strong class="tws-kh-title">' + esc(k.title || "تلاوة خاشعة") + '</strong>' +
+              '<span class="tws-kh-sub">' + esc(k.reciter || k.subtitle || "منصة تلاوات") + (k.duration ? (" • " + esc(k.duration)) : "") + '</span>' +
+            '</div>' +
+            '<button type="button" class="tws-kh-play" aria-label="تشغيل التلاوة">' + svgPlay + '</button>' +
+          '</article>'
+        ).join("");
+        grid.querySelectorAll("[data-tws-admin-kh]").forEach((card) => {
+          card.onclick = () => {
+            const it = picked[Number(card.dataset.twsAdminKh)];
+            if (it && typeof window.__TILAWAT_PLAY_KHASHIA_ITEM__ === "function") window.__TILAWAT_PLAY_KHASHIA_ITEM__(it);
+          };
+        });
+      }
+    } else if (adminKhashiaCfg && !adminKhashiaCfg.hidden) {
+      wrap.classList.remove("hidden");
+    }
+  }
+
+  function applyAdminPulseOverride() {
+    const card = document.getElementById("twsUmmahCard");
+    if (!card || !adminPulseCfg) return;
+    card.classList.toggle("hidden", Boolean(adminPulseCfg.hidden));
+    if (adminPulseCfg.useCustom) {
+      const dhEl = card.querySelector(".tws-pulse-dhikr");
+      const viEl = card.querySelector(".tws-pulse-virtue");
+      const bdEl = card.querySelector(".badge-soft");
+      const tgEl = card.querySelector(".tws-pulse-target");
+      if (dhEl && adminPulseCfg.dhikr) dhEl.textContent = adminPulseCfg.dhikr;
+      if (viEl && adminPulseCfg.virtue) viEl.textContent = adminPulseCfg.virtue;
+      if (bdEl && adminPulseCfg.title) bdEl.textContent = adminPulseCfg.title;
+      const targetNum = Math.max(100, Number(adminPulseCfg.target) || 100000);
+      if (tgEl) tgEl.textContent = "/ " + targetNum.toLocaleString("ar-EG");
+      window.__TILAWAT_CUSTOM_PULSE_TARGET__ = targetNum;
+    } else {
+      window.__TILAWAT_CUSTOM_PULSE_TARGET__ = null;
+    }
+  }
+
+  function startAdminOverridesSync() {
+    const bridge = window.__TILAWAT_ADMIN_SUPER_BRIDGE__;
+    if (!bridge) return;
+    if (typeof bridge.subscribeDailyKhashiaConfig === "function") {
+      bridge.subscribeDailyKhashiaConfig((cfg) => {
+        adminKhashiaCfg = cfg || { mode: "auto", pick1: "", pick2: "", hidden: false };
+        applyAdminKhashiaOverride();
+      });
+    }
+    if (typeof bridge.subscribeUmmahPulseConfig === "function") {
+      bridge.subscribeUmmahPulseConfig((cfg) => {
+        adminPulseCfg = cfg || { useCustom: false, hidden: false };
+        applyAdminPulseOverride();
+      });
+    }
+    if (typeof bridge.subscribeUmmahPulse === "function") {
+      const d = new Date();
+      const tKey = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      bridge.subscribeUmmahPulse(tKey, (data) => {
+        if (!data || typeof data.count !== "number") return;
+        const resetAt = Number(data.adminResetAt || 0);
+        if (resetAt > lastAdminResetAt) {
+          lastAdminResetAt = resetAt;
+          const bigEl = document.getElementById("twsPulseGlobalNum");
+          const fillEl = document.getElementById("twsPulseFill");
+          const pctEl = document.getElementById("twsPulsePctTxt");
+          const tgt = Number(window.__TILAWAT_CUSTOM_PULSE_TARGET__ || data.target || 100000);
+          const pct = Math.min(100, (data.count / tgt) * 100);
+          if (bigEl) bigEl.textContent = data.count.toLocaleString("ar-EG");
+          if (fillEl) fillEl.style.width = pct.toFixed(2) + "%";
+          if (pctEl) pctEl.textContent = pct.toFixed(1) + "% من الهدف";
+        }
+      });
+    }
+  }
+
+  window.addEventListener("tilawat-khashia-ready", () => {
+    setTimeout(applyAdminKhashiaOverride, 120);
+  });
+  setTimeout(startAdminOverridesSync, 900);
+  setTimeout(() => { applyAdminKhashiaOverride(); applyAdminPulseOverride(); }, 1800);
+})();

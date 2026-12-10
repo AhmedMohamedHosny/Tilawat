@@ -28,7 +28,16 @@ getUserProfileData,
   incrementUmmahPulse,
   createSadaqahCampaign,
   subscribeSadaqahCampaign,
-  incrementSadaqahCampaign
+  incrementSadaqahCampaign,
+  fetchAllGroupKhatmahs,
+  deleteGroupKhatmahItem,
+  subscribeDailyKhashiaConfig,
+  saveDailyKhashiaConfig,
+  subscribeUmmahPulseConfig,
+  saveUmmahPulseConfig,
+  setUmmahPulseCount,
+  subscribeFatwaAdminOverrides,
+  saveFatwaAdminOverrides
 } from "./firebase.js";
 import { initDashboard } from "./dashboard.js";
 
@@ -6705,36 +6714,40 @@ document.getElementById("testAdhanBtn")?.addEventListener("click", (e) => {
   }
 });
 
-// ================= 25. PRO QIBLA COMPASS (توجيه حي + اهتزاز + ميزان تسطيح + تنعيم فلكي v79) =================
+// ================= 25. PRO QIBLA COMPASS (بوصلة مغناطيسية دقيقة مع تعويض الميل وتنعيم دائري v90) =================
 let qiblaBearingDeg = 136;
 let qiblaCompassActive = false;
-let qiblaSmoothedHeading = null;
 let qiblaAlignedState = false;
 let qiblaLastVibMs = 0;
 let qiblaOrientationBound = false;
+let qiblaAbsoluteLocked = false;
+let qiblaSinAvg = null;
+let qiblaCosAvg = null;
+let qiblaContinuousDialDeg = null;
+let qiblaLatestHeading = null;
+let qiblaRafPending = false;
+let qiblaRelativeWarnTimer = null;
 
 function buildQiblaCompassTicksSvg() {
   const svg = document.getElementById("qiblaTicksSvg");
   if (!svg || svg.dataset.built === "1") return;
   svg.dataset.built = "1";
-  let parts = '<circle cx="130" cy="130" r="122" fill="none" stroke="rgba(224,190,116,0.22)" stroke-width="1.5"/>';
-  parts += '<circle cx="130" cy="130" r="92" fill="none" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3 5" stroke-width="1"/>';
+  let parts = [];
   for (let deg = 0; deg < 360; deg += 5) {
     const isMajor = deg % 30 === 0;
-    const isMed = deg % 15 === 0;
-    const len = isMajor ? 13 : (isMed ? 8 : 4);
-    const rOut = 122;
-    const rIn = rOut - len;
-    const rad = ((deg - 90) * Math.PI) / 180;
-    const x1 = (130 + rOut * Math.cos(rad)).toFixed(1);
-    const y1 = (130 + rOut * Math.sin(rad)).toFixed(1);
-    const x2 = (130 + rIn * Math.cos(rad)).toFixed(1);
-    const y2 = (130 + rIn * Math.sin(rad)).toFixed(1);
-    const stroke = isMajor ? "rgba(224,190,116,0.85)" : "rgba(255,255,255,0.25)";
-    const sw = isMajor ? "2" : "1";
-    parts += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + stroke + '" stroke-width="' + sw + '"/>';
+    const isMid = deg % 15 === 0;
+    const rad = (deg - 90) * (Math.PI / 180);
+    const rOuter = 94;
+    const rInner = isMajor ? 82 : (isMid ? 86 : 89);
+    const x1 = (100 + rInner * Math.cos(rad)).toFixed(2);
+    const y1 = (100 + rInner * Math.sin(rad)).toFixed(2);
+    const x2 = (100 + rOuter * Math.cos(rad)).toFixed(2);
+    const y2 = (100 + rOuter * Math.sin(rad)).toFixed(2);
+    const sw = isMajor ? "1.8" : (isMid ? "1.1" : "0.7");
+    const col = deg === 0 ? "#ef4444" : (isMajor ? "rgba(224,190,116,0.75)" : "rgba(255,255,255,0.28)");
+    parts.push('<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + col + '" stroke-width="' + sw + '" stroke-linecap="round"/>');
   }
-  svg.innerHTML = parts;
+  svg.innerHTML = parts.join("");
 }
 
 function playQiblaAlignedChime() {
@@ -6745,26 +6758,28 @@ function playQiblaAlignedChime() {
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
     osc.type = "sine";
-    osc.frequency.setValueAtTime(587.33, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.14);
+    osc.frequency.setValueAtTime(528, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(792, ctx.currentTime + 0.16);
     g.gain.setValueAtTime(0.08, ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.32);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.34);
     osc.connect(g);
     g.connect(ctx.destination);
     osc.start();
-    osc.stop(ctx.currentTime + 0.34);
-    setTimeout(() => { try { ctx.close(); } catch {} }, 450);
+    osc.stop(ctx.currentTime + 0.36);
+    setTimeout(() => { try { ctx.close(); } catch {} }, 480);
   } catch {}
 }
 
 function computeQiblaBearing(lat, lng) {
-  const rad = Math.PI / 180;
-  const phi1 = lat * rad;
-  const phi2 = 21.422487 * rad;
-  const dLambda = (39.826206 - lng) * rad;
+  const kaabaLat = 21.422487;
+  const kaabaLng = 39.826206;
+  const toRad = (d) => (d * Math.PI) / 180;
+  const phi1 = toRad(lat);
+  const phi2 = toRad(kaabaLat);
+  const dLambda = toRad(kaabaLng - lng);
   const y = Math.sin(dLambda);
   const x = Math.cos(phi1) * Math.tan(phi2) - Math.sin(phi1) * Math.cos(dLambda);
-  const brng = (Math.atan2(y, x) / rad + 360) % 360;
+  const brng = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
 
   const R = 6371;
   const dLat = phi2 - phi1;
@@ -6773,28 +6788,52 @@ function computeQiblaBearing(lat, lng) {
   return { brng: Math.round(brng), distKm };
 }
 
-function updateQiblaVisualHeading(headingDeg) {
-  if (typeof headingDeg !== "number" || isNaN(headingDeg)) return;
-  const normH = ((headingDeg % 360) + 360) % 360;
-  if (qiblaSmoothedHeading === null) {
-    qiblaSmoothedHeading = normH;
-  } else {
-    let diff = normH - qiblaSmoothedHeading;
-    if (diff > 180) diff -= 360;
-    if (diff < -180) diff += 360;
-    if (Math.abs(diff) > 0.6) {
-      qiblaSmoothedHeading = (qiblaSmoothedHeading + diff * 0.22 + 360) % 360;
-    }
+// حساب اتجاه البوصلة مع تعويض ميل الهاتف ثلاثي الأبعاد (W3C Tilt-Compensated Heading)
+function computeTiltCompensatedHeading(alpha, beta, gamma) {
+  const rad = Math.PI / 180;
+  const a = alpha * rad;
+  const b = (beta || 0) * rad;
+  const g = (gamma || 0) * rad;
+
+  // عندما يكون الهاتف شبه أفقي تماماً نستخدم المعادلة المباشرة فائقة الثبات
+  if (Math.abs(beta || 0) < 12 && Math.abs(gamma || 0) < 12) {
+    return (360 - alpha) % 360;
   }
 
-  const smoothH = qiblaSmoothedHeading;
+  const cA = Math.cos(a), sA = Math.sin(a);
+  const cB = Math.cos(b), sB = Math.sin(b);
+  const cG = Math.cos(g), sG = Math.sin(g);
+
+  // اتجاه محور Y العلوي للهاتف في الإحداثيات العالمية (شرق/شمال)
+  const rVx = -cA * sG - sA * sB * cG;
+  const rVy = -sA * sG + cA * sB * cG;
+  let heading = Math.atan2(rVx, rVy) * (180 / Math.PI);
+  if (isNaN(heading)) return (360 - alpha) % 360;
+  return (heading + 360) % 360;
+}
+
+function renderQiblaFrame() {
+  qiblaRafPending = false;
+  if (qiblaLatestHeading === null) return;
+  const smoothH = qiblaLatestHeading;
+
   const dial = document.getElementById("qiblaCompassDial");
-  if (dial) dial.style.transform = "rotate(" + (-smoothH).toFixed(1) + "deg)";
+  if (dial) {
+    // منع قفزة 360° العكسية باستخدام زاوية دوران مستمرة بلا انقطاع
+    const targetRot = -smoothH;
+    if (qiblaContinuousDialDeg === null) {
+      qiblaContinuousDialDeg = targetRot;
+    } else {
+      let step = ((targetRot - qiblaContinuousDialDeg) % 360 + 540) % 360 - 180;
+      if (Math.abs(step) > 0.45) qiblaContinuousDialDeg += step;
+    }
+    dial.style.transition = "none";
+    dial.style.transform = "rotate(" + qiblaContinuousDialDeg.toFixed(1) + "deg)";
+  }
 
   const hVal = document.getElementById("qiblaHeadingValue");
   if (hVal) hVal.textContent = Math.round(smoothH) + "°";
 
-  // حساب الفرق الموقّع: موجب = لف لليمين، سالب = لف لليسار
   const delta = ((qiblaBearingDeg - smoothH + 540) % 360) - 180;
   const absDelta = Math.abs(delta);
   const isAlignedNow = absDelta <= 5.5;
@@ -6829,21 +6868,64 @@ function updateQiblaVisualHeading(headingDeg) {
     const degInt = Math.round(absDelta);
     if (delta > 0) {
       if (arrowEl) arrowEl.textContent = "↪️";
-      if (txtEl) txtEl.textContent = "لف التليفون لليمين (" + degInt + "°) نحو الكعبة";
+      if (txtEl) txtEl.textContent = "لف الهاتف لليمين (" + degInt + "°) نحو الكعبة";
     } else {
       if (arrowEl) arrowEl.textContent = "↩️";
-      if (txtEl) txtEl.textContent = "لف التليفون لليسار (" + degInt + "°) نحو الكعبة";
+      if (txtEl) txtEl.textContent = "لف الهاتف لليسار (" + degInt + "°) نحو الكعبة";
     }
   }
 }
 
+function updateQiblaVisualHeading(headingDeg, instant = false) {
+  if (typeof headingDeg !== "number" || isNaN(headingDeg)) return;
+  const normH = ((headingDeg % 360) + 360) % 360;
+  const rad = normH * (Math.PI / 180);
+  const s = Math.sin(rad);
+  const c = Math.cos(rad);
+
+  if (instant || qiblaSinAvg === null || qiblaCosAvg === null) {
+    qiblaSinAvg = s;
+    qiblaCosAvg = c;
+    if (instant) qiblaContinuousDialDeg = -normH;
+  } else {
+    // تنعيم دائري بفلتر Low-Pass ثابت يمنع الرعشة تماماً ويعبر 0°/360° بسلاسة
+    const k = 0.14;
+    qiblaSinAvg = qiblaSinAvg * (1 - k) + s * k;
+    qiblaCosAvg = qiblaCosAvg * (1 - k) + c * k;
+  }
+
+  qiblaLatestHeading = ((Math.atan2(qiblaSinAvg, qiblaCosAvg) * 180) / Math.PI + 360) % 360;
+  if (!qiblaRafPending) {
+    qiblaRafPending = true;
+    requestAnimationFrame(renderQiblaFrame);
+  }
+}
+
 function handleCompassMove(e) {
+  const hasWebkit = typeof e.webkitCompassHeading === "number" && !isNaN(e.webkitCompassHeading);
+  const isAbsEvent = e.type === "deviceorientationabsolute" || e.absolute === true || hasWebkit;
+
+  // الحل الجذري للرعشة: إذا استلمنا إشارة بوصلة مطلقة نرفض فوراً أحداث deviceorientation النسبية المتعارضة!
+  if (isAbsEvent) {
+    qiblaAbsoluteLocked = true;
+    clearTimeout(qiblaRelativeWarnTimer);
+  } else if (qiblaAbsoluteLocked) {
+    return;
+  }
+
   let heading = null;
-  if (typeof e.webkitCompassHeading === "number" && !isNaN(e.webkitCompassHeading)) {
+  if (hasWebkit) {
     heading = e.webkitCompassHeading;
   } else if (typeof e.alpha === "number" && !isNaN(e.alpha)) {
-    // في أندرويد: deviceorientationabsolute يعطي زاوية حقيقية مقارنة بالشمال المغناطيسي
-    heading = (360 - e.alpha) % 360;
+    heading = computeTiltCompensatedHeading(e.alpha, e.beta, e.gamma);
+  }
+
+  // تعويض دوران الشاشة (Portrait / Landscape)
+  if (heading !== null) {
+    const scrAngle = (screen.orientation && typeof screen.orientation.angle === "number")
+      ? screen.orientation.angle
+      : (typeof window.orientation === "number" ? window.orientation : 0);
+    heading = (heading + scrAngle + 360) % 360;
   }
 
   // تحديث ميزان تسطيح الهاتف (Spirit Level)
@@ -6852,15 +6934,14 @@ function handleCompassMove(e) {
     const bx = Math.max(-14, Math.min(14, (e.gamma || 0) * 0.45));
     const by = Math.max(-14, Math.min(14, (e.beta || 0) * 0.45));
     bubble.style.transform = "translate(" + bx.toFixed(1) + "px, " + by.toFixed(1) + "px)";
-    const isFlat = Math.abs(e.beta) < 18 && Math.abs(e.gamma) < 18;
-    bubble.classList.toggle("is-flat", isFlat);
+    bubble.classList.toggle("is-flat", Math.abs(e.beta) < 18 && Math.abs(e.gamma) < 18);
   }
 
   if (heading === null) return;
   qiblaCompassActive = true;
   const simWrap = document.getElementById("qiblaSimWrap");
-  if (simWrap) simWrap.style.display = "none";
-  updateQiblaVisualHeading(heading);
+  if (simWrap && qiblaAbsoluteLocked) simWrap.style.display = "none";
+  updateQiblaVisualHeading(heading, false);
 }
 
 function initQiblaBearing() {
@@ -6874,32 +6955,48 @@ function initQiblaBearing() {
   const needle = document.getElementById("qiblaCompassNeedle");
   if (needle) needle.style.transform = "rotate(" + brng + "deg)";
   const stEl = document.getElementById("qiblaStatusText");
-  if (stEl) stEl.textContent = "موقعك: " + userCoords.label + " • ضع الهاتف أفقياً ولفّه حتى يهتز عند القبلة";
+  if (stEl) {
+    stEl.textContent = "موقعك: " + userCoords.label + " • زاوية القبلة " + brng + "° (ضع الهاتف أفقياً بعيداً عن المعادن)";
+  }
 }
 
 document.getElementById("enableCompassBtn")?.addEventListener("click", async () => {
   const btn = document.getElementById("enableCompassBtn");
-  if (btn) btn.textContent = "⏳ جاري تحديد الموقع وتفعيل البوصلة...";
+  if (btn) btn.textContent = "⏳ جاري تحديد موقعك وتفعيل البوصلة...";
   await requestUserLocation();
   initQiblaBearing();
 
   const startOrientation = () => {
+    qiblaSinAvg = null;
+    qiblaCosAvg = null;
+    qiblaContinuousDialDeg = null;
+    qiblaAbsoluteLocked = false;
     if (!qiblaOrientationBound) {
       qiblaOrientationBound = true;
-      window.addEventListener("deviceorientationabsolute", handleCompassMove, true);
+      if ("ondeviceorientationabsolute" in window) {
+        window.addEventListener("deviceorientationabsolute", handleCompassMove, true);
+      }
       window.addEventListener("deviceorientation", handleCompassMove, true);
     }
     const stEl = document.getElementById("qiblaStatusText");
-    if (stEl) stEl.textContent = "✅ البوصلة الحية مفعّلة — لف التليفون ببطء وسيهتز عند القبلة";
-    if (btn) btn.textContent = "🔄 تحديث الموقع والبوصلة";
-    if (typeof showToast === "function") showToast("🧭 البوصلة الحية شغّالة — لف الهاتف نحو الكعبة");
+    if (stEl) stEl.textContent = "✅ البوصلة المغناطيسية الحية مفعّلة — ضع الهاتف أفقياً ولفه ببطء";
+    if (btn) btn.textContent = "🔄 إعادة ضبط الموقع والبوصلة";
+    if (typeof showToast === "function") showToast("🧭 تم تفعيل البوصلة الدقيقة بنجاح ✓");
+
+    // التحقق بعد ثانيتين هل الهاتف يحتوي على حساس مغناطيسي حقيقي أم لا
+    clearTimeout(qiblaRelativeWarnTimer);
+    qiblaRelativeWarnTimer = setTimeout(() => {
+      if (!qiblaAbsoluteLocked && stEl) {
+        stEl.textContent = "⚠️ هاتفك لا يرسل شمالاً مغناطيسياً مطلقاً للمتصفح — استخدم زاوية القبلة (" + qiblaBearingDeg + "° من الشمال) أو حرّك هاتفك على شكل 8 للمعايرة.";
+      }
+    }, 2400);
   };
 
   if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
     try {
       const state = await DeviceOrientationEvent.requestPermission();
       if (state === "granted") startOrientation();
-      else showToast("يرجى السماح بصلاحية حساسات الاتجاه في المتصفح.");
+      else showToast("يرجى السماح بصلاحية حساسات الاتجاه.");
     } catch {
       showToast("اسمح بالوصول لحساسات الحركة لتفعيل البوصلة.");
     }
@@ -6909,12 +7006,14 @@ document.getElementById("enableCompassBtn")?.addEventListener("click", async () 
 });
 
 document.getElementById("qiblaCalibrateBtn")?.addEventListener("click", () => {
-  showToast("💡 لمعايرة البوصلة: حرّك هاتفك في الهواء على شكل رقم (8) بالإنجليزية مرتين بعيداً عن المعادن والمغناطيس.");
+  qiblaSinAvg = null;
+  qiblaCosAvg = null;
+  qiblaContinuousDialDeg = null;
+  showToast("💡 لمعايرة البوصلة: ابعد عن المعادن والجراب المغناطيسي وحرّك الهاتف في الهواء على شكل رقم (8) مرتين.");
 });
 
 document.getElementById("qiblaSimSlider")?.addEventListener("input", (e) => {
-  qiblaSmoothedHeading = null;
-  updateQiblaVisualHeading(Number(e.target.value) || 0);
+  updateQiblaVisualHeading(Number(e.target.value) || 0, true);
 });
 
 // ================= 26. NEAREST MOSQUES PRO (خريطة مدمجة + نطاق بحث + 3 سيرفرات + وقت المشي v79) =================
@@ -7907,4 +8006,19 @@ window.__TILAWAT_UMMAH_BRIDGE__ = {
   subscribeGroupKhatmah,
   updateGroupKhatmahPart,
   openGroupKhatmahRoom
+};
+
+// جسر لوحة التحكم الشاملة للمشرف (v90)
+window.__TILAWAT_ADMIN_SUPER_BRIDGE__ = {
+  fetchKhashiaList,
+  fetchAllGroupKhatmahs,
+  deleteGroupKhatmahItem,
+  subscribeDailyKhashiaConfig,
+  saveDailyKhashiaConfig,
+  subscribeUmmahPulseConfig,
+  saveUmmahPulseConfig,
+  subscribeUmmahPulse,
+  setUmmahPulseCount,
+  subscribeFatwaAdminOverrides,
+  saveFatwaAdminOverrides
 };

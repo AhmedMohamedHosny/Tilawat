@@ -34,11 +34,13 @@
     shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5.2-3.4 9.2-8 10-4.6-.8-8-4.8-8-10V6l8-4z"/><path d="M9 12l2 2 4-4"/></svg>',
     users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
     compass: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>',
+    alertTri: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
     archBg: '<svg class="fpro-arch-bg" viewBox="0 0 400 130" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="fqGeoPat" width="42" height="42" patternUnits="userSpaceOnUse"><path d="M21 0L42 21L21 42L0 21Z" fill="none" stroke="rgba(224,190,116,0.1)" stroke-width="1"/><circle cx="21" cy="21" r="4.2" fill="none" stroke="rgba(224,190,116,0.09)" stroke-width="0.9"/></pattern></defs><rect width="400" height="130" fill="url(#fqGeoPat)"/></svg>'
   };
 
   const CATEGORIES = [
     { key: "all", label: "الكل", icon: "spark" },
+    { key: "salah_mistakes", label: "أخطاء يقع فيها المصلي", icon: "alertTri" },
     { key: "salah", label: "الصلاة", icon: "mosque" },
     { key: "tahara", label: "الطهارة", icon: "droplet" },
     { key: "siyam", label: "الصيام", icon: "moon" },
@@ -65,8 +67,49 @@
     "إسلام ويب • الإسلام سؤال وجواب • فتاوى ابن باز • فتاوى ابن عثيمين."
   ].join("\n");
 
+  let __fatwaAdminOverrides = { customFatwas: [], hiddenQuestions: [] };
   function getBank() {
-    return Array.isArray(window.TILAWAT_FATWA_BANK_100) ? window.TILAWAT_FATWA_BANK_100 : [];
+    const base = Array.isArray(window.TILAWAT_FATWA_BANK_100) ? window.TILAWAT_FATWA_BANK_100 : [];
+    const custom = Array.isArray(__fatwaAdminOverrides.customFatwas) ? __fatwaAdminOverrides.customFatwas : [];
+    const hidden = new Set(Array.isArray(__fatwaAdminOverrides.hiddenQuestions) ? __fatwaAdminOverrides.hiddenQuestions : []);
+    return [...custom, ...base].filter((it) => it && it.q && !hidden.has(it.q));
+  }
+  function refreshFatwaCountsAndUI() {
+    const bank = getBank();
+    const catsRow = document.getElementById("fproCatsRow");
+    if (catsRow) {
+      catsRow.innerHTML = CATEGORIES.map((c) => {
+        const cnt = c.key === "all" ? bank.length : bank.filter((x) => x.cat === c.key).length;
+        return '<button type="button" class="fpro-cat-pill ' + (c.key === activeCat ? "active" : "") + '" data-fcat="' + c.key + '">' +
+          SVG[c.icon] + '<span>' + c.label + ' (' + cnt + ')</span>' +
+        '</button>';
+      }).join("");
+      catsRow.querySelectorAll("[data-fcat]").forEach((btn) => {
+        btn.onclick = () => {
+          activeCat = btn.dataset.fcat;
+          openCardIdx = -1;
+          catsRow.querySelectorAll("[data-fcat]").forEach((b) => b.classList.toggle("active", b === btn));
+          renderDrawerContent();
+        };
+      });
+    }
+    const browseTabSpan = document.querySelector('[data-fmode="browse"] span');
+    if (browseTabSpan) browseTabSpan.textContent = "الموسوعة (" + bank.length + ")";
+    const qhSmall = document.querySelector('[data-qh-open-fatwa="1"] small');
+    if (qhSmall) qhSmall.textContent = bank.length + " فتوى بالدليل";
+    renderDrawerContent();
+  }
+  function bindFatwaAdminRealtime() {
+    const bridge = window.__TILAWAT_ADMIN_SUPER_BRIDGE__;
+    if (!bridge || typeof bridge.subscribeFatwaAdminOverrides !== "function") return;
+    if (window.__TILAWAT_FATWA_OV_UNSUB__) return;
+    window.__TILAWAT_FATWA_OV_UNSUB__ = bridge.subscribeFatwaAdminOverrides((ov) => {
+      __fatwaAdminOverrides = {
+        customFatwas: Array.isArray(ov?.customFatwas) ? ov.customFatwas : [],
+        hiddenQuestions: Array.isArray(ov?.hiddenQuestions) ? ov.hiddenQuestions : []
+      };
+      refreshFatwaCountsAndUI();
+    });
   }
 
   let chatHistory = [];
@@ -1020,7 +1063,7 @@
       body.innerHTML =
         '<div class="fpro-msg bot">' +
           '<div class="fpro-sec-hd">' + SVG.starSeal + '<span>اسأل أي سؤال شرعي بالكتابة أو بصوتك</span></div>' +
-          '<div class="fpro-sec-tx">اكتب سؤالك بأسلوبك (بالعامية أو الفصحى) وسأبحث لك في موسوعة الـ <strong>185+ فتوى</strong> وفي المصادر السنية الموثوقة (<strong>إسلام ويب، الإسلام سؤال وجواب، ابن باز، ابن عثيمين، واللجنة الدائمة</strong>) مع إمكانية الاستماع بصوت طبيعي.</div>' +
+          '<div class="fpro-sec-tx">اكتب سؤالك بأسلوبك (بالعامية أو الفصحى) وسأبحث لك في موسوعة الـ <strong>265+ فتوى</strong> وفي المصادر السنية الموثوقة (<strong>إسلام ويب، الإسلام سؤال وجواب، ابن باز، ابن عثيمين، واللجنة الدائمة</strong>) مع إمكانية الاستماع بصوت طبيعي.</div>' +
         '</div>';
       return;
     }
@@ -1215,7 +1258,7 @@
       '    <div class="fpro-sub-controls" id="fproSubControls">',
       '      <div class="fpro-search-box">',
       SVG.search,
-      '        <input type="search" id="fproBankSearchInp" placeholder="ابحث في 185+ فتوى (مثال: السهو، الحائض، الزكاة، التقسيط)..." autocomplete="off" />',
+      '        <input type="search" id="fproBankSearchInp" placeholder="ابحث في 265+ فتوى (مثال: السهو، الحائض، الزكاة، التقسيط)..." autocomplete="off" />',
       '      </div>',
       '      <div class="fpro-cats" id="fproCatsRow"></div>',
       '    </div>',
@@ -1312,6 +1355,8 @@
     syncSavedBadge();
     watchAudioPlayerForFabOffset();
     window.openTilawatAiFatwa = openDrawer;
+    setTimeout(bindFatwaAdminRealtime, 700);
+    setTimeout(bindFatwaAdminRealtime, 2000);
   }
 
   if (document.readyState === "loading") {

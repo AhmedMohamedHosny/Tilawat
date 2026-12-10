@@ -295,3 +295,59 @@ export async function incrementSadaqahCampaign(id, delta = 1) {
     { merge: true }
   );
 }
+
+// --- دوال لوحة التحكم الشاملة للمشرف (v90: الصدقة الجارية • الخشوع اليومي • نبض الأمة • الفتاوى) ---
+export async function fetchAllGroupKhatmahs() {
+  try {
+    const q = query(collection(db, "group_khatmahs"), orderBy("createdAt", "desc"), limit(80));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  } catch {
+    const snap = await getDocs(collection(db, "group_khatmahs"));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  }
+}
+
+export async function deleteGroupKhatmahItem(id) {
+  return deleteDoc(doc(db, "group_khatmahs", id));
+}
+
+export function subscribeDailyKhashiaConfig(callback) {
+  return onSnapshot(
+    doc(db, "settings", "daily_khashia_config"),
+    (snap) => callback(snap.exists() ? snap.data() : { mode: "auto", pick1: "", pick2: "", hidden: false }),
+    () => callback({ mode: "auto", pick1: "", pick2: "", hidden: false })
+  );
+}
+
+export async function saveDailyKhashiaConfig(data) {
+  await setDoc(doc(db, "settings", "daily_khashia_config"), { ...data, updatedAt: serverTimestamp() }, { merge: true });
+}
+
+export function subscribeUmmahPulseConfig(callback) {
+  return onSnapshot(
+    doc(db, "settings", "ummah_pulse_config"),
+    (snap) => callback(snap.exists() ? snap.data() : { useCustom: false, hidden: false }),
+    () => callback({ useCustom: false, hidden: false })
+  );
+}
+
+export async function saveUmmahPulseConfig(data) {
+  await setDoc(doc(db, "settings", "ummah_pulse_config"), { ...data, updatedAt: serverTimestamp() }, { merge: true });
+}
+
+export async function setUmmahPulseCount(dateKey, countVal, meta = {}) {
+  await setDoc(doc(db, "settings", "ummah_pulse_" + dateKey), { ...meta, count: Number(countVal) || 0, updatedAt: serverTimestamp() }, { merge: true });
+}
+
+export function subscribeFatwaAdminOverrides(callback) {
+  return onSnapshot(
+    doc(db, "settings", "fatwa_admin_overrides"),
+    (snap) => callback(snap.exists() ? snap.data() : { customFatwas: [], hiddenQuestions: [] }),
+    () => callback({ customFatwas: [], hiddenQuestions: [] })
+  );
+}
+
+export async function saveFatwaAdminOverrides(data) {
+  await setDoc(doc(db, "settings", "fatwa_admin_overrides"), { ...data, updatedAt: serverTimestamp() }, { merge: true });
+}
