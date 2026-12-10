@@ -2517,6 +2517,10 @@
       ".asbab-card-sec.khilaf .asbab-sec-lbl { color: #fcd34d; }",
       ".asbab-sec-txt { font-size: 14px; line-height: 1.88; color: #f6f3ea; margin: 0; }",
       ".asbab-source-pill { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; padding: 4px 11px; border-radius: 999px; background: rgba(224, 190, 116, 0.14); border: 1px solid rgba(224, 190, 116, 0.34); color: #f5df9f; font-size: 11px; font-weight: 700; }",
+      ".mushaf-app.asbab-active .qcf-word[data-asbab='1'] { padding: 0 3px; position: relative; z-index: 2; }",
+      ".asbab-float-pill { position: fixed; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); z-index: 120; display: flex; align-items: center; gap: 10px; padding: 7px 14px; border-radius: 999px; background: rgba(6, 36, 26, 0.94); border: 1.5px solid #34d399; color: #f5f1e6; font-family: Cairo, sans-serif; font-size: 12px; font-weight: 800; box-shadow: 0 10px 28px rgba(0,0,0,0.48); direction: rtl; white-space: nowrap; }",
+      ".asbab-float-pill.hidden { display: none !important; }",
+      ".asbab-float-pill button { border: none; border-radius: 999px; padding: 3px 10px; background: rgba(239,68,68,0.22); color: #fca5a5; font-family: inherit; font-size: 11px; font-weight: 800; cursor: pointer; }",
       ".asbab-foot { display: flex; align-items: center; gap: 8px; padding: 11px 16px; border-top: 1px solid rgba(255, 255, 255, 0.08); background: rgba(0, 0, 0, 0.18); flex-shrink: 0; }"
     ].join("\n");
     document.head.appendChild(st);
@@ -2640,17 +2644,33 @@
       if (gharibBtn && gharibBtn.nextSibling) toolsStrip.insertBefore(aBtn, gharibBtn.nextSibling);
       else toolsStrip.insertBefore(aBtn, toolsStrip.firstChild);
 
+      let exitPill = document.getElementById("asbabFloatingExitPill");
+      if (!exitPill) {
+        exitPill = document.createElement("div");
+        exitPill.id = "asbabFloatingExitPill";
+        exitPill.className = "asbab-float-pill hidden";
+        exitPill.innerHTML = '<span>📖 وضع أسباب النزول — اضغط أي آية منوّرة</span><button type="button" id="asbabExitPillBtn">إيقاف ✕</button>';
+        document.body.appendChild(exitPill);
+      }
       const turnOffAsbab = () => {
         if (!asbabMode) return;
         asbabMode = false;
         aBtn.classList.remove("asbab-on");
         document.getElementById("mushafApp")?.classList.remove("asbab-active");
+        exitPill?.classList.add("hidden");
       };
+      document.getElementById("asbabExitPillBtn")?.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        turnOffAsbab();
+        if (typeof showToast === "function") showToast("تم إيقاف وضع أسباب النزول");
+      });
 
       aBtn.addEventListener("click", () => {
         asbabMode = !asbabMode;
         aBtn.classList.toggle("asbab-on", asbabMode);
         document.getElementById("mushafApp")?.classList.toggle("asbab-active", asbabMode);
+        exitPill?.classList.toggle("hidden", !asbabMode);
+        if (asbabMode) document.getElementById("mushafApp")?.classList.add("controls-hidden");
         if (asbabMode) {
           if (document.getElementById("gharibModeBtn")?.classList.contains("gharib-on")) {
             document.getElementById("gharibModeBtn").click();
@@ -2702,15 +2722,44 @@
       }
     }
 
-    // 3) فتح فوري بضغطة واحدة (بدون ضغطة مطوّلة!) على الآيات المنوّرة فقط + مراقبة subtree لكل الصفحات
+    // 3) فتح فوري مضمون بضغطة واحدة على جميع الآيات المنوّرة (حتى الكلمات القصيرة مثل الم و ص و ق)
     const sliderEl = document.getElementById("mushafSlider");
     if (sliderEl) {
-      let aDown = { x: 0, y: 0 };
+      let aDown = { x: 0, y: 0, word: null };
+      let lastAsbabOpenTs = 0;
+
+      const findAsbabWordAtPoint = (target, cx, cy) => {
+        const direct = target && target.closest ? target.closest(".qcf-word") : null;
+        if (direct && hasVerifiedAsbab(direct.dataset.vkey)) return direct;
+        const pageEl = (target && target.closest ? target.closest(".mushaf-page") : null) || sliderEl;
+        const cands = pageEl.querySelectorAll(".qcf-word[data-asbab='1']");
+        let best = null;
+        let bestDist = 24;
+        for (let i = 0; i < cands.length; i++) {
+          const r = cands[i].getBoundingClientRect();
+          if (r.width === 0 || r.height === 0) continue;
+          const dx = cx < r.left ? (r.left - cx) : (cx > r.right ? (cx - r.right) : 0);
+          const dy = cy < r.top ? (r.top - cy) : (cy > r.bottom ? (cy - r.bottom) : 0);
+          const dist = Math.hypot(dx, dy);
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = cands[i];
+          }
+        }
+        return best;
+      };
+
+      const openAsbabSafe = (vkey) => {
+        const now = Date.now();
+        if (!vkey || !hasVerifiedAsbab(vkey) || (now - lastAsbabOpenTs) < 380) return;
+        lastAsbabOpenTs = now;
+        openAsbabForVkey(vkey);
+      };
 
       sliderEl.addEventListener("pointerdown", (e) => {
-        aDown = { x: e.clientX, y: e.clientY };
-        if (!asbabMode) return;
-        const word = e.target.closest(".qcf-word");
+        if (!asbabMode) { aDown = { x: e.clientX, y: e.clientY, word: null }; return; }
+        const word = findAsbabWordAtPoint(e.target, e.clientX, e.clientY);
+        aDown = { x: e.clientX, y: e.clientY, word };
         if (word && hasVerifiedAsbab(word.dataset.vkey)) {
           if (word.dataset.asbab !== "1") word.dataset.asbab = "1";
           e.stopImmediatePropagation();
@@ -2719,12 +2768,24 @@
 
       sliderEl.addEventListener("pointerup", (e) => {
         if (!asbabMode) return;
-        const moved = Math.hypot(e.clientX - aDown.x, e.clientY - aDown.y) > 12;
-        const word = e.target.closest(".qcf-word");
+        const moved = Math.hypot(e.clientX - aDown.x, e.clientY - aDown.y) > 18;
+        const word = findAsbabWordAtPoint(e.target, e.clientX, e.clientY) || aDown.word;
+        aDown.word = null;
         if (!moved && word && hasVerifiedAsbab(word.dataset.vkey)) {
           e.stopImmediatePropagation();
           e.preventDefault();
-          openAsbabForVkey(word.dataset.vkey);
+          openAsbabSafe(word.dataset.vkey);
+        }
+      }, true);
+
+      // مستمع click احتياطي في حال ألغى التمرير الأفقي في أندرويد حدث pointerup
+      sliderEl.addEventListener("click", (e) => {
+        if (!asbabMode) return;
+        const word = findAsbabWordAtPoint(e.target, e.clientX, e.clientY);
+        if (word && hasVerifiedAsbab(word.dataset.vkey)) {
+          e.stopImmediatePropagation();
+          e.preventDefault();
+          openAsbabSafe(word.dataset.vkey);
         }
       }, true);
 

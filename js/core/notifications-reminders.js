@@ -83,6 +83,18 @@
   function savePeriodicDhikr() { localStorage.setItem(PD_STORAGE_KEY, JSON.stringify(pdConfig)); }
   function getNativePlugin() { return window.Capacitor?.Plugins?.TilawatAdhan || null; }
   function toast(msg) { if (typeof window.showToast === "function") window.showToast(msg); }
+  function fireSwNotifSafe(title, body, tag = "tilawat-rem") {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+      navigator.serviceWorker.ready.then((reg) => {
+        if (reg && typeof reg.showNotification === "function") {
+          reg.showNotification(title, { body, icon: "assets/icon-192.png", badge: "assets/icon-192.png", tag }).catch(() => {});
+        }
+      }).catch(() => {});
+    } else {
+      try { new Notification(title, { body, icon: "assets/icon-192.png" }); } catch {}
+    }
+  }
 
   function escapeHtmlSafe(str) {
     return String(str || "").replace(/[&<>"']/g, function (m) {
@@ -141,7 +153,7 @@
         webPdCursor++;
         toast("📿 " + txt);
         if ("Notification" in window && Notification.permission === "granted") {
-          try { new Notification("📿 ذكر من منصة تلاوات", { body: txt, icon: "assets/icon-192.png" }); } catch {}
+          fireSwNotifSafe("📿 ذكر من منصة تلاوات", txt, "tilawat-dhikr");
         }
       }, pdConfig.intervalMinutes * 60000);
     }
@@ -459,7 +471,7 @@
       if (!getNativePlugin()) {
         toast("🔔 " + r.title + ": " + r.body);
         if ("Notification" in window && Notification.permission === "granted") {
-          try { new Notification(r.title, { body: r.body, icon: "assets/icon-192.png" }); } catch {}
+          fireSwNotifSafe(r.title, r.body, "tilawat-rem-" + r.id);
         }
       }
     });
@@ -470,7 +482,15 @@
       syncNativeReminders(false);
       syncNativePeriodicDhikr(false);
     }, 3200);
-    setInterval(checkWebRemindersLoop, 20000);
+    setInterval(checkWebRemindersLoop, 15000);
+    let lastRemResumeMs = Date.now();
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && Date.now() - lastRemResumeMs > 900000) {
+        lastRemResumeMs = Date.now();
+        syncNativeReminders(false);
+        syncNativePeriodicDhikr(false);
+      }
+    });
   }
 
   if (document.readyState === "loading") {

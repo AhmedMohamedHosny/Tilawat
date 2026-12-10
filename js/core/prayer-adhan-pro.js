@@ -1490,27 +1490,60 @@
     if (oldClk) oldClk.textContent = `${hh}:${mm}:${ss}`;
 
     const dayKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
-    if (settings.enabled && next.hasAdhan && settings.prayers[next.key]) {
-      if (diffSec === 0) {
-        const key = `adhan_${dayKey}_${next.key}`;
-        if (!webTriggeredSet.has(key)) {
-          webTriggeredSet.add(key);
-          openCinematicAdhanStage({
-            prayerKey: next.key,
-            prayerLabel: next.label,
-            muezzinId: settings.muezzinId,
-            isPreview: false,
-            playWebAudio: !getNativePlugin()
-          });
-          setTimeout(recalculateAndRender, 2000);
-        }
-      } else if (settings.preAdhanMins > 0 && diffSec === settings.preAdhanMins * 60) {
-        const preKey = `pre_${dayKey}_${next.key}`;
-        if (!webTriggeredSet.has(preKey)) {
-          webTriggeredSet.add(preKey);
-          toast(`⏰ متبقي ${settings.preAdhanMins} دقائق على أذان ${next.label}`);
-        }
+    const nowMs = now.getTime();
+    const fireWebAdhanNotif = (title, body) => {
+      if (!("Notification" in window) || Notification.permission !== "granted") return;
+      if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+        navigator.serviceWorker.ready.then((reg) => {
+          if (reg && typeof reg.showNotification === "function") {
+            reg.showNotification(title, { body, icon: "assets/icon-192.png", badge: "assets/icon-192.png", vibrate: [250, 120, 250], tag: "tilawat-adhan" }).catch(() => {});
+          }
+        }).catch(() => {});
+      } else {
+        try { new Notification(title, { body, icon: "assets/icon-192.png" }); } catch {}
       }
+    };
+    const hasFiredKey = (k) => webTriggeredSet.has(k) || localStorage.getItem("tilawat_af_" + k) === "1";
+    const markFiredKey = (k) => { webTriggeredSet.add(k); try { localStorage.setItem("tilawat_af_" + k, "1"); } catch {} };
+
+    if (settings.enabled && todayTimings) {
+      PRAYERS_META.forEach((pm) => {
+        if (!pm.hasAdhan || !settings.prayers[pm.key]) return;
+        const pObj = todayTimings[pm.key];
+        if (!pObj || !pObj.date) return;
+        const pMs = pObj.date.getTime();
+
+        // نافذة أمان 65 ثانية تضمن عدم فوات الأذان أبداً حتى لو تأخر مؤقت المتصفح
+        if (nowMs >= pMs && nowMs <= pMs + 65000) {
+          const key = `adhan_${dayKey}_${pm.key}`;
+          if (!hasFiredKey(key)) {
+            markFiredKey(key);
+            fireWebAdhanNotif(`🕌 حان الآن موعد أذان ${pm.label}`, `${coords.label} • الله أكبر، حيّ على الصلاة`);
+            openCinematicAdhanStage({
+              prayerKey: pm.key,
+              prayerLabel: pm.label,
+              muezzinId: settings.muezzinId,
+              isPreview: false,
+              playWebAudio: !getNativePlugin()
+            });
+            setTimeout(recalculateAndRender, 2000);
+          }
+        }
+
+        // نافذة أمان 65 ثانية للتنبيه قبل الأذان
+        if (settings.preAdhanMins > 0) {
+          const preMs = pMs - settings.preAdhanMins * 60000;
+          if (nowMs >= preMs && nowMs <= preMs + 65000) {
+            const preKey = `pre_${dayKey}_${pm.key}`;
+            if (!hasFiredKey(preKey)) {
+              markFiredKey(preKey);
+              const msg = `متبقي ${settings.preAdhanMins} دقائق على أذان ${pm.label} — استعد للوضوء والصلاة`;
+              toast("⏰ " + msg);
+              if (!getNativePlugin()) fireWebAdhanNotif(`⏰ اقترب موعد صلاة ${pm.label}`, msg);
+            }
+          }
+        }
+      });
     }
   }
 
@@ -2435,11 +2468,23 @@
       localStorage.setItem(LOC_ASKED_KEY, "1");
       setTimeout(() => {
         requestNativePermissionsIfNeeded();
+        syncNativePrayerAlarms(true);
         fetchUserGpsLocation(false);
-      }, 1600);
+      }, 1400);
     } else {
-      setTimeout(() => syncNativePrayerAlarms(true), 2000);
+      setTimeout(() => syncNativePrayerAlarms(true), 1600);
     }
+    let lastResumeSyncMs = Date.now();
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        recalculateAndRender();
+        checkNativePendingAdhan();
+        if (Date.now() - lastResumeSyncMs > 900000) {
+          lastResumeSyncMs = Date.now();
+          syncNativePrayerAlarms(true);
+        }
+      }
+    });
   }
 
   window.addEventListener("tilawat-admin-changed", () => { syncCloudAdhanFromFirestore(); if (typeof syncModalState === "function") syncModalState(); });
