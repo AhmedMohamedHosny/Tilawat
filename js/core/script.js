@@ -2137,6 +2137,8 @@ document.getElementById("speedBtn").addEventListener("click", (e) => {
 });
 
 audioEl.addEventListener("ended", () => {
+  const _endTrack = currentPlaylist[currentTrackIndex];
+  if (_endTrack && typeof window.__tilawatOnAudioProgress === "function") { window.__tilawatOnAudioProgress({ reciterId: _endTrack.reciterId, surahId: _endTrack.surahId, currentSec: audioEl.duration || 0, durationSec: audioEl.duration || 0, isEnded: true, isListeningKhatmah: Boolean(_endTrack.isListeningKhatmah) }); }
   if (sleepEndOfTrack) {
     cancelSleepTimer(false);
     showToast("تم إيقاف التلاوة تلقائياً مع نهاية السورة.");
@@ -2171,6 +2173,7 @@ const isLive = audioEl.duration === Infinity;
   if (track && sec > 0 && sec % 5 === 0 && sec !== lastSavedSec) {
     lastSavedSec = sec;
     localStorage.setItem("last_played_track", JSON.stringify({ ...track, time: sec }));
+    if (typeof window.__tilawatOnAudioProgress === "function") { window.__tilawatOnAudioProgress({ reciterId: track.reciterId, surahId: track.surahId, currentSec: sec, durationSec: audioEl.duration || 0, isEnded: false, isListeningKhatmah: Boolean(track.isListeningKhatmah) }); }
   }
   syncActiveAyah();
   handleABRepeatTick();
@@ -8021,4 +8024,30 @@ window.__TILAWAT_ADMIN_SUPER_BRIDGE__ = {
   setUmmahPulseCount,
   subscribeFatwaAdminOverrides,
   saveFatwaAdminOverrides
+};
+
+// جسر مركز الختمات الشامل (v92: ختمة السماع + ختمة القراءة + ختمة الحفظ والمراجعة)
+window.__TILAWAT_KHATMAH_BRIDGE__ = {
+  getReciters: () => RECITERS.slice(),
+  openLibraryKhatmah: () => {
+    switchTab("library", "khatmah");
+  },
+  playListeningKhatmah: (reciterId, startSurahId = 1, startTimeSec = 0, direction = "forward") => {
+    const rec = RECITERS.find((r) => r.id === reciterId) || RECITERS[0];
+    if (!rec) return;
+    const ordered = direction === "reverse" ? [...SURAHS].reverse() : [...SURAHS];
+    const startIdx = Math.max(0, ordered.findIndex((s) => s[0] === Number(startSurahId)));
+    const queue = ordered.map((s) => ({
+      trackKey: "surah-" + rec.id + "-" + s[0],
+      reciterId: rec.id,
+      reciterName: rec.name,
+      surahId: s[0],
+      title: "سورة " + s[1],
+      subtitle: "ختمة السماع • " + rec.name,
+      audioUrl: getSurahAudioUrl(s[0], rec),
+      filename: rec.name + " - سورة " + s[1] + ".mp3",
+      isListeningKhatmah: true
+    }));
+    playQueue(queue, startIdx, Number(startTimeSec) || 0);
+  }
 };

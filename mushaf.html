@@ -4643,6 +4643,7 @@ const [data, fontOk] = await Promise.all([fetchPageData(targetP), loadQcfPageFon
       const safePage = Math.max(1, Math.min(604, Number(pageNum) || 1));
       currentPage = safePage;
       localStorage.setItem("tilawat_mushaf_page", String(safePage));
+      localStorage.setItem("tilawat_mushaf_page_ts", String(Date.now()));
       const surah = getSurahByPage(safePage);
       if (surah && (!currentSurah || currentSurah.n !== surah.n)) {
         currentSurah = surah;

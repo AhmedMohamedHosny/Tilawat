@@ -317,6 +317,12 @@
             if (durEl && st.durationSec > 0) durEl.textContent = fmtSec(st.durationSec);
             if (sb && st.durationSec > 0) sb.value = String((st.currentSec / st.durationSec) * 100);
             syncIndexPlayerButtons(Boolean(st.playing));
+            try {
+              const lpNow = JSON.parse(localStorage.getItem("last_played_track") || "null");
+              if (lpNow && lpNow.surahId && typeof window.__tilawatOnAudioProgress === "function") {
+                window.__tilawatOnAudioProgress({ reciterId: lpNow.reciterId, surahId: lpNow.surahId, currentSec: st.currentSec || 0, durationSec: st.durationSec || 0, isEnded: false, isListeningKhatmah: Boolean(lpNow.isListeningKhatmah) });
+              }
+            } catch {}
             saveAudioState({
               url: st.url,
               title: st.title,
@@ -344,6 +350,7 @@
 
       window.addEventListener("tilawat-native-media", (ev) => {
         const t = ev?.detail?.type;
+        if (t === "ended") { try { const lpEnd = JSON.parse(localStorage.getItem("last_played_track") || "null"); if (lpEnd && lpEnd.surahId && typeof window.__tilawatOnAudioProgress === "function") window.__tilawatOnAudioProgress({ reciterId: lpEnd.reciterId, surahId: lpEnd.surahId, currentSec: 0, durationSec: 0, isEnded: true, isListeningKhatmah: Boolean(lpEnd.isListeningKhatmah) }); } catch {} }
         if (t === "next" || t === "ended") document.getElementById("nextBtn")?.click();
         else if (t === "prev") document.getElementById("prevBtn")?.click();
         else if (t === "error") {
