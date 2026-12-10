@@ -1,6 +1,6 @@
 {
-  "version": "v92",
-  "notes": "إطلاق مركز الختمات الشامل: ختمة السماع (بأي شيخ وحفظ تلقائي للثانية والآية) + ختمة القراءة (بحفظ تلقائي للصفحة وتزامن مع المصحف) + ختمة الحفظ والمراجعة الذكية (للخاتمين وللحفظ الجديد مع اختيار المدة والاتجاه وأيام الراحة والورد الثلاثي: جديد + ربط + مراجعة بعيدة)",
+  "version": "v93",
+  "notes": "إضافة خريطة الصفحة الذهنية (Page Theme & Verse Map) لجميع صفحات المصحف الـ 604: شريط علوي رفيع تفاعلي يعرض محور الصفحة وتقسيمها لفقرات موضوعية بأرقام الآيات + مفاتيح التذكّر وربط الصفحات + تشغيل وتسميع صوتي مباشر لكل فقرة",
   "files": [
     "channel-admin.html",
     "channel.html",
@@ -33,6 +33,7 @@
     "js/library/library-books-data.js",
     "js/library/waqfeya-library.js",
     "js/mushaf/mushaf-asbab-nuzul.js",
+    "js/mushaf/mushaf-page-map.js",
     "js/mushaf/mushaf-pro-addons.js",
     "js/mushaf/mushaf-qiraat.js",
     "js/mushaf/mushaf-tajweed.js",
