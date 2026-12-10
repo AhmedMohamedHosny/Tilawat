@@ -351,3 +351,20 @@ export function subscribeFatwaAdminOverrides(callback) {
 export async function saveFatwaAdminOverrides(data) {
   await setDoc(doc(db, "settings", "fatwa_admin_overrides"), { ...data, updatedAt: serverTimestamp() }, { merge: true });
 }
+
+// --- صور القراء المرفوعة من المشرف (مزامنة لحظية عبر Firestore v97) ---
+export function subscribeReciterAvatars(callback) {
+  return onSnapshot(
+    doc(db, "settings", "reciter_avatars"),
+    (snap) => callback(snap.exists() ? (snap.data()?.avatars || {}) : {}),
+    () => callback({})
+  );
+}
+
+export async function saveReciterAvatarOverride(reciterId, avatarUrl) {
+  await setDoc(
+    doc(db, "settings", "reciter_avatars"),
+    { avatars: { [reciterId]: avatarUrl }, updatedAt: serverTimestamp() },
+    { merge: true }
+  );
+}

@@ -37,7 +37,9 @@ getUserProfileData,
   saveUmmahPulseConfig,
   setUmmahPulseCount,
   subscribeFatwaAdminOverrides,
-  saveFatwaAdminOverrides
+  saveFatwaAdminOverrides,
+  subscribeReciterAvatars,
+  saveReciterAvatarOverride
 } from "./firebase.js";
 import { initDashboard } from "./dashboard.js";
 
@@ -346,7 +348,57 @@ server: "",
     bio: "قارئ مصري متقن عذب الصوت يتميز بالأداء الخاشع وإتقان أحكام التلاوة.",
     server: "https://archive.org/download/20230906_202309/",
     archiveIds: ["20230906_202309"]
-  }
+  },
+  {"id":"haitham","name":"القارئ هيثم الدخين","short":"هيثم الدخين","style":"تلاوة هادئة خاشعة","school":"نادرة","country":"المملكة العربية السعودية","avatar":"","initials":"هد","bio":"صوت شبابي هادئ ونادر يتميز بنبرة حانية تبعث الطمأنينة والخشوع العميق في النفس.","server":"https://server16.mp3quran.net/h_dukhain/Rewayat-Hafs-A-n-Assem/","apiMatch":["هيثم الدخين","الدخين"]},
+  {"id":"peshawa","name":"القارئ بيشه وا قادر الكردي","short":"بيشه وا الكردي","style":"تلاوة خاشعة نادرة","school":"نادرة","country":"العراق • كردستان","avatar":"","initials":"بك","bio":"من أرقى الأصوات الشابة الهادئة؛ تلاوة ندية مؤثرة تجمع بين جمال المقام وصفاء المخارج.","server":"https://server16.mp3quran.net/peshawa/Rewayat-Hafs-A-n-Assem/","apiMatch":["بيشه وا","بيشوا"]},
+  {"id":"nufais","name":"الشيخ أحمد النفيس","short":"أحمد النفيس","style":"المصحف المرتل","school":"نادرة","country":"الكويت","avatar":"","initials":"أن","bio":"قارئ كويتي متقن يشتهر بصوت عذب وهادئ جداً يناسب التدبر والمذاكرة والسكينة.","server":"https://server16.mp3quran.net/nufais/Rewayat-Hafs-A-n-Assem/","apiMatch":["أحمد النفيس","احمد النفيس"]},
+  {"id":"raad","name":"الشيخ رعد محمد الكردي","short":"رعد الكردي","style":"المصحف المرتل","school":"نادرة","country":"العراق • كردستان","avatar":"","initials":"رك","bio":"صوت نديّ شجيّ حاز محبة الملايين بجمال أدائه وخشوعه المميز في التلاوة.","server":"https://server6.mp3quran.net/kurdi/","apiMatch":["رعد محمد الكردي","رعد الكردي"]},
+  {"id":"wadee","name":"الشيخ وديع اليمني","short":"وديع اليمني","style":"المصحف المرتل","school":"نادرة","country":"اليمن","avatar":"","initials":"وي","bio":"قارئ يمني عذب الصوت يتميز بالهدوء والدقة والسكينة، رائع للاستماع اليومي.","server":"https://server6.mp3quran.net/wdee3/","apiMatch":["وديع اليمني","وديع حمادي"]},
+  {"id":"badr","name":"الشيخ بدر التركي","short":"بدر التركي","style":"المصحف المرتل","school":"نادرة","country":"المملكة العربية السعودية","avatar":"","initials":"بت","bio":"قارئ سعودي متقن ذو صوت قوي متزن يجمع بين الوقار والخشوع والوضوح.","server":"https://server10.mp3quran.net/bader/Rewayat-Hafs-A-n-Assem/","apiMatch":["بدر التركي"]},
+  {"id":"kamel","name":"الشيخ عبد الله كامل","short":"عبد الله كامل","style":"تلاوة خاشعة مؤثرة","school":"نادرة","country":"مصر","avatar":"","initials":"عك","bio":"رحمه الله؛ أحد أندى الأصوات الباكية الخاشعة في مصر والعالم الإسلامي.","server":"https://server16.mp3quran.net/kamel/Rewayat-Hafs-A-n-Assem/","apiMatch":["عبدالله كامل","عبد الله كامل"]},
+  {"id":"sherif","name":"القارئ شريف مصطفى","short":"شريف مصطفى","style":"تلاوة هادئة","school":"نادرة","country":"مصر","avatar":"","initials":"شم","bio":"قارئ مصري شاب يمتاز بهدوء فريد ونغمة مريحة للقلب في التلاوات الليلية.","server":"https://server16.mp3quran.net/sh_mustafa/Rewayat-Hafs-A-n-Assem/","apiMatch":["شريف مصطفى"]},
+  {"id":"daoub","name":"الشيخ طارق عبد الغني دعوب","short":"طارق دعوب","style":"المصحف المرتل","school":"نادرة","country":"ليبيا","avatar":"","initials":"طد","bio":"من أجمل الكنوز القرآنية غير المشهورة؛ صوت ليبي دافئ خاشع فائق الجمال.","server":"https://server10.mp3quran.net/tareq/","apiMatch":["طارق دعوب","طارق عبد الغني"]},
+  {"id":"omar_d","name":"القارئ عمر الدريويز","short":"عمر الدريويز","style":"تلاوة ندية خاشعة","school":"نادرة","country":"المملكة العربية السعودية","avatar":"","initials":"عد","bio":"صوت شبابي شجي ونقيّ يمتاز بالهدوء وتصوير المعاني بخشوع مؤثر.","server":"https://server16.mp3quran.net/o_aldriweez/Rewayat-Hafs-A-n-Assem/","apiMatch":["عمر الدريويز","الدريويز"]},
+  {"id":"qarafi","name":"الشيخ عبد الله القرافي","short":"عبد الله القرافي","style":"المصحف المرتل","school":"نادرة","country":"المملكة العربية السعودية","avatar":"","initials":"عق","bio":"إمام مسجد قباء بالمدينة المنورة، يمتاز بالصوت الهادئ الخاشع والترتيل الحجازي العذب.","server":"https://server16.mp3quran.net/download/a_alqrafi/Rewayat-Hafs-A-n-Assem/","apiMatch":["عبدالله القرافي","عبد الله القرافي","القرافي"]},
+  {"id":"khalaf","name":"الشيخ عبد الله الخلف","short":"عبد الله الخلف","style":"المصحف المرتل","school":"نادرة","country":"المملكة العربية السعودية","avatar":"","initials":"عخ","bio":"صوت هادئ نادر يجمع بين النبرة الدافئة والخشوع الصادق بلا تكلف.","server":"https://server14.mp3quran.net/khalf/","apiMatch":["عبدالله الخلف","عبد الله الخلف"]},
+  {"id":"mansour","name":"الشيخ منصور السالمي","short":"منصور السالمي","style":"تلاوات خاشعة","school":"نادرة","country":"المملكة العربية السعودية","avatar":"","initials":"مس","bio":"صوت مؤثر فريد يلامس القلوب بتدبره ونبرته الحانية الخاشعة.","server":"https://server14.mp3quran.net/mansor/","apiMatch":["منصور السالمي"]},
+  {"id":"salman","name":"الشيخ سلمان العتيبي","short":"سلمان العتيبي","style":"تلاوة رقيقة خاشعة","school":"نادرة","country":"المملكة العربية السعودية","avatar":"","initials":"سع","bio":"صوت نادر رقيق وعذب جداً، يُعرف بخشوعه الشديد في التلاوات الليلية.","server":"https://server11.mp3quran.net/salman/","apiMatch":["سلمان العتيبي"]},
+  {"id":"zahrani","name":"الشيخ عبد العزيز الزهراني","short":"عبد العزيز الزهراني","style":"تلاوة حجازية خاشعة","school":"نادرة","country":"المملكة العربية السعودية","avatar":"","initials":"عز","bio":"من أعذب الأصوات الحجازية المعاصرة، يتميز بجمال النغمة والخشوع.","server":"https://server9.mp3quran.net/zahrani/","apiMatch":["عبدالعزيز الزهراني","عبد العزيز الزهراني"]},
+  {"id":"naif","name":"الشيخ نايف الفيصل","short":"نايف الفيصل","style":"تلاوة متدبرة","school":"نادرة","country":"المملكة العربية السعودية","avatar":"","initials":"نف","bio":"صوت نادر هادئ متدبر يشد المستمع لمعاني الآيات بهدوء وسكينة.","server":"https://server6.mp3quran.net/naif/","apiMatch":["نايف الفيصل"]},
+  {"id":"zamel","name":"الشيخ ماجد الزامل","short":"ماجد الزامل","style":"المصحف المرتل","school":"نادرة","country":"المملكة العربية السعودية","avatar":"","initials":"مز","bio":"صوت عذب هادئ جداً من أجمل التلاوات التي تريح القلب وتعين على التدبر.","server":"https://server9.mp3quran.net/zaml/","apiMatch":["ماجد الزامل"]},
+  {"id":"mousa","name":"الشيخ عبد الله الموسى","short":"عبد الله الموسى","style":"المصحف المرتل","school":"نادرة","country":"المملكة العربية السعودية","avatar":"","initials":"عم","bio":"قارئ متقن بصوت هادئ نقيّ من الأصوات المميزة غير المنتشرة بكثرة.","server":"https://server14.mp3quran.net/mousa/Rewayat-Hafs-A-n-Assem/","apiMatch":["عبدالله الموسى","عبد الله الموسى"]},
+  {"id":"ausi","name":"الشيخ عبد الرحمن العوسي","short":"عبد الرحمن العوسي","style":"المصحف المرتل","school":"نادرة","country":"المملكة العربية السعودية","avatar":"","initials":"عع","bio":"صوت عذب شجيّ يجمع بين القوة واللين والخشوع المؤثر.","server":"https://server6.mp3quran.net/aloosi/","apiMatch":["عبدالرحمن العوسي","عبد الرحمن العوسي"]},
+  {"id":"noreen","name":"الشيخ نورين محمد صديق","short":"نورين محمد صديق","style":"تلاوة سودانية شجية","school":"نادرة","country":"السودان","avatar":"","initials":"نم","bio":"رحمه الله؛ من أروع الأصوات السودانية الخاشعة بنبرة فريدة تسكن القلوب.","server":"https://server16.mp3quran.net/nourin_siddig/Rewayat-Aldori-A-n-Abi-Amr/","apiMatch":["نورين محمد صديق","نورين"]},
+  {"id":"zain","name":"الشيخ الزين محمد أحمد","short":"الزين محمد أحمد","style":"المصحف المرتل","school":"نادرة","country":"السودان","avatar":"","initials":"زم","bio":"قارئ سوداني عريق يمتاز بالصوت الشجيّ الخاشع والأداء المميز المتفرد.","server":"https://server9.mp3quran.net/alzain/","apiMatch":["الزين محمد أحمد","الزين محمد احمد"]},
+  {"id":"koshi","name":"الشيخ العيون الكوشي","short":"العيون الكوشي","style":"تلاوة مغربية عذبة","school":"نادرة","country":"المغرب","avatar":"","initials":"عك","bio":"من أعذب وأهدأ أصوات المغرب العربي، تلاوة مريحة جداً للقلب والأعصاب.","server":"https://server11.mp3quran.net/koshi/","apiMatch":["العيون الكوشي"]},
+  {"id":"qazabri","name":"الشيخ عمر القزابري","short":"عمر القزابري","style":"تلاوة مغربية فخمة","school":"نادرة","country":"المغرب","avatar":"","initials":"عق","bio":"إمام مسجد الحسن الثاني بالدار البيضاء، يتميز بصوت شجيّ مهيب ومؤثر.","server":"https://server9.mp3quran.net/omar_warsh/","apiMatch":["عمر القزابري"]},
+  {"id":"sofi","name":"الشيخ عبد الرشيد صوفي","short":"عبد الرشيد صوفي","style":"المصحف المرتل","school":"نادرة","country":"الصومال • قطر","avatar":"","initials":"عص","bio":"عالم قراءات بارز يتميز بالصوت الرخيم الوقور والإتقان التام لمخارج الحروف.","server":"https://server16.mp3quran.net/soufi/Rewayat-Hafs-A-n-Assem/","apiMatch":["عبدالرشيد صوفي","عبد الرشيد صوفي"]},
+  {"id":"yousef_abkr","name":"القارئ يوسف أبكر","short":"يوسف أبكر","style":"تلاوة شجية","school":"نادرة","country":"المملكة العربية السعودية","avatar":"","initials":"يأ","bio":"صوت نادر عذب وهادئ يشبه في جمال نبرته كبار قراء التلاوات الخاشعة.","server":"https://server16.mp3quran.net/y_abkr/Rewayat-Hafs-A-n-Assem/","apiMatch":["يوسف أبكر","يوسف ابكر"]},
+  {"id":"muhanna","name":"الشيخ خالد المهنا","short":"خالد المهنا","style":"المصحف المرتل","school":"نادرة","country":"المملكة العربية السعودية","avatar":"","initials":"خم","bio":"إمام المسجد النبوي الشريف، يتميز بصوت هادئ مؤثر يفيض بالسكينة والوقار.","server":"https://server11.mp3quran.net/mohna/","apiMatch":["خالد المهنا"]},
+  {"id":"diban","name":"القارئ أحمد ديبان","short":"أحمد ديبان","style":"المصحف المرتل","school":"نادرة","country":"المملكة العربية السعودية","avatar":"","initials":"أد","bio":"قارئ متقن ذو صوت عذب متوازن ونبرة خاشعة جميلة غير منتشرة بكثرة.","server":"https://server16.mp3quran.net/deban/Rewayat-Hafs-A-n-Assem/","apiMatch":["أحمد ديبان","احمد ديبان"]},
+  {"id":"barrak","name":"الشيخ محمد البراك","short":"محمد البراك","style":"تلاوات خاشعة","school":"نادرة","country":"الكويت","avatar":"","initials":"مب","bio":"صوت نديّ نقيّ اشتهر بخشوعه وعذوبته النادرة منذ صغره.","server":"https://server13.mp3quran.net/braak/","apiMatch":["محمد البراك"]},
+  {"id":"imadi","name":"القارئ أنس العمادي","short":"أنس العمادي","style":"المصحف المرتل","school":"نادرة","country":"البحرين","avatar":"","initials":"أع","bio":"صوت بحريني شجي هادئ من أجمل الأصوات الخليجية الهادئة للتدبر.","server":"https://server16.mp3quran.net/a_alemadi/Rewayat-Hafs-A-n-Assem/","apiMatch":["أنس العمادي","انس العمادي"]},
+  {"id":"kalo","name":"القارئ يوسف كالو علي","short":"يوسف كالو","style":"تلاوة عذبة نادرة","school":"نادرة","country":"العراق","avatar":"","initials":"يك","bio":"صوت عراقي نقي وعذب جداً يتميز بالهدوء وجمال الترتيل.","server":"https://server8.mp3quran.net/y_kalo/","apiMatch":["يوسف كالو"]},
+  {"id":"luhaidan","name":"الشيخ محمد اللحيدان","short":"محمد اللحيدان","style":"المصحف المرتل","school":"حجازية","country":"المملكة العربية السعودية","avatar":"","initials":"مل","bio":"قارئ سعودي متفرد بنبرته الحزينة الخاشعة التي تهز القلوب وتعين على التدبر.","server":"https://server8.mp3quran.net/lhdan/","apiMatch":["محمد اللحيدان"]},
+  {"id":"baleela","name":"الشيخ بندر بليلة","short":"بندر بليلة","style":"المصحف المرتل","school":"حجازية","country":"المملكة العربية السعودية","avatar":"","initials":"بب","bio":"إمام وخطيب المسجد الحرام بمكة المكرمة، يمتاز بصوت رخيم مؤثر وأداء راقٍ.","server":"https://server6.mp3quran.net/balilah/","apiMatch":["بندر بليلة","بندر بليله"]},
+  {"id":"taleb","name":"الشيخ أحمد طالب بن حميد","short":"أحمد بن حميد","style":"المصحف المرتل","school":"حجازية","country":"المملكة العربية السعودية","avatar":"","initials":"أط","bio":"إمام وخطيب المسجد النبوي الشريف، يتميز بترتيل فريد عذب هادئ.","server":"https://server16.mp3quran.net/a_binhameed/Rewayat-Hafs-A-n-Assem/","apiMatch":["أحمد طالب","احمد طالب"]},
+  {"id":"shatri","name":"الشيخ أبو بكر الشاطري","short":"أبو بكر الشاطري","style":"المصحف المرتل","school":"حجازية","country":"المملكة العربية السعودية","avatar":"","initials":"أش","bio":"من أعذب القراء المعاصرين؛ صوت رخيم دافئ وتجويد متقن يبعث الطمأنينة.","server":"https://server11.mp3quran.net/shatri/","apiMatch":["أبو بكر الشاطري","ابو بكر الشاطري"]},
+  {"id":"ali_jaber","name":"الشيخ علي جابر","short":"علي جابر","style":"المصحف المرتل","school":"حجازية","country":"المملكة العربية السعودية","avatar":"","initials":"عج","bio":"رحمه الله؛ إمام المسجد الحرام الأسبق وصاحب التلاوة الحجازية الخالدة.","server":"https://server11.mp3quran.net/a_jbr/","apiMatch":["علي جابر"]},
+  {"id":"hudhaify","name":"الشيخ علي الحذيفي","short":"علي الحذيفي","style":"المصحف المرتل","school":"حجازية","country":"المملكة العربية السعودية","avatar":"","initials":"عح","bio":"إمام وخطيب المسجد النبوي الشريف، يجمع بين الرصانة وإتقان القراءات والتجويد.","server":"https://server9.mp3quran.net/hthfi/","apiMatch":["علي الحذيفي"]},
+  {"id":"qasim","name":"الشيخ عبد المحسن القاسم","short":"عبد المحسن القاسم","style":"المصحف المرتل","school":"حجازية","country":"المملكة العربية السعودية","avatar":"","initials":"عق","bio":"إمام وخطيب المسجد النبوي الشريف، تلاوة هادئة متقنة تفيض بالخشوع.","server":"https://server8.mp3quran.net/qasm/","apiMatch":["عبدالمحسن القاسم","عبد المحسن القاسم"]},
+  {"id":"juhany","name":"الشيخ عبد الله عواد الجهني","short":"عبد الله الجهني","style":"المصحف المرتل","school":"حجازية","country":"المملكة العربية السعودية","avatar":"","initials":"عج","bio":"إمام وخطيب المسجد الحرام بمكة المكرمة، يتميز بالقوة والوضوح والهيبة.","server":"https://server13.mp3quran.net/jhn/","apiMatch":["عبدالله عواد الجهني","الجهني"]},
+  {"id":"qahtani","name":"الشيخ خالد القحطاني","short":"خالد القحطاني","style":"المصحف المرتل","school":"حجازية","country":"المملكة العربية السعودية","avatar":"","initials":"خق","bio":"قارئ سعودي متميز بنبرة حنونة مؤثرة جداً في صلوات التراويح.","server":"https://server10.mp3quran.net/qht/","apiMatch":["خالد القحطاني"]},
+  {"id":"hani","name":"الشيخ هاني الرفاعي","short":"هاني الرفاعي","style":"المصحف المرتل","school":"حجازية","country":"المملكة العربية السعودية","avatar":"","initials":"هر","bio":"يشتهر بالصوت الباكي المؤثر والخشوع العميق في التلاوة والدعاء.","server":"https://server8.mp3quran.net/hani/","apiMatch":["هاني الرفاعي"]},
+  {"id":"tunaiji","name":"الشيخ خليفة الطنيجي","short":"خليفة الطنيجي","style":"المصحف المرتل","school":"حجازية","country":"الإمارات","avatar":"","initials":"خط","bio":"قارئ إماراتي متقن يتميز بصوت عذب ووضوح رائع ومناسب جداً للحفظ.","server":"https://server12.mp3quran.net/tnjy/","apiMatch":["خليفة الطنيجي","خليفه الطنيجي"]},
+  {"id":"bukhatir","name":"الشيخ صلاح بو خاطر","short":"صلاح بو خاطر","style":"المصحف المرتل","school":"حجازية","country":"الإمارات","avatar":"","initials":"صب","bio":"صوت إماراتي عذب وهادئ جداً يُعد من أكثر الأصوات المحببة للقلوب.","server":"https://server8.mp3quran.net/bu_khtr/","apiMatch":["صلاح بو خاطر","صلاح بوخاطر"]},
+  {"id":"sayegh","name":"الشيخ توفيق الصايغ","short":"توفيق الصايغ","style":"المصحف المرتل","school":"حجازية","country":"المملكة العربية السعودية","avatar":"","initials":"تص","bio":"صوت مؤثر حنون يُعرف بجمال الترتيل والتدبر في التلاوات الليلية.","server":"https://server6.mp3quran.net/twfeeq/","apiMatch":["توفيق الصايغ"]},
+  {"id":"basfar","name":"الشيخ عبد الله بصفر","short":"عبد الله بصفر","style":"المصحف المرتل","school":"حجازية","country":"المملكة العربية السعودية","avatar":"","initials":"عب","bio":"قارئ سعودي متقن يجمع بين الهدوء وصفاء الصوت ودقة التجويد.","server":"https://server6.mp3quran.net/bsfr/","apiMatch":["عبدالله بصفر","عبد الله بصفر"]},
+  {"id":"kalbani","name":"الشيخ عادل الكلباني","short":"عادل الكلباني","style":"المصحف المرتل","school":"حجازية","country":"المملكة العربية السعودية","avatar":"","initials":"عك","bio":"صوت جهوري عميق خاشع يتميز بقوة الأداء وتصوير معاني الآيات.","server":"https://server8.mp3quran.net/a_klb/","apiMatch":["عادل الكلباني"]},
+  {"id":"jibreel","name":"الشيخ محمد جبريل","short":"محمد جبريل","style":"المصحف المرتل","school":"مصرية","country":"مصر","avatar":"","initials":"مج","bio":"من أشهر قراء مصر والعالم الإسلامي، يتميز بالصوت المهيب والخشوع العميق.","server":"https://server8.mp3quran.net/jbrl/","apiMatch":["محمد جبريل"]},
+  {"id":"tablawi","name":"الشيخ محمد محمود الطبلاوي","short":"الطبلاوي","style":"المصحف المرتل","school":"مصرية","country":"مصر","avatar":"","initials":"مط","bio":"رحمه الله؛ نقيب القراء الأسبق وأحد عمالقة دولة التلاوة المصرية.","server":"https://server12.mp3quran.net/tblawi/","apiMatch":["الطبلاوي"]},
+  {"id":"neana","name":"الشيخ أحمد نعينع","short":"أحمد نعينع","style":"المصحف المرتل","school":"مصرية","country":"مصر","avatar":"","initials":"أن","bio":"طبيب القراء المصريين؛ أداء مصري أصيل يجمع بين الرصانة والعذوبة.","server":"https://server11.mp3quran.net/ahmad_nu/","apiMatch":["أحمد نعينع","احمد نعينع"]},
+  {"id":"salama","name":"الشيخ ياسر سلامة","short":"ياسر سلامة","style":"مصحف الحدر للمراجعة","school":"مصرية","country":"مصر","avatar":"","initials":"يس","bio":"مصحف الحدر المتقن السريع؛ مثالي لحفاظ القرآن في المراجعة اليومية السريعة.","server":"https://server12.mp3quran.net/salamah/Rewayat-Hafs-A-n-Assem/","apiMatch":["ياسر سلامة","ياسر سلامه"]},
+  {"id":"alaqmi","name":"الشيخ أكرم العلاقمي","short":"أكرم العلاقمي","style":"المصحف المرتل","school":"مصرية","country":"مصر","avatar":"","initials":"أع","bio":"صوت مصري هادئ ونديّ من الأصوات المتقنة غير المشهورة بكثرة.","server":"https://server9.mp3quran.net/akrm/","apiMatch":["أكرم العلاقمي","اكرم العلاقمي"]}
 ];
 
 const DEFAULT_RECITERS_COUNT = RECITERS.length;
@@ -862,10 +914,15 @@ function renderReciters() {
           <div class="reciter-name">${r.short}</div>
           <div class="reciter-style">${r.style}</div>
         </div>
+        ${isReciterPhotoAdmin() ? `<button type="button" class="adm-chip-cam-btn" data-admin-upload-avatar="${r.id}" title="رفع صورة لـ ${r.short}">${CAMERA_BTN_SVG}</button>` : ""}
         <button class="pin-chip-btn ${isPinned ? "pinned" : ""}" data-pin-reciter="${r.id}" title="${isPinned ? "إلغاء التثبيت" : "تثبيت كقارئ أول"}">📌</button>
       </div>`;
     })
     .join("");
+
+  bar.querySelectorAll("[data-admin-upload-avatar]").forEach((camBtn) => {
+    camBtn.addEventListener("click", (e) => { e.stopPropagation(); triggerAdminUploadReciterPhoto(camBtn.dataset.adminUploadAvatar); });
+  });
 
   bar.querySelectorAll("[data-pin-reciter]").forEach((pinBtn) => {
     pinBtn.addEventListener("click", (e) => {
@@ -2315,7 +2372,9 @@ function renderRecitersDirectory() {
     return;
   }
 
-  grid.innerHTML = filtered
+  const showList = reciterDirSearch ? filtered : filtered.slice(0, dirRecitersVisibleCount);
+  const admOn = isReciterPhotoAdmin();
+  grid.innerHTML = showList
     .map((r) => {
       const isFav = favoriteReciters.includes(r.id);
       const isPinned = r.id === pinnedReciterId;
@@ -2338,6 +2397,7 @@ function renderRecitersDirectory() {
         </div>
         <div class="reciter-dir-actions">
           <button class="btn-primary" data-open-profile="${r.id}">عرض البروفايل</button>
+          ${admOn ? `<button type="button" class="adm-avatar-inline-btn" data-admin-upload-avatar="${r.id}" title="رفع صورة القارئ">${CAMERA_BTN_SVG}<span>صورة</span></button>` : ""}
           <button class="mini-btn ${isPinned ? "pin-active" : ""}" data-pin-reciter="${r.id}" title="${isPinned ? "إلغاء التثبيت" : "تثبيت كقارئ أول"}">📌</button>
           <button class="mini-btn ${isFav ? "fav-active" : ""}" data-fav-reciter="${r.id}" title="إضافة للمفضلة">${isFav ? "♥" : "♡"}</button>
           <button class="mini-btn" data-share-reciter="${r.id}" title="مشاركة صفحة القارئ">↗</button>
@@ -2345,6 +2405,31 @@ function renderRecitersDirectory() {
       </article>`;
     })
     .join("");
+
+  let dirMoreBar = document.getElementById("dirRecitersMoreBar");
+  if (!dirMoreBar) {
+    dirMoreBar = document.createElement("div");
+    dirMoreBar.id = "dirRecitersMoreBar";
+    dirMoreBar.className = "home-reciters-more-bar";
+    grid.insertAdjacentElement("afterend", dirMoreBar);
+  }
+  const remDir = filtered.length - showList.length;
+  if (!reciterDirSearch && remDir > 0) {
+    dirMoreBar.innerHTML = `<button type="button" class="home-more-btn" id="dirRecitersMoreBtn">عرض المزيد من القراء (+${remDir} قارئ) ▾</button>`;
+    document.getElementById("dirRecitersMoreBtn").onclick = () => {
+      dirRecitersVisibleCount += 24;
+      renderRecitersDirectory();
+    };
+  } else {
+    dirMoreBar.innerHTML = "";
+  }
+
+  grid.querySelectorAll("[data-admin-upload-avatar]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      triggerAdminUploadReciterPhoto(btn.dataset.adminUploadAvatar);
+    });
+  });
 
   grid.querySelectorAll("[data-open-profile]").forEach((el) => {
     el.addEventListener("click", () => openReciterProfile(el.dataset.openProfile));
@@ -2407,6 +2492,7 @@ function openReciterProfile(reciterId, updateUrl = true) {
 <button class="btn-outline ${isPinned ? "active-state" : ""}" id="profilePinBtn">
   ${isPinned ? "📌 مثبّت في المقدمة" : "📌 تثبيت كقارئ أول"}
 </button>
+        ${isReciterPhotoAdmin() ? `<button type="button" class="adm-avatar-inline-btn" id="profileAdminPhotoBtn">${CAMERA_BTN_SVG}<span>رفع / تغيير صورة القارئ</span></button>` : ""}
         <button class="btn-outline" id="profileShareBtn">مشاركة الصفحة ↗</button>
         
       </div>
@@ -2416,6 +2502,7 @@ function openReciterProfile(reciterId, updateUrl = true) {
   document.getElementById("profilePinBtn").onclick = () => togglePinReciter(reciter.id);
   document.getElementById("profileFollowBtn").onclick = () => toggleFollowReciter(reciter.id);
   document.getElementById("profileShareBtn").onclick = () => shareReciterProfile(reciter.id);
+  document.getElementById("profileAdminPhotoBtn")?.addEventListener("click", () => triggerAdminUploadReciterPhoto(reciter.id));
 
   // آخر تلاوات القارئ
   const khWrap = document.getElementById("profileKhashiaWrap");
@@ -3469,18 +3556,30 @@ function renderHomePage() {
       <span class="kpi-value">${khatmahPct}</span>
     </div>`;
 
-  // --- 4: أشهر القراء ---
+  // --- 4: القراء المميزون والأصوات النادرة مع زر «عرض المزيد» + زر رفع الصورة للمشرف ---
   const recGrid = document.getElementById("homeRecitersGrid");
-  recGrid.innerHTML = getOrderedReciters().map((r) => {
+  const allOrderedRecs = getOrderedReciters();
+  const visibleHomeRecs = allOrderedRecs.slice(0, homeRecitersVisibleCount);
+  const isHomeAdm = isReciterPhotoAdmin();
+
+  recGrid.innerHTML = visibleHomeRecs.map((r) => {
     const listens = reciterListens[r.id] || 0;
     return `
       <div class="home-reciter-card" data-home-reciter="${r.id}">
-      ${r.id === pinnedReciterId ? `<span class="home-pin-badge" title="القارئ المثبّت">📌</span>` : ""}
+        ${r.id === pinnedReciterId ? `<span class="home-pin-badge" title="القارئ المثبّت">📌</span>` : ""}
+        ${isHomeAdm ? `<button type="button" class="adm-avatar-fab" data-admin-upload-avatar="${r.id}" title="رفع صورة لـ ${r.short}">${CAMERA_BTN_SVG}</button>` : ""}
         ${buildAvatarHtml(r)}
         <div class="surah-name">${r.short}</div>
         <div class="surah-meta">${listens > 0 ? `${listens} استماع` : r.country}</div>
       </div>`;
   }).join("");
+
+  recGrid.querySelectorAll("[data-admin-upload-avatar]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      triggerAdminUploadReciterPhoto(btn.dataset.adminUploadAvatar);
+    });
+  });
 
   recGrid.querySelectorAll("[data-home-reciter]").forEach((card) => {
     card.addEventListener("click", () => {
@@ -3488,6 +3587,39 @@ function renderHomePage() {
       openReciterProfile(card.dataset.homeReciter);
     });
   });
+
+  let homeMoreBar = document.getElementById("homeRecitersMoreBar");
+  if (!homeMoreBar) {
+    homeMoreBar = document.createElement("div");
+    homeMoreBar.id = "homeRecitersMoreBar";
+    homeMoreBar.className = "home-reciters-more-bar";
+    recGrid.insertAdjacentElement("afterend", homeMoreBar);
+  }
+  const remHome = allOrderedRecs.length - visibleHomeRecs.length;
+  if (remHome > 0) {
+    homeMoreBar.innerHTML = `
+      <button type="button" class="home-more-btn" id="homeRecitersMoreBtn">عرض المزيد من القراء (+${remHome} قارئ) ▾</button>
+      ${homeRecitersVisibleCount > 8 ? `<button type="button" class="home-more-btn secondary" id="homeRecitersLessBtn">عرض أقل ▴</button>` : ""}
+      <button type="button" class="home-more-btn secondary" id="homeRecitersAllTabBtn">البحث والدليل الكامل ←</button>
+    `;
+    document.getElementById("homeRecitersMoreBtn").onclick = () => {
+      homeRecitersVisibleCount = Math.min(allOrderedRecs.length, homeRecitersVisibleCount + 16);
+      renderHomePage();
+    };
+  } else if (allOrderedRecs.length > 8) {
+    homeMoreBar.innerHTML = `
+      <button type="button" class="home-more-btn secondary" id="homeRecitersLessBtn">عرض أقل ▴</button>
+      <button type="button" class="home-more-btn" id="homeRecitersAllTabBtn">البحث في كل القراء (${allOrderedRecs.length}) ←</button>
+    `;
+  } else {
+    homeMoreBar.innerHTML = "";
+  }
+  document.getElementById("homeRecitersLessBtn")?.addEventListener("click", () => {
+    homeRecitersVisibleCount = 8;
+    renderHomePage();
+    recGrid.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
+  document.getElementById("homeRecitersAllTabBtn")?.addEventListener("click", () => switchTab("reciters"));
 
   // --- 9: التلاوات المختارة يومياً (تتجدد تلقائياً كل يوم) ---
   const today = new Date();
@@ -4927,15 +5059,29 @@ async function resolveMuallimServers() {
         break;
       }
     }
-    // التحقق التلقائي من سيرفرات القراء الجدد من MP3Quran API
- RECITERS.forEach((rec) => {
-   if (!rec.apiMatch) return;
-   const found = list.find((x) => x.name.includes(rec.apiMatch));
-   const moshaf = found?.moshaf?.find((m) => m.surah_total >= 114) || found?.moshaf?.[0];
-   if (moshaf?.server) {
-     rec.server = moshaf.server.endsWith("/") ? moshaf.server : moshaf.server + "/";
-   }
- });
+    // التحقق التلقائي الذكي من سيرفرات جميع القراء من MP3Quran API مع تطبيع الحروف وحفظ الكاش
+    const normAr = (t) => String(t || "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/\s+/g, " ").trim();
+    const srvCache = {};
+    RECITERS.forEach((rec) => {
+      if (!rec.apiMatch) return;
+      const keys = Array.isArray(rec.apiMatch) ? rec.apiMatch : [rec.apiMatch];
+      const found = list.find((x) => {
+        const xn = normAr(x.name);
+        return keys.some((k) => xn.includes(normAr(k)));
+      });
+      if (!found || !Array.isArray(found.moshaf) || !found.moshaf.length) return;
+      const moshaf =
+        found.moshaf.find((m) => normAr(m.name).includes("حفص") && Number(m.surah_total) >= 114) ||
+        found.moshaf.find((m) => Number(m.surah_total) >= 114) ||
+        found.moshaf.find((m) => normAr(m.name).includes("حفص")) ||
+        found.moshaf[0];
+      if (moshaf?.server) {
+        const cleanSrv = moshaf.server.endsWith("/") ? moshaf.server : (moshaf.server + "/");
+        rec.server = cleanSrv;
+        srvCache[rec.id] = cleanSrv;
+      }
+    });
+    try { localStorage.setItem(MP3Q_SERVERS_CACHE_KEY, JSON.stringify(srvCache)); } catch {}
   } catch (e) {
     console.warn("MP3Quran lookup skipped, QDC fallback ready", e);
   }
