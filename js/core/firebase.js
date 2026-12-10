@@ -380,6 +380,7 @@ export function subscribeMemorials(callback) {
 export async function createMemorialItem(data) {
   await addDoc(collection(db, "memorials"), {
     ...data,
+    status: data.status === "pending" ? "pending" : "approved",
     istighfarCount: 0,
     rahmaCount: 0,
     fatihaCount: 0,

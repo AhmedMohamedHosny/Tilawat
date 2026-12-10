@@ -653,6 +653,7 @@
       "}",
       ".fpro-fab:hover { transform: translateY(-2px); border-color: #f4d88c; }",
       ".fpro-fab:active { transform: scale(0.94); }",
+      ".fpro-fab.fpro-home-hidden { display: none !important; }",
       ".fpro-fab-seal {",
       "  width: 30px; height: 30px; border-radius: 50%;",
       "  background: linear-gradient(135deg, #eccd82, #b88b3a);",
@@ -1202,13 +1203,27 @@
       const pl = document.getElementById("audioPlayerBar");
       const visible = Boolean(pl && !pl.classList.contains("hidden") && !pl.classList.contains("collapsed"));
       document.body.classList.toggle("fpro-has-player", visible);
+
+      // إظهار زر «اسأل فقيهاً» العائم في الصفحة الرئيسية (#tab-home) فقط وإخفاؤه في جميع التبويبات الأخرى
+      const homeTab = document.getElementById("tab-home");
+      const fab = document.getElementById("fproFabBtn");
+      if (fab && homeTab) {
+        const isHomeActive = homeTab.classList.contains("active");
+        fab.classList.toggle("fpro-home-hidden", !isHomeActive);
+      }
     };
     sync();
     const pl = document.getElementById("audioPlayerBar");
     if (pl) {
-      const obs = new MutationObserver(sync);
-      obs.observe(pl, { attributes: true, attributeFilter: ["class"] });
+      new MutationObserver(sync).observe(pl, { attributes: true, attributeFilter: ["class"] });
     }
+    const homeTab = document.getElementById("tab-home");
+    if (homeTab) {
+      new MutationObserver(sync).observe(homeTab, { attributes: true, attributeFilter: ["class"] });
+    }
+    document.addEventListener("click", (e) => {
+      if (e.target.closest("[data-tab], [data-go-tab]")) setTimeout(sync, 30);
+    });
   }
 
   function mountWidget() {
@@ -1343,13 +1358,6 @@
     if (subNav) {
       subNav.querySelector('[data-isub="aifatwa"]')?.remove();
       subNav.querySelector('[data-isub-fatwa-modal="1"]')?.remove();
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "lib-sub-btn";
-      btn.dataset.isubFatwaModal = "1";
-      btn.textContent = "اسأل فقيهاً";
-      btn.onclick = openDrawer;
-      subNav.appendChild(btn);
     }
 
     syncSavedBadge();
