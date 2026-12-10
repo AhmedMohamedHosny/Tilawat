@@ -25,7 +25,10 @@ getUserProfileData,
   subscribeSiteBanner,
   updateUserDisplayName,
   subscribeUmmahPulse,
-  incrementUmmahPulse
+  incrementUmmahPulse,
+  createSadaqahCampaign,
+  subscribeSadaqahCampaign,
+  incrementSadaqahCampaign
 } from "./firebase.js";
 import { initDashboard } from "./dashboard.js";
 
@@ -571,6 +574,7 @@ document.querySelectorAll(".nav-btn").forEach((btn) => {
 
 // ================= 3. TOAST HELPER =================
 let toastTimer = null;
+window.showToast = showToast;
 function showToast(msg) {
   const el = document.getElementById("toast");
   el.textContent = msg;

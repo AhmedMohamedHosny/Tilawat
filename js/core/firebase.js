@@ -269,3 +269,29 @@ export async function incrementUmmahPulse(dateKey, delta = 1, meta = {}) {
     { merge: true }
   );
 }
+
+// --- حملات الصدقة الجارية بالذكر والصلاة على النبي والقرآن (v88) ---
+export async function createSadaqahCampaign(payload) {
+  const ref = await addDoc(collection(db, "group_khatmahs"), {
+    ...payload,
+    count: 0,
+    createdAt: serverTimestamp()
+  });
+  return ref.id;
+}
+
+export function subscribeSadaqahCampaign(id, callback) {
+  return onSnapshot(
+    doc(db, "group_khatmahs", id),
+    (snap) => callback(snap.exists() ? { id: snap.id, ...snap.data() } : null),
+    () => callback(null)
+  );
+}
+
+export async function incrementSadaqahCampaign(id, delta = 1) {
+  await setDoc(
+    doc(db, "group_khatmahs", id),
+    { count: increment(delta), updatedAt: serverTimestamp() },
+    { merge: true }
+  );
+}
