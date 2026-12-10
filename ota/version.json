@@ -1,6 +1,6 @@
 {
-  "version": "v81",
-  "notes": "إعادة تصميم لوحة المايك والتسميع بتبويبات عربية واضحة + إظهار آخر سطر في المصحف بالكامل + ميزات سماع الآية واللمحة وأول كلمة والتخطي وسجل الجلسات والتسميع من أي آية",
+  "version": "v84",
+  "notes": "تطوير مساعد الفتاوى الشرعية (AI Fatwa Pro): علامة عائمة فخمة أسفل اليمين + نافذة محادثة زجاجية بذاكرة سياق + سؤال بالصوت + حفظ الفتاوى أوفلاين + تصدير كبطاقة صورة PNG + 4 طبقات ذكاء اصطناعي",
   "files": [
     "channel-admin.html",
     "channel.html",
@@ -15,6 +15,7 @@
     "js/channel/channel-fx.js",
     "js/channel/channel-offline.js",
     "js/channel/channel-ramadaniyat.js",
+    "js/core/ai-fatwa-pro.js",
     "js/core/dashboard.js",
     "js/core/downloader.js",
     "js/core/firebase.js",

@@ -1,18 +1,4 @@
-const fs = require("fs");
-
-function patchFile(filePath, mutator) {
-  const raw = fs.readFileSync(filePath, "utf8");
-  const normalized = raw.replace(/\r\n/g, "\n");
-  const updated = mutator(normalized);
-  fs.writeFileSync(filePath, updated, "utf8");
-  console.log("✅ تم تحديث:", filePath);
-}
-
-// ============================================================================
-// 1. استبدال js/core/ai-fatwa-pro.js بالنسخة الاحترافية الكاملة (v84)
-//    (زر عائم سفلي يمين + نافذة محادثة زجاجية + ذاكرة حوار + صوت + صورة PNG + حفظ أوفلاين)
-// ============================================================================
-const AI_FATWA_V84 = String.raw`// js/core/ai-fatwa-pro.js — مساعد الفتاوى الشرعية بالذكاء الاصطناعي الاحترافي + زر عائم سفلي يمين (v84)
+// js/core/ai-fatwa-pro.js — مساعد الفتاوى الشرعية بالذكاء الاصطناعي الاحترافي + زر عائم سفلي يمين (v84)
 (function () {
   "use strict";
   if (window.__TILAWAT_AI_FATWA_V84__) return;
@@ -929,45 +915,3 @@ const AI_FATWA_V84 = String.raw`// js/core/ai-fatwa-pro.js — مساعد الف
     setTimeout(mountAiFatwaWidget, 140);
   }
 })();
-`;
-
-fs.writeFileSync("js/core/ai-fatwa-pro.js", AI_FATWA_V84, "utf8");
-console.log("✅ تم تحديث: js/core/ai-fatwa-pro.js (v84)");
-
-// ============================================================================
-// 2. إضافته في index.html و hadith.html لظهور الزر العائم أسفل اليمين في المكتبة أيضاً
-// ============================================================================
-["index.html", "hadith.html"].forEach((page) => {
-  if (fs.existsSync(page)) {
-    patchFile(page, (html) => {
-      if (!html.includes("js/core/ai-fatwa-pro.js")) {
-        html = html.replace("</body>", '  <script src="js/core/ai-fatwa-pro.js"></script>\n</body>');
-      }
-      return html;
-    });
-  }
-});
-
-// ============================================================================
-// 3. رفع الإصدار إلى v84 في sw.js و ota/version.json (يصل تلقائياً عبر OTA)
-// ============================================================================
-patchFile("sw.js", (code) => {
-  code = code.replace(/tilawat-app-shell-v\d+/, "tilawat-app-shell-v84");
-  if (!code.includes("js/core/ai-fatwa-pro.js")) {
-    code = code.replace("'./js/core/script.js',", "'./js/core/script.js',\n  './js/core/ai-fatwa-pro.js',");
-  }
-  return code;
-});
-
-patchFile("ota/version.json", (code) => {
-  const vj = JSON.parse(code);
-  vj.version = "v84";
-  vj.notes = "تطوير مساعد الفتاوى الشرعية (AI Fatwa Pro): علامة عائمة فخمة أسفل اليمين + نافذة محادثة زجاجية بذاكرة سياق + سؤال بالصوت + حفظ الفتاوى أوفلاين + تصدير كبطاقة صورة PNG + 4 طبقات ذكاء اصطناعي";
-  if (Array.isArray(vj.files) && !vj.files.includes("js/core/ai-fatwa-pro.js")) {
-    vj.files.push("js/core/ai-fatwa-pro.js");
-    vj.files.sort();
-  }
-  return JSON.stringify(vj, null, 2) + "\n";
-});
-
-console.log("🎉 تم تنفيذ التحديث الاحترافي v84 (علامة فتاوى AI العائمة أسفل اليمين) بنجاح 100%!");
