@@ -76,10 +76,25 @@
     }
   ];
 
-  let cloudAdhanConfig = { overrides: {}, extra: [] };
+  let cloudAdhanConfig = { overrides: {}, extra: [], stageConfig: {} };
+  const DEFAULT_STAGE_CONFIG = {
+    videoUrl: "",
+    videoOpacity: 0.78,
+    showVideo: true,
+    showMotes: false,
+    showCelestial: false,
+    showLanterns: false,
+    showMosque: false,
+    showStarsClouds: false,
+    showEmblem: true,
+    showPostDua: true
+  };
+  function getStageConfig() {
+    return { ...DEFAULT_STAGE_CONFIG, ...(cloudAdhanConfig.stageConfig || {}) };
+  }
   try {
     const cached = JSON.parse(localStorage.getItem(CLOUD_ADHAN_CACHE_KEY) || "null");
-    if (cached && typeof cached === "object") cloudAdhanConfig = { overrides: cached.overrides || {}, extra: Array.isArray(cached.extra) ? cached.extra : [] };
+    if (cached && typeof cached === "object") cloudAdhanConfig = { overrides: cached.overrides || {}, extra: Array.isArray(cached.extra) ? cached.extra : [], stageConfig: cached.stageConfig || {} };
   } catch {}
 
   let MUEZZINS = [];
@@ -115,10 +130,11 @@
     if (!api || typeof api.load !== "function") return;
     try {
       const data = await api.load();
-      if (data && (data.overrides || data.extra)) {
+      if (data && (data.overrides || data.extra || data.stageConfig)) {
         cloudAdhanConfig = {
           overrides: data.overrides || {},
-          extra: Array.isArray(data.extra) ? data.extra : []
+          extra: Array.isArray(data.extra) ? data.extra : [],
+          stageConfig: data.stageConfig || {}
         };
         try { localStorage.setItem(CLOUD_ADHAN_CACHE_KEY, JSON.stringify(cloudAdhanConfig)); } catch {}
         rebuildMuezzinsList();
@@ -221,19 +237,20 @@
   ];
 
   const TP_SVG = {
-    pin: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>',
-    dome: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3c-2.8 2.4-5 4.8-5 8v9h10v-9c0-3.2-2.2-5.6-5-8Z"/><path d="M3 20h18"/><path d="M5 20v-7l1-2 1 2v7"/><path d="M17 20v-7l1-2 1 2v7"/></svg>',
-    bellOn: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
-    bellOff: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5"/><path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><line x1="2" y1="2" x2="22" y2="22"/></svg>',
-    play: '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5.5v13l11-6.5-11-6.5Z"/></svg>',
-    stop: '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
-    sliders: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg>',
-    fajr: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
-    sunrise: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v4m-7.07 4.93 1.41 1.41M2 18h20m-2.93-7.07-1.41 1.41M16 18a4 4 0 0 0-8 0"/></svg>',
-    dhuhr: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
-    asr: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="10" r="3.5"/><path d="M12 3v1.5M5.5 6.5l1.2 1.2M18.5 6.5l-1.2 1.2M3 16h18M6 20h12"/></svg>',
-    maghrib: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 10V4m4 10 1.5-1.5M8 14l-1.5-1.5M2 18h20M16 18a4 4 0 0 0-8 0M6 21h12"/></svg>',
-    isha: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/><path d="M19 3v4M21 5h-4"/></svg>'
+    pin: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg>',
+    dome: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4c-3.2 2.2-5 4.8-5 8v8h10v-8c0-3.2-1.8-5.8-5-8Z"/><path d="M3 20h18"/><path d="M12 2v2"/></svg>',
+    bellOn: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
+    bellOff: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5"/><path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><line x1="2" y1="2" x2="22" y2="22"/></svg>',
+    play: '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5L8 5.5Z"/></svg>',
+    stop: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>',
+    hide: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>',
+    sliders: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg>',
+    fajr: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
+    sunrise: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v3m-7.07 4.93 1.41 1.41M2 18h20m-2.93-7.07-1.41 1.41M16 18a4 4 0 0 0-8 0"/></svg>',
+    dhuhr: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
+    asr: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="11" r="3.5"/><path d="M12 4v1.5M5.8 7.2l1.1 1.1M18.2 7.2l-1.1 1.1M3 17h18M7 20.5h10"/></svg>',
+    maghrib: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10V4m4 10 1.4-1.4M8 14l-1.4-1.4M2 18h20M16 18a4 4 0 0 0-8 0M6 21h12"/></svg>',
+    isha: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/><path d="M19 3v3.5M20.75 4.75h-3.5"/></svg>'
   };
 
   const PRAYERS_META = [
@@ -1019,21 +1036,57 @@
             <div id="tpMuezzinsList" style="display:flex; flex-direction:column; gap:7px;"></div>
           </div>
 
-                    <div id="tpAdhanVideoBox" style="display:flex; flex-direction:column; gap:8px; padding:12px; border-radius:14px; background:rgba(255,255,255,0.04); border:1px solid rgba(224,190,116,0.28);">
-            <label style="display:flex; align-items:center; justify-content:space-between; cursor:pointer;">
-              <strong style="font-size:12.5px; color:#f4d88c;">🎬 خلفية الفيديو الحية أثناء الأذان</strong>
-              <input type="checkbox" id="tpAdhanVideoEnableChk" style="width:18px; height:18px; accent-color:#e0be74;" />
-            </label>
-            <div style="font-size:11px; color:rgba(247,243,232,0.72); line-height:1.5;">
-              يعرض فيديو حقيقي متناغم مع كل صلاة (من مكتبة المنصة) مع بديل SVG تلقائي بدون إنترنت، ويمكنك رفع فيديو مسجد خاص بك:
+          <div id="tpAdminStageBox" style="display:none; flex-direction:column; gap:10px; padding:13px; border-radius:15px; background:linear-gradient(155deg, rgba(224,190,116,0.12), rgba(7,24,18,0.85)); border:1px solid rgba(224,190,116,0.42);">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+              <strong style="font-size:13px; color:#f4d88c; display:inline-flex; align-items:center; gap:6px;">
+                ${TP_SVG.sliders}<span>تحكم المشرف في مظهر وفيديو الأذان (للجميع)</span>
+              </strong>
+              <button type="button" class="tp-mini-btn" id="tpAdminPreviewStageBtn" style="border-color:rgba(16,185,129,0.5); color:#6ee7b7;">▶ معاينة الشاشة</button>
+            </div>
+            <div style="font-size:11px; color:rgba(247,243,232,0.72); line-height:1.55;">
+              اختر فيديو طويل لخلفية الأذان وتحكم في إظهار أو إخفاء كل عنصر (الفقاعات، الهلال، الفوانيس، المسجد، النجوم) — يُحفظ في السحابة ويُطبّق فوراً لجميع المستخدمين:
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <input type="url" id="tpCustomAdhanVideoInp" class="input-select" placeholder="رابط فيديو مسجد MP4 مباشر (اختياري)..." style="flex:1; min-width:170px; direction:ltr; font-size:11.5px;" />
-              <button type="button" class="tp-mini-btn" id="tpUploadAdhanVideoBtn">☁️ رفع فيديو مسجد</button>
-              <button type="button" class="tp-mini-btn" id="tpClearAdhanVideoBtn" title="استخدام فيديوهات المنصة التلقائية">↺ افتراضي</button>
-              <input type="file" id="tpAdhanVideoFileInp" accept="video/*" style="display:none;" />
+              <input type="url" id="tpAdminStageVideoInp" class="input-select" placeholder="رابط فيديو طويل MP4 للخلفية (اختياري)..." style="flex:1; min-width:170px; direction:ltr; font-size:11.5px;" />
+              <button type="button" class="tp-mini-btn" id="tpAdminUploadVideoBtn" style="border-color:rgba(224,190,116,0.55); color:#f4d88c;">☁️ رفع فيديو طويل</button>
+              <button type="button" class="tp-mini-btn" id="tpAdminClearVideoBtn" style="color:#fca5a5; border-color:rgba(239,68,68,0.4);">✕ إزالة الفيديو</button>
+              <input type="file" id="tpAdminStageVideoFileInp" accept="video/*" style="display:none;" />
             </div>
-            <div id="tpAdhanVideoProg" style="display:none; font-size:11.5px; color:#6ee7b7; font-weight:700;">جاري رفع فيديو المسجد 0%...</div>
+            <div id="tpAdminStageVideoProg" style="display:none; font-size:11.5px; color:#6ee7b7; font-weight:700;">جاري رفع الفيديو 0%...</div>
+
+            <div style="display:flex; align-items:center; gap:8px; font-size:11.5px; color:#f4d88c;">
+              <span>وضوح الفيديو الخلفي:</span>
+              <input type="range" id="tpAdminVideoOpacityRng" min="0.35" max="1" step="0.05" value="0.78" style="flex:1; accent-color:#e0be74;" />
+              <span id="tpAdminVideoOpacityVal" style="min-width:34px; text-align:center; font-weight:800;">78%</span>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:7px; font-size:11.5px;">
+              <label style="display:flex; align-items:center; gap:7px; padding:7px 9px; border-radius:10px; background:rgba(255,255,255,0.04); cursor:pointer;">
+                <input type="checkbox" id="tpAdmShowVideoChk" style="accent-color:#e0be74;" /><span>تشغيل الفيديو الخلفي</span>
+              </label>
+              <label style="display:flex; align-items:center; gap:7px; padding:7px 9px; border-radius:10px; background:rgba(255,255,255,0.04); cursor:pointer;">
+                <input type="checkbox" id="tpAdmShowMotesChk" style="accent-color:#e0be74;" /><span>الفقاعات الصاعدة</span>
+              </label>
+              <label style="display:flex; align-items:center; gap:7px; padding:7px 9px; border-radius:10px; background:rgba(255,255,255,0.04); cursor:pointer;">
+                <input type="checkbox" id="tpAdmShowCelestialChk" style="accent-color:#e0be74;" /><span>الهلال والشمس</span>
+              </label>
+              <label style="display:flex; align-items:center; gap:7px; padding:7px 9px; border-radius:10px; background:rgba(255,255,255,0.04); cursor:pointer;">
+                <input type="checkbox" id="tpAdmShowLanternsChk" style="accent-color:#e0be74;" /><span>الفوانيس المعلقة</span>
+              </label>
+              <label style="display:flex; align-items:center; gap:7px; padding:7px 9px; border-radius:10px; background:rgba(255,255,255,0.04); cursor:pointer;">
+                <input type="checkbox" id="tpAdmShowMosqueChk" style="accent-color:#e0be74;" /><span>رسم المسجد والقباب</span>
+              </label>
+              <label style="display:flex; align-items:center; gap:7px; padding:7px 9px; border-radius:10px; background:rgba(255,255,255,0.04); cursor:pointer;">
+                <input type="checkbox" id="tpAdmShowStarsChk" style="accent-color:#e0be74;" /><span>النجوم والغيوم</span>
+              </label>
+              <label style="display:flex; align-items:center; gap:7px; padding:7px 9px; border-radius:10px; background:rgba(255,255,255,0.04); cursor:pointer;">
+                <input type="checkbox" id="tpAdmShowEmblemChk" style="accent-color:#e0be74;" /><span>الأيقونة المركزية</span>
+              </label>
+              <label style="display:flex; align-items:center; gap:7px; padding:7px 9px; border-radius:10px; background:rgba(255,255,255,0.04); cursor:pointer;">
+                <input type="checkbox" id="tpAdmShowPostDuaChk" style="accent-color:#e0be74;" /><span>دعاء ما بعد الأذان</span>
+              </label>
+            </div>
+            <button type="button" class="tp-mini-btn" id="tpAdminSaveStageCfgBtn" style="width:100%; padding:10px; border-radius:11px; background:linear-gradient(135deg, #eccd82, #c19442); color:#061b14; border:none; font-weight:900; font-size:12.5px;">✓ حفظ ونشر مظهر الأذان لجميع المستخدمين</button>
           </div>
 
           <div id="tpAndroidPermsBox" style="display:flex; flex-direction:column; gap:8px; padding:12px; border-radius:14px; background:linear-gradient(145deg, rgba(224,190,116,0.11), rgba(6,22,17,0.85)); border:1px solid rgba(224,190,116,0.38);">
@@ -1166,76 +1219,89 @@
         }
       });
 
-      document.getElementById("tpAdhanVideoEnableChk")?.addEventListener("change", (e) => {
-        settings.adhanVideoEnabled = e.target.checked;
-        saveSettings();
+      const collectAdminStageForm = () => ({
+        videoUrl: (document.getElementById("tpAdminStageVideoInp")?.value || "").trim(),
+        videoOpacity: Number(document.getElementById("tpAdminVideoOpacityRng")?.value || 0.78),
+        showVideo: Boolean(document.getElementById("tpAdmShowVideoChk")?.checked),
+        showMotes: Boolean(document.getElementById("tpAdmShowMotesChk")?.checked),
+        showCelestial: Boolean(document.getElementById("tpAdmShowCelestialChk")?.checked),
+        showLanterns: Boolean(document.getElementById("tpAdmShowLanternsChk")?.checked),
+        showMosque: Boolean(document.getElementById("tpAdmShowMosqueChk")?.checked),
+        showStarsClouds: Boolean(document.getElementById("tpAdmShowStarsChk")?.checked),
+        showEmblem: Boolean(document.getElementById("tpAdmShowEmblemChk")?.checked),
+        showPostDua: Boolean(document.getElementById("tpAdmShowPostDuaChk")?.checked)
       });
 
-      document.getElementById("tpCustomAdhanVideoInp")?.addEventListener("change", (e) => {
-        settings.customAdhanVideoUrl = e.target.value.trim();
-        saveSettings();
-        toast("تم حفظ رابط فيديو المسجد لخلفية الأذان ✓");
-      });
+      const persistAdminStageCfg = async (msg) => {
+        if (!isCurrentUserAdhanAdmin()) return toast("هذا التحكم متاح لحساب المشرف فقط.");
+        cloudAdhanConfig.stageConfig = collectAdminStageForm();
+        try { localStorage.setItem(CLOUD_ADHAN_CACHE_KEY, JSON.stringify(cloudAdhanConfig)); } catch {}
+        try {
+          if (window.__TILAWAT_CLOUD_ADHAN__?.save) {
+            await window.__TILAWAT_CLOUD_ADHAN__.save(cloudAdhanConfig);
+          }
+          const openOv = document.getElementById("tilawatCinematicAdhanOverlay");
+          if (openOv && !openOv.classList.contains("hidden")) {
+            applyAdhanStageTheme(adhanStageActiveKey);
+          }
+          toast(msg || "✓ تم حفظ ونشر مظهر وفيديو الأذان للجميع");
+        } catch {
+          toast("تم الحفظ محلياً — تأكد من الاتصال بالسحابة للنشر للجميع.");
+        }
+      };
 
-      document.getElementById("tpClearAdhanVideoBtn")?.addEventListener("click", () => {
-        settings.customAdhanVideoUrl = "";
-        saveSettings();
-        const inp = document.getElementById("tpCustomAdhanVideoInp");
+      document.getElementById("tpAdminVideoOpacityRng")?.addEventListener("input", (e) => {
+        const vEl = document.getElementById("tpAdminVideoOpacityVal");
+        if (vEl) vEl.textContent = Math.round(Number(e.target.value || 0.78) * 100) + "%";
+      });
+      document.getElementById("tpAdminSaveStageCfgBtn")?.addEventListener("click", () => persistAdminStageCfg());
+      document.getElementById("tpAdminClearVideoBtn")?.addEventListener("click", async () => {
+        const inp = document.getElementById("tpAdminStageVideoInp");
         if (inp) inp.value = "";
-        toast("تمت استعادة فيديوهات الأذان التلقائية ✓");
+        await persistAdminStageCfg("✓ تم إزالة فيديو الخلفية للجميع");
       });
-
-      document.getElementById("tpUploadAdhanVideoBtn")?.addEventListener("click", () => {
-        document.getElementById("tpAdhanVideoFileInp")?.click();
+      document.getElementById("tpAdminPreviewStageBtn")?.addEventListener("click", () => {
+        cloudAdhanConfig.stageConfig = collectAdminStageForm();
+        try { localStorage.setItem(CLOUD_ADHAN_CACHE_KEY, JSON.stringify(cloudAdhanConfig)); } catch {}
+        modal.classList.add("hidden");
+        openCinematicAdhanStage({ prayerKey: getNextPrayer()?.key || "Maghrib", muezzinId: settings.muezzinId, isPreview: true, playWebAudio: true });
       });
-
-      document.getElementById("tpAdhanVideoFileInp")?.addEventListener("change", (e) => {
+      document.getElementById("tpAdminUploadVideoBtn")?.addEventListener("click", () => {
+        if (!isCurrentUserAdhanAdmin()) return toast("هذا التحكم للمشرف فقط.");
+        document.getElementById("tpAdminStageVideoFileInp")?.click();
+      });
+      document.getElementById("tpAdminStageVideoFileInp")?.addEventListener("change", async (e) => {
         const file = e.target.files?.[0];
+        e.target.value = "";
         if (!file) return;
-        const prog = document.getElementById("tpAdhanVideoProg");
-        const btn = document.getElementById("tpUploadAdhanVideoBtn");
-        if (prog) { prog.style.display = "block"; prog.textContent = "جاري رفع فيديو المسجد 0%..."; }
+        const prog = document.getElementById("tpAdminStageVideoProg");
+        const btn = document.getElementById("tpAdminUploadVideoBtn");
+        if (prog) { prog.style.display = "block"; prog.textContent = "⏳ جاري رفع الفيديو الطويل للسحابة 0%..."; }
         if (btn) btn.disabled = true;
-        const fd = new FormData();
-        fd.append("file", file);
-        fd.append("upload_preset", "tilawat");
-        const xhr = new XMLHttpRequest();
-        xhr.open("POST", "https://api.cloudinary.com/v1_1/ng39glhi/video/upload");
-        xhr.upload.onprogress = (ev) => {
-          if (ev.lengthComputable && prog) {
-            prog.textContent = `جاري رفع فيديو المسجد ${Math.round((ev.loaded / ev.total) * 100)}%...`;
+        try {
+          const uploadFn = window.__TILAWAT_CLOUD_ADHAN__?.uploadAudio;
+          let rawUrl = "";
+          if (typeof uploadFn === "function") {
+            rawUrl = await uploadFn(file, (pct) => {
+              if (prog) prog.textContent = "⏳ جاري رفع الفيديو الطويل للسحابة " + pct + "%...";
+            });
+          } else {
+            throw new Error("خدمة الرفع غير جاهزة");
           }
-        };
-        xhr.onload = () => {
+          const optUrl = rawUrl
+            .replace("/video/upload/", "/video/upload/w_720,q_auto:good,ac_none,f_mp4/")
+            .replace(/\.(mov|webm|mkv|avi)$/i, ".mp4");
+          const inp = document.getElementById("tpAdminStageVideoInp");
+          if (inp) inp.value = optUrl;
+          const chk = document.getElementById("tpAdmShowVideoChk");
+          if (chk) chk.checked = true;
+          await persistAdminStageCfg("🎬 تم رفع الفيديو الطويل وتعيينه لخلفية الأذان للجميع ✓");
+        } catch (err) {
+          toast("تعذر رفع الفيديو: " + (err?.message || "تأكد من الاتصال بالإنترنت"));
+        } finally {
           if (btn) btn.disabled = false;
           if (prog) prog.style.display = "none";
-          try {
-            const res = JSON.parse(xhr.responseText);
-            if (res.secure_url) {
-              const optUrl = res.secure_url
-                .replace("/video/upload/", "/video/upload/w_720,q_auto:eco,ac_none,f_mp4/")
-                .replace(/\.(mov|webm|mkv|avi)$/i, ".mp4");
-              settings.customAdhanVideoUrl = optUrl;
-              settings.adhanVideoEnabled = true;
-              saveSettings();
-              const inp = document.getElementById("tpCustomAdhanVideoInp");
-              if (inp) inp.value = optUrl;
-              const chk = document.getElementById("tpAdhanVideoEnableChk");
-              if (chk) chk.checked = true;
-              toast("🎬 تم رفع فيديو المسجد وتفعيله لخلفية الأذان ✓");
-            } else {
-              toast("تعذر رفع الفيديو — جرّب ملف MP4 أصغر حجماً.");
-            }
-          } catch {
-            toast("تعذر قراءة رد سيرفر الرفع.");
-          }
-        };
-        xhr.onerror = () => {
-          if (btn) btn.disabled = false;
-          if (prog) prog.style.display = "none";
-          toast("فشل الاتصال بسيرفر الرفع.");
-        };
-        xhr.send(fd);
+        }
       });
 
       document.getElementById("tpSaveScheduleBtn")?.addEventListener("click", async () => {
@@ -1307,6 +1373,29 @@
     });
 
     refreshNativePermsStatusUI();
+    const admStageBox = document.getElementById("tpAdminStageBox");
+    if (admStageBox) {
+      const isAdm = isCurrentUserAdhanAdmin();
+      admStageBox.style.display = isAdm ? "flex" : "none";
+      if (isAdm) {
+        const sc = getStageConfig();
+        const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = Boolean(v); };
+        const vInp = document.getElementById("tpAdminStageVideoInp");
+        if (vInp) vInp.value = sc.videoUrl || "";
+        const rng = document.getElementById("tpAdminVideoOpacityRng");
+        if (rng) rng.value = String(sc.videoOpacity ?? 0.78);
+        const val = document.getElementById("tpAdminVideoOpacityVal");
+        if (val) val.textContent = Math.round((sc.videoOpacity ?? 0.78) * 100) + "%";
+        setChk("tpAdmShowVideoChk", sc.showVideo);
+        setChk("tpAdmShowMotesChk", sc.showMotes);
+        setChk("tpAdmShowCelestialChk", sc.showCelestial);
+        setChk("tpAdmShowLanternsChk", sc.showLanterns);
+        setChk("tpAdmShowMosqueChk", sc.showMosque);
+        setChk("tpAdmShowStarsChk", sc.showStarsClouds);
+        setChk("tpAdmShowEmblemChk", sc.showEmblem);
+        setChk("tpAdmShowPostDuaChk", sc.showPostDua);
+      }
+    }
     const list = document.getElementById("tpMuezzinsList");
     if (list) {
       const adminOn = isCurrentUserAdhanAdmin();
@@ -1548,622 +1637,331 @@
   }
 
 
-  // ================= 10. TILAWAT_CINEMATIC_ADHAN_STAGE (فيديو حقيقي + 100% SVG + تزامن دقيق مع صوت المؤذن) =================
+  // ================= 10. TILAWAT_CINEMATIC_ADHAN_STAGE (v95: مظهر مهذّب فاخر + تحكم المشرف الكامل + دعاء ما بعد الأذان كاملاً بعد انتهاء الأذان) =================
   const ADHAN_THEMES = {
     Fajr: {
       label: "الفجر",
       eyebrow: "الصلاة خير من النوم",
-      skyTop: "#071026",
-      skyMid: "#1b2b52",
-      skyHorizon: "#b96b59",
-      accent: "#f7d58b",
-      mosqueFill: "#07131d",
-      mosqueStroke: "#f7d58b",
-      stars: 85,
-      clouds: 4,
+      skyTop: "#060e1f",
+      skyMid: "#132340",
+      skyHorizon: "#5e3e3d",
+      accent: "#f3d58e",
+      mosqueFill: "#06111a",
+      mosqueStroke: "#f3d58e",
+      stars: 70,
+      clouds: 3,
       celestial: "dawn",
       lanterns: true,
-      motesColor: "rgba(255, 224, 155, 0.8)",
-      videoUrl: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373848/yfjt2ns2vavnkgcbgexq.mp4"
+      motesColor: "rgba(255, 224, 155, 0.72)",
+      videoUrl: ""
     },
     Dhuhr: {
       label: "الظهر",
       eyebrow: "حيّ على الصلاة • حيّ على الفلاح",
-      skyTop: "#0a3642",
-      skyMid: "#13656e",
-      skyHorizon: "#e4bc78",
-      accent: "#ffe8a3",
-      mosqueFill: "#082422",
-      mosqueStroke: "#f5d78c",
+      skyTop: "#072630",
+      skyMid: "#0e4952",
+      skyHorizon: "#8f794d",
+      accent: "#f7dfa0",
+      mosqueFill: "#061c1a",
+      mosqueStroke: "#f3d58e",
       stars: 0,
-      clouds: 6,
+      clouds: 4,
       celestial: "sunHigh",
       lanterns: false,
-      motesColor: "rgba(255, 245, 205, 0.85)",
-      videoUrl: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373870/allr5u8dkxvfmcbaja25.mp4"
+      motesColor: "rgba(255, 245, 205, 0.75)",
+      videoUrl: ""
     },
     Asr: {
       label: "العصر",
       eyebrow: "حافظوا على الصلوات والصلاة الوسطى",
-      skyTop: "#1f2438",
-      skyMid: "#6b4739",
-      skyHorizon: "#e7a252",
-      accent: "#ffd584",
-      mosqueFill: "#14181e",
-      mosqueStroke: "#f3c572",
-      stars: 14,
-      clouds: 5,
+      skyTop: "#141928",
+      skyMid: "#47322a",
+      skyHorizon: "#9c6d3b",
+      accent: "#f4ce82",
+      mosqueFill: "#101419",
+      mosqueStroke: "#efc272",
+      stars: 12,
+      clouds: 4,
       celestial: "sunLow",
       lanterns: false,
-      motesColor: "rgba(255, 210, 130, 0.85)",
-      videoUrl: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373875/a5kwkcpxcukcb6olvcnc.mp4"
+      motesColor: "rgba(255, 210, 130, 0.75)",
+      videoUrl: ""
     },
     Maghrib: {
       label: "المغرب",
       eyebrow: "غروب شمس النهار • أذان المغرب",
-      skyTop: "#140e29",
-      skyMid: "#5b2442",
-      skyHorizon: "#e56a43",
-      accent: "#ffb977",
-      mosqueFill: "#0e0c18",
-      mosqueStroke: "#f6b274",
-      stars: 45,
-      clouds: 5,
+      skyTop: "#100b1f",
+      skyMid: "#421d33",
+      skyHorizon: "#9e4933",
+      accent: "#f6b77b",
+      mosqueFill: "#0c0a14",
+      mosqueStroke: "#f4b072",
+      stars: 40,
+      clouds: 4,
       celestial: "sunset",
       lanterns: true,
-      motesColor: "rgba(255, 195, 135, 0.85)",
-      videoUrl: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373835/xykpkyjv2tkduxp5viby.mp4"
+      motesColor: "rgba(255, 195, 135, 0.75)",
+      videoUrl: ""
     },
     Isha: {
       label: "العشاء",
       eyebrow: "سكينة الليل • حان وقت صلاة العشاء",
-      skyTop: "#030c0b",
-      skyMid: "#09251e",
-      skyHorizon: "#134739",
+      skyTop: "#030b09",
+      skyMid: "#071f19",
+      skyHorizon: "#0f3a2f",
       accent: "#e7c980",
-      mosqueFill: "#04120e",
+      mosqueFill: "#03100c",
       mosqueStroke: "#e7c980",
-      stars: 110,
+      stars: 90,
       clouds: 3,
       celestial: "moon",
       lanterns: true,
-      motesColor: "rgba(242, 216, 145, 0.85)",
-      videoUrl: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373861/y0nhmdlp9wdiumtebzmc.mp4"
+      motesColor: "rgba(242, 216, 145, 0.75)",
+      videoUrl: ""
     }
   };
 
-  // المدة التقديرية الاحتياطية لكل مؤذن (تُستخدم فقط إذا كان الصوت يعمل من خدمة أندرويد بالخلفية)
   const MUEZZIN_EST_DURATION = {
     adhan_makkah: 195,
     adhan_afasy: 175,
     adhan_qatami: 185,
-    adhan_tilawat_calm: 185,
     adhan_madinah: 205,
     adhan_egypt: 215,
     adhan_aqsa: 190
   };
 
-  // خريطة التزامن النسبي الحقيقي لجمل الأذان الـ 12 (و الـ 14 للفجر) مع نسبة تقدم الصوت
-  function getAdhanTimeline(isFajr) {
-    if (isFajr) {
-      return [
-        { p: 0.00, text: "اللهُ أَكْبَرُ ، اللهُ أَكْبَرُ", part: "التكبير الأول" },
-        { p: 0.09, text: "اللهُ أَكْبَرُ ، اللهُ أَكْبَرُ", part: "التكبير الثاني" },
-        { p: 0.18, text: "أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللهُ", part: "الشهادة الأولى" },
-        { p: 0.27, text: "أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللهُ", part: "الشهادة الأولى" },
-        { p: 0.36, text: "أَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ اللهِ", part: "الشهادة الثانية" },
-        { p: 0.45, text: "أَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ اللهِ", part: "الشهادة الثانية" },
-        { p: 0.54, text: "حَيَّ عَلَى الصَّلَاةِ", part: "النداء للصلاة" },
-        { p: 0.61, text: "حَيَّ عَلَى الصَّلَاةِ", part: "النداء للصلاة" },
-        { p: 0.68, text: "حَيَّ عَلَى الْفَلَاحِ", part: "النداء للفلاح" },
-        { p: 0.75, text: "حَيَّ عَلَى الْفَلَاحِ", part: "النداء للفلاح" },
-        { p: 0.81, text: "الصَّلَاةُ خَيْرٌ مِنَ النَّوْمِ", part: "التثويب للفجر" },
-        { p: 0.86, text: "الصَّلَاةُ خَيْرٌ مِنَ النَّوْمِ", part: "التثويب للفجر" },
-        { p: 0.91, text: "اللهُ أَكْبَرُ ، اللهُ أَكْبَرُ", part: "ختام الأذان" },
-        { p: 0.955, text: "لَا إِلَهَ إِلَّا اللهُ", part: "كلمة التوحيد" }
-      ];
-    }
-    return [
-      { p: 0.00, text: "اللهُ أَكْبَرُ ، اللهُ أَكْبَرُ", part: "التكبير الأول" },
-      { p: 0.10, text: "اللهُ أَكْبَرُ ، اللهُ أَكْبَرُ", part: "التكبير الثاني" },
-      { p: 0.20, text: "أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللهُ", part: "الشهادة الأولى" },
-      { p: 0.30, text: "أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللهُ", part: "الشهادة الأولى" },
-      { p: 0.40, text: "أَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ اللهِ", part: "الشهادة الثانية" },
-      { p: 0.50, text: "أَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ اللهِ", part: "الشهادة الثانية" },
-      { p: 0.60, text: "حَيَّ عَلَى الصَّلَاةِ", part: "النداء للصلاة" },
-      { p: 0.68, text: "حَيَّ عَلَى الصَّلَاةِ", part: "النداء للصلاة" },
-      { p: 0.76, text: "حَيَّ عَلَى الْفَلَاحِ", part: "النداء للفلاح" },
-      { p: 0.83, text: "حَيَّ عَلَى الْفَلَاحِ", part: "النداء للفلاح" },
-      { p: 0.89, text: "اللهُ أَكْبَرُ ، اللهُ أَكْبَرُ", part: "ختام الأذان" },
-      { p: 0.945, text: "لَا إِلَهَ إِلَّا اللهُ", part: "كلمة التوحيد" }
-    ];
-  }
-
   let adhanStageRaf = null;
   let adhanStageClockTimer = null;
-  let adhanStagePhraseTimer = null;
+  let adhanStageNativeEndTimer = null;
   let adhanStageActiveKey = "Isha";
-  let adhanStageStartedAt = 0;
   let adhanStageMuezzinId = "adhan_makkah";
   let adhanStageUseWebAudio = true;
+  let adhanStageIsPostDua = false;
 
   function injectCinematicAdhanStyles() {
-    if (document.getElementById("tilawatCinematicAdhanStyles")) return;
+    document.getElementById("tilawatCinematicAdhanStyles")?.remove();
     const st = document.createElement("style");
     st.id = "tilawatCinematicAdhanStyles";
-    st.textContent = `
-      .tca-backdrop {
-        position: fixed;
-        inset: 0;
-        z-index: 99999;
-        direction: rtl;
-        color: #fff9ec;
-        overflow: hidden;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        background: #04100b;
-        animation: tcaFadeIn 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-      }
-      .tca-backdrop.hidden { display: none !important; }
-      @keyframes tcaFadeIn {
-        from { opacity: 0; transform: scale(1.03); }
-        to { opacity: 1; transform: scale(1); }
-      }
-      .tca-sky-bg {
-        position: absolute;
-        inset: 0;
-        z-index: 0;
-        transition: background 0.8s ease;
-      }
-      .tca-bg-video {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        z-index: 1;
-        opacity: 0;
-        filter: saturate(1.12) brightness(0.72);
-        transition: opacity 0.9s ease;
-        pointer-events: none;
-      }
-      .tca-bg-video.ready { opacity: 0.56; }
-      .tca-video-scrim {
-        position: absolute;
-        inset: 0;
-        z-index: 1;
-        background: linear-gradient(180deg, rgba(4, 14, 11, 0.56) 0%, rgba(4, 14, 11, 0.32) 45%, rgba(4, 14, 11, 0.82) 100%);
-        pointer-events: none;
-      }
-      .tca-canvas {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        z-index: 2;
-        pointer-events: none;
-      }
-      .tca-mosque-layer {
-        position: absolute;
-        inset: 0;
-        z-index: 3;
-        pointer-events: none;
-        opacity: 0.9;
-      }
-      .tca-mosque-layer svg {
-        width: 100%;
-        height: 100%;
-        display: block;
-      }
-      .tca-lantern-sway {
-        transform-origin: top center;
-        animation: tcaSway 4.2s ease-in-out infinite alternate;
-      }
-      .tca-lantern-sway.l2 { animation-duration: 5.1s; animation-delay: 0.6s; }
-      @keyframes tcaSway {
-        0% { transform: rotate(-3.2deg); }
-        100% { transform: rotate(3.2deg); }
-      }
-      .tca-sunrays {
-        transform-origin: 50% 42%;
-        animation: tcaSpinRays 38s linear infinite;
-      }
-      @keyframes tcaSpinRays {
-        from { transform: rotate(0deg); }
-        to { transform: rotate(360deg); }
-      }
-      .tca-content {
-        position: relative;
-        z-index: 5;
-        height: 100%;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        align-items: center;
-        padding: max(22px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom));
-        text-align: center;
-        overflow-y: auto;
-      }
-      .tca-top-strip {
-        width: 100%;
-        max-width: 560px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-      }
-      .tca-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        padding: 7px 14px;
-        border-radius: 999px;
-        background: rgba(5, 16, 13, 0.58);
-        border: 1px solid rgba(231, 201, 128, 0.42);
-        backdrop-filter: blur(12px);
-        font-size: 12px;
-        font-weight: 700;
-        color: #f7e6b7;
-      }
-      .tca-close-icon {
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
-        border: 1px solid rgba(255, 255, 255, 0.24);
-        background: rgba(5, 16, 13, 0.58);
-        color: #fff;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        backdrop-filter: blur(10px);
-      }
-      .tca-center {
-        width: 100%;
-        max-width: 560px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 11px;
-        margin: auto 0;
-        padding: 10px 0;
-      }
-      .tca-emblem-wrap {
-        position: relative;
-        width: 112px;
-        height: 112px;
-        display: grid;
-        place-items: center;
-      }
-      .tca-ring {
-        position: absolute;
-        inset: 0;
-        border-radius: 50%;
-        border: 1.5px solid rgba(231, 201, 128, 0.48);
-        animation: tcaPulseRing 2.6s ease-out infinite;
-      }
-      .tca-ring.r2 { animation-delay: 1.3s; }
-      @keyframes tcaPulseRing {
-        0% { transform: scale(0.86); opacity: 0.9; }
-        100% { transform: scale(1.52); opacity: 0; }
-      }
-      .tca-emblem-core {
-        width: 84px;
-        height: 84px;
-        border-radius: 50%;
-        background: radial-gradient(circle at 30% 25%, rgba(242, 214, 140, 0.34), rgba(5, 20, 15, 0.88));
-        border: 2px solid rgba(231, 201, 128, 0.78);
-        box-shadow: 0 0 40px rgba(231, 201, 128, 0.35);
-        display: grid;
-        place-items: center;
-      }
-      .tca-clock {
-        font-size: clamp(36px, 8vw, 54px);
-        font-weight: 900;
-        letter-spacing: 1px;
-        line-height: 1;
-        font-variant-numeric: tabular-nums;
-        text-shadow: 0 6px 26px rgba(0, 0, 0, 0.58);
-      }
-      .tca-eyebrow {
-        font-size: 13px;
-        font-weight: 800;
-        color: #f4d88c;
-      }
-      .tca-title {
-        font-family: "Amiri", serif;
-        font-size: clamp(29px, 6vw, 44px);
-        line-height: 1.2;
-        margin: 0;
-        background: linear-gradient(180deg, #ffffff 0%, #f4d68c 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.5));
-      }
-      .tca-muezzin {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        padding: 6px 16px;
-        border-radius: 999px;
-        background: rgba(6, 22, 17, 0.74);
-        border: 1px solid rgba(231, 201, 128, 0.42);
-        font-size: 13px;
-        font-weight: 700;
-        color: #a7f3d0;
-      }
-      .tca-phrase-wrap {
-        width: 100%;
-        max-width: 500px;
-        padding: 10px 18px 12px;
-        border-radius: 18px;
-        background: rgba(4, 15, 11, 0.64);
-        border: 1px solid rgba(231, 201, 128, 0.34);
-        backdrop-filter: blur(12px);
-      }
-      .tca-phrase-meta {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        font-size: 11px;
-        color: #e7c980;
-        font-weight: 700;
-        margin-bottom: 4px;
-      }
-      .tca-phrase-box {
-        font-family: "Amiri", serif;
-        font-size: clamp(20px, 4.4vw, 26px);
-        color: #fff8df;
-        line-height: 1.4;
-      }
-      .tca-phrase-bar {
-        margin-top: 8px;
-        height: 4px;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.14);
-        overflow: hidden;
-      }
-      .tca-phrase-fill {
-        height: 100%;
-        width: 2%;
-        background: linear-gradient(90deg, #e7c980, #6ee7b7);
-        transition: width 0.35s linear;
-      }
-      .tca-dua-card {
-        width: 100%;
-        max-width: 520px;
-        padding: 12px 16px;
-        border-radius: 18px;
-        background: rgba(4, 16, 12, 0.72);
-        border: 1px solid rgba(231, 201, 128, 0.3);
-        backdrop-filter: blur(14px);
-        text-align: right;
-      }
-      .tca-dua-head {
-        font-size: 11.5px;
-        font-weight: 800;
-        color: #e7c980;
-        margin-bottom: 4px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-      }
-      .tca-dua-text {
-        font-family: "Amiri", serif;
-        font-size: 15px;
-        line-height: 1.7;
-        color: #eef5f1;
-        margin: 0;
-      }
-      .tca-bottom {
-        width: 100%;
-        max-width: 520px;
-        display: flex;
-        flex-direction: column;
-        gap: 11px;
-        align-items: center;
-      }
-      .tca-scene-switcher {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        flex-wrap: wrap;
-      }
-      .tca-scene-btn {
-        padding: 6px 12px;
-        border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        background: rgba(5, 16, 13, 0.6);
-        color: #dcebe4;
-        font-family: inherit;
-        font-size: 11.5px;
-        font-weight: 700;
-        cursor: pointer;
-        backdrop-filter: blur(8px);
-      }
-      .tca-scene-btn.active {
-        background: linear-gradient(135deg, #f0d48d, #c5953c);
-        color: #081510;
-        border-color: transparent;
-        font-weight: 900;
-      }
-      .tca-actions-row {
-        width: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-      }
-      .tca-stop-btn {
-        flex: 1;
-        max-width: 310px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-        padding: 15px 24px;
-        border-radius: 999px;
-        border: none;
-        cursor: pointer;
-        background: linear-gradient(135deg, #f3d790 0%, #c6963c 100%);
-        color: #071510;
-        font-family: inherit;
-        font-size: 15px;
-        font-weight: 900;
-        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48), 0 0 0 4px rgba(231, 201, 128, 0.22);
-      }
-      .tca-mute-btn {
-        padding: 14px 18px;
-        border-radius: 999px;
-        border: 1px solid rgba(231, 201, 128, 0.44);
-        background: rgba(5, 18, 14, 0.72);
-        color: #f6e1aa;
-        font-family: inherit;
-        font-size: 13px;
-        font-weight: 800;
-        cursor: pointer;
-        backdrop-filter: blur(10px);
-      }
-      .tca-eq {
-        display: inline-flex;
-        align-items: flex-end;
-        gap: 3px;
-        height: 15px;
-      }
-      .tca-eq i {
-        width: 3px;
-        border-radius: 3px;
-        background: #6ee7b7;
-        animation: tcaEq 0.75s ease-in-out infinite alternate;
-      }
-      .tca-eq i:nth-child(2) { animation-delay: 0.2s; }
-      .tca-eq i:nth-child(3) { animation-delay: 0.4s; }
-      @keyframes tcaEq {
-        0% { height: 4px; }
-        100% { height: 15px; }
-      }
-    `;
+    st.textContent = [
+      ".tca-backdrop {",
+      "  position: fixed; inset: 0; z-index: 99999; direction: rtl; color: #fffaf0;",
+      "  overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;",
+      "  background: #04100b; animation: tcaFadeIn 0.42s cubic-bezier(0.22, 1, 0.36, 1);",
+      "}",
+      ".tca-backdrop.hidden { display: none !important; }",
+      "@keyframes tcaFadeIn { from { opacity: 0; } to { opacity: 1; } }",
+      ".tca-sky-bg { position: absolute; inset: 0; z-index: 0; transition: background 0.7s ease; }",
+      ".tca-bg-video {",
+      "  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;",
+      "  z-index: 1; opacity: 0; transition: opacity 0.85s ease; pointer-events: none;",
+      "}",
+      ".tca-bg-video.ready { opacity: var(--tca-vid-opacity, 0.78); }",
+      ".tca-video-scrim {",
+      "  position: absolute; inset: 0; z-index: 1; pointer-events: none;",
+      "  background: linear-gradient(180deg, rgba(4,12,10,0.62) 0%, rgba(4,12,10,0.34) 48%, rgba(4,12,10,0.84) 100%);",
+      "}",
+      ".tca-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }",
+      ".tca-mosque-layer { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0.86; }",
+      ".tca-mosque-layer svg { width: 100%; height: 100%; display: block; }",
+      ".tca-lantern-sway { transform-origin: top center; animation: tcaSway 4.2s ease-in-out infinite alternate; }",
+      ".tca-lantern-sway.l2 { animation-duration: 5.1s; animation-delay: 0.6s; }",
+      "@keyframes tcaSway { 0% { transform: rotate(-2.6deg); } 100% { transform: rotate(2.6deg); } }",
+      ".tca-sunrays { transform-origin: 50% 42%; animation: tcaSpinRays 40s linear infinite; }",
+      "@keyframes tcaSpinRays { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }",
+      "",
+      ".tca-content {",
+      "  position: relative; z-index: 5; height: 100%;",
+      "  display: flex; flex-direction: column; justify-content: space-between; align-items: center;",
+      "  padding: max(20px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom));",
+      "  text-align: center; overflow-y: auto;",
+      "}",
+      ".tca-top-strip {",
+      "  width: 100%; max-width: 520px; display: flex; align-items: center; justify-content: space-between; gap: 8px;",
+      "}",
+      ".tca-pill {",
+      "  display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 999px;",
+      "  background: rgba(6,18,14,0.52); border: 1px solid rgba(231,201,128,0.28);",
+      "  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);",
+      "  font-size: 11.5px; font-weight: 700; color: rgba(247,235,198,0.92);",
+      "}",
+      ".tca-top-btns { display: inline-flex; align-items: center; gap: 7px; }",
+      ".tca-icon-btn {",
+      "  width: 36px; height: 36px; border-radius: 50%;",
+      "  border: 1px solid rgba(255,255,255,0.2); background: rgba(6,18,14,0.52);",
+      "  color: rgba(255,250,240,0.9); display: inline-flex; align-items: center; justify-content: center;",
+      "  cursor: pointer; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);",
+      "  transition: transform 0.15s ease, border-color 0.15s ease;",
+      "}",
+      ".tca-icon-btn:active { transform: scale(0.92); }",
+      ".tca-icon-btn.adm { border-color: rgba(231,201,128,0.48); color: #f3d58e; }",
+      "",
+      ".tca-center {",
+      "  width: 100%; max-width: 500px; display: flex; flex-direction: column;",
+      "  align-items: center; gap: 12px; margin: auto 0; padding: 12px 0;",
+      "}",
+      ".tca-emblem-wrap {",
+      "  position: relative; width: 84px; height: 84px; display: grid; place-items: center; margin-bottom: 4px;",
+      "}",
+      ".tca-emblem-wrap.hidden { display: none !important; }",
+      ".tca-ring {",
+      "  position: absolute; inset: 0; border-radius: 50%;",
+      "  border: 1px solid rgba(231,201,128,0.34); animation: tcaPulseRing 3.2s ease-out infinite;",
+      "}",
+      "@keyframes tcaPulseRing { 0% { transform: scale(0.9); opacity: 0.7; } 100% { transform: scale(1.42); opacity: 0; } }",
+      ".tca-emblem-core {",
+      "  width: 68px; height: 68px; border-radius: 50%;",
+      "  background: radial-gradient(circle at 30% 25%, rgba(242,214,140,0.22), rgba(5,18,14,0.72));",
+      "  border: 1.4px solid rgba(231,201,128,0.62); box-shadow: 0 8px 28px rgba(0,0,0,0.38);",
+      "  display: grid; place-items: center; backdrop-filter: blur(10px);",
+      "}",
+      ".tca-clock {",
+      "  font-size: clamp(40px, 9.5vw, 60px); font-weight: 800; letter-spacing: 1px; line-height: 1;",
+      "  font-variant-numeric: tabular-nums; color: #fffcf4;",
+      "  text-shadow: 0 6px 26px rgba(0,0,0,0.52);",
+      "}",
+      ".tca-eyebrow { font-size: 12.5px; font-weight: 700; color: rgba(244,216,140,0.92); letter-spacing: 0.2px; }",
+      ".tca-title {",
+      "  font-family: 'Amiri', serif; font-size: clamp(32px, 7vw, 48px); line-height: 1.25; margin: 0;",
+      "  background: linear-gradient(180deg, #ffffff 0%, #f1d38a 100%);",
+      "  -webkit-background-clip: text; -webkit-text-fill-color: transparent;",
+      "  filter: drop-shadow(0 6px 20px rgba(0,0,0,0.5));",
+      "}",
+      ".tca-muezzin {",
+      "  display: inline-flex; align-items: center; gap: 8px; padding: 6px 15px; border-radius: 999px;",
+      "  background: rgba(6,20,16,0.56); border: 1px solid rgba(231,201,128,0.28);",
+      "  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);",
+      "  font-size: 12.5px; font-weight: 700; color: #d1fae5;",
+      "}",
+      ".tca-eq { display: inline-flex; align-items: flex-end; gap: 2.5px; height: 13px; }",
+      ".tca-eq i { width: 2.5px; border-radius: 3px; background: #6ee7b7; animation: tcaEq 0.78s ease-in-out infinite alternate; }",
+      ".tca-eq i:nth-child(2) { animation-delay: 0.22s; }",
+      ".tca-eq i:nth-child(3) { animation-delay: 0.44s; }",
+      "@keyframes tcaEq { 0% { height: 4px; } 100% { height: 13px; } }",
+      "",
+      "/* === شاشة دعاء ما بعد الأذان كاملاً (تظهر تلقائياً فور انتهاء الأذان) === */",
+      ".tca-post-dua-wrap {",
+      "  width: 100%; max-width: 490px; display: flex; flex-direction: column; gap: 11px;",
+      "  padding: 18px 16px; border-radius: 22px; text-align: right;",
+      "  background: rgba(6,20,16,0.78); border: 1px solid rgba(231,201,128,0.4);",
+      "  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);",
+      "  box-shadow: 0 20px 48px rgba(0,0,0,0.55); animation: tcaFadeIn 0.45s ease;",
+      "}",
+      ".tca-post-dua-wrap.hidden { display: none !important; }",
+      ".tca-post-dua-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid rgba(231,201,128,0.2); }",
+      ".tca-post-dua-hd h3 { margin: 0; font-size: 15px; color: #f3d58e; font-weight: 800; }",
+      ".tca-post-dua-hd span { font-size: 11px; color: #6ee7b7; font-weight: 700; }",
+      ".tca-dua-step { padding: 10px 12px; border-radius: 13px; background: rgba(255,255,255,0.045); border-right: 3px solid rgba(231,201,128,0.65); }",
+      ".tca-dua-step small { display: block; font-size: 11px; font-weight: 800; color: #e7c980; margin-bottom: 4px; }",
+      ".tca-dua-step p { margin: 0; font-family: 'Amiri', serif; font-size: 16.5px; line-height: 1.85; color: #fbf8f1; }",
+      ".tca-dua-tip { font-size: 11.5px; color: rgba(209,250,229,0.88); text-align: center; padding-top: 2px; }",
+      "",
+      "/* === كبسولة الأزرار السفلية المهذّبة والأنيقة === */",
+      ".tca-bottom { width: 100%; max-width: 380px; display: flex; flex-direction: column; align-items: center; gap: 8px; }",
+      ".tca-dock {",
+      "  width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 6px;",
+      "  padding: 5px; border-radius: 999px;",
+      "  background: rgba(6,18,14,0.66); border: 1px solid rgba(231,201,128,0.28);",
+      "  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);",
+      "  box-shadow: 0 12px 32px rgba(0,0,0,0.42);",
+      "}",
+      ".tca-dock-btn {",
+      "  height: 42px; padding: 0 12px; border-radius: 999px; border: 1px solid transparent;",
+      "  font-family: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer;",
+      "  display: inline-flex; align-items: center; justify-content: center; gap: 6px;",
+      "  transition: transform 0.14s ease, background 0.18s ease; white-space: nowrap;",
+      "}",
+      ".tca-dock-btn:active { transform: scale(0.95); }",
+      ".tca-dock-btn.stop {",
+      "  background: rgba(231,201,128,0.18); border-color: rgba(231,201,128,0.38); color: #f8e3ab;",
+      "}",
+      ".tca-dock-btn.hide {",
+      "  background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.12); color: rgba(245,241,230,0.88);",
+      "}",
+      ".tca-dock-btn.amen {",
+      "  grid-column: 1 / -1; background: linear-gradient(135deg, #eccd82, #c19442); color: #061b14; border: none;",
+      "}",
+      ".tca-dua-link-btn {",
+      "  border: none; background: transparent; color: rgba(243,213,142,0.78);",
+      "  font-family: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; padding: 4px 10px;",
+      "}"
+    ].join("\n");
     document.head.appendChild(st);
   }
 
-  function buildCinematicMosqueSvg(theme) {
+  function buildCinematicMosqueSvg(theme, cfg) {
+    const showCel = Boolean(cfg.showCelestial);
+    const showLan = Boolean(cfg.showLanterns);
+    const showMsq = Boolean(cfg.showMosque);
+    if (!showCel && !showLan && !showMsq) return "";
+
     const isSun = theme.celestial === "sunHigh" || theme.celestial === "sunLow" || theme.celestial === "sunset";
     const sunY = theme.celestial === "sunHigh" ? 185 : (theme.celestial === "sunLow" ? 310 : 410);
     const sunR = theme.celestial === "sunset" ? 95 : 70;
-    const celestialSvg = isSun
-      ? `<g>
-          <g class="tca-sunrays" opacity="0.22" stroke="${theme.accent}" stroke-width="2.5">
-            <line x1="450" y1="${sunY - 190}" x2="450" y2="${sunY + 190}"/>
-            <line x1="260" y1="${sunY}" x2="640" y2="${sunY}"/>
-            <line x1="315" y1="${sunY - 135}" x2="585" y2="${sunY + 135}"/>
-            <line x1="585" y1="${sunY - 135}" x2="315" y2="${sunY + 135}"/>
-          </g>
-          <circle cx="450" cy="${sunY}" r="${sunR * 1.9}" fill="url(#tcaOrbGlow)"/>
-          <circle cx="450" cy="${sunY}" r="${sunR}" fill="${theme.accent}" opacity="0.45"/>
-        </g>`
-      : `<g>
-          <circle cx="195" cy="145" r="120" fill="url(#tcaOrbGlow)"/>
-          <path d="M182 96 A44 44 0 1 0 226 154 A34 34 0 1 1 182 96 Z" fill="${theme.accent}" opacity="0.88"/>
-        </g>`;
+    const celestialSvg = !showCel ? "" : (isSun
+      ? '<g><g class="tca-sunrays" opacity="0.2" stroke="' + theme.accent + '" stroke-width="2">' +
+          '<line x1="450" y1="' + (sunY - 170) + '" x2="450" y2="' + (sunY + 170) + '"/>' +
+          '<line x1="280" y1="' + sunY + '" x2="620" y2="' + sunY + '"/>' +
+        '</g><circle cx="450" cy="' + sunY + '" r="' + (sunR * 1.8) + '" fill="url(#tcaOrbGlow)"/><circle cx="450" cy="' + sunY + '" r="' + sunR + '" fill="' + theme.accent + '" opacity="0.42"/></g>'
+      : '<g><circle cx="195" cy="145" r="110" fill="url(#tcaOrbGlow)"/><path d="M182 96 A44 44 0 1 0 226 154 A34 34 0 1 1 182 96 Z" fill="' + theme.accent + '" opacity="0.86"/></g>');
 
-    const lanternsSvg = theme.lanterns
-      ? `<g stroke="${theme.accent}" stroke-width="1.3" opacity="0.82">
-          <g class="tca-lantern-sway" style="transform-origin: 120px 0px;">
-            <line x1="120" y1="0" x2="120" y2="92"/>
-            <path d="M108 92 h24 l7 18 -7 24 h-24 l-7-24 7-18 Z" fill="${theme.accent}" fill-opacity="0.24"/>
-            <circle cx="120" cy="112" r="5" fill="#fff4c4" stroke="none"/>
-          </g>
-          <g class="tca-lantern-sway l2" style="transform-origin: 780px 0px;">
-            <line x1="780" y1="0" x2="780" y2="74"/>
-            <path d="M770 74 h20 l6 15 -6 20 h-20 l-6-20 6-15 Z" fill="${theme.accent}" fill-opacity="0.22"/>
-            <circle cx="780" cy="91" r="4.5" fill="#fff4c4" stroke="none"/>
-          </g>
-        </g>`
-      : "";
+    const lanternsSvg = !showLan ? "" : (
+      '<g stroke="' + theme.accent + '" stroke-width="1.3" opacity="0.8">' +
+        '<g class="tca-lantern-sway" style="transform-origin: 120px 0px;"><line x1="120" y1="0" x2="120" y2="92"/><path d="M108 92 h24 l7 18 -7 24 h-24 l-7-24 7-18 Z" fill="' + theme.accent + '" fill-opacity="0.22"/><circle cx="120" cy="112" r="4.5" fill="#fff4c4" stroke="none"/></g>' +
+        '<g class="tca-lantern-sway l2" style="transform-origin: 780px 0px;"><line x1="780" y1="0" x2="780" y2="74"/><path d="M770 74 h20 l6 15 -6 20 h-20 l-6-20 6-15 Z" fill="' + theme.accent + '" fill-opacity="0.2"/><circle cx="780" cy="91" r="4" fill="#fff4c4" stroke="none"/></g>' +
+      '</g>');
 
-    return `<svg viewBox="0 0 900 760" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <defs>
-        <radialGradient id="tcaOrbGlow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="${theme.accent}" stop-opacity="0.58"/>
-          <stop offset="55%" stop-color="${theme.accent}" stop-opacity="0.14"/>
-          <stop offset="100%" stop-color="${theme.accent}" stop-opacity="0"/>
-        </radialGradient>
-        <linearGradient id="tcaDomeFill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="${theme.mosqueStroke}" stop-opacity="0.24"/>
-          <stop offset="35%" stop-color="${theme.mosqueFill}" stop-opacity="0.86"/>
-          <stop offset="100%" stop-color="${theme.mosqueFill}" stop-opacity="0.98"/>
-        </linearGradient>
-      </defs>
-      ${celestialSvg}
-      ${lanternsSvg}
-      <g fill="none" stroke="${theme.mosqueStroke}" stroke-opacity="0.14" stroke-width="1.3">
-        <path d="M60 760 L60 320 C60 155, 260 55, 450 18 C640 55, 840 155, 840 320 L840 760"/>
-      </g>
-      <g fill="url(#tcaDomeFill)" stroke="${theme.mosqueStroke}" stroke-opacity="0.34" stroke-width="1.4">
-        <rect x="64" y="340" width="26" height="420"/><path d="M56 340 L77 272 L98 340 Z"/><line x1="77" y1="246" x2="77" y2="272"/><circle cx="77" cy="242" r="4" fill="${theme.accent}"/>
-        <rect x="810" y="340" width="26" height="420"/><path d="M802 340 L823 272 L844 340 Z"/><line x1="823" y1="246" x2="823" y2="272"/><circle cx="823" cy="242" r="4" fill="${theme.accent}"/>
-        <rect x="206" y="420" width="18" height="340" opacity="0.85"/><path d="M201 420 L215 378 L229 420 Z" opacity="0.85"/>
-        <rect x="676" y="420" width="18" height="340" opacity="0.85"/><path d="M671 420 L685 378 L699 420 Z" opacity="0.85"/>
-        <path d="M115 620 C115 520, 185 480, 238 455 C290 480, 360 520, 360 620 Z" opacity="0.9"/>
-        <path d="M540 620 C540 520, 610 480, 662 455 C715 480, 785 520, 785 620 Z" opacity="0.9"/>
-        <path d="M250 620 C250 455, 370 392, 450 330 C530 392, 650 455, 650 620 Z"/>
-        <line x1="450" y1="294" x2="450" y2="332"/>
-        <path d="M445 278 A10 10 0 1 0 458 290 A8 8 0 1 1 445 278 Z" fill="${theme.accent}" stroke="none"/>
-        <rect x="0" y="616" width="900" height="144" fill="${theme.mosqueFill}" stroke="none"/>
-        <g fill="${theme.accent}" opacity="0.34" stroke="none">
-          <path d="M350 676 v-28 a14 14 0 0 1 28 0 v28 Z"/>
-          <path d="M404 676 v-32 a16 16 0 0 1 32 0 v32 Z"/>
-          <path d="M464 676 v-32 a16 16 0 0 1 32 0 v32 Z"/>
-          <path d="M522 676 v-28 a14 14 0 0 1 28 0 v28 Z"/>
-        </g>
-      </g>
-    </svg>`;
+    const mosqueSvg = !showMsq ? "" : (
+      '<g fill="url(#tcaDomeFill)" stroke="' + theme.mosqueStroke + '" stroke-opacity="0.32" stroke-width="1.3">' +
+        '<rect x="64" y="340" width="26" height="420"/><path d="M56 340 L77 272 L98 340 Z"/>' +
+        '<rect x="810" y="340" width="26" height="420"/><path d="M802 340 L823 272 L844 340 Z"/>' +
+        '<path d="M115 620 C115 520, 185 480, 238 455 C290 480, 360 520, 360 620 Z" opacity="0.9"/>' +
+        '<path d="M540 620 C540 520, 610 480, 662 455 C715 480, 785 520, 785 620 Z" opacity="0.9"/>' +
+        '<path d="M250 620 C250 455, 370 392, 450 330 C530 392, 650 455, 650 620 Z"/>' +
+        '<rect x="0" y="616" width="900" height="144" fill="' + theme.mosqueFill + '" stroke="none"/>' +
+      '</g>');
+
+    return '<svg viewBox="0 0 900 760" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' +
+      '<defs>' +
+        '<radialGradient id="tcaOrbGlow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="' + theme.accent + '" stop-opacity="0.54"/><stop offset="55%" stop-color="' + theme.accent + '" stop-opacity="0.12"/><stop offset="100%" stop-color="' + theme.accent + '" stop-opacity="0"/></radialGradient>' +
+        '<linearGradient id="tcaDomeFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="' + theme.mosqueStroke + '" stop-opacity="0.22"/><stop offset="35%" stop-color="' + theme.mosqueFill + '" stop-opacity="0.84"/><stop offset="100%" stop-color="' + theme.mosqueFill + '" stop-opacity="0.98"/></linearGradient>' +
+      '</defs>' + celestialSvg + lanternsSvg + mosqueSvg + '</svg>';
   }
 
-  function startCinematicCanvas(canvas, theme) {
-    if (adhanStageRaf) cancelAnimationFrame(adhanStageRaf);
+  function startCinematicCanvas(canvas, theme, cfg) {
+    if (adhanStageRaf) { cancelAnimationFrame(adhanStageRaf); adhanStageRaf = null; }
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(window.innerWidth * dpr);
-      canvas.height = Math.floor(window.innerHeight * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-    resize();
+    const showStars = Boolean(cfg.showStarsClouds);
+    const showMotes = Boolean(cfg.showMotes);
+    if (!showStars && !showMotes) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const W = () => window.innerWidth;
     const H = () => window.innerHeight;
 
-    const stars = Array.from({ length: theme.stars }, () => ({
-      x: Math.random() * W(),
-      y: Math.random() * H() * 0.62,
-      r: Math.random() * 1.6 + 0.4,
-      phase: Math.random() * Math.PI * 2,
-      speed: 0.015 + Math.random() * 0.03
-    }));
+    const stars = showStars ? Array.from({ length: theme.stars }, () => ({
+      x: Math.random() * W(), y: Math.random() * H() * 0.62,
+      r: Math.random() * 1.5 + 0.4, phase: Math.random() * Math.PI * 2, speed: 0.015 + Math.random() * 0.03
+    })) : [];
 
-    const clouds = Array.from({ length: theme.clouds }, (_, i) => ({
-      x: (i / Math.max(1, theme.clouds)) * W(),
-      y: H() * (0.14 + Math.random() * 0.34),
-      rx: 110 + Math.random() * 130,
-      ry: 24 + Math.random() * 24,
-      vx: 0.14 + Math.random() * 0.22,
-      alpha: 0.04 + Math.random() * 0.045
-    }));
+    const clouds = showStars ? Array.from({ length: theme.clouds }, (_, i) => ({
+      x: (i / Math.max(1, theme.clouds)) * W(), y: H() * (0.14 + Math.random() * 0.34),
+      rx: 110 + Math.random() * 120, ry: 22 + Math.random() * 22, vx: 0.14 + Math.random() * 0.2, alpha: 0.038 + Math.random() * 0.04
+    })) : [];
 
-    const motes = Array.from({ length: 34 }, () => ({
-      x: Math.random() * W(),
-      y: H() * (0.45 + Math.random() * 0.55),
-      r: Math.random() * 2.1 + 0.7,
-      vy: -(0.18 + Math.random() * 0.42),
-      vx: (Math.random() - 0.5) * 0.25,
-      alpha: Math.random() * 0.65 + 0.2
-    }));
+    const motes = showMotes ? Array.from({ length: 28 }, () => ({
+      x: Math.random() * W(), y: H() * (0.45 + Math.random() * 0.55),
+      r: Math.random() * 2 + 0.7, vy: -(0.18 + Math.random() * 0.38), vx: (Math.random() - 0.5) * 0.22, alpha: Math.random() * 0.6 + 0.2
+    })) : [];
 
     let tick = 0;
     const draw = () => {
@@ -2173,89 +1971,42 @@
 
       for (const s of stars) {
         const a = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(tick * s.speed + s.phase));
-        ctx.fillStyle = `rgba(255, 245, 214, ${a.toFixed(2)})`;
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillStyle = "rgba(255, 245, 214, " + a.toFixed(2) + ")";
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
       }
-
       for (const c of clouds) {
         c.x += c.vx;
         if (c.x - c.rx > w) c.x = -c.rx;
         const grad = ctx.createRadialGradient(c.x, c.y, 4, c.x, c.y, c.rx);
-        grad.addColorStop(0, `rgba(255, 240, 210, ${c.alpha})`);
+        grad.addColorStop(0, "rgba(255, 240, 210, " + c.alpha + ")");
         grad.addColorStop(1, "rgba(255, 240, 210, 0)");
         ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.ellipse(c.x, c.y, c.rx, c.ry, 0, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.ellipse(c.x, c.y, c.rx, c.ry, 0, 0, Math.PI * 2); ctx.fill();
       }
-
       for (const m of motes) {
         m.y += m.vy;
-        m.x += m.vx + Math.sin(tick * 0.02 + m.y * 0.01) * 0.18;
+        m.x += m.vx + Math.sin(tick * 0.02 + m.y * 0.01) * 0.16;
         if (m.y < h * 0.15) { m.y = h + 10; m.x = Math.random() * w; }
         ctx.fillStyle = theme.motesColor;
         ctx.globalAlpha = m.alpha * (0.6 + 0.4 * Math.sin(tick * 0.04 + m.x));
-        ctx.beginPath();
-        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill();
       }
       ctx.globalAlpha = 1;
-
       adhanStageRaf = requestAnimationFrame(draw);
     };
     draw();
   }
 
-  function syncAdhanPhraseWithAudio() {
-    const overlay = document.getElementById("tilawatCinematicAdhanOverlay");
-    if (!overlay || overlay.classList.contains("hidden")) return;
-    const timeline = getAdhanTimeline(adhanStageActiveKey === "Fajr");
-
-    let ratio = 0;
-    if (adhanStageUseWebAudio && isFinite(previewAudio.duration) && previewAudio.duration > 20) {
-      ratio = Math.max(0, Math.min(1, previewAudio.currentTime / previewAudio.duration));
-    } else if (adhanStageUseWebAudio && !previewAudio.paused && previewAudio.currentTime > 0) {
-      const est = MUEZZIN_EST_DURATION[adhanStageMuezzinId] || 190;
-      ratio = Math.max(0, Math.min(0.99, previewAudio.currentTime / est));
-    } else if (!adhanStageUseWebAudio && adhanStageStartedAt > 0) {
-      const est = MUEZZIN_EST_DURATION[adhanStageMuezzinId] || 190;
-      const elapsedSec = (Date.now() - adhanStageStartedAt) / 1000;
-      ratio = Math.max(0, Math.min(0.99, elapsedSec / est));
-    } else {
-      ratio = 0;
-    }
-
-    let current = timeline[0];
-    let stepIdx = 0;
-    for (let i = 0; i < timeline.length; i++) {
-      if (ratio >= timeline[i].p) {
-        current = timeline[i];
-        stepIdx = i;
-      }
-    }
-
-    const pBox = overlay.querySelector("#tcaPhraseBox");
-    const pPart = overlay.querySelector("#tcaPhrasePart");
-    const pStep = overlay.querySelector("#tcaPhraseStep");
-    const pFill = overlay.querySelector("#tcaPhraseFill");
-
-    if (pBox && pBox.textContent !== current.text) pBox.textContent = current.text;
-    if (pPart) pPart.textContent = current.part;
-    if (pStep) pStep.textContent = `${stepIdx + 1} / ${timeline.length}`;
-    if (pFill) pFill.style.width = Math.max(3, Math.round(ratio * 100)) + "%";
-  }
-
-  function applyStageBackgroundVideo(overlay, theme) {
+  function applyStageBackgroundVideo(overlay, cfg) {
     const vid = overlay.querySelector("#tcaBgVideo");
     if (!vid) return;
-    const enabled = settings.adhanVideoEnabled !== false;
-    const url = (settings.customAdhanVideoUrl || "").trim() || theme.videoUrl || "";
+    const url = cfg.showVideo ? String(cfg.videoUrl || "").trim() : "";
+    vid.style.setProperty("--tca-vid-opacity", String(cfg.videoOpacity ?? 0.78));
 
     vid.classList.remove("ready");
-    if (!enabled || !url) {
+    if (!url) {
       try { vid.pause(); } catch {}
+      vid.dataset.activeUrl = "";
       vid.removeAttribute("src");
       vid.load();
       return;
@@ -2273,10 +2024,40 @@
     }).catch(() => {});
   }
 
+  function showPostAdhanDuaView(overlay) {
+    if (!overlay || overlay.classList.contains("hidden")) return;
+    adhanStageIsPostDua = true;
+    overlay.querySelector("#tcaLiveView")?.classList.add("hidden");
+    overlay.querySelector("#tcaPostDuaView")?.classList.remove("hidden");
+    const dock = overlay.querySelector("#tcaDock");
+    if (dock) {
+      dock.innerHTML = '<button type="button" class="tca-dock-btn amen" id="tcaAmenCloseBtn">آمين • إغلاق</button>';
+      dock.querySelector("#tcaAmenCloseBtn")?.addEventListener("click", () => closeCinematicAdhanStage(true));
+    }
+    const duaLink = overlay.querySelector("#tcaShowDuaQuickBtn");
+    if (duaLink) duaLink.classList.add("hidden");
+  }
+
+  function restoreLiveAdhanDock(overlay) {
+    adhanStageIsPostDua = false;
+    overlay.querySelector("#tcaLiveView")?.classList.remove("hidden");
+    overlay.querySelector("#tcaPostDuaView")?.classList.add("hidden");
+    const dock = overlay.querySelector("#tcaDock");
+    if (dock) {
+      dock.innerHTML =
+        '<button type="button" class="tca-dock-btn stop" id="tcaStopBtn">' + TP_SVG.stop + '<span>إيقاف الأذان</span></button>' +
+        '<button type="button" class="tca-dock-btn hide" id="tcaSilentCloseBtn">' + TP_SVG.hide + '<span>إخفاء بالخلفية</span></button>';
+      dock.querySelector("#tcaStopBtn")?.addEventListener("click", () => closeCinematicAdhanStage(true));
+      dock.querySelector("#tcaSilentCloseBtn")?.addEventListener("click", () => closeCinematicAdhanStage(false));
+    }
+    const duaLink = overlay.querySelector("#tcaShowDuaQuickBtn");
+    if (duaLink) duaLink.classList.remove("hidden");
+  }
+
   function closeCinematicAdhanStage(stopSound = true) {
     if (adhanStageRaf) { cancelAnimationFrame(adhanStageRaf); adhanStageRaf = null; }
     if (adhanStageClockTimer) { clearInterval(adhanStageClockTimer); adhanStageClockTimer = null; }
-    if (adhanStagePhraseTimer) { clearInterval(adhanStagePhraseTimer); adhanStagePhraseTimer = null; }
+    if (adhanStageNativeEndTimer) { clearTimeout(adhanStageNativeEndTimer); adhanStageNativeEndTimer = null; }
     if (stopSound) stopPreviewAdhan();
     const el = document.getElementById("tilawatCinematicAdhanOverlay");
     if (el) {
@@ -2291,20 +2072,28 @@
     adhanStageActiveKey = ADHAN_THEMES[prayerKey] ? prayerKey : "Isha";
     const overlay = document.getElementById("tilawatCinematicAdhanOverlay");
     if (!overlay) return;
+    const cfg = getStageConfig();
+
     const sky = overlay.querySelector(".tca-sky-bg");
-    if (sky) sky.style.background = `linear-gradient(180deg, ${theme.skyTop} 0%, ${theme.skyMid} 54%, ${theme.skyHorizon} 100%)`;
+    if (sky) sky.style.background = "linear-gradient(180deg, " + theme.skyTop + " 0%, " + theme.skyMid + " 54%, " + theme.skyHorizon + " 100%)";
+
     const mLayer = overlay.querySelector(".tca-mosque-layer");
-    if (mLayer) mLayer.innerHTML = buildCinematicMosqueSvg(theme);
+    if (mLayer) mLayer.innerHTML = buildCinematicMosqueSvg(theme, cfg);
+
+    const emblem = overlay.querySelector("#tcaEmblemWrap");
+    if (emblem) emblem.classList.toggle("hidden", !cfg.showEmblem);
+
+    const admBtn = overlay.querySelector("#tcaAdminEditBtn");
+    if (admBtn) admBtn.classList.toggle("hidden", !isCurrentUserAdhanAdmin());
+
     const ey = overlay.querySelector("#tcaEyebrow");
     if (ey) ey.textContent = theme.eyebrow;
+
     const ttl = overlay.querySelector("#tcaTitle");
-    if (ttl) ttl.textContent = `حان الآن موعد أذان ${customLabel || theme.label}`;
-    overlay.querySelectorAll("[data-tca-scene]").forEach((b) => {
-      b.classList.toggle("active", b.dataset.tcaScene === adhanStageActiveKey);
-    });
-    applyStageBackgroundVideo(overlay, theme);
-    startCinematicCanvas(overlay.querySelector("#tcaCanvas"), theme);
-    syncAdhanPhraseWithAudio();
+    if (ttl) ttl.textContent = "أذان " + (customLabel || theme.label);
+
+    applyStageBackgroundVideo(overlay, cfg);
+    startCinematicCanvas(overlay.querySelector("#tcaCanvas"), theme, cfg);
   }
 
   function openCinematicAdhanStage(opts = {}) {
@@ -2316,7 +2105,6 @@
 
     adhanStageMuezzinId = m.id;
     adhanStageUseWebAudio = opts.playWebAudio !== false;
-    adhanStageStartedAt = Date.now();
 
     const mainAudio = document.getElementById("audioElement");
     if (mainAudio && !mainAudio.paused) mainAudio.pause();
@@ -2326,79 +2114,88 @@
       overlay = document.createElement("div");
       overlay.id = "tilawatCinematicAdhanOverlay";
       overlay.className = "tca-backdrop hidden";
-      overlay.innerHTML = `
-        <div class="tca-sky-bg"></div>
-        <video id="tcaBgVideo" class="tca-bg-video" autoplay muted loop playsinline preload="metadata"></video>
-        <div class="tca-video-scrim"></div>
-        <canvas class="tca-canvas" id="tcaCanvas"></canvas>
-        <div class="tca-mosque-layer"></div>
-        <div class="tca-content">
-          <div class="tca-top-strip">
-            <span class="tca-pill" id="tcaLocHijri"></span>
-            <button type="button" class="tca-close-icon" id="tcaCloseTopBtn" aria-label="إغلاق">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            </button>
-          </div>
-
-          <div class="tca-center">
-            <div class="tca-emblem-wrap">
-              <span class="tca-ring"></span>
-              <span class="tca-ring r2"></span>
-              <div class="tca-emblem-core">
-                <svg width="44" height="44" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-                  <path d="M18 46 C18 30, 26 22, 32 16 C38 22, 46 30, 46 46 Z" fill="#f3d58a" fill-opacity="0.28" stroke="#f7e2a8" stroke-width="2.2"/>
-                  <line x1="32" y1="8" x2="32" y2="16" stroke="#f7e2a8" stroke-width="2.2"/>
-                  <circle cx="32" cy="7" r="2.6" fill="#fff4c4"/>
-                  <rect x="14" y="46" width="36" height="5" rx="2.5" fill="#f3d58a"/>
-                </svg>
-              </div>
-            </div>
-            <div class="tca-clock" id="tcaClock">--:--</div>
-            <div class="tca-eyebrow" id="tcaEyebrow"></div>
-            <h2 class="tca-title" id="tcaTitle"></h2>
-            <div class="tca-muezzin" id="tcaMuezzinPill">
-              <span class="tca-eq"><i></i><i></i><i></i></span>
-              <span id="tcaMuezzinName"></span>
-            </div>
-            <div class="tca-phrase-wrap">
-              <div class="tca-phrase-meta">
-                <span id="tcaPhrasePart">التكبير الأول</span>
-                <span id="tcaPhraseStep">1 / 12</span>
-              </div>
-              <div class="tca-phrase-box" id="tcaPhraseBox">اللهُ أَكْبَرُ ، اللهُ أَكْبَرُ</div>
-              <div class="tca-phrase-bar"><div class="tca-phrase-fill" id="tcaPhraseFill"></div></div>
-            </div>
-            <div class="tca-dua-card">
-              <div class="tca-dua-head"><span>دعاء ما بعد الأذان</span><span>سنة نبوية</span></div>
-              <p class="tca-dua-text">اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ، وَالصَّلَاةِ الْقَائِمَةِ، آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ، وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ.</p>
-            </div>
-          </div>
-
-          <div class="tca-bottom">
-            <div class="tca-actions-row">
-              <button type="button" class="tca-stop-btn" id="tcaStopBtn">
-                ${TP_SVG.stop}<span>إيقاف الأذان والإغلاق</span>
-              </button>
-              <button type="button" class="tca-mute-btn" id="tcaSilentCloseBtn">إخفاء مع الصوت</button>
-            </div>
-          </div>
-        </div>
-      `;
+      overlay.innerHTML = [
+        '<div class="tca-sky-bg"></div>',
+        '<video id="tcaBgVideo" class="tca-bg-video" autoplay muted loop playsinline preload="auto"></video>',
+        '<div class="tca-video-scrim"></div>',
+        '<canvas class="tca-canvas" id="tcaCanvas"></canvas>',
+        '<div class="tca-mosque-layer"></div>',
+        '<div class="tca-content">',
+        '  <div class="tca-top-strip">',
+        '    <span class="tca-pill" id="tcaLocHijri"></span>',
+        '    <div class="tca-top-btns">',
+        '      <button type="button" class="tca-icon-btn adm hidden" id="tcaAdminEditBtn" title="تخصيص مظهر وفيديو الأذان (للمشرف)">' + TP_SVG.sliders + '</button>',
+        '      <button type="button" class="tca-icon-btn" id="tcaCloseTopBtn" aria-label="إغلاق">',
+        '        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+        '      </button>',
+        '    </div>',
+        '  </div>',
+        '',
+        '  <div class="tca-center" id="tcaLiveView">',
+        '    <div class="tca-emblem-wrap" id="tcaEmblemWrap">',
+        '      <span class="tca-ring"></span>',
+        '      <div class="tca-emblem-core">',
+        '        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#f5dfa0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">',
+        '          <path d="M12 4c-3.4 2.4-5.2 5.2-5.2 8.5V19h10.4v-6.5C17.2 9.2 15.4 6.4 12 4Z" fill="rgba(243,213,142,0.16)"/>',
+        '          <path d="M4 19h16"/><path d="M12 2v2"/>',
+        '        </svg>',
+        '      </div>',
+        '    </div>',
+        '    <div class="tca-clock" id="tcaClock">--:--</div>',
+        '    <div class="tca-eyebrow" id="tcaEyebrow"></div>',
+        '    <h2 class="tca-title" id="tcaTitle"></h2>',
+        '    <div class="tca-muezzin" id="tcaMuezzinPill">',
+        '      <span class="tca-eq"><i></i><i></i><i></i></span>',
+        '      <span id="tcaMuezzinName"></span>',
+        '    </div>',
+        '  </div>',
+        '',
+        '  <div class="tca-post-dua-wrap hidden" id="tcaPostDuaView">',
+        '    <div class="tca-post-dua-hd">',
+        '      <h3>دعاء ما بعد الأذان كاملاً</h3>',
+        '      <span>سنة نبوية ثابتة</span>',
+        '    </div>',
+        '    <div class="tca-dua-step">',
+        '      <small>1) الصلاة على النبي ﷺ</small>',
+        '      <p>اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ، كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ إِنَّكَ حَمِيدٌ مَجِيدٌ، اللَّهُمَّ بَارِكْ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ، كَمَا بَارَكْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ إِنَّكَ حَمِيدٌ مَجِيدٌ.</p>',
+        '    </div>',
+        '    <div class="tca-dua-step">',
+        '      <small>2) الدعاء المأثور بعد الأذان</small>',
+        '      <p>اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ، وَالصَّلَاةِ الْقَائِمَةِ، آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ، وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ.</p>',
+        '    </div>',
+        '    <div class="tca-dua-step">',
+        '      <small>3) ذكر الرضا (تُغفر به الذنوب)</small>',
+        '      <p>رَضِيتُ بِاللَّهِ رَبًّا، وَبِالْإِسْلَامِ دِينًا، وَبِمُحَمَّدٍ ﷺ رَسُولًا.</p>',
+        '    </div>',
+        '    <div class="tca-dua-tip">الدعاء بين الأذان والإقامة لا يُرد — اغتنم هذه اللحظات المباركة</div>',
+        '  </div>',
+        '',
+        '  <div class="tca-bottom">',
+        '    <div class="tca-dock" id="tcaDock"></div>',
+        '    <button type="button" class="tca-dua-link-btn" id="tcaShowDuaQuickBtn">انتهى الأذان؟ عرض دعاء ما بعد الأذان ←</button>',
+        '  </div>',
+        '</div>'
+      ].join("\n");
       document.body.appendChild(overlay);
 
       overlay.querySelector("#tcaCloseTopBtn")?.addEventListener("click", () => closeCinematicAdhanStage(true));
-      overlay.querySelector("#tcaStopBtn")?.addEventListener("click", () => closeCinematicAdhanStage(true));
-      overlay.querySelector("#tcaSilentCloseBtn")?.addEventListener("click", () => closeCinematicAdhanStage(false));
-      overlay.querySelectorAll("[data-tca-scene]").forEach((btn) => {
-        btn.addEventListener("click", () => applyAdhanStageTheme(btn.dataset.tcaScene));
+      overlay.querySelector("#tcaShowDuaQuickBtn")?.addEventListener("click", () => {
+        stopPreviewAdhan();
+        showPostAdhanDuaView(overlay);
+      });
+      overlay.querySelector("#tcaAdminEditBtn")?.addEventListener("click", () => {
+        openPrayerSettingsModal();
+        setTimeout(() => document.getElementById("tpAdminStageBox")?.scrollIntoView({ behavior: "smooth", block: "center" }), 180);
       });
     }
 
+    restoreLiveAdhanDock(overlay);
+
     const now = new Date();
     const locEl = overlay.querySelector("#tcaLocHijri");
-    if (locEl) locEl.textContent = `${coords.label} • ${getOfflineHijriDate(now)}`;
+    if (locEl) locEl.textContent = coords.label + " • " + getOfflineHijriDate(now);
     const mEl = overlay.querySelector("#tcaMuezzinName");
-    if (mEl) mEl.textContent = `بصوت: ${m.name}`;
+    if (mEl) mEl.textContent = m.short || m.name;
 
     const updateStageClock = () => {
       const d = new Date();
@@ -2409,18 +2206,31 @@
     if (adhanStageClockTimer) clearInterval(adhanStageClockTimer);
     adhanStageClockTimer = setInterval(updateStageClock, 1000);
 
-    if (adhanStagePhraseTimer) clearInterval(adhanStagePhraseTimer);
-    adhanStagePhraseTimer = setInterval(syncAdhanPhraseWithAudio, 250);
-
     overlay.classList.remove("hidden");
     applyAdhanStageTheme(prayerKey, prayerLabel);
 
+    if (adhanStageNativeEndTimer) { clearTimeout(adhanStageNativeEndTimer); adhanStageNativeEndTimer = null; }
     if (opts.playWebAudio !== false) {
       playMuezzinAudio(m.id, false);
+    } else if (getStageConfig().showPostDua !== false) {
+      // عند التشغيل من خدمة أندرويد بالخلفية: نعرض دعاء ما بعد الأذان تلقائياً بعد انتهاء مدة الأذان
+      const estMs = (MUEZZIN_EST_DURATION[m.id] || 185) * 1000;
+      adhanStageNativeEndTimer = setTimeout(() => {
+        const ov = document.getElementById("tilawatCinematicAdhanOverlay");
+        if (ov && !ov.classList.contains("hidden") && !adhanStageIsPostDua) {
+          showPostAdhanDuaView(ov);
+        }
+      }, estMs);
     }
   }
 
-  previewAudio.addEventListener("timeupdate", syncAdhanPhraseWithAudio);
+  // عند انتهاء صوت الأذان تماماً -> الانتقال التلقائي الهادئ إلى دعاء ما بعد الأذان كاملاً!
+  previewAudio.addEventListener("ended", () => {
+    const ov = document.getElementById("tilawatCinematicAdhanOverlay");
+    if (ov && !ov.classList.contains("hidden") && !adhanStageIsPostDua && getStageConfig().showPostDua !== false) {
+      showPostAdhanDuaView(ov);
+    }
+  });
 
   async function checkNativePendingAdhan() {
     if (window.__TILAWAT_PENDING_ADHAN__) {
