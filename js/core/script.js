@@ -427,6 +427,261 @@ server: "",
 ];
 
 const DEFAULT_RECITERS_COUNT = RECITERS.length;
+
+// ================= v99: نظام صور القراء للمشرف + القراء الشباب + زر المزيد (معرّف أعلى الملف قبل Initial Render منعاً لأي TDZ) =================
+const RECITER_AVATARS_CACHE_KEY = "tilawat_reciter_avatars_v1";
+const MP3Q_SERVERS_CACHE_KEY = "tilawat_mp3q_servers_v3";
+let reciterAvatarOverrides = {};
+try { reciterAvatarOverrides = JSON.parse(localStorage.getItem(RECITER_AVATARS_CACHE_KEY) || "{}"); } catch { reciterAvatarOverrides = {}; }
+
+let homeRecitersVisibleCount = 8;
+let dirRecitersVisibleCount = 24;
+let homeReciterQuickFilter = "all";
+
+const YOUTH_RECITER_IDS = new Set([
+  "obada", "islam", "kaseb", "mandour", "abdulrahman_mossad", "mohamed_tarek",
+  "mohamed_hisham", "mamdouh_amer", "sherif", "mahmoud_shahat", "anwar_shahat",
+  "haitham", "peshawa", "hazza", "raad", "nufais", "omar_d", "mansour",
+  "yousef_abkr", "imadi", "kalo", "wadee", "badr", "salman", "diban"
+]);
+
+function isYouthReciter(r) {
+  return Boolean(r && (r.isYouth || YOUTH_RECITER_IDS.has(r.id)));
+}
+
+function applyCachedReciterOverrides() {
+  try {
+    const srvCache = JSON.parse(localStorage.getItem(MP3Q_SERVERS_CACHE_KEY) || "{}");
+    RECITERS.forEach((r) => {
+      if (reciterAvatarOverrides[r.id]) r.avatar = reciterAvatarOverrides[r.id];
+      if (srvCache[r.id]) r.server = srvCache[r.id];
+    });
+  } catch {}
+}
+applyCachedReciterOverrides();
+
+const CAMERA_BTN_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
+
+function isReciterPhotoAdmin() {
+  return Boolean(window.__TILAWAT_IS_ADMIN__);
+}
+
+function injectReciterPhotoAdminStyles() {
+  if (document.getElementById("tilawatReciterAdminPhotoCss")) return;
+  const st = document.createElement("style");
+  st.id = "tilawatReciterAdminPhotoCss";
+  st.textContent = [
+    ".home-reciter-card { position: relative; }",
+    ".adm-avatar-fab {",
+    "  position: absolute; top: 8px; left: 8px; z-index: 4;",
+    "  width: 28px; height: 28px; border-radius: 50%;",
+    "  border: 1px solid rgba(224,190,116,0.65); background: rgba(7,26,20,0.88);",
+    "  color: #f3d58e; display: inline-flex; align-items: center; justify-content: center;",
+    "  cursor: pointer; backdrop-filter: blur(8px); transition: transform 0.14s ease;",
+    "}",
+    ".adm-avatar-fab:hover { background: #d4af64; color: #061b14; }",
+    ".adm-avatar-fab:active { transform: scale(0.9); }",
+    ".adm-avatar-inline-btn {",
+    "  border: 1px solid rgba(224,190,116,0.52); background: rgba(224,190,116,0.14);",
+    "  color: #f3d58e; border-radius: 10px; padding: 6px 10px; font-family: inherit;",
+    "  font-size: 0.76rem; font-weight: 800; cursor: pointer;",
+    "  display: inline-flex; align-items: center; gap: 5px;",
+    "}",
+    "[data-theme='light'] .adm-avatar-inline-btn { color: #8c6514; background: rgba(180,130,35,0.12); }",
+    ".adm-chip-cam-btn {",
+    "  width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgba(224,190,116,0.45);",
+    "  background: rgba(224,190,116,0.14); color: #f3d58e; display: inline-flex;",
+    "  align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;",
+    "}",
+    ".home-reciters-more-bar {",
+    "  display: flex; align-items: center; justify-content: center; gap: 9px; flex-wrap: wrap;",
+    "  margin-top: 14px;",
+    "}",
+    ".home-more-btn {",
+    "  padding: 10px 22px; border-radius: 999px; font-family: inherit; font-size: 0.86rem; font-weight: 800;",
+    "  border: 1px solid color-mix(in srgb, var(--gold, #d4af64) 50%, var(--border));",
+    "  background: linear-gradient(135deg, color-mix(in srgb, var(--gold-soft, rgba(212,175,100,0.16)) 85%, var(--surface)), var(--surface));",
+    "  color: var(--gold, #e0be74); cursor: pointer; transition: transform 0.14s ease, border-color 0.18s ease;",
+    "  display: inline-flex; align-items: center; gap: 6px;",
+    "}",
+    ".home-more-btn:hover { border-color: var(--gold, #d4af64); transform: translateY(-1px); }",
+    ".home-more-btn.secondary { background: var(--surface); color: var(--text); border-color: var(--border); }"
+  ].join("\n");
+  document.head.appendChild(st);
+}
+injectReciterPhotoAdminStyles();
+
+function uploadImageToCloudinary(file, onProgress) {
+  return new Promise((resolve, reject) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("upload_preset", "tilawat");
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "https://api.cloudinary.com/v1_1/ng39glhi/image/upload");
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable && typeof onProgress === "function") {
+        onProgress(Math.round((ev.loaded / ev.total) * 100));
+      }
+    };
+    xhr.onload = () => {
+      try {
+        const j = JSON.parse(xhr.responseText || "{}");
+        if (xhr.status >= 200 && xhr.status < 300 && j.secure_url) {
+          const optUrl = j.secure_url.replace("/image/upload/", "/image/upload/w_320,h_320,c_fill,g_face,q_auto,f_auto/");
+          resolve(optUrl);
+        } else {
+          reject(new Error(j?.error?.message || "فشل رفع الصورة"));
+        }
+      } catch { reject(new Error("استجابة غير صالحة")); }
+    };
+    xhr.onerror = () => reject(new Error("تعذر الاتصال بالإنترنت أثناء الرفع"));
+    xhr.send(fd);
+  });
+}
+
+function triggerAdminUploadReciterPhoto(reciterId) {
+  if (!isReciterPhotoAdmin()) {
+    showToast("هذه الميزة متاحة لحساب المشرف فقط.");
+    return;
+  }
+  const rec = RECITERS.find((r) => r.id === reciterId);
+  if (!rec) return;
+
+  let inp = document.getElementById("tilawatAdminReciterPhotoInp");
+  if (!inp) {
+    inp = document.createElement("input");
+    inp.type = "file";
+    inp.accept = "image/*";
+    inp.id = "tilawatAdminReciterPhotoInp";
+    inp.style.display = "none";
+    document.body.appendChild(inp);
+  }
+  inp.onchange = async (ev) => {
+    const file = ev.target.files?.[0];
+    inp.value = "";
+    if (!file) return;
+    showToast("⏳ جاري رفع صورة " + rec.short + " 0%...");
+    try {
+      const url = await uploadImageToCloudinary(file, (pct) => {
+        if (pct % 25 === 0 || pct === 100) showToast("⏳ جاري رفع صورة " + rec.short + " " + pct + "%...");
+      });
+      await saveReciterAvatarOverride(rec.id, url);
+      reciterAvatarOverrides[rec.id] = url;
+      rec.avatar = url;
+      try { localStorage.setItem(RECITER_AVATARS_CACHE_KEY, JSON.stringify(reciterAvatarOverrides)); } catch {}
+      renderReciters();
+      renderHomePage();
+      renderRecitersDirectory();
+      if (activeProfileReciterId === rec.id) openReciterProfile(rec.id, false);
+      showToast("✅ تم حفظ صورة " + rec.short + " وظهورها لجميع المستخدمين ✓");
+    } catch (err) {
+      showToast("❌ تعذر رفع الصورة: " + (err?.message || "تأكد من الإنترنت وصلاحيات المشرف"));
+    }
+  };
+  inp.click();
+}
+window.triggerAdminUploadReciterPhoto = triggerAdminUploadReciterPhoto;
+
+function mountHomeRecitersFilterPills() {
+  const recGrid = document.getElementById("homeRecitersGrid");
+  if (!recGrid) return;
+  let bar = document.getElementById("homeRecitersFilterPills");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "homeRecitersFilterPills";
+    bar.className = "filter-group";
+    bar.style.cssText = "margin-bottom:12px; display:flex; gap:7px; flex-wrap:wrap;";
+    bar.innerHTML = [
+      '<button type="button" class="pill active" data-hrec-f="all">الكل (' + RECITERS.length + ')</button>',
+      '<button type="button" class="pill" data-hrec-f="شباب">القراء الشباب ✨</button>',
+      '<button type="button" class="pill" data-hrec-f="مصرية">المدرسة المصرية</button>',
+      '<button type="button" class="pill" data-hrec-f="نادرة">أصوات نادرة وهادئة</button>',
+      '<button type="button" class="pill" data-hrec-f="حجازية">الحرمين والخليج</button>'
+    ].join("");
+    recGrid.insertAdjacentElement("beforebegin", bar);
+    bar.querySelectorAll("[data-hrec-f]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        homeReciterQuickFilter = btn.dataset.hrecF || "all";
+        homeRecitersVisibleCount = 8;
+        bar.querySelectorAll("[data-hrec-f]").forEach((b) => b.classList.toggle("active", b === btn));
+        renderHomePage();
+      });
+    });
+  } else {
+    const allBtn = bar.querySelector('[data-hrec-f="all"]');
+    if (allBtn) allBtn.textContent = "الكل (" + RECITERS.length + ")";
+    bar.querySelectorAll("[data-hrec-f]").forEach((b) => b.classList.toggle("active", b.dataset.hrecF === homeReciterQuickFilter));
+  }
+}
+
+function getFilteredHomeReciters() {
+  const ordered = getOrderedReciters();
+  if (homeReciterQuickFilter === "all") return ordered;
+  if (homeReciterQuickFilter === "شباب") return ordered.filter(isYouthReciter);
+  return ordered.filter((r) => r.school === homeReciterQuickFilter);
+}
+
+const dynamicArchiveCache = JSON.parse(localStorage.getItem("tilawat_dyn_archive_v1") || "{}");
+async function resolveDynamicArchiveSurah(reciter, surahId) {
+  if (!reciter || !reciter.archiveQuery) return "";
+  const map = dynamicArchiveCache[reciter.id] || (dynamicArchiveCache[reciter.id] = {});
+  if (map[surahId]) return map[surahId];
+  try {
+    const q = encodeURIComponent(`title:("${reciter.archiveQuery}") AND mediatype:audio`);
+    const sRes = await fetch(`https://archive.org/advancedsearch.php?q=${q}&fl[]=identifier&rows=6&output=json`);
+    if (!sRes.ok) return "";
+    const sJson = await sRes.json();
+    const docs = sJson?.response?.docs || [];
+    const pad = String(surahId).padStart(3, "0");
+    const sObj = SURAHS.find((x) => x.id === Number(surahId));
+    const norm = (str = "") => String(str).replace(/[\u064B-\u065F\u0670]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").trim();
+    const sName = sObj ? norm(sObj.name) : "";
+
+    for (const d of docs) {
+      if (!d.identifier) continue;
+      const fRes = await fetch(`https://archive.org/metadata/${d.identifier}/files`);
+      if (!fRes.ok) continue;
+      const fJson = await fRes.json();
+      const files = (fJson.result || []).filter((f) => f.name && /\.(mp3|m4a|ogg)$/i.test(f.name));
+      const hit = files.find((f) => f.name.includes(pad) || (sName && norm(f.name).includes(sName)));
+      if (hit) {
+        const url = `https://archive.org/download/${d.identifier}/${encodeURIComponent(hit.name)}`;
+        map[surahId] = url;
+        try { localStorage.setItem("tilawat_dyn_archive_v1", JSON.stringify(dynamicArchiveCache)); } catch {}
+        return url;
+      }
+    }
+  } catch {}
+  return "";
+}
+
+// مزامنة صور القراء المرفوعة من المشرف لحظياً لجميع المستخدمين (بعد اكتمال التهيئة الأولية)
+setTimeout(() => {
+  try {
+    subscribeReciterAvatars((avatarsMap) => {
+      if (!avatarsMap || typeof avatarsMap !== "object") return;
+      reciterAvatarOverrides = { ...reciterAvatarOverrides, ...avatarsMap };
+      try { localStorage.setItem(RECITER_AVATARS_CACHE_KEY, JSON.stringify(reciterAvatarOverrides)); } catch {}
+      RECITERS.forEach((r) => {
+        if (reciterAvatarOverrides[r.id]) r.avatar = reciterAvatarOverrides[r.id];
+      });
+      renderReciters();
+      renderHomePage();
+      renderRecitersDirectory();
+      if (activeProfileReciterId) openReciterProfile(activeProfileReciterId, false);
+    });
+  } catch {}
+}, 0);
+
+window.addEventListener("tilawat-admin-changed", () => {
+  setTimeout(() => {
+    renderReciters();
+    renderHomePage();
+    renderRecitersDirectory();
+    if (activeProfileReciterId) openReciterProfile(activeProfileReciterId, false);
+  }, 80);
+});
+
 let pinnedReciterId = localStorage.getItem("pinned_reciter") || null;
 let selectedReciterId = pinnedReciterId || localStorage.getItem("selected_reciter") || "yasser";
 
@@ -8229,91 +8484,3 @@ window.__TILAWAT_KHATMAH_BRIDGE__ = {
     playQueue(queue, startIdx, Number(startTimeSec) || 0);
   }
 };
-
-
-// ================= v98: تبويب «القراء الشباب» + فلاتر سريعة في الرئيسية + دعم السور المتاحة والأرشيف =================
-const YOUTH_RECITER_IDS = new Set([
-  "obada", "islam", "kaseb", "mandour", "abdulrahman_mossad", "mohamed_tarek",
-  "mohamed_hisham", "mamdouh_amer", "sherif", "mahmoud_shahat", "anwar_shahat",
-  "haitham", "peshawa", "hazza", "raad", "nufais", "omar_d", "mansour",
-  "yousef_abkr", "imadi", "kalo", "wadee", "badr", "salman", "diban"
-]);
-let homeReciterQuickFilter = "all";
-
-function isYouthReciter(r) {
-  return Boolean(r && (r.isYouth || YOUTH_RECITER_IDS.has(r.id)));
-}
-
-function mountHomeRecitersFilterPills() {
-  const recGrid = document.getElementById("homeRecitersGrid");
-  if (!recGrid) return;
-  let bar = document.getElementById("homeRecitersFilterPills");
-  if (!bar) {
-    bar = document.createElement("div");
-    bar.id = "homeRecitersFilterPills";
-    bar.className = "filter-group";
-    bar.style.cssText = "margin-bottom:12px; display:flex; gap:7px; flex-wrap:wrap;";
-    bar.innerHTML = [
-      '<button type="button" class="pill active" data-hrec-f="all">الكل (' + RECITERS.length + ')</button>',
-      '<button type="button" class="pill" data-hrec-f="شباب">القراء الشباب ✨</button>',
-      '<button type="button" class="pill" data-hrec-f="مصرية">المدرسة المصرية</button>',
-      '<button type="button" class="pill" data-hrec-f="نادرة">أصوات نادرة وهادئة</button>',
-      '<button type="button" class="pill" data-hrec-f="حجازية">الحرمين والخليج</button>'
-    ].join("");
-    recGrid.insertAdjacentElement("beforebegin", bar);
-    bar.querySelectorAll("[data-hrec-f]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        homeReciterQuickFilter = btn.dataset.hrecF || "all";
-        homeRecitersVisibleCount = 8;
-        bar.querySelectorAll("[data-hrec-f]").forEach((b) => b.classList.toggle("active", b === btn));
-        renderHomePage();
-      });
-    });
-  } else {
-    const allBtn = bar.querySelector('[data-hrec-f="all"]');
-    if (allBtn) allBtn.textContent = "الكل (" + RECITERS.length + ")";
-    bar.querySelectorAll("[data-hrec-f]").forEach((b) => b.classList.toggle("active", b.dataset.hrecF === homeReciterQuickFilter));
-  }
-}
-
-function getFilteredHomeReciters() {
-  const ordered = getOrderedReciters();
-  if (homeReciterQuickFilter === "all") return ordered;
-  if (homeReciterQuickFilter === "شباب") return ordered.filter(isYouthReciter);
-  return ordered.filter((r) => r.school === homeReciterQuickFilter);
-}
-
-// جلب تلقائي ذكي من Archive.org للقراء الكلاسيكيين والشباب الذين لم يُضافوا بعد في MP3Quran
-const dynamicArchiveCache = JSON.parse(localStorage.getItem("tilawat_dyn_archive_v1") || "{}");
-async function resolveDynamicArchiveSurah(reciter, surahId) {
-  if (!reciter || !reciter.archiveQuery) return "";
-  const map = dynamicArchiveCache[reciter.id] || (dynamicArchiveCache[reciter.id] = {});
-  if (map[surahId]) return map[surahId];
-  try {
-    const q = encodeURIComponent(`title:("${reciter.archiveQuery}") AND mediatype:audio`);
-    const sRes = await fetch(`https://archive.org/advancedsearch.php?q=${q}&fl[]=identifier&rows=6&output=json`);
-    if (!sRes.ok) return "";
-    const sJson = await sRes.json();
-    const docs = sJson?.response?.docs || [];
-    const pad = String(surahId).padStart(3, "0");
-    const sObj = SURAHS.find((x) => x.id === Number(surahId));
-    const norm = (str = "") => String(str).replace(/[\u064B-\u065F\u0670]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").trim();
-    const sName = sObj ? norm(sObj.name) : "";
-
-    for (const d of docs) {
-      if (!d.identifier) continue;
-      const fRes = await fetch(`https://archive.org/metadata/${d.identifier}/files`);
-      if (!fRes.ok) continue;
-      const fJson = await fRes.json();
-      const files = (fJson.result || []).filter((f) => f.name && /\.(mp3|m4a|ogg)$/i.test(f.name));
-      const hit = files.find((f) => f.name.includes(pad) || (sName && norm(f.name).includes(sName)));
-      if (hit) {
-        const url = `https://archive.org/download/${d.identifier}/${encodeURIComponent(hit.name)}`;
-        map[surahId] = url;
-        try { localStorage.setItem("tilawat_dyn_archive_v1", JSON.stringify(dynamicArchiveCache)); } catch {}
-        return url;
-      }
-    }
-  } catch {}
-  return "";
-}
