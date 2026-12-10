@@ -1,6 +1,6 @@
 {
-  "version": "v85",
-  "notes": "إعادة تصميم الباحث الشرعي الذكي بالكامل بأيقونات SVG إسلامية فاخرة بدون إعدادات + قاعدة فتاوى مدرّبة وروابط تحقق مباشرة من إسلام ويب والإسلام سؤال وجواب وابن باز وابن عثيمين",
+  "version": "v86",
+  "notes": "ترقية «اسأل فقيهاً»: موسوعة 120 فتوى موثّقة بسهم منسدل في 6 أقسام + قراءة بصوت عربي طبيعي حقيقي + تصميم SVG إسلامي فاخر بمصادر إسلام ويب والإسلام سؤال وجواب وابن باز وابن عثيمين",
   "files": [
     "channel-admin.html",
     "channel.html",
@@ -18,6 +18,7 @@
     "js/core/ai-fatwa-pro.js",
     "js/core/dashboard.js",
     "js/core/downloader.js",
+    "js/core/fatwa-bank-100.js",
     "js/core/firebase.js",
     "js/core/global-audio-bridge.js",
     "js/core/notifications-reminders.js",
