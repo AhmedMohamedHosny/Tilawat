@@ -568,6 +568,13 @@
             ).join("")}
           </div>
 
+          <div class="sch-form-row" style="margin-top:4px;">
+            <input type="time" id="schCustomAlarmTime" class="sch-input" style="direction:ltr;" title="وقت المنبّه أو التذكير (اختياري)" />
+            <select id="schCustomAlarmMode" class="sch-select" aria-label="نوع التنبيه">
+              <option value="alarm">⏰ منبّه يرن بالنغمة</option>
+              <option value="reminder">🔔 إشعار بصوت</option>
+            </select>
+          </div>
           <button type="submit" class="sch-add-btn">${ICONS.plus}<span>إضافة المهمة للجدول</span></button>
         </form>
 
@@ -625,16 +632,24 @@
       const cat = root.querySelector("#schCustomCat").value || "custom";
       if (!title) return;
       if (draftFreq === "days" && !draftDays.length) return alert("اختر يوماً واحداً على الأقل.");
+      const newTid = "c_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+      const alTime = root.querySelector("#schCustomAlarmTime")?.value || "";
+      const alMode = root.querySelector("#schCustomAlarmMode")?.value || "alarm";
       config.customTasks = config.customTasks || [];
       config.customTasks.push({
-        id: "c_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        id: newTid,
         cat,
         title,
         note: draftFreq === "days" ? formatDaysLabel(draftDays) : "مهمة يومية",
         freq: draftFreq,
         days: draftFreq === "days" ? [...draftDays] : undefined
       });
+      if (alTime) {
+        config.taskAlarms = config.taskAlarms || {};
+        config.taskAlarms[newTid] = { alarmTime: alTime, alarmMode: alMode, alarmSoundId: alMode === "alarm" ? "tone_fajr_chime" : "notif_soft_chime" };
+      }
       saveConfig(config);
+      syncAllTaskAlarmsToEngine(Boolean(alTime));
       render();
     });
 
@@ -700,6 +715,9 @@
               .map((t) => {
                 const isDone = doneIds.includes(t.id);
                 const freqTag = t.freq === "days" ? `<span class="sch-task-tag">${formatDaysLabel(t.days)}</span>` : "";
+                const ta = (config.taskAlarms && config.taskAlarms[t.id]) ? config.taskAlarms[t.id] : null;
+                const alBadge = (ta && ta.alarmTime) ? (ta.alarmMode === "alarm" ? "⏰ " : "🔔 ") + ta.alarmTime : "⏰";
+                const alBtn = `<button type="button" class="sch-task-link" data-task-alarm="${t.id}" title="${ta && ta.alarmTime ? "تعديل منبّه المهمة" : "تعيين منبّه وتذكير لهذه المهمة"}" style="width:auto;padding:4px 8px;font-size:11px;font-weight:800;white-space:nowrap;${ta && ta.alarmTime ? "border-color:#e0be74;color:#e0be74;background:rgba(224,190,116,0.14);" : ""}" onclick="event.stopPropagation()">${alBadge}</button>`;
                 const quickLink = t.link ? `<a class="sch-task-link" href="${t.link}" title="فتح مباشر" onclick="event.stopPropagation()">${ICONS.external}</a>` : "";
                 return `
                 <div class="sch-task-item ${isDone ? "is-done" : ""}" data-toggle-task="${t.id}" role="button" tabindex="0">
@@ -708,6 +726,7 @@
                     <div class="sch-task-title">${escapeHtml(t.title)}</div>
                     <div class="sch-task-meta"><span>${escapeHtml(t.note || "مهمة يومية")}</span>${freqTag}</div>
                   </div>
+                  ${alBtn}
                   ${quickLink}
                 </div>`;
               })
@@ -834,6 +853,29 @@
       btn.addEventListener("click", () => { selectedDateKey = btn.dataset.selectDate; render(); });
     });
 
+    root.querySelectorAll("[data-task-alarm]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const tid = btn.dataset.taskAlarm;
+        const allT = [...PRESET_TASKS, ...(config.customTasks || [])];
+        const tObj = allT.find((x) => x.id === tid);
+        if (!tObj || typeof window.openTilawatTaskAlarmModal !== "function") return;
+        const cur = (config.taskAlarms && config.taskAlarms[tid]) ? config.taskAlarms[tid] : {};
+        window.openTilawatTaskAlarmModal({ ...tObj, ...cur }, (res) => {
+          config.taskAlarms = config.taskAlarms || {};
+          if (!res || !res.alarmTime) {
+            delete config.taskAlarms[tid];
+            if (typeof showToast === "function") showToast("تم إلغاء منبّه المهمة ✓");
+          } else {
+            config.taskAlarms[tid] = res;
+          }
+          saveConfig(config);
+          syncAllTaskAlarmsToEngine(Boolean(res && res.alarmTime));
+          render();
+        });
+      });
+    });
+
     root.querySelectorAll("[data-toggle-task]").forEach((row) => {
       const toggle = () => {
         const taskId = row.dataset.toggleTask;
@@ -863,6 +905,32 @@
       render();
     });
   }
+
+  function syncAllTaskAlarmsToEngine(showMsg = false) {
+    if (typeof window.syncTilawatTaskAlarms !== "function") return;
+    const map = config.taskAlarms || {};
+    const allActive = [
+      ...PRESET_TASKS.filter((t) => (config.enabledIds || []).includes(t.id)),
+      ...(config.customTasks || [])
+    ];
+    const items = [];
+    allActive.forEach((t) => {
+      const a = map[t.id];
+      if (a && a.alarmTime) {
+        items.push({
+          id: t.id,
+          title: t.title,
+          freq: t.freq,
+          days: t.days,
+          alarmTime: a.alarmTime,
+          alarmMode: a.alarmMode || "alarm",
+          alarmSoundId: a.alarmSoundId || "tone_fajr_chime"
+        });
+      }
+    });
+    window.syncTilawatTaskAlarms(items, showMsg);
+  }
+  setTimeout(() => syncAllTaskAlarmsToEngine(false), 3600);
 
   function render() {
     const root = document.getElementById("scheduleRoot");

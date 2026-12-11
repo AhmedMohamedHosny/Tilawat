@@ -475,3 +475,20 @@ export async function saveFeaturedReciter(reciterId, note = "") {
     { merge: true }
   );
 }
+
+// --- نغمات المنبّه وأصوات الإشعارات المرفوعة من المشرف (مزامنة لحظية v131) ---
+export function subscribeAlarmSounds(callback) {
+  return onSnapshot(
+    doc(db, "settings", "alarm_sounds"),
+    (snap) => callback(snap.exists() && Array.isArray(snap.data()?.items) ? snap.data().items : []),
+    () => callback([])
+  );
+}
+
+export async function saveAlarmSounds(items) {
+  await setDoc(
+    doc(db, "settings", "alarm_sounds"),
+    { items: Array.isArray(items) ? items : [], updatedAt: serverTimestamp() },
+    { merge: true }
+  );
+}

@@ -54,7 +54,9 @@ getUserProfileData,
   subscribePodcastsCatalog,
   savePodcastsCatalog,
   subscribeFeaturedReciter,
-  saveFeaturedReciter
+  saveFeaturedReciter,
+  subscribeAlarmSounds,
+  saveAlarmSounds
 } from "./firebase.js";
 import { initDashboard } from "./dashboard.js";
 
@@ -9306,3 +9308,9 @@ setTimeout(() => {
   } catch {}
 }, 120);
 
+
+// جسر نغمات المنبّه وأصوات الإشعارات السحابية للمشرف (v131)
+window.__TILAWAT_ALARM_SOUNDS_BRIDGE__ = {
+  subscribeAlarmSounds,
+  saveAlarmSounds
+};
