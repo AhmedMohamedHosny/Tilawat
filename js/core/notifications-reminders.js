@@ -664,7 +664,10 @@
         soundKey: (tone && tone.id) || "tone_fajr_chime",
         soundUrl: (tone && tone.url && tone.url.startsWith("http")) ? tone.url : "",
         repeatDaily: daysArr.length === 7,
-        days: daysArr
+        days: daysArr,
+        vibrate: a.vibrate !== false,
+        gradualVolume: a.gradualVolume !== false,
+        snoozeMinutes: Math.max(1, Number(a.snoozeMinutes) || 5)
       });
     }
 
@@ -932,7 +935,14 @@
           row(st.notifications, "إذن الإشعارات", "لإظهار إشعارات الأذكار والتذكيرات في شريط التنبيهات", "notifications"),
           row(st.exactAlarm, "إذن المنبّهات الدقيقة (Exact Alarms)", "ضروري ليرن المنبه الساعة 7:00 بالثانية حتى لو التطبيق مغلق", "exact_alarm"),
           row(st.batteryUnrestricted, "استثناء البطارية (الأهم للعمل بعد الإغلاق!)", "يمنع أندرويد/شاومي/سامسونج من إيقاف الإشعارات والمنبه عند قفل التطبيق", "battery"),
-          row(st.fullScreenIntent, "الظهور فوق شاشة القفل", "ليفتح المنبّه والأذان بشاشة كاملة حتى والهاتف مقفول", "fullscreen")
+          row(st.fullScreenIntent, "الظهور فوق شاشة القفل", "ليفتح المنبّه والأذان بشاشة كاملة حتى والهاتف مقفول", "fullscreen"),
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:13px;background:rgba(224,190,116,0.1);border:1px solid rgba(224,190,116,0.42);">' +
+            '<div style="flex:1;min-width:0;">' +
+              '<div style="font-size:12.5px;font-weight:800;color:#f4d88c;">🚀 التشغيل التلقائي بالخلفية (Autostart)</div>' +
+              '<div style="font-size:11px;color:rgba(247,243,232,0.72);margin-top:2px;">مهم جداً لشاومي وسامسونج وأوبو وهواوي لتعمل الإشعارات والمنبّه أوفلاين بعد قفل التطبيق</div>' +
+            '</div>' +
+            '<button type="button" class="tp-action-chip gold" data-fix-perm="autostart" style="padding:6px 11px;font-size:11.5px;flex-shrink:0;">فتح الإعداد</button>' +
+          '</div>'
         ].join("");
       }
     } else {
@@ -1019,9 +1029,21 @@
         '  <div style="display:flex;gap:5px;flex-wrap:wrap;" id="alDaysRow">' +
               WEEK_DAYS.map((w) => '<button type="button" data-al-day="' + w.d + '" style="flex:1;min-width:44px;padding:5px 4px;border-radius:9px;border:1px solid rgba(224,190,116,0.45);background:rgba(224,190,116,0.2);color:#f4d88c;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer;">' + w.s + '</button>').join("") +
         '  </div>',
-        '  <div style="display:flex;gap:7px;flex-wrap:wrap;">',
+        '  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;align-items:center;font-size:11px;">',
+        '    <label style="display:flex;align-items:center;gap:5px;color:#f7f3e8;cursor:pointer;"><input type="checkbox" id="alNewVib" checked style="accent-color:#e0be74;" /><span>📳 اهتزاز</span></label>',
+        '    <label style="display:flex;align-items:center;gap:5px;color:#f7f3e8;cursor:pointer;"><input type="checkbox" id="alNewGrad" checked style="accent-color:#e0be74;" /><span>🔊 تصاعد تدريجي</span></label>',
+        '    <select id="alNewSnooze" class="input-select" style="padding:5px;font-size:11px;"><option value="5">غفوة 5 د</option><option value="10">غفوة 10 د</option><option value="15">غفوة 15 د</option></select>',
+        '  </div>',
+        '  <div style="display:flex;gap:5px;flex-wrap:wrap;">',
+        '    <button type="button" data-al-quick="5" class="tp-mini-btn" style="flex:1;padding:5px;font-size:11px;">+ بعد 5 د</button>',
+        '    <button type="button" data-al-quick="15" class="tp-mini-btn" style="flex:1;padding:5px;font-size:11px;">+ بعد 15 د</button>',
+        '    <button type="button" data-al-quick="30" class="tp-mini-btn" style="flex:1;padding:5px;font-size:11px;">+ بعد 30 د</button>',
+        '    <button type="button" data-al-quick="60" class="tp-mini-btn" style="flex:1;padding:5px;font-size:11px;">+ بعد ساعة</button>',
+        '  </div>',
+        '  <div style="display:flex;gap:6px;flex-wrap:wrap;">',
         '    <button type="submit" class="tp-action-chip gold" style="flex:1;justify-content:center;padding:9px;">⏰ حفظ وتفعيل المنبّه</button>',
-        '    <button type="button" id="alTestRingBtn" class="tp-mini-btn" style="padding:9px 11px;">🔔 تجربة الرنين</button>',
+        '    <button type="button" id="alTestRingBtn" class="tp-mini-btn" style="padding:9px 10px;">🔔 تجربة فورية</button>',
+        '    <button type="button" id="alTest10sBtn" class="tp-mini-btn" style="padding:9px 10px;border-color:rgba(16,185,129,0.5);color:#6ee7b7;" title="تغلق التطبيق تماماً وتقفل الشاشة وسيرن بعد 10 ثوانٍ كمنبّه الهاتف!">🧪 رنين بعد 10ث</button>',
         '  </div>',
         '</form>',
 
@@ -1105,13 +1127,57 @@
         openAlarmRingingStage({ title: lbl, body: "تجربة رنين المنبّه بالنغمة المختارة", soundKey: sk, soundUrl: tone?.url || "" }, !pl);
       };
 
+      body.querySelectorAll("[data-al-quick]").forEach((qb) => {
+        qb.onclick = () => {
+          const mins = Number(qb.dataset.alQuick) || 15;
+          const dt = new Date(Date.now() + mins * 60000);
+          const hh = String(dt.getHours()).padStart(2, "0");
+          const mm = String(dt.getMinutes()).padStart(2, "0");
+          const tInp = document.getElementById("alNewTime");
+          const lInp = document.getElementById("alNewLabel");
+          if (tInp) tInp.value = hh + ":" + mm;
+          if (lInp && !lInp.value.trim()) lInp.value = "منبّه بعد " + mins + " دقيقة";
+          toast("⏰ تم ضبط الوقت على " + formatTime12(hh + ":" + mm) + " — اضغط «حفظ وتفعيل المنبّه»");
+        };
+      });
+      document.getElementById("alTest10sBtn").onclick = async () => {
+        stopPreviewSound();
+        const sk = document.getElementById("alNewTone").value;
+        const lbl = document.getElementById("alNewLabel").value.trim() || "اختبار منبّه منصة تلاوات";
+        const vib = document.getElementById("alNewVib")?.checked !== false;
+        const grad = document.getElementById("alNewGrad")?.checked !== false;
+        const snz = Number(document.getElementById("alNewSnooze")?.value || 5);
+        const tone = findToneById(sk);
+        const pl = getNativePlugin();
+        if (pl && typeof pl.playTestAlarm === "function") {
+          await pl.requestPermissions().catch(() => {});
+          await cacheToneNativelyIfNeeded(sk);
+          await pl.playTestAlarm({
+            title: lbl,
+            body: "يعمل أوفلاين وفوق شاشة القفل كمنبّه الهاتف الأساسي ✓",
+            soundKey: sk,
+            soundUrl: (tone && tone.url && tone.url.startsWith("http")) ? tone.url : "",
+            delaySeconds: 10,
+            vibrate: vib,
+            gradualVolume: grad,
+            snoozeMinutes: snz
+          }).catch(() => {});
+          toast("🧪 ممتاز! اقفل التطبيق الآن واقفل شاشة الهاتف — سيرن المنبّه بعد 10 ثوانٍ أوفلاين ✓");
+        } else {
+          toast("🧪 سيرن المنبّه التجريبي بعد 10 ثوانٍ...");
+          setTimeout(() => openAlarmRingingStage({ title: lbl, body: "تجربة رنين بعد 10 ثوانٍ", soundKey: sk, soundUrl: tone?.url || "" }, true), 10000);
+        }
+      };
       document.getElementById("alAddForm").onsubmit = async (e) => {
         e.preventDefault();
         const label = document.getElementById("alNewLabel").value.trim();
         const time = document.getElementById("alNewTime").value || "07:00";
         const soundId = document.getElementById("alNewTone").value || defAlarmId;
+        const vibrate = document.getElementById("alNewVib")?.checked !== false;
+        const gradualVolume = document.getElementById("alNewGrad")?.checked !== false;
+        const snoozeMinutes = Number(document.getElementById("alNewSnooze")?.value || 5);
         if (!label) return;
-        userAlarms.unshift({ id: "al_" + Date.now().toString(36), label, time, soundId, days: [...draftDays], enabled: true });
+        userAlarms.unshift({ id: "al_" + Date.now().toString(36), label, time, soundId, days: [...draftDays], vibrate, gradualVolume, snoozeMinutes, enabled: true });
         saveAlarms();
         const pl = getNativePlugin();
         if (pl) await pl.requestPermissions().catch(() => {});

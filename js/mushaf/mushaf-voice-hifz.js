@@ -893,7 +893,14 @@
     if (QURAN_EQUIV_MAP[a] && QURAN_EQUIV_MAP[a] === b) return 0.98;
     if (QURAN_EQUIV_MAP[b] && QURAN_EQUIV_MAP[b] === a) return 0.98;
 
-    if (detectCriticalQuranicConflict(a, b)) return 0.25;
+    const critConf = detectCriticalQuranicConflict(a, b);
+    if (critConf) {
+      if (vhConfig.sensitivity === "strict") return 0.25;
+      if (SHORT_CONFLICT_PAIRS.has(a + "|" + b)) return 0.35;
+      // في الوضع العادي/المرن: كثيراً ما يبدّل محرك جوجل حرفاً واحداً (و/ف أو ي/ت أو هم/كم) أثناء القراءة السريعة الصحيحة؛
+      // نضع تقييماً متوسطاً يمنع التجميد الكاذب مع استمرار التنبيه إن توقف القارئ على الخطأ فعلاً!
+      return 0.56;
+    }
 
     if (a.endsWith("ه") && b.endsWith("ت") && a.slice(0, -1) === b.slice(0, -1)) return 0.96;
     if (b.endsWith("ه") && a.endsWith("ت") && a.slice(0, -1) === b.slice(0, -1)) return 0.96;
@@ -923,11 +930,11 @@
   }
 
   function getMatchThreshold(sensitivity, wordLen = 4) {
-    let base = sensitivity === "relaxed" ? 0.58 : sensitivity === "strict" ? 0.82 : 0.68;
+    let base = sensitivity === "relaxed" ? 0.54 : sensitivity === "strict" ? 0.82 : 0.64;
     if (wordLen <= 3 && sensitivity !== "strict") {
-      base = Math.min(base, 0.60);
+      base = Math.min(base, 0.56);
     } else if (wordLen >= 7 && sensitivity !== "strict") {
-      base = Math.min(base, 0.64);
+      base = Math.min(base, 0.60);
     }
     return base;
   }
@@ -2277,6 +2284,94 @@
     return false;
   }
 
+  // ================= محرك عدم التجميد والالتقاط الأمامي المستمر (v139 Zero-Freeze Catch-Up) =================
+  // ذاكرة متدحرجة لآخر الكلمات غير المطابقة خلال 7 ثوانٍ؛ لو القارئ مكمل صح بعد كلمة شوّهها جوجل يلحق به تلقائياً عبر الجمل!
+  let vhRollingUnmatched = []; // [{ tok, ts }]
+
+  function pushRollingUnmatched(tok) {
+    if (!tok) return;
+    const now = Date.now();
+    vhRollingUnmatched = vhRollingUnmatched.filter((x) => (now - x.ts) < 7000);
+    vhRollingUnmatched.push({ tok, ts: now });
+    if (vhRollingUnmatched.length > 10) vhRollingUnmatched.shift();
+  }
+
+  function clearRollingUnmatched() {
+    vhRollingUnmatched = [];
+  }
+
+  // فحص هل الكلمتان المتتاليتان (tA, tB) تطابقان أي موضع أمامي قريب W[cursor+d], W[cursor+d+1] (d = 1..10)
+  // إذا طابقتا: فالقارئ 100% مكمل قراءة نفس الآية صح وجوجل فقط ابتلع/شوّه الـ d كلمات في المنتصف -> نقفز له فوراً بدون أي تعليق!
+  function tryForwardPairCatchUp(tokList, startIdx, unconsumedAlts) {
+    if (vhConfig.sensitivity === "strict") return null;
+    if (!tokList || startIdx >= tokList.length) return null;
+    const maxLookAhead = Math.min(10, vhPageWords.length - vhCursorIdx - 2);
+    if (maxLookAhead < 1) return null;
+
+    // 1) مطابقة زوج متتالي من الجملة الحالية (normWords[startIdx], normWords[startIdx+1])
+    if (startIdx + 1 < tokList.length) {
+      const a0 = tokList[startIdx];
+      const a1 = tokList[startIdx + 1];
+      for (let d = 1; d <= maxLookAhead; d++) {
+        const w1 = vhPageWords[vhCursorIdx + d]?.dataset?.wtext || "";
+        const w2 = vhPageWords[vhCursorIdx + d + 1]?.dataset?.wtext || "";
+        const reqSim = d === 1 ? 0.68 : (d <= 4 ? 0.72 : 0.76);
+        const m1 = quranWordSimilarity(a0, w1) >= reqSim;
+        const m2 = quranWordSimilarity(a1, w2) >= reqSim;
+        if (m1 && m2) {
+          return { skipWords: d, advanceWords: d + 2, consumeTokens: 2 };
+        }
+        // دمج كلمتين من القارئ في الكلمة الثانية
+        if (m1 && startIdx + 2 < tokList.length && quranWordSimilarity(a1 + tokList[startIdx + 2], w2) >= reqSim) {
+          return { skipWords: d, advanceWords: d + 2, consumeTokens: 3 };
+        }
+        // قفزة كلمة واحدة بين a0 و a2 مع مطابقة و1 و و3 (لو جوجل شوش كلمة وسطى أيضاً)
+        if (m1 && startIdx + 2 < tokList.length && vhCursorIdx + d + 2 < vhPageWords.length) {
+          const w3 = vhPageWords[vhCursorIdx + d + 2]?.dataset?.wtext || "";
+          if (quranWordSimilarity(tokList[startIdx + 2], w3) >= 0.76) {
+            return { skipWords: d, advanceWords: d + 3, consumeTokens: 3 };
+          }
+        }
+      }
+    }
+
+    // 2) مطابقة عبر الذاكرة المتدحرجة (لو كلمة جاءت في دفعة سابقة والكلمة التالية في هذه الدفعة!)
+    if (vhRollingUnmatched.length > 0) {
+      const now = Date.now();
+      const recent = vhRollingUnmatched.filter((x) => (now - x.ts) < 6500);
+      const curTok = tokList[startIdx];
+      for (let r = recent.length - 1; r >= Math.max(0, recent.length - 4); r--) {
+        const prevTok = recent[r].tok;
+        for (let d = 1; d <= Math.min(8, maxLookAhead); d++) {
+          const w1 = vhPageWords[vhCursorIdx + d]?.dataset?.wtext || "";
+          const w2 = vhPageWords[vhCursorIdx + d + 1]?.dataset?.wtext || "";
+          const reqSim = d <= 2 ? 0.70 : 0.76;
+          if (quranWordSimilarity(prevTok, w1) >= reqSim && quranWordSimilarity(curTok, w2) >= reqSim) {
+            return { skipWords: d, advanceWords: d + 2, consumeTokens: 1 };
+          }
+        }
+      }
+    }
+
+    // 3) فحص بدائل جوجل الخمسة لأقرب زوج أمامي (d = 1..4)
+    if (Array.isArray(unconsumedAlts) && unconsumedAlts.length) {
+      for (let a = 0; a < Math.min(5, unconsumedAlts.length); a++) {
+        const altToks = unconsumedAlts[a];
+        if (!Array.isArray(altToks) || altToks.length < 2) continue;
+        for (let t = 0; t < Math.min(altToks.length - 1, 5); t++) {
+          for (let d = 1; d <= Math.min(4, maxLookAhead); d++) {
+            const w1 = vhPageWords[vhCursorIdx + d]?.dataset?.wtext || "";
+            const w2 = vhPageWords[vhCursorIdx + d + 1]?.dataset?.wtext || "";
+            if (quranWordSimilarity(altToks[t], w1) >= 0.72 && quranWordSimilarity(altToks[t + 1], w2) >= 0.72) {
+              return { skipWords: d, advanceWords: d + 2, consumeTokens: Math.min(2, tokList.length - startIdx) };
+            }
+          }
+        }
+      }
+    }
+    return null;
+  }
+
   async function processSpokenTokens(rawWords, isFinal, unconsumedAlts = []) {
     if (!vhActive || vhPausedForAudio || vhTransitioningPage || !rawWords.length) return;
     vhLastActivityTs = Date.now();
@@ -2308,7 +2403,7 @@
 
     if (vhTrailingPrefix && normWords.length) {
       const curExpForPref = vhPageWords[vhCursorIdx]?.dataset.wtext || "";
-      if (quranWordSimilarity(vhTrailingPrefix + normWords[0], curExpForPref) >= 0.72) {
+      if (quranWordSimilarity(vhTrailingPrefix + normWords[0], curExpForPref) >= 0.68) {
         normWords[0] = vhTrailingPrefix + normWords[0];
       }
       vhTrailingPrefix = "";
@@ -2333,6 +2428,7 @@
       // 1) مطابقة مباشرة
       if (quranWordSimilarity(spk, expText) >= threshold) {
         markCursorWordCorrect(curEl);
+        clearRollingUnmatched();
         i++;
         continue;
       }
@@ -2340,6 +2436,7 @@
       // 2) دمج كلمتين منطوقتين في كلمة عثمانية واحدة (يا أيها = يأيها، و الذين = والذين)
       if (i + 1 < normWords.length && quranWordSimilarity(spk + normWords[i + 1], expText) >= threshold) {
         markCursorWordCorrect(curEl);
+        clearRollingUnmatched();
         i += 2;
         continue;
       }
@@ -2348,6 +2445,7 @@
       if (i + 2 < normWords.length &&
         quranWordSimilarity(spk + normWords[i + 1] + normWords[i + 2], expText) >= threshold) {
         markCursorWordCorrect(curEl);
+        clearRollingUnmatched();
         i += 3;
         continue;
       }
@@ -2359,6 +2457,7 @@
         if (quranWordSimilarity(spk, mergedExp) >= threshold) {
           markCursorWordCorrect(curEl);
           markCursorWordCorrect(nextEl);
+          clearRollingUnmatched();
           i++;
           continue;
         }
@@ -2367,6 +2466,7 @@
       // 4.5) فحص بدائل جوجل الخمسة فوراً (حتى أثناء القراءة السريعة interim بدون انتظار الوقف!)
       if (matchesUnconsumedAlternative(unconsumedAlts, expText, threshold)) {
         markCursorWordCorrect(curEl);
+        clearRollingUnmatched();
         i++;
         continue;
       }
@@ -2375,77 +2475,61 @@
       if (vhCursorIdx + 1 < vhPageWords.length) {
         const nextEl = vhPageWords[vhCursorIdx + 1];
         if ((SMALL_PARTICLES.has(expNorm) || expNorm.length <= 2) &&
-          quranWordSimilarity(spk, nextEl.dataset.wtext || "") >= 0.76) {
+          quranWordSimilarity(spk, nextEl.dataset.wtext || "") >= 0.72) {
           markCursorWordCorrect(curEl);
           markCursorWordCorrect(nextEl);
+          clearRollingUnmatched();
           i++;
           continue;
         }
       }
 
-      // 5.4) تطابق الاحتواء (إذا ألصق محرك جوجل حرفاً زائداً من نهاية الكلمة السابقة أو التالية بالكلمة الصحيحة)
+      // 5.4) تطابق الاحتواء (إذا ألصق محرك جوجل حرفاً زائداً بالكلمة الصحيحة)
       if (vhConfig.sensitivity !== "strict" && expNorm.length >= 3 && spk.length >= 3 &&
-          !detectCriticalQuranicConflict(spk, expText) &&
           (spk.includes(expNorm) || (expNorm.includes(spk) && spk.length >= expNorm.length - 1))) {
         markCursorWordCorrect(curEl);
+        clearRollingUnmatched();
         i++;
         continue;
       }
 
-      // 5.5) محرك الحدر السريع + سد فجوة إعادة تشغيل المايك في أندرويد (v134):
-      // إذا ابتلع جوجل كلمة واحدة أثناء التلاوة المتصلة أو أثناء رمشة إعادة تشغيل المايك وطابقت الكلمتان التاليتان بوضوح -> واصل فوراً بلا توقف!
-      const recentRestartBlink = (Date.now() - vhLastFinalTs) < 2200 || (Date.now() - vhLastMatchedTs) < 2600;
-      if ((isSwallowableFastWord(expNorm) || (recentRestartBlink && vhConfig.sensitivity !== "strict")) &&
-          vhCursorIdx + 2 < vhPageWords.length &&
-          i + 1 < normWords.length) {
-        const next1 = vhPageWords[vhCursorIdx + 1];
-        const next2 = vhPageWords[vhCursorIdx + 2];
-        if (quranWordSimilarity(spk, next1.dataset.wtext || "") >= 0.74 &&
-            quranWordSimilarity(normWords[i + 1], next2.dataset.wtext || "") >= 0.74) {
-          markCursorWordCorrect(curEl);
-          markCursorWordCorrect(next1);
-          markCursorWordCorrect(next2);
-          i += 2;
-          continue;
+      // 5.5) ★ محرك عدم التجميد والالتقاط الأمامي الشامل (v139 Zero-Freeze Catch-Up — يعمل في interim و final!) ★
+      // إذا أخطأ جوجل في التقاط كلمة أو ابتلع 1..10 كلمات أثناء القراءة السريعة لكن القارئ مكمل قراءة الآية صح -> يلحق به فوراً ولا يوقفه أبداً!
+      const catchUp = tryForwardPairCatchUp(normWords, i, unconsumedAlts);
+      if (catchUp) {
+        for (let step = 0; step < catchUp.advanceWords && vhCursorIdx < vhPageWords.length; step++) {
+          markCursorWordCorrect(vhPageWords[vhCursorIdx]);
         }
+        clearRollingUnmatched();
+        i += catchUp.consumeTokens;
+        continue;
       }
 
-      // 5.6) محرك الملاحقة السريعة الذكي (v134): إذا أخطأ جوجل في سماع كلمة واحدة بينما نطق القارئ الكلمتين التاليتين صح تماماً -> لا توقفه!
-      const criticalConflictNow = detectCriticalQuranicConflict(spk, expText);
+      // 5.6) محرك الملاحقة السريعة (لو الكلمة الحالية تشوهت بالكامل لكن الكلمتين التاليتين في كلامك تطابقان W+1 و W+2)
+      const criticalConflictNow = vhConfig.sensitivity === "strict" ? detectCriticalQuranicConflict(spk, expText) : null;
       if (!criticalConflictNow && vhCursorIdx + 2 < vhPageWords.length && i + 2 < normWords.length) {
         const next1 = vhPageWords[vhCursorIdx + 1];
         const next2 = vhPageWords[vhCursorIdx + 2];
-        const n1Ok = quranWordSimilarity(normWords[i + 1], next1.dataset.wtext || "") >= 0.74;
-        const n2Ok = quranWordSimilarity(normWords[i + 2], next2.dataset.wtext || "") >= 0.74;
-        const curSimNow = quranWordSimilarity(spk, expText);
-        if (n1Ok && n2Ok && (curSimNow >= 0.30 || vhConfig.sensitivity !== "strict" || matchesUnconsumedAlternative(unconsumedAlts, expText, threshold))) {
+        const n1Ok = quranWordSimilarity(normWords[i + 1], next1.dataset.wtext || "") >= 0.70;
+        const n2Ok = quranWordSimilarity(normWords[i + 2], next2.dataset.wtext || "") >= 0.70;
+        if (n1Ok && n2Ok) {
           markCursorWordCorrect(curEl);
           markCursorWordCorrect(next1);
           markCursorWordCorrect(next2);
+          clearRollingUnmatched();
           i += 3;
-          continue;
-        }
-        if (i + 3 < normWords.length &&
-            !detectCriticalQuranicConflict(spk + normWords[i + 1], expText) &&
-            quranWordSimilarity(spk + normWords[i + 1], expText) >= 0.42 &&
-            quranWordSimilarity(normWords[i + 2], next1.dataset.wtext || "") >= 0.74 &&
-            quranWordSimilarity(normWords[i + 3], next2.dataset.wtext || "") >= 0.74) {
-          markCursorWordCorrect(curEl);
-          markCursorWordCorrect(next1);
-          markCursorWordCorrect(next2);
-          i += 4;
           continue;
         }
       }
 
-      // 6) تجاهل إعادة الكلمات السابقة في نفس النَفَس (حتى 10 كلمات للخلف لمنع أي تجميد بسبب إعادة إرسال أندرويد)
+      // 6) تجاهل إعادة الكلمات السابقة في نفس النَفَس (حتى 10 كلمات للخلف)
       if (vhCursorIdx > 0) {
         const backLimit = Math.min(isFinal ? 8 : 10, vhCursorIdx);
         let isBreathRepeat = false;
-        const justMatchedRecently = (Date.now() - vhLastMatchedTs) < 2200;
+        const justMatchedRecently = (Date.now() - vhLastMatchedTs) < 2500;
         for (let back = 1; back <= backLimit; back++) {
           const prevW = vhPageWords[vhCursorIdx - back].dataset.wtext || "";
-          const backThresh = (isFinal && back <= 3 && justMatchedRecently && !criticalConflictNow) ? 0.55 : 0.72;
+          const backThresh = (isFinal && back <= 3 && justMatchedRecently && !criticalConflictNow) ? 0.55 : 0.70;
           if (quranWordSimilarity(spk, prevW) >= backThresh) {
             isBreathRepeat = true;
             break;
@@ -2460,11 +2544,12 @@
       // 6.5) تخطي تلقائي لأي رمز وقف غير منطوق بمجرد نطق الكلمة التي تليه
       if (vhPageHasAudio && !curEl.dataset.waudio && vhCursorIdx + 1 < vhPageWords.length) {
         const nextEl = vhPageWords[vhCursorIdx + 1];
-        if (quranWordSimilarity(spk, nextEl.dataset.wtext || "") >= 0.72) {
+        if (quranWordSimilarity(spk, nextEl.dataset.wtext || "") >= 0.70) {
           curEl.classList.remove("vh-cursor", "vh-error");
           curEl.classList.add("vh-symbol");
           vhCursorIdx++;
           markCursorWordCorrect(nextEl);
+          clearRollingUnmatched();
           i++;
           continue;
         }
@@ -2476,13 +2561,14 @@
         continue;
       }
 
-      // في النتائج المؤقتة (أثناء الكلام): نكتشف ونكشف كل الصحيح بأقصى سرعة ولا نطلق صوت خطأ قبل استقرار الجملة
+      // في النتائج المؤقتة (أثناء الكلام): نكشف الصحيح بأقصى سرعة ولا نطلق صوت خطأ قبل استقرار الجملة
       if (!isFinal) {
+        pushRollingUnmatched(spk);
         i++;
         continue;
       }
 
-      // 7.5) إذا كانت الكلمة الحالية زائدة/تشويشاً والكلمة التي تليها في كلامك تطابق الكلمة المطلوبة تماماً -> تجاهل التشويش وتابع!
+      // 7.5) إذا كانت الكلمة الحالية زائدة/تشويشاً والكلمة التي تليها في كلامك تطابق الكلمة المطلوبة -> تجاهل التشويش وتابع!
       if (i + 1 < normWords.length) {
         if (quranWordSimilarity(normWords[i + 1], expText) >= threshold) {
           i++;
@@ -2494,16 +2580,17 @@
         }
       }
 
-      // 8) تعافي لكلمة واحدة وسط جملة سريعة نهائية مع تطابق واضح للكلمة التالية (حتى لو شوّه جوجل الكلمة الحالية)
+      // 8) تعافي لكلمة واحدة وسط جملة سريعة نهائية مع تطابق واضح للكلمة التالية
       if (vhCursorIdx + 1 < vhPageWords.length && i + 1 < normWords.length) {
         const nextEl = vhPageWords[vhCursorIdx + 1];
         const nextMatches =
-          quranWordSimilarity(normWords[i + 1], nextEl.dataset.wtext || "") >= 0.73 ||
-          (i + 2 < normWords.length && quranWordSimilarity(normWords[i + 1] + normWords[i + 2], nextEl.dataset.wtext || "") >= 0.73);
-        const partialCur = !criticalConflictNow && quranWordSimilarity(spk, expText) >= 0.40;
+          quranWordSimilarity(normWords[i + 1], nextEl.dataset.wtext || "") >= 0.70 ||
+          (i + 2 < normWords.length && quranWordSimilarity(normWords[i + 1] + normWords[i + 2], nextEl.dataset.wtext || "") >= 0.70);
+        const partialCur = !criticalConflictNow && (quranWordSimilarity(spk, expText) >= 0.34 || vhConfig.sensitivity !== "strict");
         if (nextMatches && partialCur) {
           markCursorWordCorrect(curEl);
           markCursorWordCorrect(nextEl);
+          clearRollingUnmatched();
           i += 2;
           continue;
         }
@@ -2518,8 +2605,9 @@
 
       // 9) منع التعليق اللانهائي على كلمة عاجز محرك جوجل عن فهمها
       const curWid = curEl.dataset.wid || String(vhCursorIdx);
-      if (vhSameWordFailWid === curWid && vhSameWordFailCount >= 2 && quranWordSimilarity(spk, expText) >= 0.45) {
+      if (vhSameWordFailWid === curWid && vhSameWordFailCount >= 1 && quranWordSimilarity(spk, expText) >= 0.42) {
         markCursorWordCorrect(curEl);
+        clearRollingUnmatched();
         i++;
         continue;
       }
@@ -2531,35 +2619,42 @@
         continue;
       }
 
-      // 10) كشف الخطأ الحقيقي مع رسالة تشخيصية دقيقة
+      // 10) كشف الخطأ الحقيقي — مع عدم إهدار باقي الجملة أبداً!
       const skippedToNext = vhCursorIdx + 1 < vhPageWords.length &&
-        quranWordSimilarity(spk, vhPageWords[vhCursorIdx + 1].dataset.wtext || "") >= 0.80;
+        quranWordSimilarity(spk, vhPageWords[vhCursorIdx + 1].dataset.wtext || "") >= 0.78;
+
+      // لو الكلمة التي تلتها في نفس الجملة أيضاً غير متطابقة -> احفظها في الذاكرة المتدحرجة لالتقاطها مع الدفعة التالية!
+      pushRollingUnmatched(spk);
 
       const isShortTrailingGlitch = !criticalConflictNow && !skippedToNext &&
-        spk.length <= 3 && (Date.now() - vhLastMatchedTs) < 1100 && vhConsecutiveMismatches === 0;
+        spk.length <= 3 && (Date.now() - vhLastMatchedTs) < 1400 && vhConsecutiveMismatches === 0;
       if (isShortTrailingGlitch) {
         vhConsecutiveMismatches++;
         i++;
         continue;
       }
 
-      // 10.0) حماية ذكية ضد التوقف الكاذب (v134):
-      // إذا لم يكن هناك تعارض قرآني حرج، وكانت هذه أول مرة يلتبس فيها جوجل على الكلمة (أو تبقى كلمة واحدة مشوّشة في آخر النفس):
-      // لا نطلق صافرة خطأ ولا نوقف القارئ من أول رمشة — نمنحه فرصة هادئة للتثبت، وإذا أكمل صحيحاً يمضي بلا أي إزعاج!
       const isRealMismatch = Boolean(criticalConflictNow) || skippedToNext || spk.length >= 3 || vhConsecutiveMismatches >= 2;
       if (isRealMismatch) {
+        // لو فيه كلمات تالية في نفس الجملة: لا ترمِها وتعمل return! واصل فحص باقي الجملة لعل القارئ أكمل صح!
+        if (i + 1 < normWords.length && vhConfig.sensitivity !== "strict" && !criticalConflictNow) {
+          vhSameWordFailWid = curWid;
+          vhSameWordFailCount = Math.max(1, vhSameWordFailCount);
+          i++;
+          continue;
+        }
+
         const isFirstSoftGlitch =
           vhConfig.sensitivity !== "strict" &&
           !criticalConflictNow &&
-          vhSameWordFailWid !== curWid &&
-          (!skippedToNext || (i === normWords.length - 1 && (Date.now() - vhLastMatchedTs) < 2500));
+          vhSameWordFailWid !== curWid;
 
         if (isFirstSoftGlitch) {
           vhSameWordFailWid = curWid;
           vhSameWordFailCount = 1;
           vhUtteranceStartCursor = vhCursorIdx;
           const stripEl = document.getElementById("vhTranscriptStrip");
-          if (stripEl) stripEl.textContent = "🎙️ واصل أو أعد الكلمة بوضوح: « " + spk + " »";
+          if (stripEl) stripEl.textContent = "🎙️ واصل القراءة أو أعد الكلمة بوضوح: « " + spk + " »";
           return;
         }
 
@@ -2569,10 +2664,11 @@
           vhSameWordFailCount = 1;
         }
 
-        if (vhSameWordFailCount >= 3 && !criticalConflictNow) {
+        if (vhSameWordFailCount >= 2 && !criticalConflictNow) {
           vhSameWordFailWid = "";
           vhSameWordFailCount = 0;
           revealHintWord(curEl, false);
+          clearRollingUnmatched();
           i++;
           continue;
         }
