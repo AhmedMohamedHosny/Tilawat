@@ -2263,7 +2263,7 @@ jobs:
                                   return;
                               }
                               if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
-                                  scheduleRestart(260);
+                                  scheduleRestart(75);
                                   return;
                               }
                               consecutiveErrors++;
@@ -2284,7 +2284,7 @@ jobs:
                               consecutiveErrors = 0;
                               ArrayList<String> matches = results != null ? results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) : null;
                               if (matches != null && !matches.isEmpty()) emitSpeech("final", matches, 0f, -1, "");
-                              if (active) scheduleRestart(180);
+                              if (active) scheduleRestart(35);
                           }
                           @Override public void onPartialResults(Bundle partialResults) {
                               ArrayList<String> matches = partialResults != null ? partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) : null;
@@ -2299,8 +2299,9 @@ jobs:
                       it.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, currentLang);
                       it.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
                       it.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
-                      it.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 6000);
-                      it.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 4500);
+                      it.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 18000);
+                      it.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 12000);
+                      it.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 9000);
                       it.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, ctx.getPackageName());
                       recognizer.startListening(it);
                   } catch (Exception e) {
@@ -2334,9 +2335,20 @@ jobs:
           import android.webkit.WebView;
           import com.getcapacitor.*;
           import com.getcapacitor.annotation.CapacitorPlugin;
+          import android.content.ContentResolver;
+          import android.content.ContentValues;
+          import android.content.Intent;
+          import android.media.MediaScannerConnection;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Environment;
+          import android.provider.MediaStore;
+          import android.util.Base64;
           import java.io.File;
+          import java.io.FileInputStream;
           import java.io.FileOutputStream;
           import java.io.InputStream;
+          import java.io.OutputStream;
           import java.net.HttpURLConnection;
           import java.net.URL;
           import java.nio.charset.StandardCharsets;
@@ -2496,6 +2508,128 @@ jobs:
                   File f = new File(new File(getContext().getFilesDir(), PDF_DIR_NAME), bookId + ".pdf");
                   if (f.exists()) f.delete();
                   call.resolve();
+              }
+
+              @PluginMethod
+              public void beginVideoSave(PluginCall call) {
+                  try {
+                      String sid = "vid_" + System.currentTimeMillis();
+                      File dir = new File(getContext().getCacheDir(), "tilawat_exports");
+                      if (!dir.exists()) dir.mkdirs();
+                      File tmp = new File(dir, sid + ".tmp");
+                      if (tmp.exists()) tmp.delete();
+                      tmp.createNewFile();
+                      JSObject r = new JSObject();
+                      r.put("sessionId", sid);
+                      call.resolve(r);
+                  } catch (Exception e) {
+                      call.reject("beginVideoSave failed: " + e.getMessage());
+                  }
+              }
+
+              @PluginMethod
+              public void appendVideoChunk(PluginCall call) {
+                  final String sid = String.valueOf(call.getString("sessionId", "")).replaceAll("[^a-zA-Z0-9_-]", "");
+                  final String b64 = call.getString("base64", "");
+                  if (sid.isEmpty() || b64 == null || b64.isEmpty()) {
+                      call.reject("Missing chunk data");
+                      return;
+                  }
+                  final Context ctx = getContext();
+                  new Thread(() -> {
+                      try {
+                          File tmp = new File(new File(ctx.getCacheDir(), "tilawat_exports"), sid + ".tmp");
+                          byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+                          try (FileOutputStream fos = new FileOutputStream(tmp, true)) {
+                              fos.write(bytes);
+                          }
+                          JSObject r = new JSObject();
+                          r.put("ok", true);
+                          call.resolve(r);
+                      } catch (Exception e) {
+                          call.reject("appendVideoChunk failed: " + e.getMessage());
+                      }
+                  }).start();
+              }
+
+              @PluginMethod
+              public void finishVideoSave(PluginCall call) {
+                  final String sid = String.valueOf(call.getString("sessionId", "")).replaceAll("[^a-zA-Z0-9_-]", "");
+                  final String rawName = String.valueOf(call.getString("filename", "tilawat_reel.mp4"));
+                  final String safeName = rawName.replaceAll("[^a-zA-Z0-9._-]", "_");
+                  final String mime = String.valueOf(call.getString("mimeType", safeName.endsWith(".webm") ? "video/webm" : "video/mp4"));
+                  final Context ctx = getContext();
+                  new Thread(() -> {
+                      File tmp = new File(new File(ctx.getCacheDir(), "tilawat_exports"), sid + ".tmp");
+                      if (!tmp.exists() || tmp.length() < 100) {
+                          call.reject("Empty video temp file");
+                          return;
+                      }
+                      try {
+                          String outUriStr = "";
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                              ContentResolver resolver = ctx.getContentResolver();
+                              ContentValues values = new ContentValues();
+                              values.put(MediaStore.Video.Media.DISPLAY_NAME, safeName);
+                              values.put(MediaStore.Video.Media.MIME_TYPE, mime);
+                              values.put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/Tilawat");
+                              values.put(MediaStore.Video.Media.IS_PENDING, 1);
+                              Uri uri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values);
+                              if (uri == null) throw new Exception("MediaStore insert returned null");
+                              try (InputStream in = new FileInputStream(tmp); OutputStream out = resolver.openOutputStream(uri)) {
+                                  if (out == null) throw new Exception("Cannot open MediaStore OutputStream");
+                                  byte[] buf = new byte[65536];
+                                  int len;
+                                  while ((len = in.read(buf)) != -1) out.write(buf, 0, len);
+                                  out.flush();
+                              }
+                              values.clear();
+                              values.put(MediaStore.Video.Media.IS_PENDING, 0);
+                              resolver.update(uri, values, null, null);
+                              outUriStr = uri.toString();
+                          } else {
+                              File moviesDir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "Tilawat");
+                              if (!moviesDir.exists()) moviesDir.mkdirs();
+                              File dest = new File(moviesDir, safeName);
+                              try (InputStream in = new FileInputStream(tmp); FileOutputStream out = new FileOutputStream(dest)) {
+                                  byte[] buf = new byte[65536];
+                                  int len;
+                                  while ((len = in.read(buf)) != -1) out.write(buf, 0, len);
+                                  out.flush();
+                              }
+                              MediaScannerConnection.scanFile(ctx, new String[]{ dest.getAbsolutePath() }, new String[]{ mime }, null);
+                              outUriStr = Uri.fromFile(dest).toString();
+                          }
+                          tmp.delete();
+                          JSObject r = new JSObject();
+                          r.put("saved", true);
+                          r.put("uri", outUriStr);
+                          r.put("filename", safeName);
+                          call.resolve(r);
+                      } catch (Exception e) {
+                          call.reject("finishVideoSave failed: " + e.getMessage());
+                      }
+                  }).start();
+              }
+
+              @PluginMethod
+              public void shareVideoUri(PluginCall call) {
+                  String uriStr = call.getString("uri", "");
+                  String mime = call.getString("mimeType", "video/mp4");
+                  String title = call.getString("title", "ريلز قرآني — منصة تلاوات");
+                  if (uriStr == null || uriStr.isEmpty()) { call.reject("Missing uri"); return; }
+                  try {
+                      Intent share = new Intent(Intent.ACTION_SEND);
+                      share.setType(mime);
+                      share.putExtra(Intent.EXTRA_STREAM, Uri.parse(uriStr));
+                      share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                      Intent chooser = Intent.createChooser(share, title);
+                      chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                      getContext().startActivity(chooser);
+                      JSObject r = new JSObject(); r.put("shared", true); call.resolve(r);
+                  } catch (Exception e) {
+                      call.reject("shareVideoUri failed: " + e.getMessage());
+                  }
               }
 
               @PluginMethod
