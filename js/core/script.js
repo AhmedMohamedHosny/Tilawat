@@ -2642,40 +2642,6 @@ document.getElementById("rvReciterSelect")?.addEventListener("change", (e) => {
   document.querySelectorAll(".rv-filter-pill").forEach((b) => b.classList.remove("active"));
   launchReelsDirectly("reciter", val);
 });
-function playQueue(queue, index, startTime = 0) {
-  currentPlaylist = queue;
-  currentTrackIndex = index;
-  loadAndPlayTrack(startTime);
-}
-
-async function loadAndPlayTrack(startTime = 0) {
-  const track = currentPlaylist[currentTrackIndex];
-  if (!track) return;
-  window.__TILAWAT_NEEDS_FRESH_LOAD__ = false;
-  try { localStorage.setItem("last_played_track", JSON.stringify({ ...track, time: Math.floor(startTime || 0), updatedAt: Date.now() })); } catch {}
-  if (typeof boosterCtx !== "undefined" && boosterCtx && boosterCtx.state === "suspended") { try { boosterCtx.resume(); } catch {} }
-if (track.reciterId) {
-    reciterListens[track.reciterId] = (reciterListens[track.reciterId] || 0) + 1;
-    localStorage.setItem("reciter_listens", JSON.stringify(reciterListens));
-  }
-  try { recordTrackPlayStat(track); } catch (e) { console.warn(e); }
-  playerBar.classList.remove("hidden");
-  document.getElementById("playerTitle").textContent = track.title;
-  document.getElementById("playerSub").textContent = track.subtitle;
-// جلب الرابط الرسمي للمصحف المعلم (الحصري وغيره) من QDC API عند الحاجة
-  const recObj = RECITERS.find((r) => r.id === track.reciterId);
-  const derivedSurahId = track.surahId || (track.trackKey?.startsWith("surah-") ? Number(track.trackKey.split("-").pop()) : null);
-  if (recObj?.qdcId && derivedSurahId) {
-    try {
-      const qdcUrl = await getQdcSurahUrl(recObj.qdcId, derivedSurahId);
-      if (qdcUrl) track.audioUrl = qdcUrl;
-    } catch {
-      showToast("جاري تجربة السيرفر البديل...");
-    }
-  }
-if (track.reciterId === "obada" && derivedSurahId) {
-    if (!obadaSurahsMap[derivedSurahId]) {
-      await resolveObadaArchiveFiles();
 // --- محرك جلب سور أرشيف الموثق للقارئ أحمد كاسب والشيخ أحمد السعيد مندور ---
 const VERIFIED_ARCHIVE_RECITERS = {
   kaseb: {
@@ -2737,7 +2703,7 @@ async function resolveArchiveReciterSurah(recKey, surahId) {
   }
   if (Object.keys(map).length) {
     try { localStorage.setItem(cfg.cacheKey, JSON.stringify(map)); } catch {}
-    const rObj = RECITERS.find((x) => x.id === recKey);
+    const rObj = RECITERS.find((x) => x && x.id === recKey);
     const availIds = Object.keys(map).map(Number).filter((n) => n >= 1 && n <= 114);
     if (rObj && availIds.length) {
       rObj.surahCount = availIds.length;
@@ -2749,8 +2715,43 @@ async function resolveArchiveReciterSurah(recKey, surahId) {
   }
   return getArchiveReciterUrlSync(recKey, surahId);
 }
-resolveArchiveReciterSurah("kaseb", 1);
-resolveArchiveReciterSurah("mandour", 1);
+setTimeout(()=>{resolveArchiveReciterSurah("kaseb", 1);resolveArchiveReciterSurah("mandour", 1);},1200);
+
+function playQueue(queue, index, startTime = 0) {
+  currentPlaylist = queue;
+  currentTrackIndex = index;
+  loadAndPlayTrack(startTime);
+}
+
+async function loadAndPlayTrack(startTime = 0) {
+  const track = currentPlaylist[currentTrackIndex];
+  if (!track) return;
+  window.__TILAWAT_NEEDS_FRESH_LOAD__ = false;
+  try { localStorage.setItem("last_played_track", JSON.stringify({ ...track, time: Math.floor(startTime || 0), updatedAt: Date.now() })); } catch {}
+  if (typeof boosterCtx !== "undefined" && boosterCtx && boosterCtx.state === "suspended") { try { boosterCtx.resume(); } catch {} }
+if (track.reciterId) {
+    reciterListens[track.reciterId] = (reciterListens[track.reciterId] || 0) + 1;
+    localStorage.setItem("reciter_listens", JSON.stringify(reciterListens));
+  }
+  try { recordTrackPlayStat(track); } catch (e) { console.warn(e); }
+  playerBar.classList.remove("hidden");
+  document.getElementById("playerTitle").textContent = track.title;
+  document.getElementById("playerSub").textContent = track.subtitle;
+// جلب الرابط الرسمي للمصحف المعلم (الحصري وغيره) من QDC API عند الحاجة
+  const recObj = RECITERS.find((r) => r.id === track.reciterId);
+  const derivedSurahId = track.surahId || (track.trackKey?.startsWith("surah-") ? Number(track.trackKey.split("-").pop()) : null);
+  if (recObj?.qdcId && derivedSurahId) {
+    try {
+      const qdcUrl = await getQdcSurahUrl(recObj.qdcId, derivedSurahId);
+      if (qdcUrl) track.audioUrl = qdcUrl;
+    } catch {
+      showToast("جاري تجربة السيرفر البديل...");
+    }
+  }
+if (track.reciterId === "obada" && derivedSurahId) {
+    if (!obadaSurahsMap[derivedSurahId]) {
+      await resolveObadaArchiveFiles();
+
 
     }
     track.audioUrl = getObadaSurahUrlSync(derivedSurahId);
@@ -4907,7 +4908,7 @@ function syncPlayingStateUI(playing) {
   if (fullBtn) fullBtn.innerHTML = svg;
   playerBar.classList.toggle("is-playing", playing);
   fullPlayerModal.classList.toggle("is-playing", playing);
-  if (showPlayerFab) showPlayerFab.classList.toggle("is-playing", playing);
+  if (showPlayerFab) if (showPlayerFab) showPlayerFab.classList.toggle("is-playing", playing);
 }
 
 // --- A-B Repeat ---

@@ -1,6 +1,6 @@
 {
-  "version": "v124",
-  "notes": "تنظيف نهائي لأخطاء الكونسول (حماية showPlayerFab عند التشغيل والإيقاف)",
+  "version": "v126",
+  "notes": "إصلاح تشغيل جميع سور القارئ أحمد كاسب والشيخ أحمد السعيد مندور (إخراج دالة getArchiveReciterUrlSync إلى النطاق العام في script.js)",
   "files": [
     "channel-admin.html",
     "channel.html",
