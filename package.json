@@ -1,0 +1,11 @@
+{
+  "name": "tilawat-quran",
+  "version": "1.11.1",
+  "private": true,
+  "scripts": {
+    "build:protect": "node scripts/build-protected.js"
+  },
+  "devDependencies": {
+    "terser": "^5.36.0"
+  }
+}

@@ -4829,9 +4829,12 @@ function updateProPlayerTrackUI(track) {
   const fullWrap = document.getElementById("fullPlayerAvatarWrap");
   if (miniWrap) miniWrap.innerHTML = buildAvatarHtml(displayRec, "", { isRadio: isRadioTrack });
   if (fullWrap) fullWrap.innerHTML = buildAvatarHtml(displayRec, "avatar-lg", { isRadio: isRadioTrack });
-  document.getElementById("fullPlayerTitle").textContent = track.title;
-  document.getElementById("fullPlayerSub").textContent = track.subtitle || displayRec.name;
-  document.getElementById("showPlayerFabTitle").textContent = track.title;
+  const fpTitleEl = document.getElementById("fullPlayerTitle");
+  const fpSubEl = document.getElementById("fullPlayerSub");
+  const fabTitleEl = document.getElementById("showPlayerFabTitle");
+  if (fpTitleEl) fpTitleEl.textContent = track.title;
+  if (fpSubEl) fpSubEl.textContent = track.subtitle || displayRec.name;
+  if (fabTitleEl) fabTitleEl.textContent = track.title;
   const ambientEl = document.getElementById("fullAmbientBg");
   if (ambientEl) {
     ambientEl.style.backgroundImage = "none";
