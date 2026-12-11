@@ -337,6 +337,27 @@ async function resolvePlaylist(playlistId, fallbackVideoId = "") {
   };
 }
 
+// فلترة منهج أهل السنة والجماعة لضمان توافق نتائج البحث التلقائي مع منهج منصة تلاوات
+const OFF_CURRICULUM_TERMS = ["اثني عشر", "احمد سلمان", "الاثني عشريه", "الامام الباقر عليه السلام", "الامام الحسين عليه السلام", "الامام الرضا عليه السلام", "الامام الصادق عليه السلام", "الامام الكاظم عليه السلام", "الامام علي عليه السلام", "الحوزه", "الخامنئي", "الخميني", "الرادود", "السيد بهاء الموسوي", "السيد محمد الصافي", "السيد محمد باقر", "السيد منير الخباز", "السيده زينب عليها السلام", "السيستاني", "الشيخ جعفر الابراهيمي", "الشيخ فاضل المالكي", "الشيرازي", "الشيعه", "الشيعي", "العتبه الحسينيه", "العتبه العباسيه", "العتبه العلويه", "الفالي", "القزويني", "الكربلائي", "الماتم", "المدرسي", "المرجعيه", "المهاجر", "النجف الاشرف", "الوائلي", "اليعقوبي", "امير القريشي", "اهل البيت عليهم السلام", "ايه الله", "ايه الله العظمي", "تطبير", "جعفر الابراهيمي", "حبيب الكاظمي", "حسينيه", "حوزه", "حيدر المولي", "دعاء الندبه", "دعاء كميل", "رشيد الحسيني", "زمان الحسناوي", "زياره عاشوراء", "سماحه السيد", "صاحب الزمان", "صباح شبر", "عجل الله فرجه", "عجل لوليك", "علي الكوراني", "فاطمه الزهراء عليها السلام", "قم المقدسه", "قناه الانوار", "قناه الكوثر", "قناه المعارف", "قناه المهدي", "قناه فدك", "كربلاء الفضائيه", "كمال الحيدري", "لطميات", "لطميه", "ماتم", "مجلس عزاء", "محمد صنقور", "ملا باسم", "نعي حسيني", "ياسر الحبيب"];
+function normArFilter(str) {
+  return String(str || "")
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+function isAllowedSunniResult(title, channel) {
+  const hay = normArFilter((title || "") + " " + (channel || ""));
+  if (!hay) return false;
+  for (let i = 0; i < OFF_CURRICULUM_TERMS.length; i++) {
+    if (hay.includes(OFF_CURRICULUM_TERMS[i])) return false;
+  }
+  return true;
+}
+
 async function discoverYouTube(query, filterType = "all") {
   const q = String(query || "").trim();
   if (!q) return { ok: true, items: [] };
@@ -373,7 +394,7 @@ async function discoverYouTube(query, filterType = "all") {
           const ttl = getText(pr.title).trim();
           const ch = getText(pr.shortBylineText).trim() || getText(pr.longBylineText).trim();
           const cnt = Number(pr.videoCount || 0) || 0;
-          if (ttl && (cnt === 0 || cnt >= 2)) {
+          if (ttl && (cnt === 0 || cnt >= 2) && isAllowedSunniResult(ttl, ch)) {
             out.push({
               type: "playlist",
               playlistId: pid,
@@ -396,7 +417,7 @@ async function discoverYouTube(query, filterType = "all") {
           const ttl = lm?.metadata?.lockupMetadataViewModel?.title?.content || "";
           const ch = lm?.metadata?.lockupMetadataViewModel?.metadata?.contentMetadataViewModel?.metadataRows?.[0]?.metadataParts?.[0]?.text?.content || "";
           const img = lm?.contentImage?.collectionThumbnailViewModel?.primaryThumbnail?.thumbnailViewModel?.image?.sources?.[0]?.url || "";
-          if (ttl) {
+          if (ttl && isAllowedSunniResult(ttl, ch)) {
             out.push({
               type: "playlist",
               playlistId: pid,
@@ -423,7 +444,7 @@ async function discoverYouTube(query, filterType = "all") {
           const totalSec = durParts.length === 3
             ? durParts[0] * 3600 + durParts[1] * 60 + durParts[2]
             : (durParts.length === 2 ? durParts[0] * 60 + durParts[1] : 0);
-          if (ttl && (totalSec === 0 || totalSec >= 180)) {
+          if (ttl && (totalSec === 0 || totalSec >= 180) && isAllowedSunniResult(ttl, ch)) {
             out.push({
               type: "video",
               videoId: vid,
@@ -440,7 +461,7 @@ async function discoverYouTube(query, filterType = "all") {
       return false;
     },
     items,
-    24
+    45
   );
 
   const playlists = items.filter((x) => x.type === "playlist");

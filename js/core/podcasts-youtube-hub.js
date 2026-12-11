@@ -10,50 +10,113 @@
     : "https://tilawat-quran-eight.vercel.app/api/youtube-resolver";
 
   const CLOUD_CACHE_KEY = "tilawat_podcasts_catalog_v2";
-  const DISCOVER_CACHE_KEY = "tilawat_podcasts_discover_v2";
+  const DISCOVER_CACHE_KEY = "tilawat_podcasts_discover_v3";
   const WATCHED_KEY = "tilawat_podcasts_watched_v1";
   const FAVS_KEY = "tilawat_podcasts_favs_v1";
 
-  // مسح الكاش الملوّث من النسخة السابقة v115 تلقائياً حتى يجلب كل مجلد محتواه الحقيقي فوراً
-  try { localStorage.removeItem("tilawat_podcasts_discover_v1"); } catch {}
+  // مسح الكاش القديم تلقائياً لضمان تطبيق فلتر أهل السنة والمجلدات العشرة الجديدة فوراً
+  try {
+    localStorage.removeItem("tilawat_podcasts_discover_v1");
+    localStorage.removeItem("tilawat_podcasts_discover_v2");
+  } catch {}
 
   const DEFAULT_FOLDERS = [
     {
-      id: "seerah",
-      name: "السيرة النبوية والشمائل",
-      icon: "🕌",
-      desc: "رحلة السيرة النبوية العطرة، غزوات النبي ﷺ، ومواقف الصحابة الكرام",
-      query: "السيرة النبوية كاملة دروس قائمة تشغيل"
+      "id": "seerah",
+      "name": "السيرة النبوية والشمائل",
+      "icon": "🕌",
+      "desc": "رحلة السيرة النبوية العطرة، غزوات النبي ﷺ، ومواقفه التربوية العظيمة",
+      "query": "السيرة النبوية كاملة بدر المشاري عثمان الخميس أحمد العربي قائمة تشغيل"
     },
     {
-      id: "tafsir",
-      name: "تفسير وتدبّر القرآن",
-      icon: "📖",
-      desc: "مجالس التفسير الموضوعي وتدبّر السور والآيات بأسلوب ميسّر وماتع",
-      query: "تفسير القرآن الكريم تدبر السور دروس"
+      "id": "tafsir",
+      "name": "تفسير وتدبّر القرآن",
+      "icon": "📖",
+      "desc": "مجالس التفسير الموضوعي وتدبّر سور القرآن الكريم بأسلوب ميسّر وماتع",
+      "query": "تفسير القرآن الكريم تدبر السور أحمد عبد المنعم محمد الغليظ عثمان الخميس"
     },
     {
-      id: "tazkiyah",
-      name: "تزكية النفس والرقائق",
-      icon: "🌿",
-      desc: "دروس إصلاح القلب، الخشوع، التوكل، وعلاج الفتور والهموم اليومية",
-      query: "تزكية النفس والرقائق وإصلاح القلوب دروس"
+      "id": "sahaba",
+      "name": "قصص الصحابة والتاريخ الإسلامي",
+      "icon": "⚔️",
+      "desc": "سير الخلفاء الراشدين والعشرة المبشرين بالجنة وأمجاد التاريخ الإسلامي",
+      "query": "قصص الصحابة والتاريخ الإسلامي بدر المشاري عثمان الخميس محمود الحسنات"
     },
     {
-      id: "podcasts",
-      name: "بودكاستات إسلامية هادفة",
-      icon: "🎙️",
-      desc: "حوارات بودكاست إسلامية وثقافية معاصرة (وعي، إيه المشكلة، ومجالس الفكر)",
-      query: "بودكاست وعي بودكاست ايه المشكلة إسلامي"
+      "id": "aqeedah",
+      "name": "العقيدة وأسماء الله الحسنى",
+      "icon": "✨",
+      "desc": "معرفة الله تعالى، شرح الأسماء الحسنى، ترسيخ اليقين، والرد على الشبهات",
+      "query": "شرح أسماء الله الحسنى العقيدة الصحيحة عثمان الخميس سمير مصطفى"
     },
     {
-      id: "fiqh_family",
-      name: "الفقه وبناء الأسرة",
-      icon: "⚖️",
-      desc: "الفقه اليومي الميسّر، تربية الأبناء، وأسس البيت المسلم السعيد",
-      query: "الفقه الميسر وبناء الأسرة المسلمة دروس"
+      "id": "tazkiyah",
+      "name": "تزكية النفس وإصلاح القلوب",
+      "icon": "🌿",
+      "desc": "دروس الخشوع، أعمال القلوب، التوبة الصادقة، وعلاج الفتور الإيماني",
+      "query": "تزكية النفس وإصلاح القلوب الخشوع ياسر ممدوح سمير مصطفى حازم شومان"
+    },
+    {
+      "id": "podcasts",
+      "name": "بودكاستات إسلامية هادفة",
+      "icon": "🎙️",
+      "desc": "حوارات بودكاست إسلامية وثقافية معاصرة (وعي، إيه المشكلة، فاهم، بدون ورق)",
+      "query": "بودكاست وعي بودكاست ايه المشكلة بودكاست فاهم بودكاست بدون ورق"
+    },
+    {
+      "id": "youth",
+      "name": "الشباب والهمة ومواجهة الفتن",
+      "icon": "🚀",
+      "desc": "بناء وعي الشباب، الثبات في زمن الفتن، استثمار الوقت، وعلو الهمة",
+      "query": "بناء وعي الشباب ومواجهة الفتن أحمد السيد علاء حامد محمد الغليظ"
+    },
+    {
+      "id": "fiqh_family",
+      "name": "الفقه الميسّر وبناء الأسرة",
+      "icon": "⚖️",
+      "desc": "أحكام العبادات اليومية، فقه الزواج، تربية الأبناء، وأسس البيت المسلم",
+      "query": "الفقه الميسر وبناء الأسرة وتربية الأبناء عثمان الخميس ياسر الحزيمي"
+    },
+    {
+      "id": "hadith_sharh",
+      "name": "شرح الأحاديث والأربعين النووية",
+      "icon": "📜",
+      "desc": "شروح ميسّرة للأربعين النووية، رياض الصالحين، وجوامع الكلم النبوي",
+      "query": "شرح الأربعين النووية رياض الصالحين عثمان الخميس ابن عثيمين"
+    },
+    {
+      "id": "serenity",
+      "name": "السكينة وعلاج الهم والقلق",
+      "icon": "🤍",
+      "desc": "معاني التوكل والرضا بالقدر، طمأنينة النفس، وتفريج الكروب من هدي القرآن",
+      "query": "علاج القلق والهموم التوكل والرضا ياسر ممدوح أحمد العربي بدر المشاري"
     }
   ];
+
+  const OLD_V117_DEFAULT_QUERIES = {
+    seerah: "السيرة النبوية كاملة دروس قائمة تشغيل",
+    tafsir: "تفسير القرآن الكريم تدبر السور دروس",
+    tazkiyah: "تزكية النفس والرقائق وإصلاح القلوب دروس",
+    podcasts: "بودكاست وعي بودكاست ايه المشكلة إسلامي",
+    fiqh_family: "الفقه الميسر وبناء الأسرة المسلمة دروس"
+  };
+
+  const CLIENT_OFF_CURRICULUM_TERMS = ["اثني عشر", "احمد سلمان", "الاثني عشريه", "الامام الباقر عليه السلام", "الامام الحسين عليه السلام", "الامام الرضا عليه السلام", "الامام الصادق عليه السلام", "الامام الكاظم عليه السلام", "الامام علي عليه السلام", "الحوزه", "الخامنئي", "الخميني", "الرادود", "السيد بهاء الموسوي", "السيد محمد الصافي", "السيد محمد باقر", "السيد منير الخباز", "السيده زينب عليها السلام", "السيستاني", "الشيخ جعفر الابراهيمي", "الشيخ فاضل المالكي", "الشيرازي", "الشيعه", "الشيعي", "العتبه الحسينيه", "العتبه العباسيه", "العتبه العلويه", "الفالي", "القزويني", "الكربلائي", "الماتم", "المدرسي", "المرجعيه", "المهاجر", "النجف الاشرف", "الوائلي", "اليعقوبي", "امير القريشي", "اهل البيت عليهم السلام", "ايه الله", "ايه الله العظمي", "تطبير", "جعفر الابراهيمي", "حبيب الكاظمي", "حسينيه", "حوزه", "حيدر المولي", "دعاء الندبه", "دعاء كميل", "رشيد الحسيني", "زمان الحسناوي", "زياره عاشوراء", "سماحه السيد", "صاحب الزمان", "صباح شبر", "عجل الله فرجه", "عجل لوليك", "علي الكوراني", "فاطمه الزهراء عليها السلام", "قم المقدسه", "قناه الانوار", "قناه الكوثر", "قناه المعارف", "قناه المهدي", "قناه فدك", "كربلاء الفضائيه", "كمال الحيدري", "لطميات", "لطميه", "ماتم", "مجلس عزاء", "محمد صنقور", "ملا باسم", "نعي حسيني", "ياسر الحبيب"];
+  function isSunniCleanItem(it) {
+    if (!it) return false;
+    const hay = String((it.title || "") + " " + (it.channel || ""))
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+      .replace(/[أإآٱ]/g, "ا")
+      .replace(/ى/g, "ي")
+      .replace(/ة/g, "ه")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+    for (let i = 0; i < CLIENT_OFF_CURRICULUM_TERMS.length; i++) {
+      if (hay.includes(CLIENT_OFF_CURRICULUM_TERMS[i])) return false;
+    }
+    return true;
+  }
 
   const SVG = {
     mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1"/><path d="M12 18v4M8 22h8"/></svg>',
@@ -73,7 +136,7 @@
     ext: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>'
   };
 
-  let cloudCatalog = { folders: null, items: [], hiddenKeys: [], hiddenMeta: {} };
+  let cloudCatalog = { folders: null, items: [], hiddenKeys: [], hiddenMeta: {}, removedDefaultIds: [] };
   try {
     const saved = JSON.parse(localStorage.getItem(CLOUD_CACHE_KEY) || localStorage.getItem("tilawat_podcasts_catalog_v1") || "null");
     if (saved && typeof saved === "object") {
@@ -81,7 +144,8 @@
         folders: Array.isArray(saved.folders) && saved.folders.length ? saved.folders : null,
         items: Array.isArray(saved.items) ? saved.items : [],
         hiddenKeys: Array.isArray(saved.hiddenKeys) ? saved.hiddenKeys : [],
-        hiddenMeta: (saved.hiddenMeta && typeof saved.hiddenMeta === "object") ? saved.hiddenMeta : {}
+        hiddenMeta: (saved.hiddenMeta && typeof saved.hiddenMeta === "object") ? saved.hiddenMeta : {},
+        removedDefaultIds: Array.isArray(saved.removedDefaultIds) ? saved.removedDefaultIds : []
       };
     }
   } catch {}
@@ -126,9 +190,27 @@
   function getApi() {
     return window.__TILAWAT_PODCASTS_BRIDGE__ || null;
   }
+  function getRemovedDefaultIds() {
+    return Array.isArray(cloudCatalog.removedDefaultIds) ? cloudCatalog.removedDefaultIds : [];
+  }
   function getFolders() {
-    if (Array.isArray(cloudCatalog.folders) && cloudCatalog.folders.length > 0) return cloudCatalog.folders;
-    return DEFAULT_FOLDERS;
+    const removedSet = new Set(getRemovedDefaultIds());
+    if (Array.isArray(cloudCatalog.folders) && cloudCatalog.folders.length > 0) {
+      const defMap = new Map(DEFAULT_FOLDERS.map((d) => [d.id, d]));
+      const merged = cloudCatalog.folders.map((fl) => {
+        const def = defMap.get(fl.id);
+        if (def && (!fl.query || fl.query === OLD_V117_DEFAULT_QUERIES[fl.id])) {
+          return { ...fl, query: def.query };
+        }
+        return fl;
+      });
+      const existingIds = new Set(merged.map((f) => f.id));
+      DEFAULT_FOLDERS.forEach((def) => {
+        if (!existingIds.has(def.id) && !removedSet.has(def.id)) merged.push(def);
+      });
+      return merged;
+    }
+    return DEFAULT_FOLDERS.filter((d) => !removedSet.has(d.id));
   }
   function getItems() {
     return Array.isArray(cloudCatalog.items) ? cloudCatalog.items : [];
@@ -334,7 +416,8 @@
       folders: Array.isArray(nextCatalog.folders) && nextCatalog.folders.length ? nextCatalog.folders : getFolders(),
       items: Array.isArray(nextCatalog.items) ? nextCatalog.items : getItems(),
       hiddenKeys: Array.isArray(nextCatalog.hiddenKeys) ? nextCatalog.hiddenKeys : getHiddenKeys(),
-      hiddenMeta: (nextCatalog.hiddenMeta && typeof nextCatalog.hiddenMeta === "object") ? nextCatalog.hiddenMeta : getHiddenMeta()
+      hiddenMeta: (nextCatalog.hiddenMeta && typeof nextCatalog.hiddenMeta === "object") ? nextCatalog.hiddenMeta : getHiddenMeta(),
+      removedDefaultIds: Array.isArray(nextCatalog.removedDefaultIds) ? nextCatalog.removedDefaultIds : getRemovedDefaultIds()
     };
     await api.savePodcastsCatalog(cleanPayload);
     cloudCatalog = cleanPayload;
@@ -784,7 +867,10 @@
         if (!confirm("حذف مجلد «" + folders[idx].name + "»؟")) return;
         const removed = folders.splice(idx, 1)[0];
         if (activeFolderId === removed.id) activeFolderId = folders[0].id;
-        await persistCatalogToCloud({ folders, items: getItems() }, "تم حذف المجلد ✓");
+        const nextRemoved = DEFAULT_FOLDERS.some((d) => d.id === removed.id)
+          ? Array.from(new Set([...getRemovedDefaultIds(), removed.id]))
+          : getRemovedDefaultIds();
+        await persistCatalogToCloud({ folders, items: getItems(), removedDefaultIds: nextRemoved }, "تم حذف المجلد ✓");
         openAdminFoldersModal();
       };
     });
@@ -936,10 +1022,10 @@
 
     let liveList = [];
     if (liveSearchMode) {
-      liveList = liveSearchResults.filter((it) => !isItemHidden(it));
+      liveList = liveSearchResults.filter((it) => !isItemHidden(it) && isSunniCleanItem(it));
     } else if (currentFolder && currentFolder.query) {
       const cached = discoverCache[currentFolder.id];
-      liveList = (cached && Array.isArray(cached.items)) ? cached.items.filter((it) => !isItemHidden(it)) : [];
+      liveList = (cached && Array.isArray(cached.items)) ? cached.items.filter((it) => !isItemHidden(it) && isSunniCleanItem(it)) : [];
       if (searchFilter) {
         const qL = searchFilter.toLowerCase();
         liveList = liveList.filter((it) => (it.title + " " + (it.channel || "")).toLowerCase().includes(qL));
@@ -1204,7 +1290,8 @@
             folders: Array.isArray(data.folders) && data.folders.length ? data.folders : null,
             items: Array.isArray(data.items) ? data.items : [],
             hiddenKeys: Array.isArray(data.hiddenKeys) ? data.hiddenKeys : [],
-            hiddenMeta: (data.hiddenMeta && typeof data.hiddenMeta === "object") ? data.hiddenMeta : {}
+            hiddenMeta: (data.hiddenMeta && typeof data.hiddenMeta === "object") ? data.hiddenMeta : {},
+            removedDefaultIds: Array.isArray(data.removedDefaultIds) ? data.removedDefaultIds : []
           };
           try { localStorage.setItem(CLOUD_CACHE_KEY, JSON.stringify(cloudCatalog)); } catch {}
           renderPodcastsView();

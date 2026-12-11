@@ -454,7 +454,7 @@ export function subscribePodcastsCatalog(callback) {
 export async function savePodcastsCatalog(payload) {
   await setDoc(
     doc(db, "settings", "podcasts_catalog"),
-    { folders: payload.folders || [], items: payload.items || [], hiddenKeys: payload.hiddenKeys || [], hiddenMeta: payload.hiddenMeta || {}, updatedAt: serverTimestamp() },
+    { folders: payload.folders || [], items: payload.items || [], hiddenKeys: payload.hiddenKeys || [], hiddenMeta: payload.hiddenMeta || {}, removedDefaultIds: payload.removedDefaultIds || [], updatedAt: serverTimestamp() },
     { merge: true }
   );
 }
