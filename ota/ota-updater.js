@@ -93,15 +93,21 @@
     document.body.appendChild(bar);
   }
 
+  function parseVerNum(v) {
+    const m = String(v || "").match(/(\d+)/);
+    return m ? parseInt(m[1], 10) : 0;
+  }
+
   async function fetchSmartText(relPath) {
     const clean = String(relPath || "").replace(/^\.?\//, "");
     const ts = Date.now();
+    // جلب التحديث من سيرفر Vercel أولاً (يعمل حتى لو كان ريبو GitHub خاصاً Private وبدون تأخير كاش Raw)
     try {
-      const r1 = await fetch(GITHUB_RAW_BASE + "/" + clean + "?t=" + ts, { cache: "no-store" });
+      const r1 = await fetch(LIVE_ORIGIN + "/" + clean + "?t=" + ts, { cache: "no-store" });
       if (r1.ok) return await r1.text();
     } catch {}
     try {
-      const r2 = await fetch(LIVE_ORIGIN + "/" + clean + "?t=" + ts, { cache: "no-store" });
+      const r2 = await fetch(GITHUB_RAW_BASE + "/" + clean + "?t=" + ts, { cache: "no-store" });
       if (r2.ok) return await r2.text();
     } catch {}
     return null;
@@ -131,7 +137,10 @@
         localVer = localStorage.getItem(OTA_VERSION_KEY) || bakedVer || "";
       }
 
-      if (localVer === remoteVer) return;
+      if (parseVerNum(bakedVer) > parseVerNum(localVer)) {
+        localVer = bakedVer;
+      }
+      if (localVer === remoteVer || (parseVerNum(localVer) > 0 && parseVerNum(localVer) >= parseVerNum(remoteVer))) return;
 
       const files = Array.isArray(manifest.files) ? manifest.files : [];
       if (!files.length) return;

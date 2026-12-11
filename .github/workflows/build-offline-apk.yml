@@ -133,15 +133,22 @@ jobs:
           EOF
           npx cap add android
 
-          # إضافة مكتبة androidx.media لدعم MediaSession وإشعار التحكم بشاشة القفل
+          # إضافة مكتبة androidx.media + ضبط versionCode و versionName تلقائياً من ota/version.json
           node -e '
             const fs = require("fs");
             const gp = "android/app/build.gradle";
             let g = fs.readFileSync(gp, "utf8");
             if (!g.includes("androidx.media:media")) {
               g = g.replace("dependencies {", "dependencies {\n    implementation \"androidx.media:media:1.7.0\"");
-              fs.writeFileSync(gp, g);
             }
+            try {
+              const vj = JSON.parse(fs.readFileSync("ota/version.json", "utf8"));
+              const vStr = String(vj.version || "v121").trim();
+              const vNum = parseInt(vStr.replace(/[^0-9]/g, ""), 10) || 121;
+              g = g.replace(/versionCode\s+\d+/, "versionCode " + vNum);
+              g = g.replace(/versionName\s+"[^"]+"/, "versionName \"" + vStr + "\"");
+            } catch {}
+            fs.writeFileSync(gp, g);
           '
 
           # نسخ ملفات الأذان السليمة إلى res/raw لتشغيلها أوفلاين من الخلفية
@@ -2079,10 +2086,26 @@ jobs:
           name: tilawat-offline-apk
           path: tilawat-offline.apk
 
-      - name: Publish Offline APK to GitHub Releases
+      - name: Read Current App Version from ota/version.json
+        id: appver
+        run: |
+          VER=$(node -e 'try{const v=JSON.parse(require("fs").readFileSync("ota/version.json","utf8"));console.log(v.version||"v121");}catch{console.log("v121");}')
+          NOTES=$(node -e 'try{const v=JSON.parse(require("fs").readFileSync("ota/version.json","utf8"));console.log((v.notes||"").replace(/[\r\n]+/g," "));}catch{console.log("أحدث إصدار من تطبيق منصة تلاوات");}')
+          TAG="${VER}-apk-$(date +%Y%m%d-%H%M)"
+          echo "ver=$VER" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "notes=$NOTES" >> "$GITHUB_OUTPUT"
+          echo "📦 Release tag: $TAG (App $VER)"
+
+      - name: Publish Offline APK to GitHub Releases (Always Latest)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.1-adhan-offline
-          name: تطبيق منصة تلاوات (المصحف الكامل + الأذان في الخلفية أوفلاين)
-          body: نسخة شاملة تحتوي على المصحف الشريف كاملاً (604 صفحة) + 6 مؤذنين مدمجين أوفلاين + الأذان والتذكيرات والأذكار الدورية في الخلفية + صلاحية المايك للتسميع الصوتي + استمرار التلاوات بين الصفحات وإشعار شاشة القفل.
+          tag_name: ${{ steps.appver.outputs.tag }}
+          name: تطبيق منصة تلاوات (${{ steps.appver.outputs.ver }}) — النسخة الكاملة أوفلاين
+          body: |
+            الإصدار: ${{ steps.appver.outputs.ver }}
+            ${{ steps.appver.outputs.notes }}
+
+            نسخة شاملة تحتوي على المصحف الشريف كاملاً (604 صفحة) + 6 مؤذنين مدمجين أوفلاين + الأذان في الخلفية + سلسلة معرفة الرسول ﷺ + موسوعة الأنبياء والفتاوى + البودكاستات + التسميع الصوتي.
+          make_latest: true
           files: tilawat-offline.apk

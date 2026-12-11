@@ -454,8 +454,21 @@ apkUrl: "https://github.com/AhmedMohamedHosny/Tilawat/releases/latest/download/t
     const apkBtn = document.getElementById("apkDownloadBtn");
     const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
     if (APP_LINKS.apkUrl && !isIOS) {
-      apkBtn.href = APP_LINKS.apkUrl;
+      const bustUrl = APP_LINKS.apkUrl + "?t=" + Date.now();
+      apkBtn.href = bustUrl;
       apkBtn.classList.remove("hidden");
+      // جلب رقم أحدث إصدار وتحديث رابط التحميل لمنع أي كاش قديم في المتصفح
+      fetch("./ota/version.json?t=" + Date.now(), { cache: "no-store" })
+        .then((r) => r.ok ? r.json() : null)
+        .then((vj) => {
+          if (vj && vj.version) {
+            const sp = apkBtn.querySelector("span");
+            if (sp) sp.textContent = "تحميل تطبيق أندرويد APK (" + vj.version + " — أحدث نسخة)";
+            apkBtn.href = APP_LINKS.apkUrl + "?v=" + encodeURIComponent(vj.version) + "&t=" + Date.now();
+            APP_LINKS.apkUrl = apkBtn.href;
+          }
+        })
+        .catch(() => {});
     }
 
     if ("serviceWorker" in navigator) {
