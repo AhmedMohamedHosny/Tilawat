@@ -527,6 +527,151 @@
     else initSubPageAudioBridge();
   }
 
+  // ================= محرك الحفظ الأصلي الشامل لجميع الفيديوهات والصور والملفات داخل الـ APK (v136) =================
+  function isAndroidApkEnv() {
+    if (window.TilawatNativeSave && typeof window.TilawatNativeSave.beginSave === "function") return true;
+    if (window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()) return true;
+    const ua = navigator.userAgent || "";
+    const isLocalHost = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+    return /Android/i.test(ua) && isLocalHost && (ua.includes("; wv)") || Boolean(window.Capacitor));
+  }
+
+  function showApkSavedBanner(folder, filename, uri, cleanMime) {
+    let bar = document.getElementById("tilApkUniversalSavedBar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "tilApkUniversalSavedBar";
+      bar.style.cssText = "position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:99999;display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:16px;background:rgba(7,26,19,0.97);border:1.5px solid #e0be74;color:#f7f3e8;box-shadow:0 16px 40px rgba(0,0,0,0.62);direction:rtl;max-width:94vw;font-family:'IBM Plex Sans Arabic',sans-serif;";
+      document.body.appendChild(bar);
+    }
+    const isVid = cleanMime.startsWith("video/");
+    const isImg = cleanMime.startsWith("image/");
+    const placeTxt = isVid ? ("المعرض (" + (folder || "Movies/Tilawat") + ")") : (isImg ? ("المعرض (" + (folder || "Pictures/Tilawat") + ")") : ("الملفات (" + (folder || "Download/Tilawat") + ")"));
+    bar.innerHTML =
+      '<div style="display:flex;flex-direction:column;gap:2px;min-width:0;flex:1;">' +
+        '<span style="font-size:12.5px;font-weight:800;color:#6ee7b7;">✅ تم الحفظ فعلياً في ' + placeTxt + '</span>' +
+        '<span style="font-size:11px;color:rgba(247,243,232,0.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + String(filename || "").replace(/</g, "&lt;") + '</span>' +
+      '</div>' +
+      (uri ? '<button type="button" id="tilUniShareBtn" style="border:none;border-radius:10px;padding:7px 12px;background:linear-gradient(135deg,#eccd82,#b88b3a);color:#061b14;font-family:inherit;font-size:12px;font-weight:900;cursor:pointer;white-space:nowrap;">مشاركة ↗</button>' : '') +
+      '<button type="button" id="tilUniCloseBtn" style="border:none;background:rgba(255,255,255,0.12);color:#fff;border-radius:8px;padding:5px 8px;cursor:pointer;">✕</button>';
+    bar.style.display = "flex";
+    const sBtn = document.getElementById("tilUniShareBtn");
+    if (sBtn) {
+      sBtn.onclick = () => {
+        try {
+          if (window.TilawatNativeSave && typeof window.TilawatNativeSave.shareUri === "function") {
+            window.TilawatNativeSave.shareUri(uri, cleanMime, "مشاركة من منصة تلاوات");
+            return;
+          }
+          const ota = window.Capacitor?.Plugins?.TilawatOta;
+          if (ota && typeof ota.shareVideoUri === "function") {
+            ota.shareVideoUri({ uri, mimeType: cleanMime, title: "مشاركة من منصة تلاوات" }).catch(() => {});
+          }
+        } catch {}
+      };
+    }
+    const cBtn = document.getElementById("tilUniCloseBtn");
+    if (cBtn) cBtn.onclick = () => { bar.style.display = "none"; };
+    clearTimeout(bar.__t);
+    bar.__t = setTimeout(() => { if (bar) bar.style.display = "none"; }, 20000);
+  }
+
+  function readBlobSliceB64(slice) {
+    return new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => {
+        const s = String(fr.result || "");
+        const idx = s.indexOf(",");
+        resolve(idx >= 0 ? s.slice(idx + 1) : s);
+      };
+      fr.onerror = () => reject(new Error("read_chunk_error"));
+      fr.readAsDataURL(slice);
+    });
+  }
+
+  window.tilawatSaveBlobNative = async function (blob, filename, rawMimeType, onProgress) {
+    const cleanMime = String(rawMimeType || blob?.type || "").split(";")[0].trim() || "application/octet-stream";
+    const safeName = String(filename || ("tilawat_" + Date.now() + ".mp4")).trim();
+    const CHUNK = 384 * 1024;
+    const total = Math.max(1, blob?.size || 1);
+
+    // المسار 1 (الأقوى والأضمن): الجسر الأصلي المباشر TilawatNativeSave (@JavascriptInterface — يعمل دائماً حتى بعد OTA!)
+    const direct = window.TilawatNativeSave;
+    if (direct && typeof direct.beginSave === "function") {
+      try {
+        const sid = direct.beginSave(safeName, cleanMime);
+        if (!sid || String(sid).startsWith("ERR:")) throw new Error(sid || "begin_failed");
+        for (let off = 0; off < total; off += CHUNK) {
+          const b64 = await readBlobSliceB64(blob.slice(off, Math.min(total, off + CHUNK)));
+          const r = direct.appendChunk(sid, b64);
+          if (r !== "1") throw new Error(r || "chunk_failed");
+          if (typeof onProgress === "function") onProgress(Math.min(99, Math.round(((off + CHUNK) / total) * 100)));
+          await new Promise((res) => setTimeout(res, 0));
+        }
+        const outJson = direct.finishSave(sid, safeName, cleanMime);
+        const parsed = JSON.parse(outJson || "{}");
+        if (parsed && parsed.saved) {
+          if (typeof onProgress === "function") onProgress(100);
+          showApkSavedBanner(parsed.folder, parsed.filename || safeName, parsed.uri || "", cleanMime);
+          return { ok: true, mode: "direct", ...parsed };
+        }
+        throw new Error(parsed?.error || "finish_failed");
+      } catch (e) {
+        console.warn("TilawatNativeSave error:", e);
+      }
+    }
+
+    // المسار 2: بلجن Capacitor الأصلي TilawatOta (احتياطي متوافق مع v134)
+    const ota = window.Capacitor?.Plugins?.TilawatOta || null;
+    if (ota && typeof ota.beginVideoSave === "function") {
+      try {
+        const st = await ota.beginVideoSave({ filename: safeName, mimeType: cleanMime });
+        const sid = st?.sessionId;
+        if (!sid) throw new Error("no_session");
+        for (let off = 0; off < total; off += CHUNK) {
+          const b64 = await readBlobSliceB64(blob.slice(off, Math.min(total, off + CHUNK)));
+          await ota.appendVideoChunk({ sessionId: sid, base64: b64 });
+          if (typeof onProgress === "function") onProgress(Math.min(99, Math.round(((off + CHUNK) / total) * 100)));
+        }
+        const fin = await ota.finishVideoSave({ sessionId: sid, filename: safeName, mimeType: cleanMime });
+        if (fin && fin.saved) {
+          if (typeof onProgress === "function") onProgress(100);
+          showApkSavedBanner("Movies/Tilawat", fin.filename || safeName, fin.uri || "", cleanMime);
+          return { ok: true, mode: "ota_plugin", folder: "Movies/Tilawat", ...fin };
+        }
+      } catch (e) {
+        console.warn("TilawatOta save error:", e);
+      }
+    }
+
+    // لو المستخدم داخل APK قديم قبل v136 وما زال بلا جسر حفظ أصلي
+    if (isAndroidApkEnv()) {
+      return { ok: false, needsApkUpdate: true };
+    }
+    return { ok: false, needsApkUpdate: false };
+  };
+
+  // اعتراض تلقائي ذكي لأي زر تحميل (<a download href="blob:..."> أو data:) داخل الـ APK لحفظ البطاقات والشهادات والنسخ الاحتياطية في المعرض/التنزيلات تلقائياً!
+  if (!window.__TILAWAT_APK_ANCHOR_HOOKED__) {
+    window.__TILAWAT_APK_ANCHOR_HOOKED__ = true;
+    const origAnchorClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {
+      try {
+        const hasBridge = Boolean((window.TilawatNativeSave && typeof window.TilawatNativeSave.beginSave === "function") || (window.Capacitor?.Plugins?.TilawatOta?.beginVideoSave));
+        const href = String(this.getAttribute("href") || "");
+        const dlName = String(this.getAttribute("download") || "").trim();
+        if (hasBridge && dlName && (href.startsWith("blob:") || href.startsWith("data:"))) {
+          fetch(href)
+            .then((r) => r.blob())
+            .then((b) => window.tilawatSaveBlobNative(b, dlName, b.type))
+            .catch(() => {});
+          return;
+        }
+      } catch {}
+      return origAnchorClick.apply(this, arguments);
+    };
+  }
+
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootGlobalBridge);
   else bootGlobalBridge();
 })();

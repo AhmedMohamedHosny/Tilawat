@@ -4419,67 +4419,32 @@ window.ReelsAddons?.drawPreviewOverlay(ctx, W, H, accent, opts.brand);
           const s = document.getElementById("surahSelect").value;
           const a1 = projectAyat[0].ayah, a2 = projectAyat[projectAyat.length - 1].ayah;
           const name = `tilawat_pro_reel_${s}_${a1}-${a2}_${Date.now().toString(36).slice(-4)}.${ext}`;
-          const mimeType = blob.type || (ext === "mp4" ? "video/mp4" : "video/webm");
+          const cleanMime = String(blob.type || (ext === "mp4" ? "video/mp4" : "video/webm")).split(";")[0].trim();
 
-          // المسار الأصلي في تطبيق الأندرويد (APK): حفظ مباشر في معرض الهاتف (ألبوم Movies/Tilawat) بتقطيع آمن 512KB بدون استهلاك الذاكرة!
-          const otaPlug = window.Capacitor?.Plugins?.TilawatOta || null;
-          if (otaPlug && typeof otaPlug.beginVideoSave === "function") {
-            try {
-              setProg(92, "💾 جاري حفظ الفيديو في معرض الهاتف (ألبوم Tilawat)...");
-              const started = await otaPlug.beginVideoSave({ filename: name, mimeType });
-              const sessionId = started?.sessionId;
-              if (!sessionId) throw new Error("no_session");
-
-              const CHUNK_SIZE = 512 * 1024;
-              const totalBytes = blob.size || 1;
-              const readSliceAsB64 = (slice) => new Promise((res, rej) => {
-                const fr = new FileReader();
-                fr.onload = () => {
-                  const str = String(fr.result || "");
-                  const idx = str.indexOf(",");
-                  res(idx >= 0 ? str.slice(idx + 1) : str);
-                };
-                fr.onerror = () => rej(new Error("read_chunk_fail"));
-                fr.readAsDataURL(slice);
-              });
-
-              for (let off = 0; off < totalBytes; off += CHUNK_SIZE) {
-                const b64 = await readSliceAsB64(blob.slice(off, Math.min(totalBytes, off + CHUNK_SIZE)));
-                await otaPlug.appendVideoChunk({ sessionId, base64: b64 });
-                const pct = Math.min(99, 92 + Math.round(((off + CHUNK_SIZE) / totalBytes) * 7));
-                setProg(pct, `💾 جاري حفظ الفيديو في المعرض (${Math.min(100, Math.round(((off + CHUNK_SIZE) / totalBytes) * 100))}%)...`);
+          // 1) الحفظ الأصلي في تطبيق الأندرويد APK (يعمل عبر TilawatNativeSave المباشر أو TilawatOta — حتى بعد OTA!)
+          if (typeof window.tilawatSaveBlobNative === "function") {
+            setProg(92, "💾 جاري حفظ الفيديو في معرض الهاتف (ألبوم Tilawat)...");
+            const res = await window.tilawatSaveBlobNative(blob, name, cleanMime, (pct) => {
+              setProg(Math.min(99, 92 + Math.round(pct * 0.08)), `💾 جاري حفظ الفيديو في المعرض (${pct}%)...`);
+            });
+            if (res && res.ok) {
+              setProg(100, `✅ تم حفظ الفيديو في ${res.folder || "Movies/Tilawat"} بنجاح!`);
+              showToast(`✅ تم حفظ الفيديو فعلياً في المعرض (${res.folder || "Movies/Tilawat"}) • ${fmtTime(totalDur)} ✓`);
+              return;
+            }
+            if (res && res.needsApkUpdate) {
+              // محاولة المشاركة المباشرة كحل بديل إن كان الـ APK قديماً قبل v136
+              const fAlt = new File([blob], name, { type: cleanMime });
+              if (navigator.canShare && navigator.canShare({ files: [fAlt] })) {
+                try { await navigator.share({ files: [fAlt], title: "ريلز قرآني" }); return; } catch {}
               }
-
-              const saved = await otaPlug.finishVideoSave({ sessionId, filename: name, mimeType });
-              if (saved && saved.saved) {
-                setProg(100, "✅ تم حفظ الفيديو في المعرض بنجاح!");
-                showToast(`✅ تم حفظ الفيديو في المعرض (ألبوم Tilawat) • ${fmtTime(totalDur)} ✓`);
-                // إظهار شريط سريع لمشاركة الفيديو المحفوظ مباشرةً على واتساب أو ريلز إن رغب المستخدم
-                if (saved.uri && typeof otaPlug.shareVideoUri === "function") {
-                  let bar = document.getElementById("tilApkShareSavedBar");
-                  if (!bar) {
-                    bar = document.createElement("div");
-                    bar.id = "tilApkShareSavedBar";
-                    bar.style.cssText = "position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;background:rgba(7,26,19,0.96);border:1.5px solid #e0be74;color:#f7f3e8;box-shadow:0 14px 36px rgba(0,0,0,0.55);direction:rtl;max-width:92vw;";
-                    document.body.appendChild(bar);
-                  }
-                  bar.innerHTML = `<span style="font-size:12.5px;font-weight:800;color:#6ee7b7;">✅ حُفظ في المعرض (Tilawat)</span><button type="button" id="tilApkShareNowBtn" style="border:none;border-radius:10px;padding:7px 12px;background:linear-gradient(135deg,#eccd82,#b88b3a);color:#061b14;font-family:inherit;font-size:12px;font-weight:900;cursor:pointer;">مشاركة ↗</button><button type="button" id="tilApkShareCloseBtn" style="border:none;background:rgba(255,255,255,0.1);color:#fff;border-radius:8px;padding:5px 8px;cursor:pointer;">✕</button>`;
-                  bar.style.display = "flex";
-                  document.getElementById("tilApkShareNowBtn").onclick = () => {
-                    otaPlug.shareVideoUri({ uri: saved.uri, mimeType, title: "ريلز قرآني — منصة تلاوات" }).catch(() => {});
-                  };
-                  document.getElementById("tilApkShareCloseBtn").onclick = () => { bar.style.display = "none"; };
-                  setTimeout(() => { if (bar) bar.style.display = "none"; }, 18000);
-                }
-                return;
-              }
-            } catch (nativeErr) {
-              console.warn("Native APK video save fallback:", nativeErr);
+              showToast("⚠️ ثبّت أحدث نسخة APK (v136) لحفظ الفيديو تلقائياً في المعرض (Movies/Tilawat)!");
+              return;
             }
           }
 
-          // المسار القياسي للمتصفح والويب
-          const file = new File([blob], name, { type: mimeType });
+          // 2) المسار القياسي لمتصفح الويب والكمبيوتر
+          const file = new File([blob], name, { type: cleanMime });
           if (navigator.canShare && navigator.canShare({ files: [file] })) {
             try { await navigator.share({ files: [file], title: "ريلز قرآني" }); return; } catch {}
           }

@@ -239,8 +239,21 @@ jobs:
           import android.webkit.WebResourceResponse;
           import android.webkit.WebView;
           import com.getcapacitor.BridgeWebViewClient;
+          import android.content.ContentResolver;
+          import android.content.ContentValues;
+          import android.media.MediaScannerConnection;
+          import android.os.Environment;
+          import android.provider.MediaStore;
+          import android.util.Base64;
+          import android.webkit.JavascriptInterface;
+          import java.io.ByteArrayInputStream;
+          import java.io.ByteArrayOutputStream;
           import java.io.File;
           import java.io.FileInputStream;
+          import java.io.FileOutputStream;
+          import java.io.InputStream;
+          import java.io.OutputStream;
+          import java.nio.charset.StandardCharsets;
           import java.util.HashMap;
           import java.util.Map;
           import android.widget.Toast;
@@ -278,6 +291,7 @@ jobs:
                   c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
 
                   setupMicEnabledWebChromeClient();
+                  setupDirectNativeSaveBridge();
                   setupOtaWebViewClient();
                   setupSmartBackNavigation();
                   dispatchAdhanIntentToWeb(getIntent());
@@ -308,6 +322,232 @@ jobs:
               }
 
 
+              private void setupDirectNativeSaveBridge() {
+                  try {
+                      if (getBridge() != null && getBridge().getWebView() != null) {
+                          getBridge().getWebView().addJavascriptInterface(new TilawatDirectSaveBridge(), "TilawatNativeSave");
+                      }
+                  } catch (Exception ignored) {}
+              }
+
+              private class TilawatDirectSaveBridge {
+                  @JavascriptInterface
+                  public String isAvailable() {
+                      return "1";
+                  }
+
+                  @JavascriptInterface
+                  public String beginSave(String filename, String mimeType) {
+                      try {
+                          String sid = "exp_" + System.currentTimeMillis() + "_" + (int)(Math.random() * 9000 + 1000);
+                          File dir = new File(getCacheDir(), "tilawat_exports");
+                          if (!dir.exists()) dir.mkdirs();
+                          File tmp = new File(dir, sid + ".tmp");
+                          if (tmp.exists()) tmp.delete();
+                          tmp.createNewFile();
+                          return sid;
+                      } catch (Exception e) {
+                          return "ERR:" + e.getMessage();
+                      }
+                  }
+
+                  @JavascriptInterface
+                  public String appendChunk(String sessionId, String base64) {
+                      try {
+                          String sid = String.valueOf(sessionId).replaceAll("[^a-zA-Z0-9_-]", "");
+                          if (sid.isEmpty() || base64 == null || base64.isEmpty()) return "ERR:empty";
+                          File tmp = new File(new File(getCacheDir(), "tilawat_exports"), sid + ".tmp");
+                          byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+                          try (FileOutputStream fos = new FileOutputStream(tmp, true)) {
+                              fos.write(bytes);
+                          }
+                          return "1";
+                      } catch (Exception e) {
+                          return "ERR:" + e.getMessage();
+                      }
+                  }
+
+                  @JavascriptInterface
+                  public String finishSave(String sessionId, String filename, String rawMimeType) {
+                      JSONObject res = new JSONObject();
+                      try {
+                          String sid = String.valueOf(sessionId).replaceAll("[^a-zA-Z0-9_-]", "");
+                          File tmp = new File(new File(getCacheDir(), "tilawat_exports"), sid + ".tmp");
+                          if (!tmp.exists() || tmp.length() < 32) {
+                              res.put("saved", false);
+                              res.put("error", "Empty export file");
+                              return res.toString();
+                          }
+                          String safeName = String.valueOf(filename == null ? "tilawat_file.mp4" : filename).replaceAll("[^a-zA-Z0-9._\\-\\u0600-\\u06FF]", "_");
+                          String cleanMime = String.valueOf(rawMimeType == null ? "" : rawMimeType).split(";")[0].trim().toLowerCase();
+                          String lowerName = safeName.toLowerCase();
+                          if (cleanMime.isEmpty()) {
+                              if (lowerName.endsWith(".mp4")) cleanMime = "video/mp4";
+                              else if (lowerName.endsWith(".webm")) cleanMime = "video/webm";
+                              else if (lowerName.endsWith(".png")) cleanMime = "image/png";
+                              else if (lowerName.endsWith(".jpg") || lowerName.endsWith(".jpeg")) cleanMime = "image/jpeg";
+                              else if (lowerName.endsWith(".pdf")) cleanMime = "application/pdf";
+                              else cleanMime = "application/octet-stream";
+                          }
+                          boolean isVideo = cleanMime.startsWith("video/") || lowerName.endsWith(".mp4") || lowerName.endsWith(".webm");
+                          boolean isImage = cleanMime.startsWith("image/") || lowerName.endsWith(".png") || lowerName.endsWith(".jpg") || lowerName.endsWith(".jpeg");
+                          long fileSize = tmp.length();
+                          String savedUri = "";
+                          String savedFolder = "";
+
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                              ContentResolver resolver = getContentResolver();
+                              Uri targetUri = null;
+                              if (isVideo) {
+                                  savedFolder = "Movies/Tilawat";
+                                  try {
+                                      ContentValues cv = new ContentValues();
+                                      cv.put(MediaStore.Video.Media.DISPLAY_NAME, safeName);
+                                      cv.put(MediaStore.Video.Media.MIME_TYPE, cleanMime);
+                                      cv.put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/Tilawat");
+                                      cv.put(MediaStore.Video.Media.IS_PENDING, 1);
+                                      targetUri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, cv);
+                                  } catch (Exception ignored) { targetUri = null; }
+                                  if (targetUri != null) {
+                                      copyTmpToUri(tmp, resolver, targetUri);
+                                      ContentValues doneCv = new ContentValues();
+                                      doneCv.put(MediaStore.Video.Media.IS_PENDING, 0);
+                                      resolver.update(targetUri, doneCv, null, null);
+                                  }
+                              } else if (isImage) {
+                                  savedFolder = "Pictures/Tilawat";
+                                  try {
+                                      ContentValues cv = new ContentValues();
+                                      cv.put(MediaStore.Images.Media.DISPLAY_NAME, safeName);
+                                      cv.put(MediaStore.Images.Media.MIME_TYPE, cleanMime);
+                                      cv.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Tilawat");
+                                      cv.put(MediaStore.Images.Media.IS_PENDING, 1);
+                                      targetUri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
+                                  } catch (Exception ignored) { targetUri = null; }
+                                  if (targetUri != null) {
+                                      copyTmpToUri(tmp, resolver, targetUri);
+                                      ContentValues doneCv = new ContentValues();
+                                      doneCv.put(MediaStore.Images.Media.IS_PENDING, 0);
+                                      resolver.update(targetUri, doneCv, null, null);
+                                  }
+                              }
+                              // مسار احتياطي مضمون (Downloads/Tilawat) لأي ملف آخر أو إذا رفض معرض OEM صيغة webm
+                              if (targetUri == null) {
+                                  savedFolder = "Download/Tilawat";
+                                  ContentValues cv = new ContentValues();
+                                  cv.put(MediaStore.Downloads.DISPLAY_NAME, safeName);
+                                  cv.put(MediaStore.Downloads.MIME_TYPE, cleanMime);
+                                  cv.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Tilawat");
+                                  cv.put(MediaStore.Downloads.IS_PENDING, 1);
+                                  targetUri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                                  if (targetUri == null) throw new Exception("MediaStore insert returned null");
+                                  copyTmpToUri(tmp, resolver, targetUri);
+                                  ContentValues doneCv = new ContentValues();
+                                  doneCv.put(MediaStore.Downloads.IS_PENDING, 0);
+                                  resolver.update(targetUri, doneCv, null, null);
+                              }
+                              savedUri = targetUri.toString();
+                          } else {
+                              String baseEnv = isVideo ? Environment.DIRECTORY_MOVIES : (isImage ? Environment.DIRECTORY_PICTURES : Environment.DIRECTORY_DOWNLOADS);
+                              savedFolder = (isVideo ? "Movies" : (isImage ? "Pictures" : "Download")) + "/Tilawat";
+                              File outDir = new File(Environment.getExternalStoragePublicDirectory(baseEnv), "Tilawat");
+                              if (!outDir.exists()) outDir.mkdirs();
+                              File dest = new File(outDir, safeName);
+                              try (InputStream in = new FileInputStream(tmp); FileOutputStream out = new FileOutputStream(dest)) {
+                                  byte[] buf = new byte[65536];
+                                  int len;
+                                  while ((len = in.read(buf)) != -1) out.write(buf, 0, len);
+                                  out.flush();
+                              }
+                              MediaScannerConnection.scanFile(MainActivity.this, new String[]{ dest.getAbsolutePath() }, new String[]{ cleanMime }, null);
+                              savedUri = Uri.fromFile(dest).toString();
+                          }
+
+                          tmp.delete();
+                          res.put("saved", true);
+                          res.put("uri", savedUri);
+                          res.put("folder", savedFolder);
+                          res.put("filename", safeName);
+                          res.put("bytes", fileSize);
+                          return res.toString();
+                      } catch (Exception e) {
+                          try {
+                              res.put("saved", false);
+                              res.put("error", e.getMessage());
+                          } catch (Exception ignored) {}
+                          return res.toString();
+                      }
+                  }
+
+                  private void copyTmpToUri(File tmp, ContentResolver resolver, Uri targetUri) throws Exception {
+                      try (InputStream in = new FileInputStream(tmp); OutputStream out = resolver.openOutputStream(targetUri)) {
+                          if (out == null) throw new Exception("Cannot open MediaStore OutputStream");
+                          byte[] buf = new byte[65536];
+                          int len;
+                          while ((len = in.read(buf)) != -1) out.write(buf, 0, len);
+                          out.flush();
+                      }
+                  }
+
+                  @JavascriptInterface
+                  public String shareUri(String uriStr, String mimeType, String title) {
+                      try {
+                          if (uriStr == null || uriStr.isEmpty()) return "0";
+                          String cleanMime = String.valueOf(mimeType == null ? "video/mp4" : mimeType).split(";")[0].trim();
+                          Intent share = new Intent(Intent.ACTION_SEND);
+                          share.setType(cleanMime.isEmpty() ? "*/*" : cleanMime);
+                          share.putExtra(Intent.EXTRA_STREAM, Uri.parse(uriStr));
+                          share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                          Intent chooser = Intent.createChooser(share, title != null && !title.isEmpty() ? title : "مشاركة من منصة تلاوات");
+                          chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                          startActivity(chooser);
+                          return "1";
+                      } catch (Exception e) {
+                          return "0";
+                      }
+                  }
+              }
+
+              private String readStreamToUtf8(InputStream in) {
+                  if (in == null) return "";
+                  try (InputStream src = in; ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
+                      byte[] buf = new byte[16384];
+                      int n;
+                      while ((n = src.read(buf)) != -1) bos.write(buf, 0, n);
+                      return new String(bos.toByteArray(), StandardCharsets.UTF_8);
+                  } catch (Exception e) {
+                      return "";
+                  }
+              }
+
+              private String extractCapacitorHeadScripts(String origHtml) {
+                  if (origHtml == null || origHtml.isEmpty()) return "";
+                  int capIdx = origHtml.indexOf("window.WEBVIEW_SERVER_URL");
+                  if (capIdx == -1) capIdx = origHtml.indexOf("window.Capacitor");
+                  if (capIdx == -1) return "";
+                  int scStart = origHtml.lastIndexOf("<script", capIdx);
+                  if (scStart == -1) return "";
+                  int endTag = origHtml.indexOf("</script>", capIdx);
+                  if (endTag == -1) return "";
+                  // التقط أي سكربت Capacitor متتابع (مثل native-bridge.js و plugin definitions)
+                  int curEnd = endTag + "</script>".length();
+                  while (true) {
+                      int nextTrim = curEnd;
+                      while (nextTrim < origHtml.length() && Character.isWhitespace(origHtml.charAt(nextTrim))) nextTrim++;
+                      if (origHtml.startsWith("<script", nextTrim)) {
+                          int nextClose = origHtml.indexOf("</script>", nextTrim);
+                          if (nextClose == -1) break;
+                          String seg = origHtml.substring(nextTrim, nextClose);
+                          if (seg.contains("Capacitor") || seg.contains("nativeBridge") || seg.contains("WEBVIEW_SERVER_URL") || seg.contains("AndroidBridge")) {
+                              curEnd = nextClose + "</script>".length();
+                              continue;
+                          }
+                      }
+                      break;
+                  }
+                  return origHtml.substring(scStart, curEnd);
+              }
+
               private void setupOtaWebViewClient() {
                   try {
                       if (getBridge() == null || getBridge().getWebView() == null) return;
@@ -324,7 +564,29 @@ jobs:
                                               Map<String, String> headers = new HashMap<>();
                                               headers.put("Cache-Control", "no-store");
                                               headers.put("Access-Control-Allow-Origin", "*");
-                                              return new WebResourceResponse(guessOtaMime(otaFile.getName()), "UTF-8", 200, "OK", headers, new FileInputStream(otaFile));
+                                              String mime = guessOtaMime(otaFile.getName());
+                                              // حقن جسر Capacitor داخل صفحات HTML المحدّثة بـ OTA حتى لا يختفي window.Capacitor أبداً!
+                                              if ("text/html".equals(mime)) {
+                                                  String otaHtml = readStreamToUtf8(new FileInputStream(otaFile));
+                                                  if (!otaHtml.isEmpty()) {
+                                                      WebResourceResponse origResp = super.shouldInterceptRequest(view, request);
+                                                      String injected = "";
+                                                      if (origResp != null && origResp.getData() != null) {
+                                                          injected = extractCapacitorHeadScripts(readStreamToUtf8(origResp.getData()));
+                                                      }
+                                                      if (!injected.isEmpty()) {
+                                                          int headPos = otaHtml.toLowerCase().indexOf("<head>");
+                                                          if (headPos != -1) {
+                                                              int ins = headPos + 6;
+                                                              otaHtml = otaHtml.substring(0, ins) + "\n" + injected + "\n" + otaHtml.substring(ins);
+                                                          } else {
+                                                              otaHtml = injected + "\n" + otaHtml;
+                                                          }
+                                                      }
+                                                      return new WebResourceResponse("text/html", "UTF-8", 200, "OK", headers, new ByteArrayInputStream(otaHtml.getBytes(StandardCharsets.UTF_8)));
+                                                  }
+                                              }
+                                              return new WebResourceResponse(mime, "UTF-8", 200, "OK", headers, new FileInputStream(otaFile));
                                           }
                                       }
                                   }
@@ -2557,7 +2819,8 @@ jobs:
                   final String sid = String.valueOf(call.getString("sessionId", "")).replaceAll("[^a-zA-Z0-9_-]", "");
                   final String rawName = String.valueOf(call.getString("filename", "tilawat_reel.mp4"));
                   final String safeName = rawName.replaceAll("[^a-zA-Z0-9._-]", "_");
-                  final String mime = String.valueOf(call.getString("mimeType", safeName.endsWith(".webm") ? "video/webm" : "video/mp4"));
+                  final String rawMime = String.valueOf(call.getString("mimeType", safeName.endsWith(".webm") ? "video/webm" : "video/mp4"));
+                  final String mime = rawMime.split(";")[0].trim().isEmpty() ? (safeName.endsWith(".webm") ? "video/webm" : "video/mp4") : rawMime.split(";")[0].trim();
                   final Context ctx = getContext();
                   new Thread(() -> {
                       File tmp = new File(new File(ctx.getCacheDir(), "tilawat_exports"), sid + ".tmp");
@@ -2679,6 +2942,7 @@ jobs:
               "<uses-permission android:name=\"android.permission.FOREGROUND_SERVICE\" />",
               "<uses-permission android:name=\"android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK\" />",
               "<uses-permission android:name=\"android.permission.VIBRATE\" />",
+              "<uses-permission android:name=\"android.permission.WRITE_EXTERNAL_STORAGE\" android:maxSdkVersion=\"28\" />",
               "<uses-permission android:name=\"android.permission.ACCESS_FINE_LOCATION\" />",
               "<uses-permission android:name=\"android.permission.ACCESS_COARSE_LOCATION\" />",
               "<queries><intent><action android:name=\"android.speech.RecognitionService\" /></intent></queries>"

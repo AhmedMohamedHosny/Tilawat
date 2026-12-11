@@ -7362,10 +7362,26 @@ let cancelVideoRender = false;
 
       const deliverVideoBlob = async (blob, ext, cFrom, cTo, partIdx, totalParts) => {
         const partTag = totalParts > 1 ? `_part${partIdx + 1}of${totalParts}` : "";
-        const filename = `tilawat_s${surahNum}_a${cFrom}-${cTo}${partTag}.${ext}`;
-        const file = new File([blob], filename, { type: blob.type });
+        const filename = `tilawat_s${surahNum}_a${cFrom}-${cTo}${partTag}_${Date.now().toString(36).slice(-4)}.${ext}`;
+        const cleanMime = String(blob.type || (ext === "mp4" ? "video/mp4" : "video/webm")).split(";")[0].trim();
 
-        // المشاركة المباشرة لجزء واحد فقط؛ أما الأجزاء المتعددة فتُنزَّل تلقائياً بدون إيقاف السلسلة
+        if (typeof window.tilawatSaveBlobNative === "function") {
+          const res = await window.tilawatSaveBlobNative(blob, filename, cleanMime);
+          if (res && res.ok) {
+            showToast(`✅ تم حفظ الفيديو في المعرض (${res.folder || "Movies/Tilawat"}) ✓`);
+            return;
+          }
+          if (res && res.needsApkUpdate) {
+            const fAlt = new File([blob], filename, { type: cleanMime });
+            if (navigator.canShare && navigator.canShare({ files: [fAlt] })) {
+              try { await navigator.share({ files: [fAlt], title: `تلاوة من سورة ${surahNum}` }); return; } catch {}
+            }
+            showToast("⚠️ ثبّت أحدث نسخة APK (v136) لحفظ الفيديو تلقائياً في المعرض!");
+            return;
+          }
+        }
+
+        const file = new File([blob], filename, { type: cleanMime });
         if (totalParts === 1 && !ayahStudioModal.classList.contains("hidden") && navigator.canShare && navigator.canShare({ files: [file] })) {
           try {
             await navigator.share({ files: [file], title: `تلاوة من سورة ${surahNum}` });
