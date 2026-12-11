@@ -48,7 +48,9 @@ getUserProfileData,
   submitUserFeedback,
   subscribeUserFeedback,
   updateFeedbackStatus,
-  deleteFeedbackItem
+  deleteFeedbackItem,
+  subscribeReciterAudioOverrides,
+  saveReciterAudioOverride
 } from "./firebase.js";
 import { initDashboard } from "./dashboard.js";
 
@@ -437,12 +439,46 @@ server: "",
 
 const DEFAULT_RECITERS_COUNT = RECITERS.length;
 
-// ================= v107: إصلاح تدقيق القراء (82 قارئاً موثّقاً 100% • تصنيفات موحّدة • عداد السور الحقيقي) =================
-const REMOVED_BROKEN_RECITERS_V107 = new Set([
-  "sherif", "naif", "yousef_abkr", "kalo", "mahmoud_minsh", "abdulrahman_mossad",
-  "mahmoud_shahat", "anwar_shahat", "shabib", "mohamed_tarek", "mohamed_hisham", "mamdouh_amer",
-  "hamdi_zamel", "bahtimi", "ghalwash", "laithi", "shuaisha"
+// ================= v108: إرجاع القراء الـ 16 بألبومات Archive.org موثّقة + لوحة إدارة تلاوات القارئ للمشرف =================
+const SCHOOL_FIX_V108 = {
+  sherif: "مصرية", abdulrahman_mossad: "مصرية", mahmoud_minsh: "مصرية",
+  mahmoud_shahat: "مصرية", anwar_shahat: "مصرية", shabib: "مصرية",
+  mohamed_tarek: "مصرية", mohamed_hisham: "مصرية", mamdouh_amer: "مصرية",
+  hamdi_zamel: "مصرية", bahtimi: "مصرية", ghalwash: "مصرية", laithi: "مصرية", shuaisha: "مصرية",
+  kamel: "مصرية",
+  naif: "حجازية", yousef_abkr: "حجازية", haitham: "حجازية", nufais: "حجازية",
+  wadee: "حجازية", badr: "حجازية", omar_d: "حجازية", qarafi: "حجازية",
+  khalaf: "حجازية", mansour: "حجازية", salman: "حجازية", zahrani: "حجازية",
+  zamel: "حجازية", mousa: "حجازية", ausi: "حجازية", muhanna: "حجازية",
+  diban: "حجازية", barrak: "حجازية", imadi: "حجازية",
+  kalo: "عربية", peshawa: "عربية", raad: "عربية", daoub: "عربية",
+  noreen: "عربية", zain: "عربية", koshi: "عربية", qazabri: "عربية", sofi: "عربية"
+};
+const ARCHIVE_PRO_IDS_V108 = new Set([
+  "sherif", "abdulrahman_mossad", "naif", "kalo", "yousef_abkr", "mahmoud_minsh",
+  "mahmoud_shahat", "anwar_shahat", "shabib", "mohamed_hisham", "mamdouh_amer",
+  "hamdi_zamel", "bahtimi", "ghalwash", "laithi", "shuaisha", "mohamed_tarek"
 ]);
+RECITERS.forEach((r) => {
+  if (SCHOOL_FIX_V108[r.id]) r.school = SCHOOL_FIX_V108[r.id];
+  if (ARCHIVE_PRO_IDS_V108.has(r.id)) {
+    // منع MP3Quran أو البحث العشوائي من استبدال سيرفر القارئ المربوط بأرشيف موثّق
+    delete r.apiMatch;
+    delete r.archiveQuery;
+    r.server = "";
+    r.isPartialArchive = true;
+  }
+});
+window.addEventListener("tilawat-reciter-archive-ready", (ev) => {
+  const rid = ev?.detail?.reciterId;
+  try { renderRecitersDirectory(); } catch {}
+  try { if (rid === "*" || selectedReciterId === rid) renderSurahs(); } catch {}
+  try { if (rid === "*" || activeProfileReciterId === rid) openReciterProfile(activeProfileReciterId, false); } catch {}
+});
+
+
+// ================= v107: إصلاح تدقيق القراء (82 قارئاً موثّقاً 100% • تصنيفات موحّدة • عداد السور الحقيقي) =================
+const REMOVED_BROKEN_RECITERS_V107 = new Set([]);
 
 const REGIONAL_SCHOOL_FIX_V107 = {
   kamel: "مصرية",
@@ -515,6 +551,12 @@ function isRareReciter(r) {
 
 function getReciterAvailableSurahsSet(reciter) {
   if (!reciter) return null;
+  if (window.TilawatArchivePro?.isManagedArchiveReciter?.(reciter.id)) {
+    const mp = window.TilawatArchivePro.getCombinedSurahMapSync(reciter.id);
+    const keys = Object.keys(mp).map(Number).filter((n) => n >= 1 && n <= 114);
+    if (keys.length > 0 && keys.length < 114) return new Set(keys);
+    if (keys.length === 0 && reciter.isPartialArchive) return new Set();
+  }
   if (typeof archiveReciterMaps !== "undefined" && (reciter.id === "mandour" || reciter.id === "kaseb")) {
     const mp = archiveReciterMaps[reciter.id];
     const keys = mp ? Object.keys(mp).map(Number).filter((n) => n >= 1 && n <= 114) : [];
@@ -552,9 +594,10 @@ let dirRecitersVisibleCount = 24;
 let homeReciterQuickFilter = "all";
 
 const YOUTH_RECITER_IDS = new Set([
-  "obada", "islam", "kaseb", "mandour", "haitham", "peshawa", "hazza",
-  "raad", "nufais", "omar_d", "mansour", "imadi", "wadee", "badr",
-  "salman", "diban", "kamel"
+  "obada", "islam", "kaseb", "mandour", "abdulrahman_mossad", "sherif",
+  "mohamed_hisham", "mamdouh_amer", "mohamed_tarek", "mahmoud_shahat", "anwar_shahat",
+  "haitham", "peshawa", "hazza", "raad", "nufais", "omar_d", "mansour",
+  "yousef_abkr", "imadi", "kalo", "wadee", "badr", "salman", "diban", "kamel"
 ]);
 
 function isYouthReciter(r) {
@@ -833,6 +876,8 @@ async function togglePinReciter(id) {
 }
 const getActiveReciter = () => RECITERS.find((r) => r.id === selectedReciterId) || RECITERS[0];
 const getSurahAudioUrl = (surahId, reciter = getActiveReciter()) => {
+  const proUrl = window.TilawatArchivePro?.getSurahUrlSync?.(reciter.id, surahId);
+  if (proUrl) return proUrl;
   if (reciter.id === "obada") {
     return getObadaSurahUrlSync(surahId);
   }
@@ -2682,7 +2727,11 @@ resolveArchiveReciterSurah("mandour", 1);
     }
     track.audioUrl = getObadaSurahUrlSync(derivedSurahId);
   }
-  if ((track.reciterId === "kaseb" || track.reciterId === "mandour") && derivedSurahId) {
+  if (window.TilawatArchivePro?.isManagedArchiveReciter?.(track.reciterId) && derivedSurahId) {
+    const proMap = await window.TilawatArchivePro.resolveVerifiedReciterArchive(track.reciterId);
+    if (proMap[derivedSurahId]) track.audioUrl = proMap[derivedSurahId];
+    else { showToast("هذه السورة غير متوفرة حالياً بصوت " + (recObj?.short || "القارئ") + "."); return; }
+  } else if ((track.reciterId === "kaseb" || track.reciterId === "mandour") && derivedSurahId) {
     track.audioUrl = await resolveArchiveReciterSurah(track.reciterId, derivedSurahId);
   } else if (recObj && derivedSurahId && !isSurahAvailableForReciter(recObj, derivedSurahId)) {
     showToast("هذه السورة غير متوفرة حالياً بصوت " + recObj.short + ".");
@@ -3098,6 +3147,7 @@ function openReciterProfile(reciterId, updateUrl = true) {
   ${isPinned ? "📌 مثبّت في المقدمة" : "📌 تثبيت كقارئ أول"}
 </button>
         ${isReciterPhotoAdmin() ? `<button type="button" class="adm-avatar-inline-btn" id="profileAdminPhotoBtn">${CAMERA_BTN_SVG}<span>رفع / تغيير صورة القارئ</span></button>` : ""}
+        ${isReciterPhotoAdmin() ? `<button type="button" class="adm-avatar-inline-btn" id="profileAdminAudioMgrBtn">🎙️ إدارة تلاوات القارئ</button>` : ""}
         <button class="btn-outline" id="profileShareBtn">مشاركة الصفحة ↗</button>
         
       </div>
@@ -3107,6 +3157,7 @@ function openReciterProfile(reciterId, updateUrl = true) {
   document.getElementById("profilePinBtn").onclick = () => togglePinReciter(reciter.id);
   document.getElementById("profileFollowBtn").onclick = () => toggleFollowReciter(reciter.id);
   document.getElementById("profileShareBtn").onclick = () => shareReciterProfile(reciter.id);
+  document.getElementById("profileAdminAudioMgrBtn")?.addEventListener("click", () => window.TilawatArchivePro?.openAdminReciterAudioModal?.(reciter.id));
   document.getElementById("profileAdminPhotoBtn")?.addEventListener("click", () => triggerAdminUploadReciterPhoto(reciter.id));
 
   // آخر تلاوات القارئ
@@ -3163,6 +3214,7 @@ function openReciterProfile(reciterId, updateUrl = true) {
   }
   khWrap.classList.remove("hidden");
 
+  if (window.TilawatArchivePro?.isManagedArchiveReciter?.(reciter.id)) { window.TilawatArchivePro.resolveVerifiedReciterArchive(reciter.id); }
   renderProfileSurahs(reciter);
 }
 
@@ -3183,6 +3235,12 @@ function renderProfileSurahs(reciter) {
         String(s.id) === profileSurahSearchQuery)
   );
 
+  if (!filtered.length) {
+    const isManaged = window.TilawatArchivePro?.isManagedArchiveReciter?.(reciter.id);
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;padding:24px;">${isManaged ? "⏳ جاري تحميل التلاوات المتوفرة أو يمكنك إضافة تلاوات لهذا القارئ من لوحة المشرف..." : "لا توجد سور مطابقة للبحث."}${isReciterPhotoAdmin() ? `<div style="margin-top:10px;"><button type="button" class="btn-primary" id="ramEmptyOpenMgrBtn">🎙️ رفع تلاوات أو ربط أرشيف لهذا القارئ</button></div>` : ""}</div>`;
+    document.getElementById("ramEmptyOpenMgrBtn")?.addEventListener("click", () => window.TilawatArchivePro?.openAdminReciterAudioModal?.(reciter.id));
+    return;
+  }
   grid.innerHTML = filtered
     .map((s) => {
       const isFav = favorites.includes(s.id);
@@ -7004,7 +7062,10 @@ async function saveTrackOffline(track, btnEl = null) {
     if (!obadaSurahsMap[track.surahId]) await resolveObadaArchiveFiles();
     audioUrl = getObadaSurahUrlSync(track.surahId);
   }
-  if ((track.reciterId === "kaseb" || track.reciterId === "mandour") && track.surahId) {
+  if (window.TilawatArchivePro?.isManagedArchiveReciter?.(track.reciterId) && track.surahId) {
+    const proMap = await window.TilawatArchivePro.resolveVerifiedReciterArchive(track.reciterId);
+    if (proMap[track.surahId]) audioUrl = proMap[track.surahId];
+  } else if ((track.reciterId === "kaseb" || track.reciterId === "mandour") && track.surahId) {
     audioUrl = await resolveArchiveReciterSurah(track.reciterId, track.surahId);
   }
 
@@ -8865,4 +8926,10 @@ window.__TILAWAT_FEEDBACK_BRIDGE__ = {
   subscribeUserFeedback,
   updateFeedbackStatus,
   deleteFeedbackItem
+};
+
+// جسر إدارة تلاوات وألبومات القراء للمشرف (v108)
+window.__TILAWAT_RECITER_AUDIO_BRIDGE__ = {
+  subscribeReciterAudioOverrides,
+  saveReciterAudioOverride
 };

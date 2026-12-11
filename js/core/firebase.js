@@ -424,3 +424,20 @@ export async function updateFeedbackStatus(id, status) {
 export async function deleteFeedbackItem(id) {
   await deleteDoc(doc(db, "user_feedback", id));
 }
+
+// --- تلاوات وألبومات القراء المخصصة من المشرف (مزامنة لحظية v108) ---
+export function subscribeReciterAudioOverrides(callback) {
+  return onSnapshot(
+    doc(db, "settings", "reciter_audio_overrides"),
+    (snap) => callback(snap.exists() ? (snap.data()?.items || {}) : {}),
+    () => callback({})
+  );
+}
+
+export async function saveReciterAudioOverride(reciterId, payload) {
+  await setDoc(
+    doc(db, "settings", "reciter_audio_overrides"),
+    { items: { [reciterId]: payload }, updatedAt: serverTimestamp() },
+    { merge: true }
+  );
+}

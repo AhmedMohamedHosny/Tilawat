@@ -1,4 +1,4 @@
-const APP_CACHE = "tilawat-app-shell-v107";
+const APP_CACHE = "tilawat-app-shell-v108";
 const FONTS_CACHE = "tilawat-mushaf-fonts-v1";
 const HADITH_CACHE = "tilawat-hadith-books-v1";
 const OTA_CACHE = "tilawat-ota-live-v1";
@@ -26,6 +26,7 @@ const CORE_ASSETS = [
   './js/core/prayer-adhan-pro.js',
   './js/core/protect.js',
   './js/core/schedule.js',
+  './js/core/reciters-archive-pro.js',
   './js/core/script.js',
   './js/core/feedback-voice-fab.js',
   './js/core/prophets-encyclopedia.js',
