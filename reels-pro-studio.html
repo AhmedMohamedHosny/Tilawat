@@ -1101,6 +1101,75 @@
         </div>
       </details>
 
+      <!-- 2.4) الانتقالات السينمائية بين المشاهد + صوت التكة + الافتتاح التدريجي من العتمة للنور (v135) -->
+      <details class="acc-card" id="sec-transitions">
+        <summary>
+          <span>🎬 2.4 الانتقالات وصوت التكة والافتتاح السينمائي</span>
+          <span class="pill-badge" id="transStatusBadge">تداخل ناعم • فتح 2ث</span>
+        </summary>
+        <div class="acc-body">
+          <div class="grid-2">
+            <div class="field">
+              <label>تأثير الانتقال بين الآيات والمشاهد:</label>
+              <select id="sceneTransSelect" class="sel">
+                <option value="crossfade" selected>✨ تداخل ناعم (Crossfade)</option>
+                <option value="fade_black">🌑 يختفي للعتمة ثم يظهر (Fade Black)</option>
+                <option value="light_flash">☀️ وميض نور سينمائي (Light Flash)</option>
+                <option value="zoom_smooth">🔍 تقريب وتنعيم سينمائي (Zoom)</option>
+                <option value="slide_rtl">➡️ انزلاق سينمائي ناعم (Slide)</option>
+                <option value="wipe_curtain">🎞️ مسح ستاري ناعم (Soft Wipe)</option>
+                <option value="none">✂️ بدون انتقال (قطع مباشر)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>سرعة ومدة الانتقال:</label>
+              <select id="sceneTransDurSelect" class="sel">
+                <option value="0.45">سريع (0.45 ثانية)</option>
+                <option value="0.85" selected>متوازن ناعم (0.85 ثانية)</option>
+                <option value="1.25">سينمائي بطيء (1.25 ثانية)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field" style="padding:10px;border-radius:12px;background:rgba(224,190,116,0.08);border:1px solid rgba(224,190,116,0.3);">
+            <label><span>🔊 صوت الانتقال (تكة / ووش / لمعة عند كل مشهد):</span></label>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <select id="transSfxSelect" class="sel" style="flex:1;">
+                <option value="none" selected>🔇 بدون صوت انتقال</option>
+                <option value="soft_tick">🕰️ تكة ناعمة خشبية (Soft Tick)</option>
+                <option value="whoosh">🌬️ نسمة هواء / ووش سينمائي (Whoosh)</option>
+                <option value="chime">✨ لمعة / رنة لطيفة (Crystal Chime)</option>
+                <option value="deep_boom">🥁 نقرة سينمائية عميقة (Deep Boom)</option>
+                <option value="page_turn">📖 صوت تقليب صفحة مصحف (Page Turn)</option>
+              </select>
+              <button type="button" class="btn gold" id="btnPreviewTransSfx" style="padding:7px 11px;white-space:nowrap;">▶ سماع</button>
+            </div>
+            <div class="field" style="margin-top:6px;">
+              <label><span>قوة صوت التكة / الانتقال:</span><span id="transSfxVolVal">45%</span></label>
+              <input type="range" id="transSfxVolSlider" min="0.1" max="1" step="0.05" value="0.45" style="accent-color:var(--gold);" />
+            </div>
+          </div>
+
+          <div class="field" style="padding:10px;border-radius:12px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.3);">
+            <label>🌅 افتتاح الفيديو (من العتمة للنور تدريجياً):</label>
+            <select id="introRevealSelect" class="sel">
+              <option value="dark_to_light" selected>🌅 فتح تدريجي من العتمة للنور (سينمائي)</option>
+              <option value="spotlight_iris">🔦 بؤرة نور تتسع من المنتصف تدريجياً</option>
+              <option value="warm_dawn">✨ فجر ذهبي ناعم يفتح من الظلام</option>
+              <option value="none">☀️ بدون افتتاح (يبدأ الفيديو منيراً فوراً)</option>
+            </select>
+            <div class="field" style="margin-top:6px;">
+              <label><span>مدة فتح الإضاءة في بداية الفيديو:</span><span id="introRevealDurVal">2.0 ثانية</span></label>
+              <input type="range" id="introRevealDurSlider" min="0.5" max="4.5" step="0.25" value="2.0" style="accent-color:#10b981;" />
+            </div>
+            <label class="toggle-row" style="margin-top:4px;">
+              <span>🌒 ختام ناعم للظلام في آخر ثانية (Fade Out)</span>
+              <input type="checkbox" id="optOutroFadeOut" checked />
+            </label>
+          </div>
+        </div>
+      </details>
+
       <!-- 2.5) الإضاءة السينمائية وتسليط الضوء البؤري على القارئ وعزل المصلين (v94) -->
       <details class="acc-card" id="sec-lighting">
         <summary>
@@ -1696,6 +1765,7 @@ const FULL_RECITERS = {
 
       activePlaySource = src;
       playMode = mode;
+      lastPreviewTransAyahIdx = -1;
       playStartWallMs = performance.now();
       playOriginAudioSec = safeS;
       playStopAtSec = safeE;
@@ -3479,6 +3549,13 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
         kenBurns: document.getElementById("optKenBurns").checked,
         showProgress: document.getElementById("optProgress").checked,
         mediaSeq: document.getElementById("mediaSequenceSelect")?.value || "single",
+        sceneTrans: document.getElementById("sceneTransSelect")?.value || "crossfade",
+        sceneTransDur: Number(document.getElementById("sceneTransDurSelect")?.value || 0.85),
+        transSfx: document.getElementById("transSfxSelect")?.value || "none",
+        transSfxVol: Number(document.getElementById("transSfxVolSlider")?.value || 0.45),
+        introReveal: document.getElementById("introRevealSelect")?.value || "dark_to_light",
+        introRevealDur: Number(document.getElementById("introRevealDurSlider")?.value || 2.0),
+        outroFadeOut: Boolean(document.getElementById("optOutroFadeOut")?.checked ?? true),
         qualityMode: document.getElementById("qualityModeSelect")?.value || "eco"
       };
     }
@@ -3546,6 +3623,138 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
       return null;
     }
 
+    // ================= محرك أصوات الانتقالات السينمائية (يعمل أوفلاين 100% في المعاينة وفي التصدير MP4/WebM) =================
+    function scheduleTransitionSfx(targetCtx, destNode, sfxType, startTimeSec, vol = 0.45) {
+      if (!targetCtx || !destNode || !sfxType || sfxType === "none") return;
+      const t0 = Math.max(0, Number(startTimeSec) || 0);
+      const v = Math.max(0.05, Math.min(1.0, Number(vol) || 0.45));
+      try {
+        if (sfxType === "soft_tick") {
+          // تكة خشبية ناعمة وأنيقة
+          const osc = targetCtx.createOscillator();
+          const g = targetCtx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(980, t0);
+          osc.frequency.exponentialRampToValueAtTime(280, t0 + 0.045);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.linearRampToValueAtTime(0.42 * v, t0 + 0.004);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.065);
+          osc.connect(g); g.connect(destNode);
+          osc.start(t0); osc.stop(t0 + 0.075);
+
+          const len = Math.max(64, Math.floor(targetCtx.sampleRate * 0.03));
+          const nb = targetCtx.createBuffer(1, len, targetCtx.sampleRate);
+          const d = nb.getChannelData(0);
+          for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.22));
+          const ns = targetCtx.createBufferSource(); ns.buffer = nb;
+          const bp = targetCtx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.setValueAtTime(2200, t0); bp.Q.value = 2.4;
+          const ng = targetCtx.createGain(); ng.gain.setValueAtTime(0.28 * v, t0);
+          ns.connect(bp); bp.connect(ng); ng.connect(destNode);
+          ns.start(t0); ns.stop(t0 + 0.035);
+        } else if (sfxType === "whoosh") {
+          // نسمة هواء / ووش سينمائي ناعم
+          const dur = 0.46;
+          const len = Math.floor(targetCtx.sampleRate * dur);
+          const nb = targetCtx.createBuffer(2, len, targetCtx.sampleRate);
+          for (let c = 0; c < 2; c++) {
+            const d = nb.getChannelData(c);
+            let last = 0;
+            for (let i = 0; i < len; i++) {
+              const p = i / len;
+              const env = Math.sin(p * Math.PI);
+              last = last * 0.72 + (Math.random() * 2 - 1) * 0.28;
+              d[i] = last * env * env;
+            }
+          }
+          const ns = targetCtx.createBufferSource(); ns.buffer = nb;
+          const bp = targetCtx.createBiquadFilter();
+          bp.type = "bandpass"; bp.Q.value = 1.6;
+          bp.frequency.setValueAtTime(220, t0);
+          bp.frequency.exponentialRampToValueAtTime(1950, t0 + dur * 0.45);
+          bp.frequency.exponentialRampToValueAtTime(300, t0 + dur);
+          const g = targetCtx.createGain();
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.linearRampToValueAtTime(0.62 * v, t0 + dur * 0.42);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          ns.connect(bp); bp.connect(g); g.connect(destNode);
+          ns.start(t0); ns.stop(t0 + dur + 0.02);
+        } else if (sfxType === "chime") {
+          // لمعة / رنة كريستال هادئة
+          const freqs = [1046.5, 1567.98, 2093.0];
+          freqs.forEach((f, idx) => {
+            const osc = targetCtx.createOscillator();
+            const g = targetCtx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(f, t0 + idx * 0.035);
+            const amp = (idx === 0 ? 0.22 : (idx === 1 ? 0.14 : 0.08)) * v;
+            g.gain.setValueAtTime(0.0001, t0 + idx * 0.035);
+            g.gain.linearRampToValueAtTime(amp, t0 + idx * 0.035 + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.58);
+            osc.connect(g); g.connect(destNode);
+            osc.start(t0 + idx * 0.035); osc.stop(t0 + 0.62);
+          });
+        } else if (sfxType === "deep_boom") {
+          // نقرة سينمائية عميقة فخمة
+          const osc = targetCtx.createOscillator();
+          const g = targetCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(125, t0);
+          osc.frequency.exponentialRampToValueAtTime(36, t0 + 0.44);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.linearRampToValueAtTime(0.65 * v, t0 + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.48);
+          osc.connect(g); g.connect(destNode);
+          osc.start(t0); osc.stop(t0 + 0.52);
+        } else if (sfxType === "page_turn") {
+          // صوت تقليب صفحة مصحف هادئ
+          const dur = 0.28;
+          const len = Math.floor(targetCtx.sampleRate * dur);
+          const nb = targetCtx.createBuffer(1, len, targetCtx.sampleRate);
+          const d = nb.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            const p = i / len;
+            const env = Math.sin(p * Math.PI) * (0.65 + 0.35 * Math.sin(p * Math.PI * 3));
+            d[i] = (Math.random() * 2 - 1) * env;
+          }
+          const ns = targetCtx.createBufferSource(); ns.buffer = nb;
+          const hp = targetCtx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.setValueAtTime(1400, t0);
+          const lp = targetCtx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.setValueAtTime(5200, t0);
+          const g = targetCtx.createGain();
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.linearRampToValueAtTime(0.32 * v, t0 + 0.06);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          ns.connect(hp); hp.connect(lp); lp.connect(g); g.connect(destNode);
+          ns.start(t0); ns.stop(t0 + dur + 0.02);
+        }
+      } catch {}
+    }
+
+    function drawSingleBgMedia(ctx, W, H, bgMedia, opts, t, extraScale = 1, extraDx = 0, extraAlpha = 1) {
+      const hasVid = bgMedia?.type === "video" && bgMedia.el?.readyState >= 2;
+      const hasImg = bgMedia?.type === "image" && bgMedia.el;
+      if (!hasVid && !hasImg) return false;
+      const el = bgMedia.el;
+      if (hasVid && el.paused && !isExporting) el.play().catch(() => {});
+      const mw = hasVid ? (el.videoWidth || 1080) : (el.naturalWidth || el.width || 1080);
+      const mh = hasVid ? (el.videoHeight || 1920) : (el.naturalHeight || el.height || 1920);
+      const z = (!hasVid && opts.kenBurns) ? (1.04 + 0.06 * Math.sin(t * 0.35)) : 1;
+      const px = (!hasVid && opts.kenBurns) ? Math.sin(t * 0.25) * 24 : 0;
+      const py = (!hasVid && opts.kenBurns) ? Math.cos(t * 0.2) * 16 : 0;
+      const blurPad = opts.lightBlur > 0 ? (1 + opts.lightBlur * 0.015) : 1;
+      const sc = Math.max(W / mw, H / mh) * z * blurPad * extraScale;
+      const hasColorFx = opts.lightBright !== 100 || opts.lightContrast !== 100 || opts.lightSat !== 100 || opts.lightBlur > 0;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, extraAlpha));
+      if (hasColorFx && "filter" in ctx) {
+        ctx.filter = `brightness(${opts.lightBright}%) contrast(${opts.lightContrast}%) saturate(${opts.lightSat}%)` + (opts.lightBlur > 0 ? ` blur(${opts.lightBlur}px)` : "");
+      }
+      ctx.drawImage(el, (W - mw * sc) / 2 + px + extraDx, (H - mh * sc) / 2 + py, mw * sc, mh * sc);
+      ctx.restore();
+      return true;
+    }
+
+    let lastPreviewTransAyahIdx = -1;
+
     function drawReelFrame(ctx, W, H, ayahObj, ayahIdx, localSec, totalProgress, elapsedMs, audioLevels, relSec = -1) {
       const opts = getDesignOpts();
       const theme = THEMES[bgThemeId] || THEMES.kaaba;
@@ -3560,28 +3769,71 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
           ? "'Amiri', serif"
           : (opts.boldText ? "'Amiri', 'Amiri Quran', serif" : "'Amiri Quran', 'Amiri', serif");
 
-      // 1) الخلفية (فيديو / صورة / ثيم)
+      // 1) الخلفية (فيديو / صورة / ثيم) + محرك الانتقالات السينمائية بين الآيات والمشاهد (v135)
       const bgMedia = getActiveBgForAyahIdx(ayahIdx, opts);
+      const prevBgMedia = ayahIdx > 0 ? getActiveBgForAyahIdx(ayahIdx - 1, opts) : null;
       const hasVid = bgMedia?.type === "video" && bgMedia.el?.readyState >= 2;
       const hasImg = bgMedia?.type === "image" && bgMedia.el;
+      const transType = opts.sceneTrans || "crossfade";
+      const transDur = Math.max(0.2, Number(opts.sceneTransDur) || 0.85);
+      const inSceneTrans = relSec >= 0 && ayahIdx > 0 && transType !== "none" && localSec >= 0 && localSec < transDur;
+      const trP = inSceneTrans ? Math.max(0, Math.min(1, localSec / transDur)) : 1;
+      const trEase = trP * trP * (3 - 2 * trP);
+      const mediaChanged = Boolean(prevBgMedia && bgMedia && prevBgMedia.el !== bgMedia.el);
 
       if (hasVid || hasImg) {
-        const el = bgMedia.el;
-        if (hasVid && el.paused) el.play().catch(() => {});
-        const mw = hasVid ? (el.videoWidth || 1080) : (el.naturalWidth || el.width);
-        const mh = hasVid ? (el.videoHeight || 1920) : (el.naturalHeight || el.height);
-        const z = (!hasVid && opts.kenBurns) ? (1.04 + 0.06 * Math.sin(t * 0.35)) : 1;
-        const px = (!hasVid && opts.kenBurns) ? Math.sin(t * 0.25) * 24 : 0;
-        const py = (!hasVid && opts.kenBurns) ? Math.cos(t * 0.2) * 16 : 0;
-        const blurPad = opts.lightBlur > 0 ? (1 + opts.lightBlur * 0.015) : 1;
-        const sc = Math.max(W / mw, H / mh) * z * blurPad;
-        const hasColorFx = opts.lightBright !== 100 || opts.lightContrast !== 100 || opts.lightSat !== 100 || opts.lightBlur > 0;
-        ctx.save();
-        if (hasColorFx && "filter" in ctx) {
-          ctx.filter = `brightness(${opts.lightBright}%) contrast(${opts.lightContrast}%) saturate(${opts.lightSat}%)` + (opts.lightBlur > 0 ? ` blur(${opts.lightBlur}px)` : "");
+        if (inSceneTrans) {
+          if (transType === "crossfade" && mediaChanged) {
+            drawSingleBgMedia(ctx, W, H, prevBgMedia, opts, t, 1, 0, 1);
+            drawSingleBgMedia(ctx, W, H, bgMedia, opts, t, 1, 0, trEase);
+          } else if (transType === "fade_black") {
+            ctx.fillStyle = "#000";
+            ctx.fillRect(0, 0, W, H);
+            if (trP < 0.5 && mediaChanged) {
+              drawSingleBgMedia(ctx, W, H, prevBgMedia, opts, t, 1, 0, 1 - (trP * 2));
+            } else {
+              const inAlpha = mediaChanged ? ((trP - 0.5) * 2) : (trP < 0.5 ? (1 - trP * 1.4) : (0.3 + (trP - 0.5) * 1.4));
+              drawSingleBgMedia(ctx, W, H, bgMedia, opts, t, 1, 0, Math.max(0, Math.min(1, inAlpha)));
+            }
+          } else if (transType === "light_flash") {
+            if (trP < 0.42 && mediaChanged) {
+              drawSingleBgMedia(ctx, W, H, prevBgMedia, opts, t, 1 + trP * 0.06, 0, 1);
+            } else {
+              drawSingleBgMedia(ctx, W, H, bgMedia, opts, t, 1 + (1 - trEase) * 0.06, 0, 1);
+            }
+            const flashAlpha = Math.sin(trP * Math.PI) * 0.72;
+            ctx.save();
+            const fg = ctx.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, Math.max(W, H) * 0.75);
+            fg.addColorStop(0, `rgba(255,244,214,${flashAlpha.toFixed(3)})`);
+            fg.addColorStop(1, `rgba(224,190,116,${(flashAlpha * 0.55).toFixed(3)})`);
+            ctx.fillStyle = fg;
+            ctx.fillRect(0, 0, W, H);
+            ctx.restore();
+          } else if (transType === "zoom_smooth") {
+            if (mediaChanged) {
+              drawSingleBgMedia(ctx, W, H, prevBgMedia, opts, t, 1 + trEase * 0.14, 0, 1 - trEase);
+              drawSingleBgMedia(ctx, W, H, bgMedia, opts, t, 1.14 - trEase * 0.14, 0, trEase);
+            } else {
+              const pulse = 1 + Math.sin(trP * Math.PI) * 0.06;
+              drawSingleBgMedia(ctx, W, H, bgMedia, opts, t, pulse, 0, 1);
+            }
+          } else if (transType === "slide_rtl" && mediaChanged) {
+            drawSingleBgMedia(ctx, W, H, prevBgMedia, opts, t, 1, trEase * W * 0.35, 1 - trEase * 0.45);
+            drawSingleBgMedia(ctx, W, H, bgMedia, opts, t, 1, -(1 - trEase) * W, 1);
+          } else if (transType === "wipe_curtain" && mediaChanged) {
+            drawSingleBgMedia(ctx, W, H, prevBgMedia, opts, t, 1, 0, 1);
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(W * (1 - trEase), 0, W * trEase, H);
+            ctx.clip();
+            drawSingleBgMedia(ctx, W, H, bgMedia, opts, t, 1, 0, 1);
+            ctx.restore();
+          } else {
+            drawSingleBgMedia(ctx, W, H, bgMedia, opts, t, 1, 0, 1);
+          }
+        } else {
+          drawSingleBgMedia(ctx, W, H, bgMedia, opts, t, 1, 0, 1);
         }
-        ctx.drawImage(el, (W - mw * sc) / 2 + px, (H - mh * sc) / 2 + py, mw * sc, mh * sc);
-        ctx.restore();
 
         // حرارة الأجواء اللونية (ذهبي دافئ أو فجري بارد)
         if (opts.lightWarmth !== 0) {
@@ -3954,6 +4206,59 @@ if (window.ReelsAddons) curY += window.ReelsAddons.getTextOffsetY();
       ctx.globalAlpha = 1;
 window.ReelsAddons?.drawPreviewOverlay(ctx, W, H, accent, opts.brand);
       drawVideoEdgeMask(ctx, W, H, opts.videoEdgeMask, opts.edgeStrength, accent);
+
+      // 8) الافتتاح السينمائي من العتمة للنور تدريجياً (أول ثانيتين أو المدة المختارة) + الختام الناعم (v135)
+      if (relSec >= 0) {
+        const revStyle = opts.introReveal || "none";
+        const revDur = Math.max(0.4, Number(opts.introRevealDur) || 2.0);
+        if (revStyle !== "none" && relSec < revDur) {
+          const p = Math.max(0, Math.min(1, relSec / revDur));
+          const ease = 1 - Math.pow(1 - p, 2.35);
+          ctx.save();
+          if (revStyle === "spotlight_iris") {
+            const maxR = Math.hypot(W, H) * 0.72;
+            const innerR = Math.max(1, maxR * ease * 0.72);
+            const outerR = Math.max(innerR + 40, maxR * (0.18 + ease * 1.12));
+            const ig = ctx.createRadialGradient(W / 2, H * 0.48, innerR, W / 2, H * 0.48, outerR);
+            ig.addColorStop(0, `rgba(0,0,0,${((1 - ease) * 0.88).toFixed(3)})`);
+            ig.addColorStop(0.55, `rgba(0,0,0,${((1 - ease) * 0.96).toFixed(3)})`);
+            ig.addColorStop(1, `rgba(0,0,0,${Math.min(1, (1 - ease * 0.94)).toFixed(3)})`);
+            ctx.fillStyle = ig;
+            ctx.fillRect(0, 0, W, H);
+          } else if (revStyle === "warm_dawn") {
+            const darkA = Math.pow(1 - ease, 1.35);
+            ctx.fillStyle = `rgba(3,7,6,${darkA.toFixed(3)})`;
+            ctx.fillRect(0, 0, W, H);
+            const glowA = Math.sin(p * Math.PI) * 0.28;
+            if (glowA > 0.01) {
+              const dg = ctx.createRadialGradient(W / 2, H * 0.45, 20, W / 2, H * 0.45, Math.max(W, H) * 0.7);
+              dg.addColorStop(0, `rgba(245,208,118,${glowA.toFixed(3)})`);
+              dg.addColorStop(1, "transparent");
+              ctx.fillStyle = dg;
+              ctx.fillRect(0, 0, W, H);
+            }
+          } else {
+            // dark_to_light: يبدأ من عتمة كاملة ويبدأ النور يظهر تدريجياً بنعومة سينمائية
+            const darkA = Math.pow(1 - ease, 1.25);
+            ctx.fillStyle = `rgba(0,0,0,${darkA.toFixed(3)})`;
+            ctx.fillRect(0, 0, W, H);
+          }
+          ctx.restore();
+        }
+
+        // ختام ناعم للظلام في آخر ثانية من الفيديو
+        if (opts.outroFadeOut && totalProgress > 0.88) {
+          const clipTotal = Math.max(1, (clipEndSec - clipStartSec) + (window.ReelsAddons?.getOutroDurationSec?.() || 0));
+          const remSec = clipTotal - relSec;
+          if (remSec >= 0 && remSec < 0.95) {
+            const outA = Math.pow(1 - (remSec / 0.95), 1.4);
+            ctx.save();
+            ctx.fillStyle = `rgba(0,0,0,${Math.min(1, outA).toFixed(3)})`;
+            ctx.fillRect(0, 0, W, H);
+            ctx.restore();
+          }
+        }
+      }
     }
 
     function renderPreviewAtAudioSec(absSec, elapsedMs) {
@@ -3966,6 +4271,15 @@ window.ReelsAddons?.drawPreviewOverlay(ctx, W, H, accent, opts.brand);
       const localSec = aObj ? Math.max(0, absSec - aObj.startSec) : 0;
       const totDur = Math.max(0.5, clipEndSec - clipStartSec);
       const relSec = Math.max(0, absSec - clipStartSec);
+      if (playMode === "reel_preview") {
+        if (lastPreviewTransAyahIdx !== -1 && idx !== lastPreviewTransAyahIdx && idx > 0) {
+          const curOpts = getDesignOpts();
+          if (curOpts.transSfx && curOpts.transSfx !== "none") {
+            scheduleTransitionSfx(actx, actx.destination, curOpts.transSfx, actx.currentTime, curOpts.transSfxVol);
+          }
+        }
+        lastPreviewTransAyahIdx = idx;
+      }
       const lv = computeAudioLevelsAt(loadedPcm, absSec, 36);
       ctx.save(); ctx.scale(scaleX, scaleY);
       drawReelFrame(ctx, logicalW, logicalH, aObj, idx, localSec, relSec / totDur, elapsedMs, lv, relSec);
@@ -4212,6 +4526,14 @@ window.ReelsAddons?.drawPreviewOverlay(ctx, W, H, accent, opts.brand);
               ambG.gain.value = opts.ambientVol; ambSrc.buffer = ambientBuf;
               ambSrc.connect(ambG); ambG.connect(offCtx.destination); ambSrc.start(0);
             }
+            if (opts.transSfx && opts.transSfx !== "none" && projectAyat.length > 1) {
+              for (let k = 1; k < projectAyat.length; k++) {
+                const tRel = projectAyat[k].startSec - clipStartSec;
+                if (tRel >= 0.05 && tRel < totalDur - 0.1) {
+                  scheduleTransitionSfx(offCtx, offCtx.destination, opts.transSfx, tRel, opts.transSfxVol);
+                }
+              }
+            }
             const rendered = await offCtx.startRendering();
             const c0 = rendered.getChannelData(0), c1 = rendered.getChannelData(1);
 
@@ -4242,10 +4564,16 @@ window.ReelsAddons?.drawPreviewOverlay(ctx, W, H, accent, opts.brand);
               while (vEnc.encodeQueueSize >= 5) await new Promise((r) => setTimeout(r, 4));
 
               const relSec = f / fps;
-              const { idx } = getAyahAtRel(relSec);
+              const { idx, localSec: expLocalSec } = getAyahAtRel(relSec);
               const activeBg = getActiveBgForAyahIdx(idx, opts);
               if (activeBg && activeBg.type === "video" && activeBg.el) {
                 await seekBgVideoForExport(activeBg.el, relSec);
+              }
+              if (idx > 0 && opts.sceneTrans !== "none" && expLocalSec < (opts.sceneTransDur || 0.85)) {
+                const prevBg = getActiveBgForAyahIdx(idx - 1, opts);
+                if (prevBg && prevBg.type === "video" && prevBg.el && prevBg.el !== activeBg?.el) {
+                  await seekBgVideoForExport(prevBg.el, relSec);
+                }
               }
 
               drawAtRelSec(relSec);
@@ -4294,6 +4622,14 @@ window.ReelsAddons?.drawPreviewOverlay(ctx, W, H, accent, opts.brand);
         rec.start(1000);
 
         const audioT0 = actx.currentTime;
+        if (opts.transSfx && opts.transSfx !== "none" && projectAyat.length > 1) {
+          for (let k = 1; k < projectAyat.length; k++) {
+            const tRel = projectAyat[k].startSec - clipStartSec;
+            if (tRel >= 0.05 && tRel < totalDur - 0.1) {
+              scheduleTransitionSfx(actx, dest, opts.transSfx, audioT0 + tRel, opts.transSfxVol);
+            }
+          }
+        }
         await new Promise((resolve, reject) => {
           let stopped = false;
           const step = () => {
@@ -4947,6 +5283,36 @@ document.getElementById("btnWaveSlowToggle")?.addEventListener("click", (e) => {
       document.getElementById("btnClearMultiMedia")?.classList.add("hidden");
       syncVideoPreviewLoop();
     });
+
+    const syncTransBadgeUI = () => {
+      const b = document.getElementById("transStatusBadge");
+      const trSel = document.getElementById("sceneTransSelect");
+      const inSel = document.getElementById("introRevealSelect");
+      const inDur = Number(document.getElementById("introRevealDurSlider")?.value || 2);
+      const sfxVol = Math.round(Number(document.getElementById("transSfxVolSlider")?.value || 0.45) * 100);
+      const vEl = document.getElementById("transSfxVolVal"); if (vEl) vEl.textContent = sfxVol + "%";
+      const dEl = document.getElementById("introRevealDurVal"); if (dEl) dEl.textContent = inDur.toFixed(1) + " ثانية";
+      if (b) {
+        const trMap = { crossfade: "تداخل ناعم", fade_black: "اختفاء للعتمة", light_flash: "وميض نور", zoom_smooth: "زووم ناعم", slide_rtl: "انزلاق", wipe_curtain: "مسح ستاري", none: "بدون انتقال" };
+        const trTxt = trMap[trSel?.value || "crossfade"] || "تداخل ناعم";
+        const inTxt = (inSel?.value && inSel.value !== "none") ? (" • فتح " + inDur.toFixed(1) + "ث") : "";
+        b.textContent = trTxt + inTxt;
+      }
+    };
+    ["sceneTransSelect","sceneTransDurSelect","transSfxSelect","transSfxVolSlider","introRevealSelect","introRevealDurSlider","optOutroFadeOut"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener("input", () => { syncTransBadgeUI(); renderStaticPreview(); });
+      el.addEventListener("change", () => { syncTransBadgeUI(); renderStaticPreview(); });
+    });
+    document.getElementById("btnPreviewTransSfx")?.addEventListener("click", async () => {
+      const sfx = document.getElementById("transSfxSelect")?.value || "none";
+      if (sfx === "none") return showToast("اختر نوع صوت انتقال من القائمة أولاً.");
+      if (actx.state === "suspended") await actx.resume().catch(() => {});
+      const vol = Number(document.getElementById("transSfxVolSlider")?.value || 0.45);
+      scheduleTransitionSfx(actx, actx.destination, sfx, actx.currentTime + 0.02, vol);
+    });
+    syncTransBadgeUI();
 
     ["optEnTrans","fontFamilySelect","optBoldText","avatarShapeSelect","avatarPosSelect","videoEdgeMaskSelect","optCinemaIntro","optVignette","mediaSequenceSelect","qualityModeSelect"].forEach((id) => {
       document.getElementById(id)?.addEventListener("change", renderStaticPreview);
