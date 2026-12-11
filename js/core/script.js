@@ -50,7 +50,9 @@ getUserProfileData,
   updateFeedbackStatus,
   deleteFeedbackItem,
   subscribeReciterAudioOverrides,
-  saveReciterAudioOverride
+  saveReciterAudioOverride,
+  subscribePodcastsCatalog,
+  savePodcastsCatalog
 } from "./firebase.js";
 import { initDashboard } from "./dashboard.js";
 
@@ -8937,4 +8939,10 @@ window.__TILAWAT_FEEDBACK_BRIDGE__ = {
 window.__TILAWAT_RECITER_AUDIO_BRIDGE__ = {
   subscribeReciterAudioOverrides,
   saveReciterAudioOverride
+};
+
+// جسر تبويب البودكاستات ومجلدات المشرف (v115)
+window.__TILAWAT_PODCASTS_BRIDGE__ = {
+  subscribePodcastsCatalog,
+  savePodcastsCatalog
 };

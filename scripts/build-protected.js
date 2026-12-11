@@ -8,7 +8,7 @@ const ROOT = process.cwd();
 const DIST = path.join(ROOT, "dist");
 
 const SKIP_TOP = new Set([
-  "node_modules", ".git", ".github", "dist", "scripts",
+  "node_modules", ".git", ".github", "dist", "scripts", "api",
   "package.json", "package-lock.json", "vercel.json", "README.md", ".gitignore"
 ]);
 

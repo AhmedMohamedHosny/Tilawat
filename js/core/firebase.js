@@ -441,3 +441,20 @@ export async function saveReciterAudioOverride(reciterId, payload) {
     { merge: true }
   );
 }
+
+// --- مجلدات وبودكاستات يوتيوب المخصصة من المشرف (مزامنة لحظية v115) ---
+export function subscribePodcastsCatalog(callback) {
+  return onSnapshot(
+    doc(db, "settings", "podcasts_catalog"),
+    (snap) => callback(snap.exists() ? snap.data() : { folders: null, items: [] }),
+    () => callback({ folders: null, items: [] })
+  );
+}
+
+export async function savePodcastsCatalog(payload) {
+  await setDoc(
+    doc(db, "settings", "podcasts_catalog"),
+    { folders: payload.folders || [], items: payload.items || [], updatedAt: serverTimestamp() },
+    { merge: true }
+  );
+}
