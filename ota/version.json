@@ -1,6 +1,6 @@
 {
-  "version": "v126",
-  "notes": "إصلاح تشغيل جميع سور القارئ أحمد كاسب والشيخ أحمد السعيد مندور (إخراج دالة getArchiveReciterUrlSync إلى النطاق العام في script.js)",
+  "version": "v125",
+  "notes": "ربط زر التحميل في download.html مباشرة بأحدث إصدار APK فريد من GitHub Releases API لمنع أي كاش قديم",
   "files": [
     "channel-admin.html",
     "channel.html",

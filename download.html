@@ -454,18 +454,22 @@ apkUrl: "https://github.com/AhmedMohamedHosny/Tilawat/releases/latest/download/t
     const apkBtn = document.getElementById("apkDownloadBtn");
     const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
     if (APP_LINKS.apkUrl && !isIOS) {
-      const bustUrl = APP_LINKS.apkUrl + "?t=" + Date.now();
-      apkBtn.href = bustUrl;
+      const baseApkUrl = APP_LINKS.apkUrl;
+      apkBtn.href = baseApkUrl + "?t=" + Date.now();
       apkBtn.classList.remove("hidden");
-      // جلب رقم أحدث إصدار وتحديث رابط التحميل لمنع أي كاش قديم في المتصفح
-      fetch("./ota/version.json?t=" + Date.now(), { cache: "no-store" })
-        .then((r) => r.ok ? r.json() : null)
-        .then((vj) => {
-          if (vj && vj.version) {
+      // جلب الرابط المباشر لأحدث Release على GitHub (بعنوان فريد يمنع أي كاش أو تحويلة قديمة)
+      fetch("https://api.github.com/repos/AhmedMohamedHosny/Tilawat/releases/latest", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((rel) => {
+          const asset = rel && Array.isArray(rel.assets) ? rel.assets.find((a) => a.name && a.name.endsWith(".apk")) : null;
+          if (asset && asset.browser_download_url) {
+            const mb = asset.size ? (" • " + (asset.size / 1048576).toFixed(1) + " MB") : "";
+            const tag = String(rel.tag_name || "").split("-")[0] || "أحدث نسخة";
+            apkBtn.href = asset.browser_download_url;
+            apkBtn.setAttribute("download", "tilawat-" + tag + ".apk");
+            APP_LINKS.apkUrl = asset.browser_download_url;
             const sp = apkBtn.querySelector("span");
-            if (sp) sp.textContent = "تحميل تطبيق أندرويد APK (" + vj.version + " — أحدث نسخة)";
-            apkBtn.href = APP_LINKS.apkUrl + "?v=" + encodeURIComponent(vj.version) + "&t=" + Date.now();
-            APP_LINKS.apkUrl = apkBtn.href;
+            if (sp) sp.textContent = "تحميل تطبيق أندرويد APK (" + tag + mb + ")";
           }
         })
         .catch(() => {});
