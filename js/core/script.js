@@ -847,6 +847,16 @@ window.addEventListener("tilawat-admin-changed", () => {
   }, 80);
 });
 
+const FEATURED_RECITER_CACHE_KEY = "tilawat_featured_reciter_v1";
+let adminFeaturedReciterId = "";
+let adminFeaturedReciterNote = "";
+try {
+  const _fc = JSON.parse(localStorage.getItem(FEATURED_RECITER_CACHE_KEY) || "null");
+  if (_fc && typeof _fc === "object") {
+    adminFeaturedReciterId = String(_fc.reciterId || "").trim();
+    adminFeaturedReciterNote = String(_fc.note || "").trim();
+  }
+} catch {}
 let pinnedReciterId = localStorage.getItem("pinned_reciter") || null;
 let selectedReciterId = pinnedReciterId || localStorage.getItem("selected_reciter") || "yasser";
 
@@ -8985,16 +8995,7 @@ window.__TILAWAT_PODCASTS_BRIDGE__ = {
 
 
 // ================= v116: نظام إبراز القارئ للجميع من المشرف (مزامنة لحظية عبر Firestore) =================
-const FEATURED_RECITER_CACHE_KEY = "tilawat_featured_reciter_v1";
-let adminFeaturedReciterId = "";
-let adminFeaturedReciterNote = "";
-try {
-  const _fc = JSON.parse(localStorage.getItem(FEATURED_RECITER_CACHE_KEY) || "null");
-  if (_fc && typeof _fc === "object") {
-    adminFeaturedReciterId = String(_fc.reciterId || "").trim();
-    adminFeaturedReciterNote = String(_fc.note || "").trim();
-  }
-} catch {}
+
 
 function injectFeaturedReciterStyles() {
   if (document.getElementById("tilawatFeaturedReciterCss")) return;
