@@ -526,24 +526,7 @@
 
     .sanad-span { color: var(--sanad-color); font-size: 0.9em; }
     .matn-span { color: var(--hadith-text); font-weight: 700; }
-    body.hide-sanad .sanad-span { display: none; }
 
-    /* وضع اختبار الحفظ (يخفي المتن أو الشطر الثاني من البيت) */
-    body.hifz-mode .matn-span,
-    body.hifz-mode .poem-s2 {
-      color: transparent !important;
-      background: rgba(224, 190, 116, 0.16);
-      border-radius: 8px;
-      padding: 2px 8px;
-      cursor: pointer;
-      user-select: none;
-      transition: all 0.2s ease;
-    }
-    body.hifz-mode .matn-span.revealed,
-    body.hifz-mode .poem-s2.revealed {
-      color: var(--hadith-text) !important;
-      background: rgba(16, 185, 129, 0.14);
-    }
 
     .hadith-body mark { background: rgba(224, 190, 116, 0.36); color: inherit; padding: 0 4px; border-radius: 4px; }
     .hadith-note-preview {
@@ -811,8 +794,7 @@
           <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
             <span class="offline-tag hidden" id="activeBookOfflineTag">أوفلاين ✓</span>
             <button type="button" class="chip-btn" id="btnMarkChapterDone" title="تسجيل إتمام قراءة أو حفظ هذا الباب">✓ أتممت الباب</button>
-            <button type="button" class="chip-btn" id="btnToggleSanad" title="إخفاء السند لإظهار كلام النبي ﷺ مباشرة">✂️ المتن فقط</button>
-            <button type="button" class="chip-btn" id="btnToggleHifzMode" title="إخفاء المتن أو الشطر الثاني من البيت لاختبار الحفظ">🧠 اختبار حفظ</button>
+
             <button type="button" class="chip-btn" id="btnJumpNum"># رقم</button>
           </div>
         </div>
@@ -2010,7 +1992,7 @@ if (!normalized && bookMeta.ahmedUrl) {
 
     // ================= 7. فتح الكتاب وعرض الأبواب والمواد =================
 function showView(viewId) {
-["homeView", "bookView", "favoritesView", "islamhouseView", "waqfeyaView"].forEach((id) => {
+["homeView", "bookView", "favoritesView", "islamhouseView"].forEach((id) => {
   document.getElementById(id)?.classList.toggle("hidden", id !== viewId);
       });
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -2030,8 +2012,7 @@ function showView(viewId) {
       document.getElementById("chapterFilterInput").value = "";
       document.getElementById("gradeFilterSelect").value = "all";
       document.getElementById("gradeFilterSelect").classList.toggle("hidden", Boolean(meta.alwaysSahih || meta.builtin));
-      document.getElementById("btnToggleSanad").classList.toggle("hidden", Boolean(meta.builtin));
-      document.getElementById("btnToggleHifzMode").textContent = meta.isPoem ? "🧠 إخفاء العجز للحفظ" : "🧠 اختبار حفظ";
+
 
       const loadBox = document.getElementById("bookLoadingBox");
       const splitWrap = document.getElementById("readerSplitWrap");
@@ -2577,17 +2558,7 @@ const headerTxt = item.isPoem
       renderChaptersList();
     });
 
-    document.getElementById("btnToggleSanad").addEventListener("click", (e) => {
-      const on = document.body.classList.toggle("hide-sanad");
-      e.currentTarget.classList.toggle("green-on", on);
-      showToast(on ? "تم إخفاء السند — يُعرض كلام النبي ﷺ مباشرة ✓" : "تم إظهار السند والمتن معاً");
-    });
-    document.getElementById("btnToggleHifzMode").addEventListener("click", (e) => {
-      const on = document.body.classList.toggle("hifz-mode");
-      e.currentTarget.classList.toggle("active", on);
-      document.querySelectorAll(".matn-span.revealed, .poem-s2.revealed").forEach((el) => el.classList.remove("revealed"));
-      showToast(on ? (activeBookMeta?.isPoem ? "وضع اختبار الحفظ: المس الشطر المخفي لإظهاره 🧠" : "وضع اختبار الحفظ: المس المتن المخفي لإظهاره 🧠") : "تم إنهاء وضع اختبار الحفظ");
-    });
+
 
     document.getElementById("btnFontInc").addEventListener("click", () => applyFontSize(currentFontSize + 0.1));
     document.getElementById("btnFontDec").addEventListener("click", () => applyFontSize(currentFontSize - 0.1));
@@ -2912,10 +2883,7 @@ let ihType = "books"; // "books" | "audios" | "fatwa" | "videos"
     const urlBook = urlParams.get("book");
     if (urlBook && LIBRARY_BOOKS.some((b) => b.id === urlBook)) openBook(urlBook);
   </script>
-  <script src="js/library/waqfeya-library.js"></script>
   <script src="js/core/protect.js"></script>
   <script src="js/core/global-audio-bridge.js"></script>
-  <script src="js/core/fatwa-bank-100.js"></script>
-  <script src="js/core/ai-fatwa-pro.js"></script>
 </body>
 </html>

@@ -2766,6 +2766,10 @@ if (track.reciterId === "obada" && derivedSurahId) {
     showToast("هذه السورة غير متوفرة حالياً بصوت " + recObj.short + ".");
     return;
   }
+  // تعطيل crossorigin تلقائياً للبث الإذاعي المباشر لأن سيرفرات Radiojar/Icecast ترفضه وتمنع التشغيل
+  if (track.isRadio || track.trackKey?.startsWith("rad")) {
+    audioEl.removeAttribute("crossorigin");
+  }
   // فحص هل السورة محفوظة أوفلاين داخل التطبيق وتشغيلها بدون إنترنت
   const offlineBlobUrl = await getOfflineTrackBlobUrl(track.trackKey);
   if (offlineBlobUrl) {
@@ -2921,6 +2925,19 @@ const isLive = audioEl.duration === Infinity;
 });
 
 audioEl.addEventListener("error", () => {
+  const curTrack = currentPlaylist[currentTrackIndex];
+  if (curTrack && Array.isArray(curTrack.fallbackUrls) && curTrack.fallbackUrls.length > 1) {
+    const nextIdx = Number(curTrack._fbIdx || 0) + 1;
+    if (nextIdx < curTrack.fallbackUrls.length) {
+      curTrack._fbIdx = nextIdx;
+      curTrack.audioUrl = curTrack.fallbackUrls[nextIdx];
+      audioEl.removeAttribute("crossorigin");
+      audioEl.src = curTrack.audioUrl;
+      audioEl.play().catch(() => {});
+      showToast("جاري التحويل للسيرفر البديل للبث المباشر...");
+      return;
+    }
+  }
   showToast("تعذر تحميل الصوت حالياً، جرب مرة أخرى أو اختر قارئاً آخر.");
 });
 
@@ -7465,8 +7482,30 @@ document.querySelectorAll("[data-isub]").forEach((btn) => {
 
 // ================= 23. QURAN RADIOS (إذاعات القرآن المباشرة) =================
 const PINNED_RADIOS = [
-  { id: "rad_cairo", name: "إذاعة القرآن الكريم من القاهرة", url: "https://stream.radiojar.com/8s5u5tpdtwzuv", badge: "القاهرة • بث مباشر" },
-  { id: "rad_saudi", name: "إذاعة القرآن الكريم من السعودية", url: "https://stream.radiojar.com/4wqre23fytzuv", badge: "الرياض • بث مباشر" }
+  {
+    id: "rad_cairo",
+    name: "إذاعة القرآن الكريم من القاهرة",
+    url: "https://stream.radiojar.com/8s5u5tpdtwzuv",
+    fallbackUrls: [
+      "https://stream.radiojar.com/8s5u5tpdtwzuv",
+      "https://n0a.radiojar.com/8s5u5tpdtwzuv",
+      "https://n02.radiojar.com/8s5u5tpdtwzuv",
+      "https://backup.qurango.net/radio/tarateel"
+    ],
+    badge: "القاهرة • بث مباشر"
+  },
+  {
+    id: "rad_saudi",
+    name: "إذاعة القرآن الكريم من السعودية",
+    url: "https://stream.radiojar.com/0tpy1h0kxtzuv",
+    fallbackUrls: [
+      "https://stream.radiojar.com/0tpy1h0kxtzuv",
+      "https://n0a.radiojar.com/0tpy1h0kxtzuv",
+      "https://stream.radiojar.com/4wqre23fytzuv",
+      "https://backup.qurango.net/radio/mixed"
+    ],
+    badge: "الرياض • بث مباشر"
+  }
 ];
 let allRadiosList = [...PINNED_RADIOS];
 let radiosLoaded = false;
@@ -7482,10 +7521,25 @@ async function loadQuranRadios() {
       id: `rad_api_${r.id}`,
       name: r.name,
       url: r.url,
+      fallbackUrls: [r.url],
       badge: "بث مباشر 24 ساعة"
     }));
+    const cairoApi = apiRadios.find((x) => x.name && (x.name.includes("القاهرة") || x.name.includes("مصر")));
+    const saudiApi = apiRadios.find((x) => x.name && (x.name.includes("السعودية") || x.name.includes("المملكة") || x.name.includes("الرياض")));
+    const mixedApi = apiRadios.find((x) => x.name && (x.name.includes("العامة") || x.name.includes("تلاوات مختارة")));
+    if (cairoApi?.url) {
+      PINNED_RADIOS[0].url = cairoApi.url;
+      PINNED_RADIOS[0].fallbackUrls = Array.from(new Set([cairoApi.url, ...(PINNED_RADIOS[0].fallbackUrls || [])]));
+    }
+    if (saudiApi?.url) {
+      PINNED_RADIOS[1].url = saudiApi.url;
+      PINNED_RADIOS[1].fallbackUrls = Array.from(new Set([saudiApi.url, ...(PINNED_RADIOS[1].fallbackUrls || [])]));
+    } else if (mixedApi?.url) {
+      PINNED_RADIOS[1].fallbackUrls = Array.from(new Set([...(PINNED_RADIOS[1].fallbackUrls || []), mixedApi.url]));
+    }
     const asfourRad = apiRadios.find((x) => x.name && x.name.includes("العصفور"));
-    const restRads = asfourRad ? apiRadios.filter((x) => x.id !== asfourRad.id) : apiRadios;
+    const skipIds = new Set([asfourRad?.id, cairoApi?.id, saudiApi?.id].filter(Boolean));
+    const restRads = apiRadios.filter((x) => !skipIds.has(x.id));
     allRadiosList = [...PINNED_RADIOS, ...(asfourRad ? [{ ...asfourRad, badge: "ناصر العصفور • بث مباشر" }] : []), ...restRads];
     renderRadios();
   } catch {
@@ -7538,6 +7592,8 @@ function renderRadios() {
           title: r.name,
           subtitle: "بث إذاعي مباشر • منصة تلاوات",
           audioUrl: r.url,
+          fallbackUrls: Array.isArray(r.fallbackUrls) && r.fallbackUrls.length ? [...r.fallbackUrls] : [r.url],
+          _fbIdx: 0,
           filename: `${r.name}.mp3`
         }],
         0

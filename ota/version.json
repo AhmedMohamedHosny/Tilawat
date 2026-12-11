@@ -1,6 +1,6 @@
 {
-  "version": "v127",
-  "notes": "ضمان التحميل والتشغيل الأوفلاين 100% لجميع القراء الـ 98 والتلاوات v127: حماية كاش التلاوات المحفوظة (tilawat-offline-audio-v1) من المسح عند التحديث وتشغيل جميع الروابط الخارجية المحفوظة بدون إنترنت + إضافة شارة الحفظ أوفلاين (✓) وزر «⬇️ حفظ الكل أوفلاين» داخل بروفايل كل قارئ",
+  "version": "v128",
+  "notes": "تحديث v128: إزالة موسوعة الوقفية واسأل فقيهاً وخيار إخفاء المتن من المكتبة الإسلامية الشاملة (يظهر الحديث كاملاً بمتنه دائماً) + إصلاح شامل لبث إذاعة القرآن الكريم من القاهرة والسعودية بسيرفرات بديلة تلقائية بدون تقطيع",
   "files": [
     "channel-admin.html",
     "channel.html",
@@ -40,7 +40,6 @@
     "js/core/seerah-academy-data.js",
     "js/core/tilawat-world-suite.js",
     "js/library/library-books-data.js",
-    "js/library/waqfeya-library.js",
     "js/mushaf/mushaf-asbab-nuzul.js",
     "js/mushaf/mushaf-master-v103.js",
     "js/mushaf/mushaf-page-map.js",

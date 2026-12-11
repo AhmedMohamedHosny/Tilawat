@@ -1,4 +1,4 @@
-const APP_CACHE = "tilawat-app-shell-v127";
+const APP_CACHE = "tilawat-app-shell-v128";
 const FONTS_CACHE = "tilawat-mushaf-fonts-v1";
 const HADITH_CACHE = "tilawat-hadith-books-v1";
 const OTA_CACHE = "tilawat-ota-live-v1";
@@ -43,7 +43,6 @@ const CORE_ASSETS = [
   './js/core/fatwa-bank-extra.js',
   './js/core/ai-fatwa-pro.js',
   './js/library/library-books-data.js',
-  './js/library/waqfeya-library.js',
   './js/mushaf/mushaf-asbab-nuzul.js',
   './js/mushaf/mushaf-pro-addons.js',
   './js/mushaf/mushaf-qiraat.js',
@@ -104,6 +103,8 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
 
   const url = new URL(req.url);
+  // عدم اعتراض البث الإذاعي المباشر نهائياً حتى لا يتوقف البث
+  if (url.hostname.includes("radiojar") || url.hostname.includes("qurango")) return;
 
   // أ) خط المصحف QCF وخطوط جوجل: الكاش أولاً ثم الشبكة
 if (
