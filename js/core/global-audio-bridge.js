@@ -672,6 +672,152 @@
     };
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootGlobalBridge);
-  else bootGlobalBridge();
+  // ================= درع منع تحرّك الخلفية نهائياً عند فتح أي نافذة أو قائمة في التطبيق بالكامل (v138) =================
+  function initGlobalModalScrollLock() {
+    if (window.__TILAWAT_SCROLL_LOCK_V138__) return;
+    window.__TILAWAT_SCROLL_LOCK_V138__ = true;
+
+    const MODAL_SELECTORS = [
+      ".fpro-backdrop",
+      ".modal-backdrop",
+      ".tp-modal-backdrop",
+      ".pod-modal-bg",
+      ".full-player-backdrop",
+      ".drive-mode-backdrop",
+      ".reels-viewer-backdrop",
+      ".confirm-backdrop",
+      ".sheet-backdrop",
+      ".mem-modal-bg",
+      ".pmm-modal-bg",
+      ".tws-modal-bg",
+      ".tca-backdrop",
+      ".asbab-backdrop",
+      ".waqf-pop-backdrop",
+      "#tilawatAlarmRingingOverlay",
+      "#tilawatRemindersModal",
+      "#tilTaskAlarmModalBg",
+      "#podAdminModalBg",
+      "#fproBackdrop"
+    ].join(",");
+
+    if (!document.getElementById("tilawatGlobalScrollLockCss")) {
+      const st = document.createElement("style");
+      st.id = "tilawatGlobalScrollLockCss";
+      st.textContent = [
+        "html.til-scroll-locked, body.til-scroll-locked {",
+        "  overflow: hidden !important;",
+        "  overscroll-behavior: none !important;",
+        "}",
+        "body.til-scroll-locked {",
+        "  position: fixed !important;",
+        "  left: 0 !important;",
+        "  right: 0 !important;",
+        "  width: 100% !important;",
+        "}",
+        ".fpro-backdrop, .modal-backdrop, .tp-modal-backdrop, .pod-modal-bg, .full-player-backdrop, .drive-mode-backdrop, .reels-viewer-backdrop, .confirm-backdrop, .sheet-backdrop, .mem-modal-bg, .pmm-modal-bg, .tws-modal-bg, .tca-backdrop, .asbab-backdrop {",
+        "  overscroll-behavior: none !important;",
+        "}",
+        ".fpro-drawer, .fpro-body, .modal, .tp-modal-sheet, .pod-modal, .full-player-sheet, .sheet-card, .asbab-sheet {",
+        "  overscroll-behavior: contain !important;",
+        "  -webkit-overflow-scrolling: touch;",
+        "}"
+      ].join("\n");
+      document.head.appendChild(st);
+    }
+
+    let isLocked = false;
+    let savedScrollY = 0;
+    let rafCheck = 0;
+
+    function getTopVisibleModal() {
+      const nodes = document.querySelectorAll(MODAL_SELECTORS);
+      let topEl = null;
+      for (let i = 0; i < nodes.length; i++) {
+        const el = nodes[i];
+        if (!el || el.classList.contains("hidden")) continue;
+        if (el.style.display === "none" || el.style.visibility === "hidden") continue;
+        const cs = window.getComputedStyle(el);
+        if (cs.display === "none" || cs.visibility === "hidden" || cs.opacity === "0") continue;
+        if (el.offsetWidth === 0 && el.offsetHeight === 0) continue;
+        topEl = el;
+      }
+      return topEl;
+    }
+
+    function syncLockState() {
+      rafCheck = 0;
+      const activeModal = getTopVisibleModal();
+      const shouldLock = Boolean(activeModal);
+      if (shouldLock && !isLocked) {
+        savedScrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+        isLocked = true;
+        document.documentElement.classList.add("til-scroll-locked");
+        document.body.classList.add("til-scroll-locked");
+        document.body.style.top = (-savedScrollY) + "px";
+      } else if (!shouldLock && isLocked) {
+        isLocked = false;
+        document.documentElement.classList.remove("til-scroll-locked");
+        document.body.classList.remove("til-scroll-locked");
+        document.body.style.top = "";
+        window.scrollTo(0, savedScrollY);
+      }
+    }
+
+    function scheduleSync() {
+      if (!rafCheck) rafCheck = requestAnimationFrame(syncLockState);
+    }
+
+    const mo = new MutationObserver(scheduleSync);
+    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
+    document.addEventListener("click", () => setTimeout(scheduleSync, 40), true);
+    window.addEventListener("hashchange", scheduleSync);
+    scheduleSync();
+
+    // درع اللمس (Touchmove Shield): يمنع تسرّب السحب للخلفية على Android WebView و iOS Safari نهائياً!
+    let touchStartY = 0;
+    document.addEventListener("touchstart", (e) => {
+      if (e.touches && e.touches.length === 1) touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+
+    document.addEventListener("touchmove", (e) => {
+      if (!isLocked || !e.touches || e.touches.length !== 1) return;
+      const target = e.target;
+      if (target && target.tagName === "INPUT" && target.type === "range") return;
+
+      const curY = e.touches[0].clientY;
+      const dy = curY - touchStartY; // > 0 سحب لأسفل (يريد الصعود للأعلى) ، < 0 سحب لأعلى (يريد النزول للأسفل)
+
+      // البحث عن أقرب عنصر قابل للتمرير داخل النافذة المفتوحة
+      let node = target;
+      let scrollable = null;
+      while (node && node !== document.body && node !== document.documentElement) {
+        if (node.nodeType === 1) {
+          const cs = window.getComputedStyle(node);
+          const ovY = cs.overflowY;
+          if ((ovY === "auto" || ovY === "scroll") && node.scrollHeight > node.clientHeight + 2) {
+            scrollable = node;
+            break;
+          }
+          if (node.matches && node.matches(MODAL_SELECTORS)) break;
+        }
+        node = node.parentElement;
+      }
+
+      if (!scrollable) {
+        if (e.cancelable) e.preventDefault();
+        return;
+      }
+
+      const atTop = scrollable.scrollTop <= 0;
+      const atBottom = scrollable.scrollTop + scrollable.clientHeight >= scrollable.scrollHeight - 1;
+      if ((atTop && dy > 0) || (atBottom && dy < 0)) {
+        if (e.cancelable) e.preventDefault();
+      }
+    }, { passive: false });
+
+    window.tilawatSyncScrollLock = scheduleSync;
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { initGlobalModalScrollLock(); bootGlobalBridge(); });
+  else { initGlobalModalScrollLock(); bootGlobalBridge(); }
 })();

@@ -541,68 +541,144 @@
     return null;
   }
 
-  async function tryLiveSmartAnswer(question, ragItem, wantDeepExpand = false) {
+  async function tryLiveSmartAnswer(question, ragItemOrText, wantDeepExpand = false) {
     if (!navigator.onLine) return null;
-    const recentHistory = (chatHistory || []).slice(-7, -1).filter((m) => m && m.text).map((m) => ({ role: m.role === "user" ? "user" : "assistant", text: String(m.text).slice(0, 650) }));
+
+    const ragStr = typeof ragItemOrText === "string"
+      ? ragItemOrText.slice(0, 1500)
+      : (ragItemOrText ? formatItemAsText(ragItemOrText).slice(0, 1500) : "");
+
+    const recentHistory = wantDeepExpand
+      ? []
+      : (chatHistory || [])
+          .slice(-7, -1)
+          .filter((m) => m && m.text)
+          .map((m) => ({ role: m.role === "user" ? "user" : "assistant", text: String(m.text).slice(0, 550) }));
+
     const isValid = (txt) => {
       const s = String(txt || "").trim();
-      if (s.length < 12) return false;
+      if (s.length < 10) return false;
       if (/^<!DOCTYPE|^<html|^Error\b|^\{.*"error"/i.test(s)) return false;
       if (/deprecated|legacy text api|pollinations\.ai\/pricing|rate limit exceeded|service unavailable|enter\.pollinations/i.test(s)) return false;
       return true;
     };
+
     try {
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 22000);
+      const timer = setTimeout(() => ctrl.abort(), wantDeepExpand ? 28000 : 22000);
       const res = await fetch(FAQIH_API_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: ctrl.signal,
-        body: JSON.stringify({ question, history: recentHistory, ragContext: ragItem ? formatItemAsText(ragItem) : "", wantDeepExpand: Boolean(wantDeepExpand) })
+        body: JSON.stringify({
+          question,
+          history: recentHistory,
+          ragContext: ragStr,
+          wantDeepExpand: Boolean(wantDeepExpand)
+        })
       });
       clearTimeout(timer);
       if (res.ok) {
         const j = await res.json().catch(() => null);
         if (j && j.needsApiKey) window.__TILAWAT_FAQIH_NEEDS_KEY__ = true;
-        if (j && j.ok && isValid(j.reply)) { window.__TILAWAT_FAQIH_NEEDS_KEY__ = false; return j.reply.trim(); }
+        if (j && j.ok && isValid(j.reply)) {
+          window.__TILAWAT_FAQIH_NEEDS_KEY__ = false;
+          return j.reply.trim();
+        }
       }
     } catch {}
+
+    // احتياطي GET (يدعم expand=1 أيضاً لتفادي أي تعثر في POST على WebView)
     try {
       const ctrl2 = new AbortController();
-      const t2 = setTimeout(() => ctrl2.abort(), 15000);
-      const res2 = await fetch(FAQIH_API_URL + "?q=" + encodeURIComponent(question.slice(0, 600)), { signal: ctrl2.signal, cache: "no-store" });
+      const t2 = setTimeout(() => ctrl2.abort(), wantDeepExpand ? 24000 : 16000);
+      const qs = "?q=" + encodeURIComponent(question.slice(0, 600)) + (wantDeepExpand ? "&expand=1" : "");
+      const res2 = await fetch(FAQIH_API_URL + qs, { signal: ctrl2.signal, cache: "no-store" });
       clearTimeout(t2);
       if (res2.ok) {
         const j2 = await res2.json().catch(() => null);
-        if (j2 && j2.ok && isValid(j2.reply)) return j2.reply.trim();
+        if (j2 && j2.needsApiKey) window.__TILAWAT_FAQIH_NEEDS_KEY__ = true;
+        if (j2 && j2.ok && isValid(j2.reply)) {
+          window.__TILAWAT_FAQIH_NEEDS_KEY__ = false;
+          return j2.reply.trim();
+        }
       }
     } catch {}
+
     return null;
   }
 
+  function isStrongExactTitleMatch(question, item) {
+    if (!item || !item.q) return false;
+    const nq = normAr(question);
+    const nt = normAr(item.q);
+    if (nq === nt) return true;
+    const qToks = Array.from(extractCoreTokens(nq));
+    const tToks = extractCoreTokens(nt);
+    if (!qToks.length) return false;
+    let hit = 0;
+    qToks.forEach((tk) => { if (tToks.has(tk)) hit++; });
+    // لا يُعدّ تطابقاً تاماً إلا إذا غطّى عنوان الفتوى كل كلمات السؤال الأساسية (مثل «ترك» + «قيام» + «ليل»)
+    return qToks.length >= 2 && hit === qToks.length && Math.abs(tToks.size - qToks.length) <= 3;
+  }
+
   async function resolveUserQuestion(question) {
+    const ranked = rankBankForQuery(question);
+    const top = ranked[0] || null;
+    const exactTitleHit = Boolean(top && isStrongExactTitleMatch(question, top.item));
+
+    // 1) لو المستخدم ضغط على سؤال مطابق حرفياً لفتوى موثّقة في الموسوعة -> رد فوري موثّق (0ms)
+    if (exactTitleHit) {
+      return {
+        text: formatItemAsText(top.item),
+        badge: "موسوعة الفتاوى الموثّقة ✓",
+        matchedItem: top.item,
+        related: ranked.slice(1, 3).map((x) => x.item.q)
+      };
+    }
+
+    // 2) عند توفر الإنترنت: نرسل كل سؤال أو هزار أو فضفضة مباشرةً لخادم الفقيه الذكي (Groq Llama 3.3 70B)
+    //    حتى يفهم سؤالك الدقيق بالظبط (مثل: «حكم ترك قيام الليل») ولا يرمي فتوى مختلفة بسبب كلمة مشتركة!
+    if (navigator.onLine) {
+      // نمرّر فتوى الموسوعة كمرجع فقط إذا كانت تغطي معظم كلمات السؤال فعلاً
+      const qToks = Array.from(extractCoreTokens(normAr(question)));
+      let refItem = null;
+      if (top && top.score >= 58 && qToks.length > 0) {
+        const tToks = extractCoreTokens(normAr(top.item.q));
+        const covered = qToks.filter((tk) => tToks.has(tk)).length;
+        if (covered / qToks.length >= 0.75) refItem = top.item;
+      }
+
+      const live = await tryLiveSmartAnswer(question, refItem, false);
+      if (live) {
+        const isFatwa = /\[\[(الحكم|الدليل|التفصيل)\]\]/.test(live);
+        return {
+          text: live,
+          badge: isFatwa ? "الفقيه الذكي ✨" : "محادثة ذكية 💬",
+          related: isFatwa ? ranked.filter((x) => x.score >= 38).slice(0, 2).map((x) => x.item.q) : []
+        };
+      }
+    }
+
+    // 3) في حالة عدم وجود إنترنت أو تعثر السيرفر مؤقتاً: نستخدم الرد التفاعلي المحلي + موسوعة الـ 535 فتوى
     const localChat = tryLocalSmartChat(question);
     if (localChat) return { text: localChat, badge: "تفاعل ذكي 💬", related: [] };
 
-    const ranked = rankBankForQuery(question);
-    const top = ranked[0] || null;
-    if (top && top.score >= 50) {
-      return { text: formatItemAsText(top.item), badge: "موسوعة الفتاوى الموثّقة", matchedItem: top.item, related: ranked.slice(1, 3).map((x) => x.item.q) };
+    if (top && top.score >= 42) {
+      return {
+        text: formatItemAsText(top.item),
+        badge: "أقرب فتوى موثّقة (أوفلاين)",
+        matchedItem: top.item,
+        related: ranked.slice(1, 3).map((x) => x.item.q)
+      };
     }
-    const live = await tryLiveSmartAnswer(question, top && top.score >= 26 ? top.item : null, false);
-    if (live) {
-      const isFatwa = /\[\[(الحكم|الدليل|التفصيل)\]\]/.test(live);
-      return { text: live, badge: isFatwa ? "إجابة شرعية ذكية ✨" : "محادثة ذكية 💬", related: isFatwa ? ranked.filter((x) => x.score >= 22).slice(0, 2).map((x) => x.item.q) : [] };
-    }
-    if (top && top.score >= 24) {
-      return { text: formatItemAsText(top.item), badge: "أقرب فتوى موثّقة لسؤالك", matchedItem: top.item, related: ranked.slice(1, 3).map((x) => x.item.q) };
-    }
+
     const admNote = (window.__TILAWAT_IS_ADMIN__ && window.__TILAWAT_FAQIH_NEEDS_KEY__)
-      ? "\n\n⚙️ **ملاحظة للمشرف فقط:** لتفعيل الذكاء الفائق غير المحدود لكل الأسئلة الحرة والهزار (Llama 3.3 70B مجاناً)، أضف متغيّر **GROQ_API_KEY** أو **GEMINI_API_KEY** في إعدادات مشروعك على Vercel ثم اعمل Redeploy."
+      ? "\n\n⚙️ **ملاحظة للمشرف فقط:** تأكد من إضافة متغيّر **GROQ_API_KEY** على Vercel وعمل Redeploy."
       : "";
     return {
-      text: "أهلاً بك يا غالي 🌿 لم أجد نصاً مطابقاً تماماً لهذه الصياغة داخل موسوعة الـ " + getBank().length + " فتوى المدمجة الآن، وتعذّر الاتصال بالمحرك السحابي في هذه اللحظة.\n\nجرّب تبسيط سؤالك بكلمتين واضحتين (أو اختر من أقرب الفتاوى الموثّقة بالأسفل)، أو افتح الفتوى المباشرة من المصادر الشرعية المعتمدة أسفل الرسالة 🤍" + admNote,
-      badge: "موسوعة الفتاوى والمصادر 🌿",
+      text: "أهلاً بك يا غالي 🌿 يبدو أن الاتصال بالإنترنت منقطع أو السيرفر مزدحم لحظة الآن.\n\nجرّب إرسال سؤالك تاني خلال ثواني، أو اختر من أقرب الفتاوى الموثّقة بالأسفل 🤍" + admNote,
+      badge: "حاول مجدداً 🌿",
       related: ranked.slice(0, 3).map((x) => x.item.q)
     };
   }
@@ -1318,7 +1394,7 @@
         '<div class="fpro-actions">' +
           '<span style="font-size:0.7rem;color:var(--muted);">' + esc(m.badge || "اسأل فقيهاً") + '</span>' +
           '<div class="fpro-act-group">' +
-            '<button type="button" class="fpro-mini" data-c-expand="' + idx + '">' + SVG.spark + '<span>تفصيل موسّع</span></button>' +
+            (/\[\[(الحكم|الدليل|التفصيل)\]\]/.test(m.text) ? ('<button type="button" class="fpro-mini" data-c-expand="' + idx + '">' + SVG.spark + '<span>تفصيل موسّع</span></button>') : '') +
             '<button type="button" class="fpro-mini" data-c-save="' + idx + '">' + SVG.bookmark + '<span>حفظ</span></button>' +
             '<button type="button" class="fpro-mini" data-c-img="' + idx + '">' + SVG.image + '<span>صورة</span></button>' +
             '<button type="button" class="fpro-mini" data-c-copy="' + idx + '">' + SVG.copy + '<span>نسخ</span></button>' +
@@ -1335,7 +1411,15 @@
     body.querySelectorAll("[data-c-expand]").forEach((b) => {
       b.onclick = async () => {
         const idx = Number(b.dataset.cExpand);
-        const q = (idx > 0 && chatHistory[idx - 1].role === "user") ? chatHistory[idx - 1].text : "";
+        const curBotMsg = chatHistory[idx] || null;
+        // البحث للخلف عن أقرب سؤال للمستخدم حتى لو كان قبله رد آخر!
+        let q = "";
+        for (let k = idx - 1; k >= 0; k--) {
+          if (chatHistory[k] && chatHistory[k].role === "user" && chatHistory[k].text) {
+            q = chatHistory[k].text;
+            break;
+          }
+        }
         if (!q || isAsking) return;
         isAsking = true;
         b.disabled = true;
@@ -1345,14 +1429,14 @@
         body.appendChild(typing);
         body.scrollTop = body.scrollHeight;
         try {
-          const deepTxt = await tryLiveSmartAnswer(q, null, true);
+          const deepTxt = await tryLiveSmartAnswer(q, curBotMsg ? curBotMsg.text : "", true);
           typing.remove();
           if (deepTxt) {
-            chatHistory.push({ role: "bot", text: deepTxt, badge: "تفصيل فقهي موسّع", related: [], ts: Date.now() });
+            chatHistory.push({ role: "bot", text: deepTxt, badge: "تفصيل فقهي موسّع ✨", related: [], ts: Date.now() });
             saveHistory();
             renderDrawerContent();
           } else {
-            notify("تعذر الاتصال بمحرك التفصيل الموسّع حالياً — جرّب مرة أخرى.");
+            notify("تعذر الاتصال بمحرك التفصيل الموسّع حالياً — تأكد من الإنترنت وجرّب مرة أخرى.");
           }
         } finally {
           isAsking = false;
@@ -1360,7 +1444,7 @@
         }
       };
     });
-    body.querySelectorAll("[data-c-save]").forEach((b) => {
+        body.querySelectorAll("[data-c-save]").forEach((b) => {
       b.onclick = () => {
         const idx = Number(b.dataset.cSave);
         const it = chatHistory[idx];
@@ -1439,10 +1523,12 @@
 
   function openDrawer() {
     document.getElementById("fproBackdrop")?.classList.remove("hidden");
+    if (typeof window.tilawatSyncScrollLock === "function") window.tilawatSyncScrollLock();
     renderDrawerContent();
   }
   function closeDrawer() {
     document.getElementById("fproBackdrop")?.classList.add("hidden");
+    if (typeof window.tilawatSyncScrollLock === "function") window.tilawatSyncScrollLock();
     stopNaturalVoice();
   }
 
