@@ -1,7 +1,8 @@
-const APP_CACHE = "tilawat-app-shell-v125";
+const APP_CACHE = "tilawat-app-shell-v127";
 const FONTS_CACHE = "tilawat-mushaf-fonts-v1";
 const HADITH_CACHE = "tilawat-hadith-books-v1";
 const OTA_CACHE = "tilawat-ota-live-v1";
+const OFFLINE_AUDIO_CACHE = "tilawat-offline-audio-v1";
 
 const CORE_ASSETS = [
   './',
@@ -83,7 +84,7 @@ self.addEventListener("activate", (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((k) => k !== APP_CACHE && k !== FONTS_CACHE && k !== HADITH_CACHE && k !== OTA_CACHE)
+          .filter((k) => k !== APP_CACHE && k !== FONTS_CACHE && k !== HADITH_CACHE && k !== OTA_CACHE && k !== OFFLINE_AUDIO_CACHE)
           .map((k) => caches.delete(k))
       )
     ).then(() => self.clients.claim())
@@ -148,6 +149,18 @@ if (
         } catch {
           return new Response("{}", { headers: { "Content-Type": "application/json" } });
         }
+      })
+    );
+    return;
+  }
+
+  // ج-0) تشغيل التلاوات المحفوظة أوفلاين من كاش الصوت (حتى للسيرفرات الخارجية بدون CORS)
+  if (/\.(mp3|m4a|ogg|wav)(\?|$)/i.test(url.pathname) || url.hostname.includes("mp3quran") || url.hostname.includes("archive.org") || url.hostname.includes("quranicaudio") || url.hostname.includes("everyayah") || url.hostname.includes("cloudinary")) {
+    event.respondWith(
+      caches.open(OFFLINE_AUDIO_CACHE).then(async (cache) => {
+        const hit = await cache.match(req, { ignoreSearch: true }) || await cache.match(req.url);
+        if (hit) return hit;
+        return fetch(req);
       })
     );
     return;

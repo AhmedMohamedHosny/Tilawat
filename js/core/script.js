@@ -2773,7 +2773,8 @@ if (track.reciterId === "obada" && derivedSurahId) {
     window._activeOfflineObjUrl = offlineBlobUrl;
     audioEl.src = offlineBlobUrl;
   } else {
-    audioEl.src = track.audioUrl;
+    const savedMeta = offlineTracksMap[track.trackKey];
+    audioEl.src = (savedMeta && savedMeta.audioUrl) ? savedMeta.audioUrl : track.audioUrl;
   }
  
   audioEl.playbackRate = SPEEDS[speedIndex];
@@ -3282,23 +3283,72 @@ function renderProfileSurahs(reciter) {
     document.getElementById("ramEmptyOpenMgrBtn")?.addEventListener("click", () => window.TilawatArchivePro?.openAdminReciterAudioModal?.(reciter.id));
     return;
   }
+  const toolbar = document.querySelector("#reciterProfileView .section-toolbar");
+  if (toolbar) {
+    let batchBtn = document.getElementById("profileBatchOfflineBtn");
+    if (!batchBtn) {
+      batchBtn = document.createElement("button");
+      batchBtn.type = "button";
+      batchBtn.id = "profileBatchOfflineBtn";
+      batchBtn.className = "btn-outline";
+      batchBtn.style.cssText = "white-space:nowrap;font-size:0.8rem;padding:7px 12px;";
+      toolbar.appendChild(batchBtn);
+    }
+    const unsavedList = filtered.filter((s) => !offlineTracksMap[`surah-${reciter.id}-${s.id}`]);
+    if (window.__tilawatBatchOfflineRunning === reciter.id) {
+      batchBtn.textContent = "✕ إيقاف التحميل الجماعي";
+    } else if (!unsavedList.length && filtered.length) {
+      batchBtn.textContent = "✓ كل السور محفوظة أوفلاين";
+    } else {
+      batchBtn.textContent = `⬇️ حفظ الكل أوفلاين (${unsavedList.length})`;
+    }
+    batchBtn.onclick = async () => {
+      if (window.__tilawatBatchOfflineRunning === reciter.id) {
+        window.__tilawatBatchOfflineCancel = true;
+        return;
+      }
+      if (!unsavedList.length) {
+        showToast("جميع سور هذا القارئ محفوظة بالفعل وتعمل أوفلاين ✓");
+        return;
+      }
+      window.__tilawatBatchOfflineRunning = reciter.id;
+      window.__tilawatBatchOfflineCancel = false;
+      batchBtn.textContent = "✕ إيقاف التحميل الجماعي";
+      let doneCnt = 0;
+      for (const sItem of unsavedList) {
+        if (window.__tilawatBatchOfflineCancel) break;
+        const tr = buildSurahTrack(sItem.id, reciter);
+        if (tr) {
+          batchBtn.textContent = `⏳ جاري الحفظ (${doneCnt + 1}/${unsavedList.length}) • إيقاف ✕`;
+          await saveTrackOffline(tr, null);
+          doneCnt++;
+        }
+      }
+      window.__tilawatBatchOfflineRunning = "";
+      window.__tilawatBatchOfflineCancel = false;
+      renderProfileSurahs(reciter);
+      showToast(doneCnt ? `تم حفظ ${doneCnt} سورة أوفلاين للشيخ ${reciter.short} ✓` : "تم إيقاف التحميل.");
+    };
+  }
+
   grid.innerHTML = filtered
     .map((s) => {
       const isFav = favorites.includes(s.id);
+      const isOffline = Boolean(offlineTracksMap[`surah-${reciter.id}-${s.id}`]);
       return `
       <div class="surah-card">
         <div class="surah-main" data-play-surah="${s.id}">
           <div class="surah-num">${s.id}</div>
           <div>
             <div class="surah-name">سورة ${s.name}</div>
-            <div class="surah-meta">${s.type} • ${s.ayahs} آية</div>
+            <div class="surah-meta">${s.type} • ${s.ayahs} آية${isOffline ? " • محفوظة أوفلاين ✓" : ""}</div>
           </div>
         </div>
         <div class="card-actions">
           <button class="mini-btn" data-read-surah="${s.id}" title="قراءة واستماع">📖</button>
           <button class="mini-btn" data-add-pl-surah="${s.id}" title="إضافة لقائمة تشغيل">+</button>
           <button class="mini-btn ${isFav ? "fav-active" : ""}" data-fav-surah="${s.id}" title="المفضلة">${isFav ? "♥" : "♡"}</button>
-          <button class="mini-btn" data-dl-surah="${s.id}" title="تحميل">↓</button>
+          <button class="mini-btn ${isOffline ? "offline-saved" : ""}" data-dl-surah="${s.id}" title="${isOffline ? "محفوظة أوفلاين ✓" : "حفظ للتشغيل أوفلاين"}">${isOffline ? "✓" : "↓"}</button>
         </div>
       </div>`;
     })
@@ -7065,6 +7115,7 @@ async function loadOfflineIndexFromIDB() {
     offlineTracksMap = map;
     renderSurahs();
     renderOfflineLibrary();
+    if (typeof activeProfileReciterId !== "undefined" && activeProfileReciterId) { const _pr = RECITERS.find((x) => x && x.id === activeProfileReciterId); if (_pr) renderProfileSurahs(_pr); }
   } catch (err) {
     console.warn("IndexedDB load warning:", err);
   }
@@ -7149,6 +7200,7 @@ async function saveTrackOffline(track, btnEl = null) {
     offlineTracksMap[track.trackKey] = meta;
     renderSurahs();
     renderOfflineLibrary();
+    if (typeof activeProfileReciterId !== "undefined" && activeProfileReciterId) { const _pr = RECITERS.find((x) => x && x.id === activeProfileReciterId); if (_pr) renderProfileSurahs(_pr); }
     showToast(`تم حفظ ${track.title} (${formatBytesMB(blob.size)}) داخل التطبيق ✓`);
   } catch {
     // المسار البديل للسيرفرات التي تمنع CORS: حفظ داخلي في كاش الأوفلاين + IndexedDB للمعلومات (بدون تنزيل لملفات الجهاز)
@@ -7170,6 +7222,7 @@ async function saveTrackOffline(track, btnEl = null) {
       offlineTracksMap[track.trackKey] = record;
       renderSurahs();
       renderOfflineLibrary();
+      if (typeof activeProfileReciterId !== "undefined" && activeProfileReciterId) { const _pr = RECITERS.find((x) => x && x.id === activeProfileReciterId); if (_pr) renderProfileSurahs(_pr); }
       showToast(`تم حفظ ${track.title} داخل التطبيق للتشغيل أوفلاين ✓`);
     } catch {
       if (btnEl) btnEl.textContent = origText || "↓";
@@ -7208,6 +7261,7 @@ async function deleteOfflineTrack(trackKey) {
   delete offlineTracksMap[trackKey];
   renderSurahs();
   renderOfflineLibrary();
+  if (typeof activeProfileReciterId !== "undefined" && activeProfileReciterId) { const _pr = RECITERS.find((x) => x && x.id === activeProfileReciterId); if (_pr) renderProfileSurahs(_pr); }
   showToast("تم حذف التلاوة من التخزين الداخلي.");
 }
 
