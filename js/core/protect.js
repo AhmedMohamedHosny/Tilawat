@@ -3,7 +3,7 @@
   "use strict";
   if (window.__TILAWAT_PROTECT_V111__) return;
   window.__TILAWAT_PROTECT_V111__ = true;
-  const PROTECT_ENABLED = false;
+  const PROTECT_ENABLED = true;
   if (!PROTECT_ENABLED) return;
 
   // السماح بالتطوير فقط على جهازك المحلي (Live Server) أو داخل تطبيق الأندرويد Capacitor
