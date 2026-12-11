@@ -458,3 +458,20 @@ export async function savePodcastsCatalog(payload) {
     { merge: true }
   );
 }
+
+// --- القارئ المبرز للجميع من المشرف (مزامنة لحظية v116) ---
+export function subscribeFeaturedReciter(callback) {
+  return onSnapshot(
+    doc(db, "settings", "featured_reciter"),
+    (snap) => callback(snap.exists() ? snap.data() : { reciterId: "", note: "" }),
+    () => callback({ reciterId: "", note: "" })
+  );
+}
+
+export async function saveFeaturedReciter(reciterId, note = "") {
+  await setDoc(
+    doc(db, "settings", "featured_reciter"),
+    { reciterId: String(reciterId || "").trim(), note: String(note || "").trim(), updatedAt: serverTimestamp() },
+    { merge: true }
+  );
+}

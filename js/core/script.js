@@ -52,7 +52,9 @@ getUserProfileData,
   subscribeReciterAudioOverrides,
   saveReciterAudioOverride,
   subscribePodcastsCatalog,
-  savePodcastsCatalog
+  savePodcastsCatalog,
+  subscribeFeaturedReciter,
+  saveFeaturedReciter
 } from "./firebase.js";
 import { initDashboard } from "./dashboard.js";
 
@@ -362,6 +364,7 @@ server: "",
     server: "https://archive.org/download/ahmed-al-saeed-mandour/",
     archiveIds: ["ahmed-al-saeed-mandour"]
   },
+  {"id":"alasfour","name":"الشيخ ناصر العصفور","short":"ناصر العصفور","style":"المصحف المرتل","school":"حجازية","country":"المملكة العربية السعودية","avatar":"","initials":"نع","bio":"إمام جامع الجوهرة البابطين بشمال الرياض؛ صوت نديّ خاشع ومتميز في التلاوة المرتلة برواية حفص عن عاصم (114 سورة كاملة).","server":"https://server6.mp3quran.net/alosfor/","apiMatch":["ناصر العصفور","ناصر بن سعد العصفور","العصفور"]},
   {"id":"haitham","name":"القارئ هيثم الدخين","short":"هيثم الدخين","style":"تلاوة هادئة خاشعة","school":"نادرة","country":"المملكة العربية السعودية","avatar":"","initials":"هد","bio":"صوت شبابي هادئ ونادر يتميز بنبرة حانية تبعث الطمأنينة والخشوع العميق في النفس.","server":"https://server16.mp3quran.net/h_dukhain/Rewayat-Hafs-A-n-Assem/","apiMatch":["هيثم الدخين","الدخين"]},
   {"id":"peshawa","name":"القارئ بيشه وا قادر الكردي","short":"بيشه وا الكردي","style":"تلاوة خاشعة نادرة","school":"نادرة","country":"العراق • كردستان","avatar":"","initials":"بك","bio":"من أرقى الأصوات الشابة الهادئة؛ تلاوة ندية مؤثرة تجمع بين جمال المقام وصفاء المخارج.","server":"https://server16.mp3quran.net/peshawa/Rewayat-Hafs-A-n-Assem/","apiMatch":["بيشه وا","بيشوا"]},
   {"id":"nufais","name":"الشيخ أحمد النفيس","short":"أحمد النفيس","style":"المصحف المرتل","school":"نادرة","country":"الكويت","avatar":"","initials":"أن","bio":"قارئ كويتي متقن يشتهر بصوت عذب وهادئ جداً يناسب التدبر والمذاكرة والسكينة.","server":"https://server16.mp3quran.net/nufais/Rewayat-Hafs-A-n-Assem/","apiMatch":["أحمد النفيس","احمد النفيس"]},
@@ -836,6 +839,7 @@ setTimeout(() => {
 
 window.addEventListener("tilawat-admin-changed", () => {
   setTimeout(() => {
+    renderFeaturedReciterSpotlight();
     renderReciters();
     renderHomePage();
     renderRecitersDirectory();
@@ -847,10 +851,18 @@ let pinnedReciterId = localStorage.getItem("pinned_reciter") || null;
 let selectedReciterId = pinnedReciterId || localStorage.getItem("selected_reciter") || "yasser";
 
 function getOrderedReciters() {
-  if (!pinnedReciterId) return RECITERS;
-  const pinned = RECITERS.find((r) => r.id === pinnedReciterId);
-  if (!pinned) return RECITERS;
-  return [pinned, ...RECITERS.filter((r) => r.id !== pinnedReciterId)];
+  const lead = [];
+  const used = new Set();
+  if (pinnedReciterId) {
+    const p = RECITERS.find((r) => r.id === pinnedReciterId);
+    if (p) { lead.push(p); used.add(p.id); }
+  }
+  if (typeof adminFeaturedReciterId === "string" && adminFeaturedReciterId && !used.has(adminFeaturedReciterId)) {
+    const f = RECITERS.find((r) => r.id === adminFeaturedReciterId);
+    if (f) { lead.push(f); used.add(f.id); }
+  }
+  if (!lead.length) return RECITERS;
+  return [...lead, ...RECITERS.filter((r) => !used.has(r.id))];
 }
 
 async function togglePinReciter(id) {
@@ -1545,11 +1557,12 @@ function renderReciters() {
   bar.innerHTML = getOrderedReciters()
     .map((r) => {
       const isPinned = r.id === pinnedReciterId;
+      const isAdmFeat = r.id === adminFeaturedReciterId;
       return `
-      <div class="reciter-chip ${r.id === selectedReciterId ? "active" : ""} ${isPinned ? "is-pinned" : ""}" data-reciter="${r.id}" role="button" tabindex="0">
+      <div class="reciter-chip ${r.id === selectedReciterId ? "active" : ""} ${isPinned ? "is-pinned" : ""} ${isAdmFeat ? "is-admin-featured" : ""}" data-reciter="${r.id}" role="button" tabindex="0">
         ${buildAvatarHtml(r, "avatar-sm")}
         <div>
-          <div class="reciter-name">${r.short}</div>
+          <div class="reciter-name">${isAdmFeat ? "⭐ " : ""}${r.short}</div>
           <div class="reciter-style">${r.style}</div>
         </div>
         ${isReciterPhotoAdmin() ? `<button type="button" class="adm-chip-cam-btn" data-admin-upload-avatar="${r.id}" title="رفع صورة لـ ${r.short}">${CAMERA_BTN_SVG}</button>` : ""}
@@ -3036,14 +3049,15 @@ function renderRecitersDirectory() {
     .map((r) => {
       const isFav = favoriteReciters.includes(r.id);
       const isPinned = r.id === pinnedReciterId;
+      const isAdmFeat = r.id === adminFeaturedReciterId;
       const listens = reciterListens[r.id] || 0;
       const khCount = getReciterKhashia(r).length;
       return `
-      <article class="reciter-dir-card">
+      <article class="reciter-dir-card ${isAdmFeat ? "is-admin-featured" : ""}">
         <div class="reciter-dir-top" data-open-profile="${r.id}">
           ${buildAvatarHtml(r)}
           <div>
-            <div class="surah-name">${r.name}</div>
+            <div class="surah-name" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span>${r.name}</span>${isAdmFeat ? `<span class="feat-pill-badge">⭐ مبرز للجميع</span>` : ""}</div>
             <div class="surah-meta">${r.country} • ${r.style}</div>
           </div>
         </div>
@@ -3055,6 +3069,7 @@ function renderRecitersDirectory() {
         </div>
         <div class="reciter-dir-actions">
           <button class="btn-primary" data-open-profile="${r.id}">عرض البروفايل</button>
+          ${admOn ? `<button type="button" class="adm-feat-inline-btn ${isAdmFeat ? "is-on" : ""}" data-admin-feature-reciter="${r.id}" title="${isAdmFeat ? "إلغاء إبراز القارئ للجميع" : "إبراز هذا القارئ للجميع في الرئيسية ودليل القراء"}">${isAdmFeat ? "⭐ مبرز ✓" : "⭐ إبراز"}</button>` : ""}
           ${admOn ? `<button type="button" class="adm-avatar-inline-btn" data-admin-upload-avatar="${r.id}" title="رفع صورة القارئ">${CAMERA_BTN_SVG}<span>صورة</span></button>` : ""}
           <button class="mini-btn ${isPinned ? "pin-active" : ""}" data-pin-reciter="${r.id}" title="${isPinned ? "إلغاء التثبيت" : "تثبيت كقارئ أول"}">📌</button>
           <button class="mini-btn ${isFav ? "fav-active" : ""}" data-fav-reciter="${r.id}" title="إضافة للمفضلة">${isFav ? "♥" : "♡"}</button>
@@ -3081,6 +3096,13 @@ function renderRecitersDirectory() {
   } else {
     dirMoreBar.innerHTML = "";
   }
+
+  grid.querySelectorAll("[data-admin-feature-reciter]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleAdminFeaturedReciter(btn.dataset.adminFeatureReciter, false);
+    });
+  });
 
   grid.querySelectorAll("[data-admin-upload-avatar]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
@@ -3130,6 +3152,7 @@ function openReciterProfile(reciterId, updateUrl = true) {
     <div class="profile-hero-info">
       <div class="profile-name-row">
         <h2>${reciter.name}</h2>
+        ${reciter.id === adminFeaturedReciterId ? `<span class="feat-pill-badge">⭐ القارئ المبرز للجميع</span>` : ""}
         <span class="badge-soft">${reciter.country}</span>
         <span class="badge-soft">${reciter.style}</span>
       </div>
@@ -3151,6 +3174,7 @@ function openReciterProfile(reciterId, updateUrl = true) {
   ${isPinned ? "📌 مثبّت في المقدمة" : "📌 تثبيت كقارئ أول"}
 </button>
         ${isReciterPhotoAdmin() ? `<button type="button" class="adm-avatar-inline-btn" id="profileAdminPhotoBtn">${CAMERA_BTN_SVG}<span>رفع / تغيير صورة القارئ</span></button>` : ""}
+        ${isReciterPhotoAdmin() ? `<button type="button" class="adm-feat-inline-btn ${reciter.id === adminFeaturedReciterId ? "is-on" : ""}" id="profileAdminFeatureBtn">${reciter.id === adminFeaturedReciterId ? "⭐ مبرز للجميع ✓ (إلغاء)" : "⭐ إبراز القارئ للجميع"}</button>` : ""}
         ${isReciterPhotoAdmin() ? `<button type="button" class="adm-avatar-inline-btn" id="profileAdminAudioMgrBtn">🎙️ إدارة تلاوات القارئ</button>` : ""}
         <button class="btn-outline" id="profileShareBtn">مشاركة الصفحة ↗</button>
         
@@ -3162,6 +3186,7 @@ function openReciterProfile(reciterId, updateUrl = true) {
   document.getElementById("profileFollowBtn").onclick = () => toggleFollowReciter(reciter.id);
   document.getElementById("profileShareBtn").onclick = () => shareReciterProfile(reciter.id);
   document.getElementById("profileAdminAudioMgrBtn")?.addEventListener("click", () => window.TilawatArchivePro?.openAdminReciterAudioModal?.(reciter.id));
+  document.getElementById("profileAdminFeatureBtn")?.addEventListener("click", () => toggleAdminFeaturedReciter(reciter.id, false));
   document.getElementById("profileAdminPhotoBtn")?.addEventListener("click", () => triggerAdminUploadReciterPhoto(reciter.id));
 
   // آخر تلاوات القارئ
@@ -4232,6 +4257,7 @@ function renderHomePage() {
     </div>`;
 
   // --- 4: القراء المميزون والأصوات النادرة مع زر «عرض المزيد» + زر رفع الصورة للمشرف ---
+  renderFeaturedReciterSpotlight();
   const recGrid = document.getElementById("homeRecitersGrid");
   mountHomeRecitersFilterPills();
   const allOrderedRecs = getFilteredHomeReciters();
@@ -4241,14 +4267,22 @@ function renderHomePage() {
   recGrid.innerHTML = visibleHomeRecs.map((r) => {
     const listens = reciterListens[r.id] || 0;
     return `
-      <div class="home-reciter-card" data-home-reciter="${r.id}">
-        ${r.id === pinnedReciterId ? `<span class="home-pin-badge" title="القارئ المثبّت">📌</span>` : ""}
+      <div class="home-reciter-card ${r.id === adminFeaturedReciterId ? "is-admin-featured" : ""}" data-home-reciter="${r.id}">
+        ${r.id === adminFeaturedReciterId ? `<span class="home-feat-badge" title="اختيار إدارة تلاوات">⭐ مبرز</span>` : (r.id === pinnedReciterId ? `<span class="home-pin-badge" title="القارئ المثبّت">📌</span>` : "")}
+        ${isHomeAdm ? `<button type="button" class="adm-feat-fab ${r.id === adminFeaturedReciterId ? "is-on" : ""}" data-admin-feature-reciter="${r.id}" title="${r.id === adminFeaturedReciterId ? "إلغاء الإبراز" : "إبراز القارئ للجميع"}">⭐</button>` : ""}
         ${isHomeAdm ? `<button type="button" class="adm-avatar-fab" data-admin-upload-avatar="${r.id}" title="رفع صورة لـ ${r.short}">${CAMERA_BTN_SVG}</button>` : ""}
         ${buildAvatarHtml(r)}
         <div class="surah-name">${r.short}</div>
         <div class="surah-meta">${listens > 0 ? `${listens} استماع` : r.country}</div>
       </div>`;
   }).join("");
+
+  recGrid.querySelectorAll("[data-admin-feature-reciter]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleAdminFeaturedReciter(btn.dataset.adminFeatureReciter, false);
+    });
+  });
 
   recGrid.querySelectorAll("[data-admin-upload-avatar]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
@@ -7384,7 +7418,9 @@ async function loadQuranRadios() {
       url: r.url,
       badge: "بث مباشر 24 ساعة"
     }));
-    allRadiosList = [...PINNED_RADIOS, ...apiRadios.filter((x) => !x.name.includes("القاهرة") || true)];
+    const asfourRad = apiRadios.find((x) => x.name && x.name.includes("العصفور"));
+    const restRads = asfourRad ? apiRadios.filter((x) => x.id !== asfourRad.id) : apiRadios;
+    allRadiosList = [...PINNED_RADIOS, ...(asfourRad ? [{ ...asfourRad, badge: "ناصر العصفور • بث مباشر" }] : []), ...restRads];
     renderRadios();
   } catch {
     renderRadios();
@@ -8946,3 +8982,214 @@ window.__TILAWAT_PODCASTS_BRIDGE__ = {
   subscribePodcastsCatalog,
   savePodcastsCatalog
 };
+
+
+// ================= v116: نظام إبراز القارئ للجميع من المشرف (مزامنة لحظية عبر Firestore) =================
+const FEATURED_RECITER_CACHE_KEY = "tilawat_featured_reciter_v1";
+let adminFeaturedReciterId = "";
+let adminFeaturedReciterNote = "";
+try {
+  const _fc = JSON.parse(localStorage.getItem(FEATURED_RECITER_CACHE_KEY) || "null");
+  if (_fc && typeof _fc === "object") {
+    adminFeaturedReciterId = String(_fc.reciterId || "").trim();
+    adminFeaturedReciterNote = String(_fc.note || "").trim();
+  }
+} catch {}
+
+function injectFeaturedReciterStyles() {
+  if (document.getElementById("tilawatFeaturedReciterCss")) return;
+  const st = document.createElement("style");
+  st.id = "tilawatFeaturedReciterCss";
+  st.textContent = [
+    "/* === بطاقة القارئ المبرز من إدارة تلاوات في الصفحة الرئيسية === */",
+    ".feat-rec-spotlight {",
+    "  position: relative; overflow: hidden; margin: 14px 0 18px; padding: 18px 20px; border-radius: 22px;",
+    "  background: radial-gradient(circle at top left, rgba(224,190,116,0.24), transparent 56%),",
+    "    linear-gradient(148deg, color-mix(in srgb, var(--surface) 82%, #0b2d21), var(--surface));",
+    "  border: 1.5px solid color-mix(in srgb, var(--gold, #e0be74) 68%, var(--border));",
+    "  box-shadow: 0 16px 40px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.08);",
+    "  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;",
+    "}",
+    ".feat-rec-spotlight.hidden { display: none !important; }",
+    ".feat-rec-main { display: flex; align-items: center; gap: 15px; flex: 1; min-width: 240px; }",
+    ".feat-rec-main .avatar-circle { box-shadow: 0 0 0 3px var(--gold, #e0be74), 0 8px 24px rgba(224,190,116,0.34); }",
+    ".feat-rec-eyebrow {",
+    "  display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px; border-radius: 999px;",
+    "  background: linear-gradient(135deg, #f3d78e, #c19442); color: #071b14;",
+    "  font-size: 0.72rem; font-weight: 900; margin-bottom: 6px; box-shadow: 0 4px 12px rgba(224,190,116,0.28);",
+    "}",
+    ".feat-rec-name { margin: 0; font-family: 'Amiri', serif; font-size: clamp(1.28rem, 3vw, 1.65rem); color: var(--gold, #e0be74); line-height: 1.3; }",
+    ".feat-rec-meta { font-size: 0.8rem; color: var(--muted); margin-top: 3px; }",
+    ".feat-rec-note { margin: 7px 0 0; font-size: 0.84rem; color: var(--text); line-height: 1.65; max-width: 560px; }",
+    ".feat-rec-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }",
+    ".feat-rec-play-btn {",
+    "  min-height: 40px; padding: 8px 16px; border-radius: 13px; border: none; cursor: pointer;",
+    "  background: linear-gradient(135deg, #eccd82, #b88b3a); color: #061b14;",
+    "  font-family: inherit; font-size: 0.84rem; font-weight: 900; display: inline-flex; align-items: center; gap: 6px;",
+    "  box-shadow: 0 8px 20px rgba(224,190,116,0.3);",
+    "}",
+    ".feat-rec-play-btn:active { transform: scale(0.96); }",
+    "/* === تمييز كارت القارئ المبرز في كل الصفحات === */",
+    ".is-admin-featured {",
+    "  border-color: var(--gold, #e0be74) !important;",
+    "  box-shadow: 0 0 0 1.5px rgba(224,190,116,0.45), 0 10px 26px rgba(224,190,116,0.16) !important;",
+    "  background: linear-gradient(155deg, color-mix(in srgb, var(--surface) 84%, rgba(224,190,116,0.18)), var(--surface)) !important;",
+    "}",
+    ".feat-pill-badge {",
+    "  display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px;",
+    "  background: linear-gradient(135deg, #f3d78e, #c19442); color: #061b14;",
+    "  font-size: 0.67rem; font-weight: 900; white-space: nowrap;",
+    "}",
+    ".home-feat-badge {",
+    "  position: absolute; top: 7px; right: 7px; z-index: 3; padding: 2px 7px; border-radius: 999px;",
+    "  background: linear-gradient(135deg, #f3d78e, #c19442); color: #061b14;",
+    "  font-size: 0.65rem; font-weight: 900; box-shadow: 0 4px 10px rgba(0,0,0,0.3);",
+    "}",
+    ".adm-feat-fab {",
+    "  position: absolute; top: 7px; left: 39px; z-index: 4; width: 28px; height: 28px; border-radius: 50%;",
+    "  border: 1px solid rgba(224,190,116,0.55); background: rgba(7,25,19,0.88); color: #e0be74;",
+    "  font-size: 13px; display: grid; place-items: center; cursor: pointer; backdrop-filter: blur(6px);",
+    "}",
+    ".adm-feat-fab.is-on { background: linear-gradient(135deg, #f3d78e, #c19442); color: #061b14; border-color: transparent; }",
+    ".adm-feat-inline-btn {",
+    "  display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 10px; cursor: pointer;",
+    "  font-family: inherit; font-size: 0.74rem; font-weight: 800;",
+    "  border: 1px solid rgba(224,190,116,0.5); background: rgba(224,190,116,0.12); color: var(--gold, #e0be74);",
+    "}",
+    ".adm-feat-inline-btn.is-on { background: linear-gradient(135deg, #f3d78e, #c19442); color: #061b14; border-color: transparent; }"
+  ].join("\n");
+  document.head.appendChild(st);
+}
+
+async function toggleAdminFeaturedReciter(reciterId, editNoteOnly = false) {
+  if (!isReciterPhotoAdmin()) return;
+  const rec = RECITERS.find((r) => r.id === reciterId);
+  if (!rec) return;
+
+  try {
+    if (editNoteOnly) {
+      const nextNote = prompt("اكتب رسالة قصيرة تظهر للجميع تحت اسم القارئ المبرز (أو اتركها فارغة لاستخدام النبذة):", adminFeaturedReciterNote || "");
+      if (nextNote === null) return;
+      await saveFeaturedReciter(reciterId, nextNote.trim());
+      adminFeaturedReciterId = reciterId;
+      adminFeaturedReciterNote = nextNote.trim();
+      try { localStorage.setItem(FEATURED_RECITER_CACHE_KEY, JSON.stringify({ reciterId: adminFeaturedReciterId, note: adminFeaturedReciterNote })); } catch {}
+      showToast("تم تحديث عبارة إبراز القارئ للجميع ✓");
+    } else if (adminFeaturedReciterId === reciterId) {
+      await saveFeaturedReciter("", "");
+      adminFeaturedReciterId = "";
+      adminFeaturedReciterNote = "";
+      try { localStorage.setItem(FEATURED_RECITER_CACHE_KEY, JSON.stringify({ reciterId: "", note: "" })); } catch {}
+      showToast(`تم إلغاء إبراز ${rec.short} من الواجهة للجميع.`);
+    } else {
+      await saveFeaturedReciter(reciterId, "");
+      adminFeaturedReciterId = reciterId;
+      adminFeaturedReciterNote = "";
+      try { localStorage.setItem(FEATURED_RECITER_CACHE_KEY, JSON.stringify({ reciterId: reciterId, note: "" })); } catch {}
+      showToast(`⭐ تم إبراز ${rec.name} للجميع في الرئيسية ودليل القراء ✓`);
+    }
+    if (typeof triggerHaptic === "function") triggerHaptic(20);
+    renderFeaturedReciterSpotlight();
+    renderReciters();
+    renderHomePage();
+    renderRecitersDirectory();
+    if (activeProfileReciterId) openReciterProfile(activeProfileReciterId, false);
+  } catch (err) {
+    showToast("تعذر حفظ إبراز القارئ — تأكد من تسجيل الدخول بحساب المشرف.");
+  }
+}
+window.toggleAdminFeaturedReciter = toggleAdminFeaturedReciter;
+
+function playFeaturedReciterNow(reciterId) {
+  const rec = RECITERS.find((r) => r.id === reciterId);
+  if (!rec) return;
+  selectedReciterId = rec.id;
+  localStorage.setItem("selected_reciter", rec.id);
+  const firstSurah = SURAHS.find((s) => isSurahAvailableForReciter(rec, s.id)) || SURAHS[0];
+  const availSurahs = SURAHS.filter((s) => isSurahAvailableForReciter(rec, s.id));
+  const queueList = (availSurahs.length ? availSurahs : SURAHS).map((s) => ({
+    trackKey: `surah-${rec.id}-${s.id}`,
+    reciterId: rec.id,
+    reciterName: rec.name,
+    surahId: s.id,
+    title: `سورة ${s.name}`,
+    subtitle: `${rec.style} • ${rec.name}`,
+    audioUrl: getSurahAudioUrl(s.id, rec),
+    filename: `${rec.short}_سورة_${s.name}.mp3`
+  }));
+  const idx = Math.max(0, queueList.findIndex((t) => t.surahId === firstSurah.id));
+  playQueue(queueList, idx);
+  renderReciters();
+}
+
+function renderFeaturedReciterSpotlight() {
+  injectFeaturedReciterStyles();
+  const quickHub = document.getElementById("homeQuickHub");
+  if (!quickHub) return;
+  let box = document.getElementById("homeFeaturedReciterSpotlight");
+  if (!box) {
+    box = document.createElement("section");
+    box.id = "homeFeaturedReciterSpotlight";
+    box.className = "feat-rec-spotlight hidden";
+    quickHub.insertAdjacentElement("afterend", box);
+  }
+  const rec = adminFeaturedReciterId ? RECITERS.find((r) => r.id === adminFeaturedReciterId) : null;
+  if (!rec) {
+    box.classList.add("hidden");
+    box.innerHTML = "";
+    return;
+  }
+  const admOn = isReciterPhotoAdmin();
+  const noteTxt = adminFeaturedReciterNote || rec.bio || "";
+  const sCnt = getReciterSurahCount(rec);
+
+  box.classList.remove("hidden");
+  box.innerHTML = `
+    <div class="feat-rec-main">
+      ${buildAvatarHtml(rec, "avatar-lg")}
+      <div style="min-width:0;flex:1;">
+        <span class="feat-rec-eyebrow">⭐ قارئ مبرز • اختيار إدارة تلاوات</span>
+        <h3 class="feat-rec-name">${escapeSafe(rec.name)}</h3>
+        <div class="feat-rec-meta">${escapeSafe(rec.country)} • ${escapeSafe(rec.style)} • ${sCnt >= 114 ? "114 سورة كاملة" : (sCnt + " سورة")}</div>
+        ${noteTxt ? `<p class="feat-rec-note">${escapeSafe(noteTxt)}</p>` : ""}
+      </div>
+    </div>
+    <div class="feat-rec-actions">
+      <button type="button" class="feat-rec-play-btn" id="featSpotPlayBtn">▶ استمع الآن</button>
+      <button type="button" class="btn-outline" id="featSpotProfileBtn">عرض التلاوات ←</button>
+      ${admOn ? `<button type="button" class="adm-feat-inline-btn" id="featSpotEditNoteBtn" title="تعديل رسالة الإبراز">✏️ عبارة</button>` : ""}
+      ${admOn ? `<button type="button" class="adm-feat-inline-btn" id="featSpotClearBtn" title="إلغاء إبراز هذا القارئ">✕ إلغاء الإبراز</button>` : ""}
+    </div>`;
+
+  document.getElementById("featSpotPlayBtn").onclick = () => playFeaturedReciterNow(rec.id);
+  document.getElementById("featSpotProfileBtn").onclick = () => {
+    switchTab("reciters");
+    openReciterProfile(rec.id);
+  };
+  document.getElementById("featSpotEditNoteBtn")?.addEventListener("click", () => toggleAdminFeaturedReciter(rec.id, true));
+  document.getElementById("featSpotClearBtn")?.addEventListener("click", () => toggleAdminFeaturedReciter(rec.id, false));
+}
+
+// مزامنة القارئ المبرز من المشرف لحظياً لجميع المستخدمين
+setTimeout(() => {
+  try {
+    if (typeof subscribeFeaturedReciter === "function") {
+      subscribeFeaturedReciter((data) => {
+        adminFeaturedReciterId = String(data?.reciterId || "").trim();
+        adminFeaturedReciterNote = String(data?.note || "").trim();
+        try {
+          localStorage.setItem(
+            FEATURED_RECITER_CACHE_KEY,
+            JSON.stringify({ reciterId: adminFeaturedReciterId, note: adminFeaturedReciterNote })
+          );
+        } catch {}
+        renderFeaturedReciterSpotlight();
+        renderReciters();
+        renderHomePage();
+        renderRecitersDirectory();
+        if (activeProfileReciterId) openReciterProfile(activeProfileReciterId, false);
+      });
+    }
+  } catch {}
+}, 120);
+
