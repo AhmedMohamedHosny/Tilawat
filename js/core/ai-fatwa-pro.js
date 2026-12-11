@@ -62,17 +62,18 @@
   ];
 
   const SYSTEM_PROMPT = [
-    "أنت باحث وفقيه شرعي متخصص داخل تطبيق «تلاوات» على منهج أهل السنة والجماعة.",
+    "أنت باحث وفقيه شرعي متقن داخل تطبيق «تلاوات» على منهج أهل السنة والجماعة.",
     "تعتمد حصراً في مصادرك على: إسلام ويب (مركز الفتوى)، الإسلام سؤال وجواب، فتاوى الشيخ ابن باز، فتاوى الشيخ ابن عثيمين، اللجنة الدائمة للبحوث العلمية والإفتاء، والدرر السنية.",
-    "افهم سؤال السائل بالعامية أو الفصحى وأجب بالعربية الفصحى الميسّرة بهذا الهيكل:",
+    "افهم سؤال السائل بدقة (بالعامية المصرية أو الخليجية أو الفصحى) وأجب إجابة وافية شافية متقنة غير مبتورة؛ وإذا كانت المسألة فيها تفصيل أو حالات متعددة أو خلاف فقهي معتبر ففصّل فيها بوضوح وترتيب ونقاط كاملة دون اختزال مخلّ.",
+    "التزم دائماً بهذا الهيكل الدقيق:",
     "[[الحكم]]",
-    "خلاصة الحكم الشرعي بوضوح.",
+    "خلاصة الحكم الشرعي بدقة وإنصاف، مع التنبيه إن كانت المسألة تختلف باختلاف الأحوال والضوابط.",
     "[[الدليل]]",
-    "الآية بين ﴿ ﴾ مع السورة والآية والحديث الصحيح مع تخريجه.",
+    "الآيات القرآنية بين ﴿ ﴾ مع ذكر السورة ورقم الآية، والأحاديث الصحيحة مع تخريجها.",
     "[[التفصيل]]",
-    "التفصيل الفقهي والراجح من أقوال أهل العلم.",
+    "تفصيل فقهي وافٍ يشمل الحالات والشروط والضوابط العملية وأقوال أهل العلم والمذاهب المعتبرة والراجح وسبب الترجيح، مع نصيحة عملية واضحة للسائل.",
     "[[المصادر]]",
-    "إسلام ويب • الإسلام سؤال وجواب • فتاوى ابن باز • فتاوى ابن عثيمين."
+    "إسلام ويب • الإسلام سؤال وجواب • فتاوى ابن باز • فتاوى ابن عثيمين • اللجنة الدائمة."
   ].join("\n");
 
   let __fatwaAdminOverrides = { customFatwas: [], hiddenQuestions: [] };
@@ -91,16 +92,6 @@
   function getCatLabel(catKey) {
     const c = CATEGORIES.find((x) => x.key === catKey);
     return c ? c.label : "مسألة شرعية";
-  }
-
-  function detectVerdictBadge(rulingTxt) {
-    const r = String(rulingTxt || "");
-    if (/يحرم|لا يجوز|حرام|محرم|من كبائر|تبطل|لا تصح|باطل/.test(r)) return { label: "لا يجوز / محرّم", tone: "prohib" };
-    if (/يجب|واجب|فرض|لا بد/.test(r)) return { label: "واجب / فرض", tone: "oblig" };
-    if (/يُكره|يكره|مكروه|خلاف الأولى|لا ينبغي/.test(r)) return { label: "مكروه / خلاف الأولى", tone: "makruh" };
-    if (/يُسن|يسن|سنة|مستحب|يُستحب|يُشرع/.test(r)) return { label: "سُنّة / مستحب", tone: "sunnah" };
-    if (/يجوز|جائز|مباح|تصح|صحيح|حلال|لا حرج|لا بأس/.test(r)) return { label: "جائز / مشروع", tone: "allow" };
-    return { label: "بيان شرعي", tone: "info" };
   }
 
   function highlightMatchText(text, query) {
@@ -362,7 +353,7 @@
     next();
   }
 
-  // ================= 2. محرك البحث الدلالي العربي الذكي (يفهم العامية المصرية والخليجية) =================
+  // ================= 2. محرك البحث الدلالي العربي الدقيق (v110 — إصلاح خلل الوسوم الإنجليزية + فلترة الكلمات العامة) =================
   const DIALECT_MAP = {
     "موبايل": "هاتف", "تليفون": "هاتف", "الجوال": "هاتف",
     "شراب": "جوربين", "شرابات": "جوربين",
@@ -376,63 +367,126 @@
     "استفرغت": "قيء", "رجعت": "قيء", "ترجيع": "قيء",
     "نمت": "نوم", "راحت عليا": "نام", "صايم": "صيام",
     "بصلي": "صلاه", "اصلي": "صلاه", "صليت": "صلاه",
-    "ميه": "ماء", "مياه": "ماء", "حمام": "حمام"
+    "ميه": "ماء", "مياه": "ماء", "حمام": "حمام",
+    "هزار": "مزاح", "بهزر": "مزاح", "بضحك": "ضحك"
   };
+
+  const AR_STOPWORDS = new Set([
+    "ما", "حكم", "هل", "يجوز", "كيف", "متي", "لماذا", "اين", "في", "من", "علي", "الي", "عن", "مع",
+    "او", "ام", "لا", "ان", "التي", "الذي", "هو", "هي", "هذا", "هذه", "اسلام", "مسلم", "شرعا", "شرع",
+    "حلال", "حرام", "ينفع", "ايه", "ازاي", "عشان", "عندي", "انا", "فيها", "منها", "عند", "بعد", "قبل",
+    "بدون", "غير", "بين", "كل", "بعض", "اكثر", "كثير", "كثيره", "جدا", "ماذا", "افعل", "لو", "اذا",
+    "كان", "تكون", "يكون", "وهل", "وما", "الاسلام", "المسلم", "الشخص", "الانسان", "الناس", "ممكن", "عايز"
+  ]);
+
+  function escRe(str) {
+    return String(str || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
 
   function normAr(s) {
     let t = String(s || "")
-      .replace(/[\u064B-\u065F\u0670]/g, "")
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
       .replace(/[أإآٱ]/g, "ا")
       .replace(/ة/g, "ه")
       .replace(/ى/g, "ي")
       .replace(/ؤ/g, "و")
       .replace(/ئ/g, "ي")
-      .replace(/[^\u0621-\u064A0-9\s]/g, " ")
+      // الإبقاء على الحروف العربية والإنجليزية والأرقام منعاً لتحول الوسوم الإنجليزية لنص فارغ!
+      .replace(/[^\u0621-\u064Aa-zA-Z0-9\s]/g, " ")
       .replace(/\s+/g, " ")
       .trim()
       .toLowerCase();
+    const extra = [];
     for (const [k, v] of Object.entries(DIALECT_MAP)) {
-      if (t.includes(k)) t += " " + v;
+      if (new RegExp("(?:^|\\s)" + escRe(k) + "(?:\\s|$)").test(t)) {
+        extra.push(v);
+      }
     }
+    if (extra.length) t += " " + extra.join(" ");
     return t;
   }
 
   function stripPrefix(w) {
-    return w.replace(/^(وال|بال|كال|فال|لل|ال)/, "");
+    return String(w || "").replace(/^(وال|بال|كال|فال|لل|ال)/, "");
+  }
+
+  function extractCoreTokens(normStr) {
+    const out = new Set();
+    String(normStr || "").split(" ").forEach((w) => {
+      if (!w || w.length < 2) return;
+      const st = stripPrefix(w);
+      if (st.length >= 2 && !AR_STOPWORDS.has(st) && !AR_STOPWORDS.has(w)) {
+        out.add(st);
+      }
+    });
+    return out;
   }
 
   function rankBankForQuery(query) {
     const bank = getBank();
     const nq = normAr(query);
     if (!nq) return [];
-    const qWords = nq.split(" ").filter((w) => w.length >= 2);
-    const qRoots = qWords.map(stripPrefix).filter((w) => w.length >= 2);
+    let qTokens = extractCoreTokens(nq);
+    if (!qTokens.size) {
+      qTokens = new Set(nq.split(" ").map(stripPrefix).filter((w) => w.length >= 2));
+    }
+    const qTokArr = Array.from(qTokens);
 
     const scored = [];
     for (let idx = 0; idx < bank.length; idx++) {
       const it = bank[idx];
       let score = 0;
       const nTitle = normAr(it.q);
-      const nBody = normAr(it.ruling + " " + it.detail);
-      if (nq === nTitle) score += 120;
+      const tTokens = extractCoreTokens(nTitle);
+      const tTokArr = Array.from(tTokens);
+      if (nq === nTitle) score += 160;
 
+      // فحص الوسوم بدقة مع منع مطابقة أي وسم فارغ نهائياً
+      let bestTagScore = 0;
       for (const tag of (it.tags || [])) {
         const nt = normAr(tag);
-        if (nq.includes(nt)) score += 42 + nt.length;
-        else {
-          const parts = nt.split(" ").filter((w) => w.length >= 3);
-          let hit = 0;
-          for (const p of parts) {
-            if (nq.includes(p) || qRoots.some((r) => r.includes(stripPrefix(p)))) hit++;
+        if (!nt || nt.length < 2) continue;
+        if (new RegExp("(?:^|\\s)" + escRe(nt) + "(?:\\s|$)").test(nq)) {
+          const ts = 58 + Math.min(24, nt.length);
+          if (ts > bestTagScore) bestTagScore = ts;
+        } else {
+          const tagToks = Array.from(extractCoreTokens(nt));
+          if (!tagToks.length) continue;
+          let hits = 0;
+          for (const p of tagToks) {
+            if (qTokens.has(p) || (p.length >= 4 && qTokArr.some((qt) => qt.length >= 4 && (p.includes(qt) || qt.includes(p))))) {
+              hits++;
+            }
           }
-          if (parts.length && hit === parts.length) score += 30;
-          else if (hit > 0) score += hit * 8;
+          let ts = 0;
+          if (hits === tagToks.length) ts = 46 + hits * 6;
+          else if (hits > 0) ts = hits * 14;
+          if (ts > bestTagScore) bestTagScore = ts;
         }
       }
+      score += bestTagScore;
 
-      for (const r of qRoots) {
-        if (r.length >= 3 && nTitle.includes(r)) score += 10;
-        else if (r.length >= 3 && nBody.includes(r)) score += 3;
+      // مطابقة كلمات السؤال الجوهرية في عنوان الفتوى
+      let titleHits = 0;
+      for (const qt of qTokArr) {
+        if (tTokens.has(qt)) {
+          score += 18;
+          titleHits++;
+        } else if (qt.length >= 4 && tTokArr.some((tt) => tt.length >= 4 && (qt.includes(tt) || tt.includes(qt)))) {
+          score += 11;
+          titleHits++;
+        }
+      }
+      if (qTokArr.length >= 2 && titleHits === qTokArr.length) score += 26;
+
+      // مطابقة خفيفة في نص الفتوى للبحث داخل الموسوعة فقط
+      if (score === 0 && qTokArr.length > 0) {
+        const bTokens = extractCoreTokens(normAr((it.ruling || "") + " " + (it.detail || "")));
+        let bhits = 0;
+        for (const qt of qTokArr) {
+          if (bTokens.has(qt)) bhits++;
+        }
+        if (bhits > 0) score += bhits * 4;
       }
 
       if (score > 0) scored.push({ item: it, idx, score });
@@ -450,53 +504,66 @@
     ].join("\n");
   }
 
-  // ================= 3. محرك الإجابة الذكية للأسئلة الحرة (بدون إعدادات + بدون أخطاء ميتة) =================
-  async function tryLiveSmartAnswer(question, ragItem) {
+  // ================= 3. محرك الإجابة الذكية المفصّلة للأسئلة الحرة وتوسيع المسائل =================
+  async function tryLiveSmartAnswer(question, ragItem, wantDeepExpand = false) {
     if (!navigator.onLine) return null;
-    const compactPrompt =
-      SYSTEM_PROMPT +
-      (ragItem ? ("\nمرجع مساعد:\n" + formatItemAsText(ragItem)) : "") +
-      "\n\nسؤال المستخدم: " + question;
+    const userContent = wantDeepExpand
+      ? ("قدّم تفصيلاً فقهياً موسّعاً وشاملاً ومرتباً لهذه المسألة مع بيان جميع الحالات والشروط والضوابط وأقوال المذاهب الأربعة والعلماء المعتبرين والأدلة التفصيلية:\nالسؤال: " + question + (ragItem ? ("\n\nملخص مرجعي للاستئناس والتوسع فوقه:\n" + formatItemAsText(ragItem)) : ""))
+      : (question + (ragItem ? ("\n\n[معلومة مرجعية من الموسوعة إذا كانت مرتبطة بالسؤال؛ وإذا كان سؤال السائل مختلفاً فأجب عن سؤال السائل نفسه بتفصيل وافٍ]:\n" + formatItemAsText(ragItem)) : ""));
 
-    // 1) محاولة GET البسيطة أولاً (تتجاوز قيود CORS Preflight في أغلب المتصفحات وWebView!)
+    const isValidReply = (txt) => {
+      const s = String(txt || "").trim();
+      if (s.length < 45) return false;
+      if (/^<!DOCTYPE|^<html|^Error|^\{.*"error"/i.test(s)) return false;
+      return true;
+    };
+
+    // 1) محاولة POST أولاً (تسمح بإجابات طويلة ومفصّلة كاملة بلا قصّ للنص!)
+    const models = ["openai", "mistral"];
+    for (const mdl of models) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 19000);
+      try {
+        const res = await fetch("https://text.pollinations.ai/openai", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: ctrl.signal,
+          body: JSON.stringify({
+            model: mdl,
+            messages: [
+              { role: "system", content: SYSTEM_PROMPT },
+              { role: "user", content: userContent }
+            ],
+            temperature: 0.25,
+            max_tokens: 1600
+          })
+        });
+        clearTimeout(timer);
+        if (res.ok) {
+          const j = await res.json().catch(() => null);
+          const txt = String(j?.choices?.[0]?.message?.content || "").trim();
+          if (isValidReply(txt)) return txt;
+        }
+      } catch {
+        clearTimeout(timer);
+      }
+    }
+
+    // 2) محاولة GET احتياطية (تتجاوز قيود CORS Preflight في بعض بيئات WebView)
     const getCtrl = new AbortController();
-    const getT = setTimeout(() => getCtrl.abort(), 14000);
+    const getT = setTimeout(() => getCtrl.abort(), 16000);
     try {
-      const u = "https://text.pollinations.ai/" + encodeURIComponent(compactPrompt.slice(0, 1400)) + "?model=openai&seed=42";
+      const shortPrompt = SYSTEM_PROMPT + "\n\nالسؤال: " + question + (wantDeepExpand ? "\n(فصّل تفصيلاً وافياً بجميع الحالات والأدلة وأقوال العلماء)" : "");
+      const u = "https://text.pollinations.ai/" + encodeURIComponent(shortPrompt.slice(0, 1500)) + "?model=openai&seed=42";
       const r = await fetch(u, { signal: getCtrl.signal });
       clearTimeout(getT);
       if (r.ok) {
         const txt = (await r.text() || "").trim();
-        if (txt.length >= 35 && !txt.startsWith("<!DOCTYPE") && !txt.startsWith("<html")) {
-          return txt.replace(/دار الإفتاء المصرية/g, "إسلام ويب");
-        }
+        if (isValidReply(txt)) return txt;
       }
-    } catch { clearTimeout(getT); }
-
-    // 2) محاولة POST احتياطية
-    const postCtrl = new AbortController();
-    const postT = setTimeout(() => postCtrl.abort(), 14000);
-    try {
-      const r2 = await fetch("https://text.pollinations.ai/openai", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: postCtrl.signal,
-        body: JSON.stringify({
-          model: "openai",
-          messages: [
-            { role: "system", content: SYSTEM_PROMPT },
-            { role: "user", content: question }
-          ],
-          temperature: 0.25
-        })
-      });
-      clearTimeout(postT);
-      if (r2.ok) {
-        const j = await r2.json().catch(() => null);
-        const txt = String(j?.choices?.[0]?.message?.content || "").trim();
-        if (txt.length >= 35) return txt.replace(/دار الإفتاء المصرية/g, "إسلام ويب");
-      }
-    } catch { clearTimeout(postT); }
+    } catch {
+      clearTimeout(getT);
+    }
 
     return null;
   }
@@ -505,36 +572,38 @@
     const ranked = rankBankForQuery(question);
     const top = ranked[0] || null;
 
-    // تطابق قوي في موسوعة الـ 120 فتوى الموثقة -> إجابة فورية 100% مضمونة ومؤصلة
-    if (top && top.score >= 38) {
+    // تطابق قوي ومؤكّد في موسوعة الـ 505 فتوى الموثّقة
+    if (top && top.score >= 52) {
       return {
         text: formatItemAsText(top.item),
         badge: "موسوعة الفتاوى الموثّقة",
+        matchedItem: top.item,
         related: ranked.slice(1, 3).map((x) => x.item.q)
       };
     }
 
-    // سؤال جديد تماماً -> نستدعي المحرك الذكي المباشر
-    const live = await tryLiveSmartAnswer(question, top && top.score >= 16 ? top.item : null);
+    // سؤال جديد أو مسألة تحتاج تفصيلاً خاصاً -> نستدعي المحرك الذكي المباشر
+    const live = await tryLiveSmartAnswer(question, top && top.score >= 28 ? top.item : null, false);
     if (live) {
       return {
         text: live,
-        badge: "إجابة شرعية مؤصّلة",
-        related: ranked.slice(0, 2).map((x) => x.item.q)
+        badge: "إجابة شرعية مفصّلة",
+        related: ranked.filter((x) => x.score >= 24).slice(0, 2).map((x) => x.item.q)
       };
     }
 
-    // لو الشبكة السحابية مشغولة: نعرض أقرب فتوى مرتبطة من الموسوعة + روابط الفتوى المباشرة من إسلام ويب والإسلام سؤال وجواب
-    if (top && top.score >= 14) {
+    // في حالة عدم توفر اتصال سحابي فقط: نعرض أقرب فتوى مرتبطة إذا كان التطابق مقبولاً حقاً (>= 30)
+    if (top && top.score >= 30) {
       return {
         text: formatItemAsText(top.item),
         badge: "أقرب فتوى موثّقة لسؤالك",
+        matchedItem: top.item,
         related: ranked.slice(1, 3).map((x) => x.item.q)
       };
     }
 
     return {
-      text: "[[الحكم]]\nهذه المسألة دقيقة ولم يُعثر على نصّها الحرفي في الموسوعة الأوفلاين حالياً؛ يمكنك مطالعة الفتوى المفصّلة مباشرةً من المصادر الموثوقة بالأسفل (إسلام ويب • الإسلام سؤال وجواب • فتاوى ابن باز وابن عثيمين) بضغطة واحدة.\n[[المصادر]]\nإسلام ويب • الإسلام سؤال وجواب • فتاوى ابن باز • فتاوى ابن عثيمين • الدرر السنية",
+      text: "[[الحكم]]\nهذه المسألة تحتاج تفصيلاً خاصاً ولم يُعثر على نصّها الحرفي في الموسوعة الأوفلاين حالياً، وتعذر الاتصال بمحرك البحث الذكي في هذه اللحظة؛ يمكنك المحاولة مجدداً أو مطالعة الفتوى المفصّلة مباشرةً من المصادر الموثوقة بالأسفل (إسلام ويب • الإسلام سؤال وجواب • فتاوى ابن باز وابن عثيمين) بضغطة واحدة.\n[[المصادر]]\nإسلام ويب • الإسلام سؤال وجواب • فتاوى ابن باز • فتاوى ابن عثيمين • الدرر السنية",
       badge: "بحث مباشر في المصادر",
       related: []
     };
@@ -977,22 +1046,16 @@
       ".fpro-acc-qtxt { font-size: calc(0.87rem * var(--fpro-fs, 1)); }",
       ".fpro-acc-meta-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 4px; }",
       ".fpro-cat-mini { font-size: 0.67rem; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--bg) 58%, var(--surface)); color: var(--muted); border: 1px solid var(--border); }",
-      ".fpro-verdict-pill { font-size: 0.67rem; font-weight: 800; padding: 1px 8px; border-radius: 999px; }",
-      ".fpro-verdict-pill.allow { background: rgba(16,185,129,0.16); color: #34d399; }",
-      ".fpro-verdict-pill.prohib { background: rgba(239,68,68,0.16); color: #f87171; }",
-      ".fpro-verdict-pill.oblig { background: rgba(224,190,116,0.2); color: #e0be74; }",
-      ".fpro-verdict-pill.sunnah { background: rgba(56,189,248,0.16); color: #38bdf8; }",
-      ".fpro-verdict-pill.makruh { background: rgba(245,158,11,0.18); color: #fbbf24; }",
-      ".fpro-verdict-pill.info { background: rgba(148,163,184,0.16); color: var(--muted); }",
-      "[data-theme='light'] .fpro-verdict-pill.allow { color: #047857; }",
-      "[data-theme='light'] .fpro-verdict-pill.prohib { color: #b91c1c; }",
-      "[data-theme='light'] .fpro-verdict-pill.oblig { color: #92400e; }",
-      "[data-theme='light'] .fpro-verdict-pill.sunnah { color: #0369a1; }",
-      "[data-theme='light'] .fpro-verdict-pill.makruh { color: #b45309; }",
       ".fpro-sec-tx { font-size: calc(0.86rem * var(--fpro-fs, 1)); line-height: 1.88; }",
       ".fpro-ayah { font-size: calc(1.16rem * var(--fpro-fs, 1)); }",
       ".fpro-hl { background: rgba(224,190,116,0.34); color: inherit; padding: 0 3px; border-radius: 4px; }",
       ".fpro-more-btn { flex-shrink: 0; width: 100%; padding: 11px; border-radius: 13px; border: 1px solid color-mix(in srgb, var(--gold, #d4af64) 48%, var(--border)); background: linear-gradient(135deg, color-mix(in srgb, var(--gold-soft, rgba(212,175,100,0.16)) 85%, var(--surface)), var(--surface)); color: var(--gold, #e0be74); font-family: inherit; font-size: 0.84rem; font-weight: 800; cursor: pointer; }",
+      ".fpro-ctrl-row { display: flex; align-items: center; gap: 6px; }",
+      ".fpro-ctrl-row .fpro-search-box { flex: 1; min-width: 0; }",
+      ".fpro-tool-btn { height: 36px; padding: 0 9px; border-radius: 11px; border: 1px solid color-mix(in srgb, var(--gold, #d4af64) 32%, var(--border)); background: var(--surface); color: var(--text); font-family: inherit; font-size: 0.75rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; flex-shrink: 0; }",
+      ".fpro-tool-btn svg { width: 14px; height: 14px; color: var(--gold, #d4af64); }",
+      ".fpro-tool-btn:hover, .fpro-tool-btn.active { border-color: var(--gold, #d4af64); color: var(--gold, #d4af64); }",
+      ".fpro-deep-box { margin-top: 6px; padding-top: 8px; border-top: 1px dashed color-mix(in srgb, var(--gold, #d4af64) 36%, var(--border)); display: flex; flex-direction: column; gap: 8px; }",
       ".fpro-disclaimer { font-size: 0.68rem; color: var(--muted); text-align: center; }"
     ].join("\n");
 
@@ -1046,13 +1109,9 @@
       if (!qTrim && activeCat === "all" && bank.length > 0) {
         const dayIdx = Math.floor(Date.now() / 86400000) % bank.length;
         const dp = bank[dayIdx];
-        const dpV = detectVerdictBadge(dp.ruling);
         dailyPickHtml =
           '<div class="fpro-daily-pick" id="fproDailyPickCard" data-dp-id="' + dayIdx + '">' +
-            '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">' +
-              '<span class="fpro-daily-tag">' + SVG.spark + '<span>فتوى اليوم المختارة • ' + esc(getCatLabel(dp.cat)) + '</span></span>' +
-              '<span class="fpro-verdict-pill ' + dpV.tone + '">' + dpV.label + '</span>' +
-            '</div>' +
+            '<span class="fpro-daily-tag">' + SVG.spark + '<span>فتوى اليوم المختارة • ' + esc(getCatLabel(dp.cat)) + '</span></span>' +
             '<div class="fpro-daily-q">' + esc(dp.q) + '</div>' +
           '</div>';
       }
@@ -1066,6 +1125,7 @@
           '<div class="fpro-actions">' +
             '<span style="font-size:0.7rem;color:var(--muted);">' + esc(getCatLabel(it.cat)) + ' • موسوعة تلاوات</span>' +
             '<div class="fpro-act-group">' +
+              '<button type="button" class="fpro-mini" data-b-expand="' + entryId + '">' + SVG.spark + '<span>تفصيل موسّع</span></button>' +
               '<button type="button" class="fpro-mini" data-b-save="' + entryId + '">' + SVG.bookmark + '<span>حفظ</span></button>' +
               '<button type="button" class="fpro-mini" data-b-img="' + entryId + '">' + SVG.image + '<span>صورة</span></button>' +
               '<button type="button" class="fpro-mini" data-b-share="' + entryId + '">' + SVG.share + '<span>مشاركة</span></button>' +
@@ -1075,6 +1135,29 @@
       };
 
       const bindPanelActionBtns = (scopeEl) => {
+        scopeEl.querySelectorAll("[data-b-expand]").forEach((btn) => {
+          btn.onclick = async () => {
+            const it = bank[Number(btn.dataset.bExpand)];
+            if (!it) return;
+            const panel = btn.closest(".fpro-acc-panel");
+            if (!panel) return;
+            let box = panel.querySelector(".fpro-deep-box");
+            if (!box) {
+              box = document.createElement("div");
+              box.className = "fpro-deep-box";
+              panel.appendChild(box);
+            }
+            btn.disabled = true;
+            box.innerHTML = '<div class="fpro-typing"><span>جاري إعداد التفصيل الفقهي الموسّع للمسألة</span><span class="fpro-dots"><span></span><span></span><span></span></span></div>';
+            const expanded = await tryLiveSmartAnswer(it.q, it, true);
+            btn.disabled = false;
+            if (expanded) {
+              box.innerHTML = '<div class="fpro-sec-hd" style="color:var(--gold);">' + SVG.spark + '<span>التفصيل الفقهي الموسّع للمسألة</span></div>' + renderStructuredHtml(expanded, it.q);
+            } else {
+              box.innerHTML = '<div style="font-size:0.78rem;color:var(--muted);">تعذر جلب التفصيل الموسّع حالياً — تأكد من الاتصال بالإنترنت أو افتح روابط المصادر أعلاه.</div>';
+            }
+          };
+        });
         scopeEl.querySelectorAll("[data-b-save]").forEach((btn) => {
           btn.onclick = () => {
             const it = bank[Number(btn.dataset.bSave)];
@@ -1119,7 +1202,6 @@
         shown.map((entry, visIdx) => {
           const it = entry.item;
           const isOpen = openCardIdx === entry.id;
-          const vBadge = detectVerdictBadge(it.ruling);
           return '<article class="fpro-acc-card ' + (isOpen ? "open" : "") + '" data-acc-id="' + entry.id + '">' +
             '<button type="button" class="fpro-acc-trigger" data-acc-toggle="' + entry.id + '" aria-expanded="' + (isOpen ? "true" : "false") + '">' +
               '<div class="fpro-acc-qwrap">' +
@@ -1128,7 +1210,6 @@
                   '<div class="fpro-acc-qtxt">' + highlightMatchText(it.q, qTrim) + '</div>' +
                   '<div class="fpro-acc-meta-row">' +
                     '<span class="fpro-cat-mini">' + esc(getCatLabel(it.cat)) + '</span>' +
-                    '<span class="fpro-verdict-pill ' + vBadge.tone + '">' + vBadge.label + '</span>' +
                   '</div>' +
                 '</div>' +
               '</div>' +
@@ -1239,6 +1320,7 @@
         '<div class="fpro-actions">' +
           '<span style="font-size:0.7rem;color:var(--muted);">' + esc(m.badge || "اسأل فقيهاً") + '</span>' +
           '<div class="fpro-act-group">' +
+            '<button type="button" class="fpro-mini" data-c-expand="' + idx + '">' + SVG.spark + '<span>تفصيل موسّع</span></button>' +
             '<button type="button" class="fpro-mini" data-c-save="' + idx + '">' + SVG.bookmark + '<span>حفظ</span></button>' +
             '<button type="button" class="fpro-mini" data-c-img="' + idx + '">' + SVG.image + '<span>صورة</span></button>' +
             '<button type="button" class="fpro-mini" data-c-copy="' + idx + '">' + SVG.copy + '<span>نسخ</span></button>' +
@@ -1252,6 +1334,34 @@
       '</div>';
     }).join("");
 
+    body.querySelectorAll("[data-c-expand]").forEach((b) => {
+      b.onclick = async () => {
+        const idx = Number(b.dataset.cExpand);
+        const q = (idx > 0 && chatHistory[idx - 1].role === "user") ? chatHistory[idx - 1].text : "";
+        if (!q || isAsking) return;
+        isAsking = true;
+        b.disabled = true;
+        const typing = document.createElement("div");
+        typing.className = "fpro-msg bot";
+        typing.innerHTML = '<div class="fpro-typing"><span>جاري إعداد التفصيل الفقهي الموسّع بجميع الحالات والأقوال</span><span class="fpro-dots"><span></span><span></span><span></span></span></div>';
+        body.appendChild(typing);
+        body.scrollTop = body.scrollHeight;
+        try {
+          const deepTxt = await tryLiveSmartAnswer(q, null, true);
+          typing.remove();
+          if (deepTxt) {
+            chatHistory.push({ role: "bot", text: deepTxt, badge: "تفصيل فقهي موسّع", related: [], ts: Date.now() });
+            saveHistory();
+            renderDrawerContent();
+          } else {
+            notify("تعذر الاتصال بمحرك التفصيل الموسّع حالياً — جرّب مرة أخرى.");
+          }
+        } finally {
+          isAsking = false;
+          b.disabled = false;
+        }
+      };
+    });
     body.querySelectorAll("[data-c-save]").forEach((b) => {
       b.onclick = () => {
         const idx = Number(b.dataset.cSave);
@@ -1408,9 +1518,6 @@
       '          </div>',
       '        </div>',
       '        <div class="fpro-head-btns">',
-      '          <button type="button" class="fpro-icbtn" id="fproFontMinusBtn" title="تصغير الخط">A−</button>',
-      '          <button type="button" class="fpro-icbtn" id="fproFontPlusBtn" title="تكبير الخط">A+</button>',
-      '          <button type="button" class="fpro-icbtn" id="fproToggleCatGridBtn" title="دليل الأقسام الـ 14">' + SVG.grid + '<span>الأقسام</span></button>',
       '          <button type="button" class="fpro-icbtn" id="fproCloseBtn" title="إغلاق">' + SVG.close + '</button>',
       '        </div>',
       '      </div>',
@@ -1425,10 +1532,15 @@
       '      <button type="button" class="fpro-tts-stop" id="fproTtsStopBtn">' + SVG.stop + '<span>إيقاف</span></button>',
       '    </div>',
       '    <div class="fpro-sub-controls" id="fproSubControls">',
-      '      <div class="fpro-search-box">',
+      '      <div class="fpro-ctrl-row">',
+      '        <div class="fpro-search-box">',
       SVG.search,
-      '        <input type="search" id="fproBankSearchInp" placeholder="ابحث في 505+ فتوى (السهو، الحائض، فاليو، الميراث، الليزر...)" autocomplete="off" />',
-      '        <button type="button" class="fpro-search-clear hidden" id="fproSearchClearBtn" title="مسح البحث">✕</button>',
+      '          <input type="search" id="fproBankSearchInp" placeholder="ابحث في 505+ فتوى (السهو، الحائض، فاليو، الميراث، الليزر...)" autocomplete="off" />',
+      '          <button type="button" class="fpro-search-clear hidden" id="fproSearchClearBtn" title="مسح البحث">✕</button>',
+      '        </div>',
+      '        <button type="button" class="fpro-tool-btn" id="fproToggleCatGridBtn" title="دليل الأقسام الـ 14">' + SVG.grid + '<span>الأقسام</span></button>',
+      '        <button type="button" class="fpro-tool-btn" id="fproFontMinusBtn" title="تصغير الخط">A−</button>',
+      '        <button type="button" class="fpro-tool-btn" id="fproFontPlusBtn" title="تكبير الخط">A+</button>',
       '      </div>',
       '      <div class="fpro-cats" id="fproCatsRow"></div>',
       '      <div class="fpro-cat-grid hidden" id="fproCatGrid"></div>',
