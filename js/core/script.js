@@ -437,6 +437,110 @@ server: "",
 
 const DEFAULT_RECITERS_COUNT = RECITERS.length;
 
+// ================= v107: إصلاح تدقيق القراء (82 قارئاً موثّقاً 100% • تصنيفات موحّدة • عداد السور الحقيقي) =================
+const REMOVED_BROKEN_RECITERS_V107 = new Set([
+  "sherif", "naif", "yousef_abkr", "kalo", "mahmoud_minsh", "abdulrahman_mossad",
+  "mahmoud_shahat", "anwar_shahat", "shabib", "mohamed_tarek", "mohamed_hisham", "mamdouh_amer",
+  "hamdi_zamel", "bahtimi", "ghalwash", "laithi", "shuaisha"
+]);
+
+const REGIONAL_SCHOOL_FIX_V107 = {
+  kamel: "مصرية",
+  haitham: "حجازية", nufais: "حجازية", wadee: "حجازية", badr: "حجازية",
+  omar_d: "حجازية", qarafi: "حجازية", khalaf: "حجازية", mansour: "حجازية",
+  salman: "حجازية", zahrani: "حجازية", zamel: "حجازية", mousa: "حجازية",
+  ausi: "حجازية", muhanna: "حجازية", diban: "حجازية", barrak: "حجازية", imadi: "حجازية",
+  peshawa: "عربية", raad: "عربية", daoub: "عربية", noreen: "عربية",
+  zain: "عربية", koshi: "عربية", qazabri: "عربية", sofi: "عربية"
+};
+
+const RARE_RECITER_IDS_V107 = new Set([
+  "haitham", "peshawa", "nufais", "raad", "wadee", "badr", "kamel", "daoub",
+  "omar_d", "qarafi", "khalaf", "mansour", "salman", "zahrani", "zamel",
+  "mousa", "ausi", "noreen", "zain", "koshi", "qazabri", "sofi", "muhanna",
+  "diban", "barrak", "imadi", "alaqmi", "hasan_saleh", "suwaisi", "lahoni"
+]);
+
+const STRICT_APIMATCH_FIX_V107 = {
+  sayed_saeed: ["سيد سعيد"],
+  tantawi: ["محمد عبد الوهاب الطنطاوي", "محمد عبدالوهاب الطنطاوي"],
+  sayyad: ["شعبان الصياد"],
+  shahat: ["الشحات محمد أنور", "الشحات محمد انور"],
+  tarouti: ["عبد الفتاح الطاروطي", "عبدالفتاح الطاروطي"],
+  refaat: ["محمد رفعت"]
+};
+
+// تنظيف مصفوفة القراء فوراً عند التشغيل: إزالة الـ 17 قارئاً المعطوبين، توحيد المدارس الجغرافية، إزالة archiveQuery العشوائي، وضبط عدد سور مندور
+(function normalizeRecitersAuditV107() {
+  for (let i = RECITERS.length - 1; i >= 0; i--) {
+    const r = RECITERS[i];
+    if (!r || REMOVED_BROKEN_RECITERS_V107.has(r.id)) {
+      RECITERS.splice(i, 1);
+      continue;
+    }
+    if (REGIONAL_SCHOOL_FIX_V107[r.id]) r.school = REGIONAL_SCHOOL_FIX_V107[r.id];
+    if (STRICT_APIMATCH_FIX_V107[r.id]) r.apiMatch = STRICT_APIMATCH_FIX_V107[r.id];
+    if (r.archiveQuery) delete r.archiveQuery;
+    if (r.id === "mandour") r.surahCount = 90;
+  }
+  // استرجاع الكاش المحدّث للسيرفرات وعدد السور من MP3Quran v4
+  try {
+    const c4 = JSON.parse(localStorage.getItem("tilawat_mp3q_servers_v4") || "{}");
+    RECITERS.forEach((r) => {
+      const entry = c4[r.id];
+      if (!entry) return;
+      if (entry.server) r.server = entry.server;
+      if (Array.isArray(entry.surahs) && entry.surahs.length > 0 && entry.surahs.length < 114) {
+        r.availableSurahs = entry.surahs;
+        r.surahCount = entry.surahs.length;
+      }
+    });
+  } catch {}
+  // حماية الاختيار المثبّت أو المختار لو كان أحد القراء المحذوفين
+  try {
+    const savedPin = localStorage.getItem("pinned_reciter");
+    if (savedPin && REMOVED_BROKEN_RECITERS_V107.has(savedPin)) {
+      localStorage.removeItem("pinned_reciter");
+    }
+    const savedSel = localStorage.getItem("selected_reciter");
+    if (savedSel && REMOVED_BROKEN_RECITERS_V107.has(savedSel)) {
+      localStorage.setItem("selected_reciter", "yasser");
+    }
+  } catch {}
+})();
+
+function isRareReciter(r) {
+  return Boolean(r && (r.isRare || RARE_RECITER_IDS_V107.has(r.id)));
+}
+
+function getReciterAvailableSurahsSet(reciter) {
+  if (!reciter) return null;
+  if (typeof archiveReciterMaps !== "undefined" && (reciter.id === "mandour" || reciter.id === "kaseb")) {
+    const mp = archiveReciterMaps[reciter.id];
+    const keys = mp ? Object.keys(mp).map(Number).filter((n) => n >= 1 && n <= 114) : [];
+    if (keys.length >= 10 && keys.length < 114) return new Set(keys);
+  }
+  if (Array.isArray(reciter.availableSurahs) && reciter.availableSurahs.length > 0 && reciter.availableSurahs.length < 114) {
+    return new Set(reciter.availableSurahs.map(Number));
+  }
+  return null;
+}
+
+function getReciterSurahCount(reciter) {
+  if (!reciter) return 114;
+  const set = getReciterAvailableSurahsSet(reciter);
+  if (set) return set.size;
+  if (Number(reciter.surahCount) > 0 && Number(reciter.surahCount) <= 114) return Number(reciter.surahCount);
+  return 114;
+}
+
+function isSurahAvailableForReciter(reciter, surahId) {
+  const set = getReciterAvailableSurahsSet(reciter);
+  if (!set) return true;
+  return set.has(Number(surahId));
+}
+
+
 // ================= v99: نظام صور القراء للمشرف + القراء الشباب + زر المزيد (معرّف أعلى الملف قبل Initial Render منعاً لأي TDZ) =================
 const RECITER_AVATARS_CACHE_KEY = "tilawat_reciter_avatars_v1";
 const MP3Q_SERVERS_CACHE_KEY = "tilawat_mp3q_servers_v3";
@@ -448,10 +552,9 @@ let dirRecitersVisibleCount = 24;
 let homeReciterQuickFilter = "all";
 
 const YOUTH_RECITER_IDS = new Set([
-  "obada", "islam", "kaseb", "mandour", "abdulrahman_mossad", "mohamed_tarek",
-  "mohamed_hisham", "mamdouh_amer", "sherif", "mahmoud_shahat", "anwar_shahat",
-  "haitham", "peshawa", "hazza", "raad", "nufais", "omar_d", "mansour",
-  "yousef_abkr", "imadi", "kalo", "wadee", "badr", "salman", "diban"
+  "obada", "islam", "kaseb", "mandour", "haitham", "peshawa", "hazza",
+  "raad", "nufais", "omar_d", "mansour", "imadi", "wadee", "badr",
+  "salman", "diban", "kamel"
 ]);
 
 function isYouthReciter(r) {
@@ -604,8 +707,9 @@ function mountHomeRecitersFilterPills() {
       '<button type="button" class="pill active" data-hrec-f="all">الكل (' + RECITERS.length + ')</button>',
       '<button type="button" class="pill" data-hrec-f="شباب">القراء الشباب ✨</button>',
       '<button type="button" class="pill" data-hrec-f="مصرية">المدرسة المصرية</button>',
-      '<button type="button" class="pill" data-hrec-f="نادرة">أصوات نادرة وهادئة</button>',
-      '<button type="button" class="pill" data-hrec-f="حجازية">الحرمين والخليج</button>'
+      '<button type="button" class="pill" data-hrec-f="حجازية">الخليج والجزيرة</button>',
+      '<button type="button" class="pill" data-hrec-f="عربية">المغرب والسودان والعراق</button>',
+      '<button type="button" class="pill" data-hrec-f="نادرة">أصوات هادئة ومختارة</button>'
     ].join("");
     recGrid.insertAdjacentElement("beforebegin", bar);
     bar.querySelectorAll("[data-hrec-f]").forEach((btn) => {
@@ -627,6 +731,7 @@ function getFilteredHomeReciters() {
   const ordered = getOrderedReciters();
   if (homeReciterQuickFilter === "all") return ordered;
   if (homeReciterQuickFilter === "شباب") return ordered.filter(isYouthReciter);
+  if (homeReciterQuickFilter === "نادرة") return ordered.filter(isRareReciter);
   return ordered.filter((r) => r.school === homeReciterQuickFilter);
 }
 
@@ -1469,8 +1574,10 @@ function renderSurahs() {
     }
   }
 
+  const activeRecForSurahs = getActiveReciter();
   let filtered = SURAHS.filter((s) => {
     if (hiddenSurahs.includes(s.id)) return false;
+    if (!isSurahAvailableForReciter(activeRecForSurahs, s.id)) return false;
     const matchesFilter = currentFilter === "all" || s.type === currentFilter;
     const matchesSearch =
       !searchQuery ||
@@ -2557,6 +2664,15 @@ async function resolveArchiveReciterSurah(recKey, surahId) {
   }
   if (Object.keys(map).length) {
     try { localStorage.setItem(cfg.cacheKey, JSON.stringify(map)); } catch {}
+    const rObj = RECITERS.find((x) => x.id === recKey);
+    const availIds = Object.keys(map).map(Number).filter((n) => n >= 1 && n <= 114);
+    if (rObj && availIds.length) {
+      rObj.surahCount = availIds.length;
+      if (availIds.length < 114) rObj.availableSurahs = availIds;
+      try { renderRecitersDirectory(); } catch {}
+      try { if (selectedReciterId === recKey) renderSurahs(); } catch {}
+      try { if (activeProfileReciterId === recKey) openReciterProfile(recKey, false); } catch {}
+    }
   }
   return getArchiveReciterUrlSync(recKey, surahId);
 }
@@ -2568,11 +2684,9 @@ resolveArchiveReciterSurah("mandour", 1);
   }
   if ((track.reciterId === "kaseb" || track.reciterId === "mandour") && derivedSurahId) {
     track.audioUrl = await resolveArchiveReciterSurah(track.reciterId, derivedSurahId);
-  } else if (recObj && !recObj.server && recObj.archiveQuery && derivedSurahId) {
-    showToast("⏳ جاري البحث عن التلاوة في الأرشيف الصوتي...");
-    const dynUrl = await resolveDynamicArchiveSurah(recObj, derivedSurahId);
-    if (dynUrl) track.audioUrl = dynUrl;
-    else showToast("هذه السورة غير متوفرة حالياً في الأرشيف لهذا القارئ — جرّب سورة أخرى أو تلاواته الخاشعة.");
+  } else if (recObj && derivedSurahId && !isSurahAvailableForReciter(recObj, derivedSurahId)) {
+    showToast("هذه السورة غير متوفرة حالياً بصوت " + recObj.short + ".");
+    return;
   }
   // فحص هل السورة محفوظة أوفلاين داخل التطبيق وتشغيلها بدون إنترنت
   const offlineBlobUrl = await getOfflineTrackBlobUrl(track.trackKey);
@@ -2854,6 +2968,7 @@ function renderRecitersDirectory() {
     if (reciterDirFilter === "fav") return favoriteReciters.includes(r.id);
     if (reciterDirFilter === "followed") return followedReciters.includes(r.id);
     if (reciterDirFilter === "شباب") return isYouthReciter(r);
+    if (reciterDirFilter === "نادرة") return isRareReciter(r);
     return r.school === reciterDirFilter;
   });
 
@@ -2881,7 +2996,7 @@ function renderRecitersDirectory() {
         </div>
         <p class="reciter-dir-bio">${r.bio}</p>
         <div class="reciter-dir-stats">
-          <span>114 سورة</span>
+          <span>${getReciterSurahCount(r)} سورة</span>
           <span>• ${khCount} تلاوة خاشعة</span>
           <span>• ${listens} استماع</span>
         </div>
@@ -2967,7 +3082,7 @@ function openReciterProfile(reciterId, updateUrl = true) {
       </div>
       <p class="profile-bio">${reciter.bio}</p>
       <div class="profile-stats-row">
-        <span><strong>114</strong> سورة كاملة</span>
+        <span><strong>${getReciterSurahCount(reciter)}</strong> ${getReciterSurahCount(reciter) >= 114 ? "سورة كاملة" : "سورة متوفرة"}</span>
         <span><strong>${reciterKhashia.length}</strong> تلاوة خاشعة</span>
         <span><strong>${listens}</strong> مرة استماع</span>
       </div>
@@ -3053,11 +3168,19 @@ function openReciterProfile(reciterId, updateUrl = true) {
 
 function renderProfileSurahs(reciter) {
   const grid = document.getElementById("profileSurahGrid");
+  const pCnt = getReciterSurahCount(reciter);
+  const secH3 = document.querySelector("#reciterProfileView .section-toolbar h3");
+  if (secH3) {
+    secH3.textContent = pCnt >= 114
+      ? "المصحف المرتل الكامل (114 سورة)"
+      : `السور المتوفرة (${pCnt} سورة)`;
+  }
   const filtered = SURAHS.filter(
     (s) =>
-      !profileSurahSearchQuery ||
-      s.name.includes(profileSurahSearchQuery) ||
-      String(s.id) === profileSurahSearchQuery
+      isSurahAvailableForReciter(reciter, s.id) &&
+      (!profileSurahSearchQuery ||
+        s.name.includes(profileSurahSearchQuery) ||
+        String(s.id) === profileSurahSearchQuery)
   );
 
   grid.innerHTML = filtered
