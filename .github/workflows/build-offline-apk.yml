@@ -620,6 +620,46 @@ jobs:
               }
 
               @PluginMethod
+              public void saveLocalTone(PluginCall call) {
+                  final String toneId = call.getString("toneId", "");
+                  final String b64 = call.getString("base64", "");
+                  if (toneId == null || toneId.isEmpty() || b64 == null || b64.isEmpty()) {
+                      JSObject r = new JSObject(); r.put("saved", false); call.resolve(r); return;
+                  }
+                  final String safe = toneId.replaceAll("[^a-zA-Z0-9_-]", "");
+                  final Context ctx = getContext();
+                  new Thread(() -> {
+                      try {
+                          byte[] data = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+                          if (data == null || data.length < 512) {
+                              JSObject r = new JSObject(); r.put("saved", false); call.resolve(r); return;
+                          }
+                          File dir = new File(ctx.getFilesDir(), "tilawat_tones");
+                          if (!dir.exists()) dir.mkdirs();
+                          File outFile = new File(dir, safe + ".mp3");
+                          try (FileOutputStream out = new FileOutputStream(outFile)) {
+                              out.write(data);
+                          }
+                          JSObject r = new JSObject();
+                          r.put("saved", outFile.exists() && outFile.length() > 512);
+                          call.resolve(r);
+                      } catch (Exception e) {
+                          JSObject r = new JSObject(); r.put("saved", false); call.resolve(r);
+                      }
+                  }).start();
+              }
+
+              @PluginMethod
+              public void deleteLocalTone(PluginCall call) {
+                  String toneId = call.getString("toneId", "");
+                  try {
+                      File f = getCachedToneFile(getContext(), toneId);
+                      if (f != null && f.exists()) f.delete();
+                  } catch (Exception ignored) {}
+                  JSObject r = new JSObject(); r.put("deleted", true); call.resolve(r);
+              }
+
+              @PluginMethod
               public void playTestAdhan(PluginCall call) {
                   String sk = call.getString("soundKey", "adhan_makkah");
                   String pKey = call.getString("prayerKey", "Maghrib");

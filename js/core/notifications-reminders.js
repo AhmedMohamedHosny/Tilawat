@@ -1,21 +1,24 @@
 /* ============================================================================
- *  js/core/notifications-reminders.js — v131: المنبّه الذكي + الإشعارات والأصوات المخصصة + لوحة نغمات المشرف
- *  1) منبّه كامل يعمل كتطبيق المنبّه الأساسي (أيام التكرار، نغمة مخصصة، غفوة 5د، شاشة رنين فوق القفل)
- *  2) ذكر دوري تلقائي بأصوات إشعارات مخصصة + وضع الدقة القصوى للعمل بعد إغلاق التطبيق
- *  3) تذكيرات يومية ومهام «جدولي» بموعد ونغمة مخصصة (إشعار بصوت أو منبّه كامل يرن)
- *  4) مكتبة نغمات المشرف السحابية (رفع MP3 على Cloudinary ومزامنة لحظية عبر Firestore + حفظ أوفلاين في APK)
+ *  js/core/notifications-reminders.js — v132: المنبّه الأساسي + اختيار نغمة من جهاز المستخدم + إدارة نغمات المشرف الكاملة
+ *  1) اختيار أي ملف صوتي / نغمة من جهاز المستخدم نفسه (حفظ أوفلاين في IndexedDB + حفظ أصلي داخل أندرويد APK)
+ *  2) تبويب «🎛️ النغمات» للمشرف لإضافة أي نغمة (رفع أو رابط) وحذف أي نغمة (حتى النغمات المدمجة) واستعادتها للجميع لحظياً
+ *  3) منبّه أساسي بأيام التكرار وغفوة 5د وشاشة فوق القفل + ذكر دوري + تذكيرات + ربط مهام «جدولي»
  * ============================================================================ */
 (function () {
   "use strict";
 
-  if (window.__TILAWAT_REMINDERS_V131__) return;
+  if (window.__TILAWAT_REMINDERS_V132__) return;
+  window.__TILAWAT_REMINDERS_V132__ = true;
   window.__TILAWAT_REMINDERS_V131__ = true;
   window.__TILAWAT_REMINDERS_LOADED__ = true;
 
   const REM_STORAGE_KEY = "tilawat_daily_reminders_v1";
   const PD_STORAGE_KEY = "tilawat_periodic_dhikr_v68";
   const ALARMS_STORAGE_KEY = "tilawat_user_alarms_v131";
-  const CLOUD_SOUNDS_CACHE_KEY = "tilawat_alarm_sounds_cloud_v1";
+  const CLOUD_SOUNDS_CACHE_KEY = "tilawat_alarm_sounds_cloud_v2";
+  const PERSONAL_TONES_KEY = "tilawat_personal_tones_v132";
+  const PERSONAL_TONES_IDB = "TilawatUserTonesDB";
+  const PERSONAL_TONES_STORE = "tones";
   const CLD_CLOUD_NAME = "ng39glhi";
   const CLD_UPLOAD_PRESET = "tilawat";
 
@@ -29,7 +32,6 @@
     { d: 5, s: "جمعة" }
   ];
 
-  // النغمات المدمجة (تعمل أوفلاين 100% في الـ APK عبر res/raw وفي الويب عبر Web Audio)
   const BUILTIN_ALARM_TONES = [
     { id: "tone_fajr_chime", name: "نغمة الفجر الهادئة (مدمجة)", kind: "alarm", builtin: true, synth: "fajr" },
     { id: "tone_madinah_bell", name: "رنين السكينة الصباحي (مدمج)", kind: "alarm", builtin: true, synth: "madinah" },
@@ -89,14 +91,7 @@
   }
 
   function loadPeriodicDhikr() {
-    const def = {
-      enabled: true,
-      intervalMinutes: 30,
-      customItems: [],
-      useBuiltins: true,
-      soundId: "notif_soft_chime",
-      exactClockMode: true
-    };
+    const def = { enabled: true, intervalMinutes: 30, customItems: [], useBuiltins: true, soundId: "notif_soft_chime", exactClockMode: true };
     try {
       const saved = JSON.parse(localStorage.getItem(PD_STORAGE_KEY) || "null");
       if (saved && typeof saved === "object") {
@@ -121,9 +116,23 @@
     return [];
   }
 
-  function loadCloudSounds() {
+  function loadCloudSoundsState() {
     try {
-      const saved = JSON.parse(localStorage.getItem(CLOUD_SOUNDS_CACHE_KEY) || "[]");
+      const saved = JSON.parse(localStorage.getItem(CLOUD_SOUNDS_CACHE_KEY) || localStorage.getItem("tilawat_alarm_sounds_cloud_v1") || "null");
+      if (Array.isArray(saved)) return { items: saved, disabledBuiltinIds: [] };
+      if (saved && typeof saved === "object") {
+        return {
+          items: Array.isArray(saved.items) ? saved.items : [],
+          disabledBuiltinIds: Array.isArray(saved.disabledBuiltinIds) ? saved.disabledBuiltinIds : []
+        };
+      }
+    } catch {}
+    return { items: [], disabledBuiltinIds: [] };
+  }
+
+  function loadPersonalTones() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(PERSONAL_TONES_KEY) || "[]");
       if (Array.isArray(saved)) return saved;
     } catch {}
     return [];
@@ -132,19 +141,22 @@
   let reminders = loadReminders();
   let pdConfig = loadPeriodicDhikr();
   let userAlarms = loadAlarms();
-  let cloudSounds = loadCloudSounds();
+  let cloudState = loadCloudSoundsState(); // { items: [], disabledBuiltinIds: [] }
+  let personalTones = loadPersonalTones(); // [{ id, name, kind:"both", local:true, addedAt }]
   let scheduleTaskAlarms = [];
-  let activeModalTab = "alarms"; // "alarms" | "dhikr" | "reminders" | "shield"
+  let activeModalTab = "alarms"; // "alarms" | "dhikr" | "reminders" | "shield" | "admin_tones"
   let webFiredSet = new Set();
   let webPdTimer = null;
   let webPdCursor = 0;
   let previewAudio = null;
   let webAlarmAudio = null;
   let webAlarmLoopTimer = null;
+  const localBlobUrlCache = new Map();
 
   function saveReminders() { try { localStorage.setItem(REM_STORAGE_KEY, JSON.stringify(reminders)); } catch {} }
   function savePeriodicDhikr() { try { localStorage.setItem(PD_STORAGE_KEY, JSON.stringify(pdConfig)); } catch {} }
   function saveAlarms() { try { localStorage.setItem(ALARMS_STORAGE_KEY, JSON.stringify(userAlarms)); } catch {} }
+  function savePersonalTonesMeta() { try { localStorage.setItem(PERSONAL_TONES_KEY, JSON.stringify(personalTones)); } catch {} }
   function getNativePlugin() { return window.Capacitor?.Plugins?.TilawatAdhan || null; }
   function isAdmin() { return Boolean(window.__TILAWAT_IS_ADMIN__); }
   function toast(msg) { if (typeof window.showToast === "function") window.showToast(msg); }
@@ -154,27 +166,174 @@
     });
   }
 
+  // ================= IndexedDB لحفظ نغمات المستخدم المحلية من جهازه أوفلاين =================
+  let userTonesDbProm = null;
+  function openUserTonesDb() {
+    if (userTonesDbProm) return userTonesDbProm;
+    userTonesDbProm = new Promise((resolve, reject) => {
+      const req = indexedDB.open(PERSONAL_TONES_IDB, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(PERSONAL_TONES_STORE)) {
+          db.createObjectStore(PERSONAL_TONES_STORE, { keyPath: "id" });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    return userTonesDbProm;
+  }
+
+  async function idbSaveUserToneBlob(id, blob) {
+    const db = await openUserTonesDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(PERSONAL_TONES_STORE, "readwrite");
+      tx.objectStore(PERSONAL_TONES_STORE).put({ id, blob, savedAt: Date.now() });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async function idbGetUserToneBlobUrl(id) {
+    if (localBlobUrlCache.has(id)) return localBlobUrlCache.get(id);
+    try {
+      const db = await openUserTonesDb();
+      const rec = await new Promise((resolve, reject) => {
+        const tx = db.transaction(PERSONAL_TONES_STORE, "readonly");
+        const req = tx.objectStore(PERSONAL_TONES_STORE).get(id);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+      if (rec && rec.blob instanceof Blob) {
+        const u = URL.createObjectURL(rec.blob);
+        localBlobUrlCache.set(id, u);
+        return u;
+      }
+    } catch {}
+    return "";
+  }
+
+  async function idbDeleteUserToneBlob(id) {
+    if (localBlobUrlCache.has(id)) {
+      try { URL.revokeObjectURL(localBlobUrlCache.get(id)); } catch {}
+      localBlobUrlCache.delete(id);
+    }
+    try {
+      const db = await openUserTonesDb();
+      await new Promise((resolve) => {
+        const tx = db.transaction(PERSONAL_TONES_STORE, "readwrite");
+        tx.objectStore(PERSONAL_TONES_STORE).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    } catch {}
+  }
+
+  function fileToBase64Raw(file) {
+    return new Promise((resolve, reject) => {
+      const rd = new FileReader();
+      rd.onload = () => {
+        const res = String(rd.result || "");
+        const idx = res.indexOf(",");
+        resolve(idx >= 0 ? res.slice(idx + 1) : res);
+      };
+      rd.onerror = () => reject(new Error("تعذر قراءة الملف الصوتي"));
+      rd.readAsDataURL(file);
+    });
+  }
+
+  // استيراد نغمة من جهاز المستخدم نفسه (تعمل في المتصفح وتُحفظ داخل أندرويد APK للرنين بالخلفية)
+  function pickPersonalToneFromDevice(onPicked) {
+    const inp = document.createElement("input");
+    inp.type = "file";
+    inp.accept = "audio/*,.mp3,.wav,.m4a,.ogg,.aac";
+    inp.onchange = async () => {
+      const file = inp.files && inp.files[0];
+      if (!file) return;
+      if (file.size > 12 * 1024 * 1024) {
+        return toast("حجم النغمة كبير جداً — اختر ملفاً صوتياً أقل من 12 ميجابايت.");
+      }
+      const cleanName = String(file.name || "نغمة من جهازي").replace(/\.[^.]+$/, "").trim().slice(0, 42) || "نغمة من جهازي";
+      const toneId = "utone_" + Date.now().toString(36);
+      toast("⏳ جاري حفظ النغمة من جهازك...");
+      try {
+        await idbSaveUserToneBlob(toneId, file);
+        const pl = getNativePlugin();
+        let savedNatively = false;
+        if (pl && typeof pl.saveLocalTone === "function") {
+          const b64 = await fileToBase64Raw(file);
+          const res = await pl.saveLocalTone({ toneId, base64: b64 }).catch(() => null);
+          savedNatively = Boolean(res && res.saved);
+        }
+        const entry = { id: toneId, name: cleanName, kind: "both", local: true, addedAt: Date.now() };
+        personalTones.unshift(entry);
+        savePersonalTonesMeta();
+        previewToneById(toneId);
+        if (pl && !savedNatively) {
+          toast("✅ تم حفظ «" + cleanName + "» (أعد بناء الـ APK لتشغيلها بعد إغلاق التطبيق بالخلفية)");
+        } else {
+          toast("✅ تم استيراد نغمة «" + cleanName + "» من جهازك وحفظها أوفلاين ✓");
+        }
+        if (typeof onPicked === "function") onPicked(entry);
+      } catch (err) {
+        toast("❌ تعذر استيراد الملف الصوتي: " + (err?.message || "جرب ملف MP3 آخر"));
+      }
+    };
+    inp.click();
+  }
+
+  async function deletePersonalTone(toneId) {
+    personalTones = personalTones.filter((x) => x.id !== toneId);
+    savePersonalTonesMeta();
+    await idbDeleteUserToneBlob(toneId);
+    const pl = getNativePlugin();
+    if (pl && typeof pl.deleteLocalTone === "function") {
+      pl.deleteLocalTone({ toneId }).catch(() => {});
+    }
+    toast("تم حذف النغمة من جهازك ✓");
+    renderModalContent();
+  }
+
+  // ================= قوائم النغمات النشطة (مع احترام النغمات المدمجة التي حذفها المشرف!) =================
+  function getDisabledBuiltinSet() {
+    return new Set(Array.isArray(cloudState.disabledBuiltinIds) ? cloudState.disabledBuiltinIds : []);
+  }
+  function getCloudSounds() {
+    return Array.isArray(cloudState.items) ? cloudState.items : [];
+  }
+  function getActiveBuiltinAlarms() {
+    const dis = getDisabledBuiltinSet();
+    return BUILTIN_ALARM_TONES.filter((t) => !dis.has(t.id));
+  }
+  function getActiveBuiltinNotifs() {
+    const dis = getDisabledBuiltinSet();
+    return BUILTIN_NOTIF_TONES.filter((t) => !dis.has(t.id));
+  }
   function getAllAlarmTones() {
-    const cloudAlarms = cloudSounds.filter((s) => s && s.id && s.url && (s.kind === "alarm" || s.kind === "both"));
-    return [...cloudAlarms, ...BUILTIN_ALARM_TONES];
+    const cloudAlarms = getCloudSounds().filter((s) => s && s.id && s.url && (s.kind === "alarm" || s.kind === "both"));
+    const builtins = getActiveBuiltinAlarms();
+    const list = [...personalTones, ...cloudAlarms, ...builtins];
+    return list.length ? list : [BUILTIN_ALARM_TONES[0]];
   }
   function getAllNotifTones() {
-    const cloudNotifs = cloudSounds.filter((s) => s && s.id && s.url && (s.kind === "notif" || s.kind === "both"));
-    return [...cloudNotifs, ...BUILTIN_NOTIF_TONES];
+    const cloudNotifs = getCloudSounds().filter((s) => s && s.id && s.url && (s.kind === "notif" || s.kind === "both"));
+    const builtins = getActiveBuiltinNotifs();
+    const list = [...personalTones, ...cloudNotifs, ...builtins];
+    return list.length ? list : [BUILTIN_NOTIF_TONES[BUILTIN_NOTIF_TONES.length - 1]];
   }
   function findToneById(id) {
     const k = String(id || "").trim();
     if (!k) return null;
-    return cloudSounds.find((x) => x.id === k) ||
+    return personalTones.find((x) => x.id === k) ||
+      getCloudSounds().find((x) => x.id === k) ||
       BUILTIN_ALARM_TONES.find((x) => x.id === k) ||
       BUILTIN_NOTIF_TONES.find((x) => x.id === k) ||
       null;
   }
 
-  // تحميل نغمة المشرف السحابية محلياً داخل أندرويد APK لتعمل 100% أوفلاين وقت الرنين
   async function cacheToneNativelyIfNeeded(toneId) {
     const tone = findToneById(toneId);
-    if (!tone || !tone.url || !tone.url.startsWith("http")) return;
+    if (!tone || tone.local || !tone.url || !tone.url.startsWith("http")) return;
     const pl = getNativePlugin();
     if (pl && typeof pl.cacheTone === "function") {
       try { await pl.cacheTone({ toneId: tone.id, url: tone.url }); } catch {}
@@ -220,10 +379,21 @@
     }
   }
 
-  function previewToneById(toneId) {
+  async function previewToneById(toneId) {
     stopPreviewSound();
     const t = findToneById(toneId);
     if (!t) { playSynthTone("soft"); return; }
+    if (t.local) {
+      const bUrl = await idbGetUserToneBlobUrl(t.id);
+      if (bUrl) {
+        try {
+          previewAudio = new Audio(bUrl);
+          previewAudio.play().catch(() => playSynthTone("fajr"));
+          setTimeout(() => { if (previewAudio) stopPreviewSound(); }, 9500);
+          return;
+        } catch {}
+      }
+    }
     if (t.url) {
       try {
         previewAudio = new Audio(t.url);
@@ -306,7 +476,7 @@
     return base.getTime();
   }
 
-  // ================= شاشة رنين المنبّه الكاملة (تظهر فوق شاشة القفل وفي الويب) =================
+  // ================= شاشة رنين المنبّه الكاملة =================
   function stopActiveAlarmRinging(snoozeMin = 0) {
     if (webAlarmLoopTimer) { clearInterval(webAlarmLoopTimer); webAlarmLoopTimer = null; }
     if (webAlarmAudio) { try { webAlarmAudio.pause(); webAlarmAudio.currentTime = 0; } catch {} webAlarmAudio = null; }
@@ -315,9 +485,7 @@
     if (ov) ov.classList.add("hidden");
 
     const pl = getNativePlugin();
-    if (pl && typeof pl.stopAdhan === "function") {
-      pl.stopAdhan().catch(() => {});
-    }
+    if (pl && typeof pl.stopAdhan === "function") pl.stopAdhan().catch(() => {});
 
     if (snoozeMin > 0 && activeData) {
       const snoozeMs = Date.now() + snoozeMin * 60000;
@@ -342,7 +510,7 @@
     }
   }
 
-  function openAlarmRingingStage(data, playWebSound = false) {
+  async function openAlarmRingingStage(data, playWebSound = false) {
     const info = data || {};
     let ov = document.getElementById("tilawatAlarmRingingOverlay");
     if (!ov) {
@@ -375,7 +543,10 @@
 
     if (playWebSound) {
       const tone = findToneById(info.soundKey);
-      const url = info.soundUrl || (tone && tone.url) || "";
+      let url = info.soundUrl || (tone && tone.url) || "";
+      if (tone && tone.local) {
+        url = await idbGetUserToneBlobUrl(tone.id) || url;
+      }
       if (url) {
         try {
           webAlarmAudio = new Audio(url);
@@ -393,7 +564,7 @@
     }
   }
 
-  // ================= المزامنة مع أندرويد الأصلي (AlarmManager.setAlarmClock) =================
+  // ================= المزامنة مع أندرويد الأصلي =================
   async function syncNativePeriodicDhikr(showMsg) {
     const plugin = getNativePlugin();
     const pool = getActiveDhikrPool();
@@ -443,9 +614,9 @@
     for (let idx = 0; idx < reminders.length; idx++) {
       const r = reminders[idx];
       if (!r.enabled) continue;
-      const tone = findToneById(r.soundId || (r.mode === "alarm" ? "tone_fajr_chime" : "notif_soft_chime"));
-      await cacheToneNativelyIfNeeded(tone?.id);
       const isAlarmMode = r.mode === "alarm";
+      const tone = findToneById(r.soundId || (isAlarmMode ? getAllAlarmTones()[0].id : getAllNotifTones()[0].id));
+      await cacheToneNativelyIfNeeded(tone?.id);
       alarms.push({
         id: 20000 + idx,
         triggerAtMs: computeNextTriggerMs(r.time, r.weeklyDay),
@@ -476,7 +647,7 @@
     for (let i = 0; i < userAlarms.length; i++) {
       const a = userAlarms[i];
       if (!a.enabled) continue;
-      const tone = findToneById(a.soundId || "tone_fajr_chime");
+      const tone = findToneById(a.soundId || getAllAlarmTones()[0].id);
       await cacheToneNativelyIfNeeded(tone?.id);
       const daysArr = Array.isArray(a.days) ? a.days : [];
       payload.push({
@@ -508,7 +679,7 @@
       const t = scheduleTaskAlarms[i];
       if (!t || !t.alarmTime) continue;
       const isAl = t.alarmMode === "alarm";
-      const tone = findToneById(t.alarmSoundId || (isAl ? "tone_fajr_chime" : "notif_soft_chime"));
+      const tone = findToneById(t.alarmSoundId || (isAl ? getAllAlarmTones()[0].id : getAllNotifTones()[0].id));
       await cacheToneNativelyIfNeeded(tone?.id);
       const daysArr = (t.freq === "days" && Array.isArray(t.days) && t.days.length) ? t.days : [0, 1, 2, 3, 4, 5, 6];
       payload.push({
@@ -530,7 +701,7 @@
     } catch {}
   }
 
-  // ================= رفع صوت من المشرف إلى Cloudinary وحفظه في Firestore =================
+  // ================= رفع وحفظ وإدارة نغمات المشرف في Firestore =================
   async function uploadAudioToCloudinary(file, onPct) {
     return new Promise((resolve, reject) => {
       const fd = new FormData();
@@ -553,39 +724,188 @@
     });
   }
 
-  async function persistCloudSounds(nextList, okMsg) {
+  async function persistCloudSoundsState(nextState, okMsg) {
     const api = window.__TILAWAT_ALARM_SOUNDS_BRIDGE__;
     if (!api || typeof api.saveAlarmSounds !== "function") {
       return toast("جسر الحفظ السحابي للنغمات غير جاهز.");
     }
-    await api.saveAlarmSounds(nextList);
-    cloudSounds = nextList;
-    try { localStorage.setItem(CLOUD_SOUNDS_CACHE_KEY, JSON.stringify(cloudSounds)); } catch {}
+    const clean = {
+      items: Array.isArray(nextState.items) ? nextState.items : getCloudSounds(),
+      disabledBuiltinIds: Array.isArray(nextState.disabledBuiltinIds) ? nextState.disabledBuiltinIds : Array.from(getDisabledBuiltinSet())
+    };
+    await api.saveAlarmSounds(clean);
+    cloudState = clean;
+    try { localStorage.setItem(CLOUD_SOUNDS_CACHE_KEY, JSON.stringify(cloudState)); } catch {}
     renderModalContent();
     if (okMsg) toast(okMsg);
   }
 
   function buildToneOptionsHtml(kind, selectedId) {
     const list = kind === "alarm" ? getAllAlarmTones() : getAllNotifTones();
-    return list.map((t) =>
-      '<option value="' + esc(t.id) + '" ' + (t.id === selectedId ? "selected" : "") + '>' +
-        esc((t.builtin ? "" : "⭐ ") + t.name) +
-      '</option>'
-    ).join("");
+    return list.map((t) => {
+      const prefix = t.local ? "📱 " : (t.builtin ? "" : "⭐ ");
+      return '<option value="' + esc(t.id) + '" ' + (t.id === selectedId ? "selected" : "") + '>' + esc(prefix + t.name) + '</option>';
+    }).join("");
   }
 
-  // ================= واجهة نافذة «⏰ المنبّه والإشعارات الذكية» =================
   function ensureModalShell() {
     let modal = document.getElementById("tilawatRemindersModal");
     if (!modal) {
       modal = document.createElement("div");
       modal.id = "tilawatRemindersModal";
       modal.className = "tp-modal-backdrop hidden";
-      modal.innerHTML = '<div class="tp-modal-sheet" id="tilRemModalSheet" style="max-width:560px;max-height:90vh;overflow-y:auto;"></div>';
+      modal.innerHTML = '<div class="tp-modal-sheet" id="tilRemModalSheet" style="max-width:580px;max-height:90vh;overflow-y:auto;"></div>';
       document.body.appendChild(modal);
       modal.addEventListener("click", (e) => { if (e.target === modal) { stopPreviewSound(); modal.classList.add("hidden"); } });
     }
     return modal;
+  }
+
+  // ================= تبويب المشرف المخصص: إضافة وحذف أي نغمة (المرفوعة والمدمجة) =================
+  function renderAdminTonesTab(container) {
+    if (!isAdmin()) {
+      container.innerHTML = '<div style="text-align:center;padding:24px;color:rgba(247,243,232,0.65);">هذه اللوحة متاحة لحساب المشرف فقط.</div>';
+      return;
+    }
+
+    const cloudList = getCloudSounds();
+    const disSet = getDisabledBuiltinSet();
+    const allBuiltins = [...BUILTIN_ALARM_TONES, ...BUILTIN_NOTIF_TONES];
+    const activeBuiltins = allBuiltins.filter((t) => !disSet.has(t.id));
+    const hiddenBuiltins = allBuiltins.filter((t) => disSet.has(t.id));
+
+    container.innerHTML = [
+      '<div style="display:flex;flex-direction:column;gap:11px;">',
+      '  <form id="admAddToneForm" style="display:flex;flex-direction:column;gap:8px;padding:13px;border-radius:16px;background:linear-gradient(145deg,rgba(224,190,116,0.16),rgba(16,185,129,0.08));border:1.5px solid rgba(224,190,116,0.5);">',
+      '    <strong style="font-size:13.5px;color:#f4d88c;">➕ إضافة نغمة منبّه أو صوت إشعار جديد للجميع</strong>',
+      '    <div style="font-size:11.5px;color:rgba(247,243,232,0.75);line-height:1.55;">اختر ملفاً صوتياً من جهازك أو الصق رابط MP3 مباشر وسيظهر فوراً لجميع المستخدمين ويُحفظ لديهم أوفلاين.</div>',
+      '    <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:7px;">',
+      '      <input type="text" id="admToneName" class="input-search" required placeholder="اسم النغمة (مثال: تكبيرة الفجر، صوت ذكر...)" style="padding:8px 10px;font-size:12px;" />',
+      '      <select id="admToneKind" class="input-select" style="padding:8px 6px;font-size:12px;">',
+      '        <option value="alarm">⏰ نغمة منبّه</option>',
+      '        <option value="notif">🔔 صوت إشعار</option>',
+      '        <option value="both">✨ للاثنين معاً</option>',
+      '      </select>',
+      '    </div>',
+      '    <input type="file" id="admToneFile" accept="audio/*,.mp3,.wav,.m4a,.ogg" style="font-size:12px;color:#e0be74;" />',
+      '    <input type="url" id="admToneUrl" class="input-search" placeholder="أو الصق رابط MP3 مباشر (اختياري بدل الرفع)..." style="padding:7px 10px;font-size:12px;direction:ltr;" />',
+      '    <div id="admToneProg" style="font-size:11.5px;color:#34d399;display:none;"></div>',
+      '    <button type="submit" id="admToneSaveBtn" class="tp-action-chip gold" style="justify-content:center;padding:9px;">⬆️ رفع ونشر النغمة للجميع</button>',
+      '  </form>',
+
+      '  <div style="display:flex;flex-direction:column;gap:6px;">',
+      '    <strong style="font-size:12.5px;color:#f4d88c;">⭐ نغمات المشرف المضافة (' + cloudList.length + ')</strong>',
+           (cloudList.length
+             ? cloudList.map((s) =>
+                 '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border-radius:12px;background:rgba(224,190,116,0.08);border:1px solid rgba(224,190,116,0.3);">' +
+                   '<div style="min-width:0;flex:1;">' +
+                     '<div style="font-size:12.5px;font-weight:800;color:#f7f3e8;">' + esc(s.name) + '</div>' +
+                     '<div style="font-size:10.5px;color:#e0be74;">' + (s.kind === "alarm" ? "⏰ منبّه" : (s.kind === "notif" ? "🔔 إشعار" : "✨ منبّه وإشعار")) + '</div>' +
+                   '</div>' +
+                   '<div style="display:flex;gap:5px;">' +
+                     '<button type="button" class="tp-mini-btn" data-prev-tone="' + esc(s.id) + '" style="padding:4px 8px;font-size:11px;">▶</button>' +
+                     '<button type="button" data-del-cloud-tone="' + esc(s.id) + '" style="border:none;background:rgba(239,68,68,0.22);color:#fca5a5;border-radius:8px;padding:4px 9px;cursor:pointer;font-size:11px;font-weight:800;">🗑️ حذف</button>' +
+                   '</div>' +
+                 '</div>'
+               ).join("")
+             : '<div style="font-size:11.5px;color:rgba(247,243,232,0.55);padding:6px 4px;">لا توجد نغمات مرفوعة حالياً — يمكنك إضافة أول نغمة من النموذج بالأعلى.</div>'),
+      '  </div>',
+
+      '  <div style="display:flex;flex-direction:column;gap:6px;">',
+      '    <strong style="font-size:12.5px;color:#6ee7b7;">🎵 النغمات المدمجة الظاهرة للجميع (' + activeBuiltins.length + ') — يمكنك حذف أي واحدة منها</strong>',
+           activeBuiltins.map((b) =>
+             '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);">' +
+               '<div style="min-width:0;flex:1;">' +
+                 '<div style="font-size:12px;font-weight:700;color:#f7f3e8;">' + esc(b.name) + '</div>' +
+                 '<div style="font-size:10.5px;color:rgba(247,243,232,0.55);">' + (b.kind === "alarm" ? "⏰ منبّه مدمج" : "🔔 إشعار مدمج") + '</div>' +
+               '</div>' +
+               '<div style="display:flex;gap:5px;">' +
+                 '<button type="button" class="tp-mini-btn" data-prev-tone="' + esc(b.id) + '" style="padding:4px 8px;font-size:11px;">▶</button>' +
+                 '<button type="button" data-hide-builtin-tone="' + esc(b.id) + '" style="border:none;background:rgba(239,68,68,0.2);color:#fca5a5;border-radius:8px;padding:4px 9px;cursor:pointer;font-size:11px;font-weight:800;">🗑️ حذف للجميع</button>' +
+               '</div>' +
+             '</div>'
+           ).join(""),
+      '  </div>',
+
+      (hiddenBuiltins.length
+        ? '<div style="display:flex;flex-direction:column;gap:6px;padding-top:6px;border-top:1px dashed rgba(255,255,255,0.14);">' +
+            '<strong style="font-size:12px;color:#fca5a5;">🚫 النغمات المدمجة المحذوفة (' + hiddenBuiltins.length + ')</strong>' +
+            hiddenBuiltins.map((b) =>
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:11px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.25);">' +
+                '<span style="font-size:11.5px;color:rgba(247,243,232,0.72);">' + esc(b.name) + '</span>' +
+                '<button type="button" data-restore-builtin-tone="' + esc(b.id) + '" style="border:none;background:rgba(16,185,129,0.24);color:#6ee7b7;border-radius:8px;padding:4px 9px;cursor:pointer;font-size:11px;font-weight:800;">↩️ استعادة</button>' +
+              '</div>'
+            ).join("") +
+          '</div>'
+        : ''),
+      '</div>'
+    ].join("");
+
+    container.querySelectorAll("[data-prev-tone]").forEach((btn) => {
+      btn.onclick = () => previewToneById(btn.dataset.prevTone);
+    });
+    container.querySelectorAll("[data-del-cloud-tone]").forEach((btn) => {
+      btn.onclick = async () => {
+        if (!confirm("حذف هذه النغمة نهائياً من التطبيق للجميع؟")) return;
+        const nextItems = getCloudSounds().filter((x) => x.id !== btn.dataset.delCloudTone);
+        await persistCloudSoundsState({ items: nextItems, disabledBuiltinIds: Array.from(disSet) }, "🗑️ تم حذف النغمة للجميع ✓");
+      };
+    });
+    container.querySelectorAll("[data-hide-builtin-tone]").forEach((btn) => {
+      btn.onclick = async () => {
+        const tid = btn.dataset.hideBuiltinTone;
+        if (!confirm("إزالة هذه النغمة المدمجة وإخفاؤها عن جميع المستخدمين؟")) return;
+        const nextDis = Array.from(new Set([...Array.from(disSet), tid]));
+        await persistCloudSoundsState({ items: getCloudSounds(), disabledBuiltinIds: nextDis }, "🗑️ تم حذف النغمة المدمجة عن الجميع ✓");
+      };
+    });
+    container.querySelectorAll("[data-restore-builtin-tone]").forEach((btn) => {
+      btn.onclick = async () => {
+        const tid = btn.dataset.restoreBuiltinTone;
+        const nextDis = Array.from(disSet).filter((x) => x !== tid);
+        await persistCloudSoundsState({ items: getCloudSounds(), disabledBuiltinIds: nextDis }, "↩️ تمت استعادة النغمة للجميع ✓");
+      };
+    });
+
+    document.getElementById("admAddToneForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("admToneName").value.trim();
+      const kind = document.getElementById("admToneKind").value;
+      const fileInp = document.getElementById("admToneFile");
+      let url = document.getElementById("admToneUrl").value.trim();
+      const progEl = document.getElementById("admToneProg");
+      const saveBtn = document.getElementById("admToneSaveBtn");
+      if (!name) return;
+      const file = fileInp?.files?.[0] || null;
+      if (!file && !url) return toast("اختر ملفاً صوتياً أو الصق رابط MP3 مباشر.");
+
+      saveBtn.disabled = true;
+      try {
+        if (file) {
+          progEl.style.display = "block";
+          progEl.textContent = "⏳ جاري رفع النغمة... 0%";
+          url = await uploadAudioToCloudinary(file, (pct) => {
+            progEl.textContent = "⏳ جاري رفع النغمة... " + pct + "%";
+          });
+        }
+        const newTone = {
+          id: "ctone_" + Date.now().toString(36),
+          name,
+          kind,
+          url,
+          builtin: false,
+          addedAt: Date.now()
+        };
+        await persistCloudSoundsState(
+          { items: [newTone, ...getCloudSounds()], disabledBuiltinIds: Array.from(disSet) },
+          "✅ تم نشر النغمة بنجاح لجميع المستخدمين ✓"
+        );
+      } catch (err) {
+        toast("❌ تعذر الرفع: " + (err?.message || "حاول مجدداً"));
+      } finally {
+        saveBtn.disabled = false;
+      }
+    });
   }
 
   async function renderShieldTab(container) {
@@ -616,52 +936,13 @@
       '</div>';
     }
 
-    const adm = isAdmin();
-    const adminSoundsHtml = adm
-      ? '<div style="display:flex;flex-direction:column;gap:9px;padding:13px;border-radius:16px;background:linear-gradient(145deg,rgba(224,190,116,0.14),rgba(16,185,129,0.08));border:1.5px solid rgba(224,190,116,0.48);margin-top:6px;">' +
-          '<strong style="font-size:13.5px;color:#f4d88c;">🎛️ لوحة المشرف: إضافة نغمات منبّه وأصوات إشعارات للجميع</strong>' +
-          '<div style="font-size:11.5px;color:rgba(247,243,232,0.74);line-height:1.6;">ارفع أي ملف صوتي (MP3/WAV) أو الصق رابطه، وسيظهر فوراً لجميع المستخدمين ليختاروا منه نغمة المنبّه أو صوت الإشعار ويُحفظ لديهم أوفلاين!</div>' +
-          '<form id="admAddToneForm" style="display:flex;flex-direction:column;gap:8px;">' +
-            '<div style="display:grid;grid-template-columns:1.3fr 1fr;gap:7px;">' +
-              '<input type="text" id="admToneName" class="input-search" required placeholder="اسم النغمة (مثال: تكبيرة هادئة، صوت ذكر...)" style="padding:8px 10px;font-size:12px;" />' +
-              '<select id="admToneKind" class="input-select" style="padding:8px 6px;font-size:12px;">' +
-                '<option value="alarm">⏰ نغمة منبّه</option>' +
-                '<option value="notif">🔔 صوت إشعار</option>' +
-                '<option value="both">✨ للاثنين معاً</option>' +
-              '</select>' +
-            '</div>' +
-            '<input type="file" id="admToneFile" accept="audio/*" style="font-size:12px;color:#e0be74;" />' +
-            '<input type="url" id="admToneUrl" class="input-search" placeholder="أو الصق رابط MP3 مباشر (اختياري بدل الرفع)..." style="padding:7px 10px;font-size:12px;direction:ltr;" />' +
-            '<div id="admToneProg" style="font-size:11.5px;color:#34d399;display:none;"></div>' +
-            '<button type="submit" id="admToneSaveBtn" class="tp-action-chip gold" style="justify-content:center;padding:9px;">⬆️ رفع ونشر النغمة للجميع</button>' +
-          '</form>' +
-          '<div style="display:flex;flex-direction:column;gap:6px;margin-top:4px;">' +
-            (cloudSounds.length
-              ? cloudSounds.map((s) =>
-                  '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:11px;background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.1);">' +
-                    '<div style="min-width:0;flex:1;">' +
-                      '<div style="font-size:12px;font-weight:800;color:#f7f3e8;">' + esc(s.name) + '</div>' +
-                      '<div style="font-size:10.5px;color:#e0be74;">' + (s.kind === "alarm" ? "⏰ منبّه" : (s.kind === "notif" ? "🔔 إشعار" : "✨ منبّه وإشعار")) + '</div>' +
-                    '</div>' +
-                    '<div style="display:flex;gap:5px;">' +
-                      '<button type="button" class="tp-mini-btn" data-prev-tone="' + esc(s.id) + '" style="padding:4px 8px;font-size:11px;">▶</button>' +
-                      '<button type="button" data-del-cloud-tone="' + esc(s.id) + '" style="border:none;background:rgba(239,68,68,0.2);color:#fca5a5;border-radius:8px;padding:4px 8px;cursor:pointer;font-size:11px;">حذف</button>' +
-                    '</div>' +
-                  '</div>'
-                ).join("")
-              : '<div style="font-size:11.5px;color:rgba(247,243,232,0.55);text-align:center;padding:6px;">لم تضف نغمات سحابية بعد — ارفع أول نغمة بالأعلى!</div>') +
-          '</div>' +
-        '</div>'
-      : '';
-
     container.innerHTML =
       '<div style="display:flex;flex-direction:column;gap:8px;">' +
         '<strong style="font-size:13px;color:#6ee7b7;">⚡ درع ضمان عمل المنبّه والإشعارات بعد إغلاق التطبيق</strong>' +
         statusHtml +
         '<div style="font-size:11.5px;color:rgba(247,243,232,0.72);line-height:1.65;padding:9px 11px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px dashed rgba(255,255,255,0.12);">' +
-          '💡 <strong>معلومة مهمة:</strong> على أجهزة شاومي وسامسونج وأوبو، تأكد من تفعيل <strong>«استثناء البطارية»</strong> بالأعلى (بدون قيود / Unrestricted) وكذلك <strong>«التشغيل التلقائي Autostart»</strong> إن وُجد في إعدادات هاتفك، ليصلك كل إشعار ومنبّه حتى لو مسحت التطبيق من الخلفية.' +
+          '💡 <strong>معلومة مهمة:</strong> على أجهزة شاومي وسامسونج وأوبو، فعّل <strong>«استثناء البطارية»</strong> بالأعلى (بدون قيود / Unrestricted) وكذلك <strong>«التشغيل التلقائي Autostart»</strong> ليصلك كل إشعار ومنبّه حتى لو أغلقت التطبيق نهائياً.' +
         '</div>' +
-        adminSoundsHtml +
       '</div>';
 
     container.querySelectorAll("[data-fix-perm]").forEach((btn) => {
@@ -671,61 +952,15 @@
         }
       };
     });
-    container.querySelectorAll("[data-prev-tone]").forEach((btn) => {
-      btn.onclick = () => previewToneById(btn.dataset.prevTone);
-    });
-    container.querySelectorAll("[data-del-cloud-tone]").forEach((btn) => {
-      btn.onclick = async () => {
-        if (!confirm("حذف هذه النغمة من مكتبة التطبيق للجميع؟")) return;
-        const next = cloudSounds.filter((x) => x.id !== btn.dataset.delCloudTone);
-        await persistCloudSounds(next, "تم حذف النغمة ✓");
-      };
-    });
-    document.getElementById("admAddToneForm")?.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const name = document.getElementById("admToneName").value.trim();
-      const kind = document.getElementById("admToneKind").value;
-      const fileInp = document.getElementById("admToneFile");
-      let url = document.getElementById("admToneUrl").value.trim();
-      const progEl = document.getElementById("admToneProg");
-      const saveBtn = document.getElementById("admToneSaveBtn");
-      if (!name) return;
-      const file = fileInp?.files?.[0] || null;
-      if (!file && !url) return toast("اختر ملفاً صوتياً أو الصق رابط MP3 مباشر.");
-
-      saveBtn.disabled = true;
-      try {
-        if (file) {
-          progEl.style.display = "block";
-          progEl.textContent = "⏳ جاري رفع النغمة... 0%";
-          url = await uploadAudioToCloudinary(file, (pct) => {
-            progEl.textContent = "⏳ جاري رفع النغمة... " + pct + "%";
-          });
-        }
-        const newTone = {
-          id: "ctone_" + Date.now().toString(36),
-          name,
-          kind,
-          url,
-          builtin: false,
-          addedAt: Date.now()
-        };
-        await persistCloudSounds([newTone, ...cloudSounds], "✅ تم نشر النغمة بنجاح لجميع المستخدمين ✓");
-      } catch (err) {
-        toast("❌ تعذر الرفع: " + (err?.message || "حاول مجدداً"));
-      } finally {
-        saveBtn.disabled = false;
-      }
-    });
   }
 
   function renderModalContent() {
     const sheet = document.getElementById("tilRemModalSheet");
     if (!sheet) return;
 
-    const admBadge = isAdmin() ? " + نغمات المشرف" : "";
+    const adm = isAdmin();
     const tabBtn = (key, lbl) =>
-      '<button type="button" data-rem-tab="' + key + '" style="flex:1;min-width:92px;padding:7px 8px;border-radius:11px;font-family:inherit;font-size:11.5px;font-weight:800;cursor:pointer;border:1px solid ' +
+      '<button type="button" data-rem-tab="' + key + '" style="flex:1;min-width:86px;padding:7px 7px;border-radius:11px;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer;border:1px solid ' +
       (activeModalTab === key ? "transparent" : "rgba(255,255,255,0.12)") + ';background:' +
       (activeModalTab === key ? "linear-gradient(135deg,#eccd82,#b88b3a)" : "rgba(255,255,255,0.04)") + ';color:' +
       (activeModalTab === key ? "#061b14" : "#f7f3e8") + ';">' + lbl + '</button>';
@@ -735,11 +970,12 @@
       '  <h3>⏰ المنبّه والإشعارات الذكية</h3>',
       '  <button type="button" class="tp-mini-btn" id="remCloseModalBtn">✕ إغلاق</button>',
       '</div>',
-      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">',
+      '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;">',
         tabBtn("alarms", "⏰ المنبّه (" + userAlarms.filter((x) => x.enabled).length + ")"),
         tabBtn("dhikr", "📿 الذكر الدوري"),
         tabBtn("reminders", "🔔 التذكيرات"),
-        tabBtn("shield", "⚡ الخلفية" + admBadge),
+        tabBtn("shield", "⚡ الخلفية"),
+        (adm ? tabBtn("admin_tones", "🎛️ النغمات (مشرف)") : ""),
       '</div>',
       '<div id="tilRemTabBody"></div>'
     ].join("");
@@ -759,9 +995,10 @@
     const body = document.getElementById("tilRemTabBody");
     if (!body) return;
 
-    // ================== TAB 1: ALARM CLOCK (المنبّه الأساسي) ==================
+    // ================== TAB 1: ALARM CLOCK ==================
     if (activeModalTab === "alarms") {
       let draftDays = [6, 0, 1, 2, 3, 4, 5];
+      const defAlarmId = getAllAlarmTones()[0]?.id || "tone_fajr_chime";
       body.innerHTML = [
         '<form id="alAddForm" style="display:flex;flex-direction:column;gap:9px;padding:12px;border-radius:16px;background:linear-gradient(145deg,rgba(224,190,116,0.14),rgba(16,185,129,0.08));border:1.5px solid rgba(224,190,116,0.45);margin-bottom:10px;">',
         '  <strong style="font-size:13px;color:#f4d88c;">➕ إضافة منبّه جديد (يعمل كتطبيق المنبّه الأساسي حتى مع إغلاق التطبيق)</strong>',
@@ -769,9 +1006,10 @@
         '    <input type="text" id="alNewLabel" class="input-search" required maxlength="55" placeholder="مثال: قيام الليل / استيقاظ 7 صباحاً / مهمة..." style="padding:8px 10px;font-size:12.5px;" />',
         '    <input type="time" id="alNewTime" class="input-search" required value="07:00" style="padding:8px 8px;font-size:13px;direction:ltr;font-weight:800;color:#e0be74;" />',
         '  </div>',
-        '  <div style="display:flex;gap:6px;align-items:center;">',
-        '    <select id="alNewTone" class="input-select" style="flex:1;padding:8px;font-size:12px;">' + buildToneOptionsHtml("alarm", "tone_fajr_chime") + '</select>',
-        '    <button type="button" id="alPreviewToneBtn" class="tp-mini-btn" style="padding:8px 11px;white-space:nowrap;">▶ معاينة</button>',
+        '  <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">',
+        '    <select id="alNewTone" class="input-select" style="flex:1;min-width:160px;padding:8px;font-size:12px;">' + buildToneOptionsHtml("alarm", defAlarmId) + '</select>',
+        '    <button type="button" id="alPickDeviceToneBtn" class="tp-action-chip" style="padding:7px 10px;font-size:11.5px;white-space:nowrap;" title="اختيار ملف صوتي من جهازك">📁 من جهازي</button>',
+        '    <button type="button" id="alPreviewToneBtn" class="tp-mini-btn" style="padding:7px 10px;white-space:nowrap;">▶ معاينة</button>',
         '  </div>',
         '  <div style="display:flex;gap:5px;flex-wrap:wrap;" id="alDaysRow">' +
               WEEK_DAYS.map((w) => '<button type="button" data-al-day="' + w.d + '" style="flex:1;min-width:44px;padding:5px 4px;border-radius:9px;border:1px solid rgba(224,190,116,0.45);background:rgba(224,190,116,0.2);color:#f4d88c;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer;">' + w.s + '</button>').join("") +
@@ -781,6 +1019,20 @@
         '    <button type="button" id="alTestRingBtn" class="tp-mini-btn" style="padding:9px 11px;">🔔 تجربة الرنين</button>',
         '  </div>',
         '</form>',
+
+        (personalTones.length
+          ? '<div style="display:flex;flex-direction:column;gap:5px;padding:10px 11px;border-radius:14px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.3);margin-bottom:10px;">' +
+              '<strong style="font-size:11.5px;color:#6ee7b7;">📱 نغماتي المختارة من جهازي (' + personalTones.length + ')</strong>' +
+              personalTones.map((pt) =>
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:7px;padding:5px 8px;border-radius:9px;background:rgba(0,0,0,0.22);">' +
+                  '<span style="font-size:11.5px;color:#f7f3e8;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🎵 ' + esc(pt.name) + '</span>' +
+                  '<button type="button" class="tp-mini-btn" data-pt-prev="' + esc(pt.id) + '" style="padding:3px 7px;font-size:10.5px;">▶</button>' +
+                  '<button type="button" data-pt-del="' + esc(pt.id) + '" style="border:none;background:rgba(239,68,68,0.2);color:#fca5a5;border-radius:7px;padding:3px 7px;cursor:pointer;font-size:10.5px;">حذف</button>' +
+                '</div>'
+              ).join("") +
+            '</div>'
+          : ''),
+
         '<div id="alListWrap" style="display:flex;flex-direction:column;gap:8px;">' +
           (userAlarms.length
             ? userAlarms.map((a) => {
@@ -791,7 +1043,7 @@
                       '<strong style="font-size:18px;color:' + (a.enabled ? "#f4d88c" : "rgba(247,243,232,0.45)") + ';direction:ltr;">' + formatTime12(a.time) + '</strong>' +
                       '<span style="font-size:13px;font-weight:800;color:' + (a.enabled ? "#f7f3e8" : "rgba(247,243,232,0.5)") + ';">' + esc(a.label) + '</span>' +
                     '</div>' +
-                    '<div style="font-size:11px;color:rgba(247,243,232,0.68);margin-top:3px;">🗓️ ' + formatDaysShort(a.days) + ' • 🎵 ' + esc(tObj ? tObj.name : "نغمة الفجر") + '</div>' +
+                    '<div style="font-size:11px;color:rgba(247,243,232,0.68);margin-top:3px;">🗓️ ' + formatDaysShort(a.days) + ' • 🎵 ' + esc(tObj ? tObj.name : "نغمة مخصصة") + '</div>' +
                   '</div>' +
                   '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' +
                     '<button type="button" class="tp-mini-btn" data-al-prev="' + esc(a.soundId) + '" style="padding:4px 7px;font-size:11px;" title="سماع النغمة">▶</button>' +
@@ -800,7 +1052,7 @@
                   '</div>' +
                 '</div>';
               }).join("")
-            : '<div style="text-align:center;padding:22px;color:rgba(247,243,232,0.6);font-size:12.5px;">لا توجد منبّهات مضافة بعد — أضف أول منبّه بالأعلى واختر نغمتك المفضلة!</div>') +
+            : '<div style="text-align:center;padding:22px;color:rgba(247,243,232,0.6);font-size:12.5px;">لا توجد منبّهات مضافة بعد — أضف أول منبّه بالأعلى واختر نغمة من التطبيق أو من جهازك!</div>') +
         '</div>'
       ].join("");
 
@@ -820,7 +1072,16 @@
           }
         };
       });
+      document.getElementById("alPickDeviceToneBtn").onclick = () => {
+        pickPersonalToneFromDevice((entry) => {
+          const sel = document.getElementById("alNewTone");
+          if (sel) sel.innerHTML = buildToneOptionsHtml("alarm", entry.id);
+        });
+      };
       document.getElementById("alPreviewToneBtn").onclick = () => previewToneById(document.getElementById("alNewTone").value);
+      body.querySelectorAll("[data-pt-prev]").forEach((b) => { b.onclick = () => previewToneById(b.dataset.ptPrev); });
+      body.querySelectorAll("[data-pt-del]").forEach((b) => { b.onclick = () => deletePersonalTone(b.dataset.ptDel); });
+
       document.getElementById("alTestRingBtn").onclick = async () => {
         stopPreviewSound();
         const sk = document.getElementById("alNewTone").value;
@@ -838,20 +1099,14 @@
         }
         openAlarmRingingStage({ title: lbl, body: "تجربة رنين المنبّه بالنغمة المختارة", soundKey: sk, soundUrl: tone?.url || "" }, !pl);
       };
+
       document.getElementById("alAddForm").onsubmit = async (e) => {
         e.preventDefault();
         const label = document.getElementById("alNewLabel").value.trim();
         const time = document.getElementById("alNewTime").value || "07:00";
-        const soundId = document.getElementById("alNewTone").value || "tone_fajr_chime";
+        const soundId = document.getElementById("alNewTone").value || defAlarmId;
         if (!label) return;
-        userAlarms.unshift({
-          id: "al_" + Date.now().toString(36),
-          label,
-          time,
-          soundId,
-          days: [...draftDays],
-          enabled: true
-        });
+        userAlarms.unshift({ id: "al_" + Date.now().toString(36), label, time, soundId, days: [...draftDays], enabled: true });
         saveAlarms();
         const pl = getNativePlugin();
         if (pl) await pl.requestPermissions().catch(() => {});
@@ -881,7 +1136,7 @@
       return;
     }
 
-    // ================== TAB 2: PERIODIC DHIKR (الذكر الدوري بأصوات إشعارات مخصصة) ==================
+    // ================== TAB 2: PERIODIC DHIKR ==================
     if (activeModalTab === "dhikr") {
       body.innerHTML = [
         '<div style="display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:16px;background:linear-gradient(145deg,rgba(16,185,129,0.13),rgba(224,190,116,0.08));border:1.5px solid rgba(16,185,129,0.42);">',
@@ -899,9 +1154,10 @@
         '  </label>',
         '  <div style="display:flex;flex-direction:column;gap:5px;">',
         '    <span style="font-size:11.5px;color:#e0be74;font-weight:700;">🔔 صوت إشعار الذكر:</span>',
-        '    <div style="display:flex;gap:6px;">',
-        '      <select id="pdSoundSelect" class="input-select" style="flex:1;padding:7px;font-size:12px;">' + buildToneOptionsHtml("notif", pdConfig.soundId || "notif_soft_chime") + '</select>',
-        '      <button type="button" id="pdPrevSoundBtn" class="tp-mini-btn" style="padding:7px 11px;">▶ سماع</button>',
+        '    <div style="display:flex;gap:5px;flex-wrap:wrap;">',
+        '      <select id="pdSoundSelect" class="input-select" style="flex:1;min-width:160px;padding:7px;font-size:12px;">' + buildToneOptionsHtml("notif", pdConfig.soundId || getAllNotifTones()[0].id) + '</select>',
+        '      <button type="button" id="pdPickDeviceToneBtn" class="tp-action-chip" style="padding:7px 10px;font-size:11px;">📁 من جهازي</button>',
+        '      <button type="button" id="pdPrevSoundBtn" class="tp-mini-btn" style="padding:7px 10px;">▶</button>',
         '    </div>',
         '  </div>',
         '  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;">' +
@@ -956,6 +1212,14 @@
         savePeriodicDhikr();
         previewToneById(pdConfig.soundId);
         await syncNativePeriodicDhikr(true);
+      };
+      document.getElementById("pdPickDeviceToneBtn").onclick = () => {
+        pickPersonalToneFromDevice(async (entry) => {
+          pdConfig.soundId = entry.id;
+          savePeriodicDhikr();
+          await syncNativePeriodicDhikr(true);
+          renderModalContent();
+        });
       };
       document.getElementById("pdPrevSoundBtn").onclick = () => previewToneById(pdConfig.soundId);
       document.getElementById("pdUseBuiltinsChk").onchange = (e) => {
@@ -1023,7 +1287,7 @@
       return;
     }
 
-    // ================== TAB 3: DAILY REMINDERS (التذكيرات اليومية) ==================
+    // ================== TAB 3: DAILY REMINDERS ==================
     if (activeModalTab === "reminders") {
       body.innerHTML = [
         '<form id="remAddForm" style="display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:15px;background:rgba(224,190,116,0.08);border:1px dashed rgba(224,190,116,0.4);margin-bottom:10px;">',
@@ -1032,9 +1296,10 @@
         '    <input type="text" id="remNewTitle" class="input-search" required maxlength="50" placeholder="مثال: ورد المراجعة / قيام الليل..." style="padding:8px 10px;font-size:12.5px;" />',
         '    <input type="time" id="remNewTime" class="input-search" required value="21:00" style="padding:8px 8px;font-size:12.5px;direction:ltr;" />',
         '  </div>',
-        '  <div style="display:grid;grid-template-columns:1fr 1.3fr auto;gap:6px;">',
+        '  <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">',
         '    <select id="remNewMode" class="input-select" style="padding:7px;font-size:11.5px;"><option value="reminder">🔔 إشعار بصوت</option><option value="alarm">⏰ منبّه يرن كامل</option></select>',
-        '    <select id="remNewSound" class="input-select" style="padding:7px;font-size:11.5px;">' + buildToneOptionsHtml("notif", "notif_soft_chime") + '</select>',
+        '    <select id="remNewSound" class="input-select" style="flex:1;min-width:140px;padding:7px;font-size:11.5px;">' + buildToneOptionsHtml("notif", getAllNotifTones()[0].id) + '</select>',
+        '    <button type="button" id="remPickDevBtn" class="tp-action-chip" style="padding:7px 9px;font-size:11px;">📁 من جهازي</button>',
         '    <button type="button" id="remPrevSndBtn" class="tp-mini-btn" style="padding:7px 9px;">▶</button>',
         '  </div>',
         '  <input type="text" id="remNewBody" class="input-search" maxlength="90" placeholder="رسالة التذكير (اختياري)..." style="padding:7px 10px;font-size:12px;" />',
@@ -1066,7 +1331,13 @@
       const sndSel = document.getElementById("remNewSound");
       modeSel.onchange = () => {
         const isAl = modeSel.value === "alarm";
-        sndSel.innerHTML = buildToneOptionsHtml(isAl ? "alarm" : "notif", isAl ? "tone_fajr_chime" : "notif_soft_chime");
+        sndSel.innerHTML = buildToneOptionsHtml(isAl ? "alarm" : "notif", isAl ? getAllAlarmTones()[0].id : getAllNotifTones()[0].id);
+      };
+      document.getElementById("remPickDevBtn").onclick = () => {
+        pickPersonalToneFromDevice((entry) => {
+          const isAl = modeSel.value === "alarm";
+          sndSel.innerHTML = buildToneOptionsHtml(isAl ? "alarm" : "notif", entry.id);
+        });
       };
       document.getElementById("remPrevSndBtn").onclick = () => previewToneById(sndSel.value);
       document.getElementById("remAddForm").onsubmit = async (e) => {
@@ -1117,12 +1388,18 @@
       return;
     }
 
-    // ================== TAB 4: SHIELD + ADMIN SOUNDS ==================
+    // ================== TAB 4: ADMIN TONES MANAGER ==================
+    if (activeModalTab === "admin_tones") {
+      renderAdminTonesTab(body);
+      return;
+    }
+
+    // ================== TAB 5: SHIELD ==================
     renderShieldTab(body);
   }
 
   function openRemindersModal(initialTab) {
-    if (initialTab && ["alarms", "dhikr", "reminders", "shield"].includes(initialTab)) {
+    if (initialTab && ["alarms", "dhikr", "reminders", "shield", "admin_tones"].includes(initialTab)) {
       activeModalTab = initialTab;
     }
     const modal = ensureModalShell();
@@ -1130,7 +1407,7 @@
     modal.classList.remove("hidden");
   }
 
-  // نافذة سريعة لتعيين منبّه/تذكير لأي مهمة داخل «جدولي»
+  // نافذة سريعة لتعيين منبّه/تذكير لأي مهمة داخل «جدولي» (مع زر اختيار نغمة من جهاز المستخدم!)
   function openTaskAlarmModal(taskObj, onSaveCb) {
     if (!taskObj) return;
     let bg = document.getElementById("tilTaskAlarmModalBg");
@@ -1138,12 +1415,12 @@
       bg = document.createElement("div");
       bg.id = "tilTaskAlarmModalBg";
       bg.className = "tp-modal-backdrop hidden";
-      bg.innerHTML = '<div class="tp-modal-sheet" id="tilTaskAlarmSheet" style="max-width:440px;"></div>';
+      bg.innerHTML = '<div class="tp-modal-sheet" id="tilTaskAlarmSheet" style="max-width:460px;"></div>';
       document.body.appendChild(bg);
       bg.addEventListener("click", (e) => { if (e.target === bg) { stopPreviewSound(); bg.classList.add("hidden"); } });
     }
     const curMode = taskObj.alarmMode || "alarm";
-    const curSound = taskObj.alarmSoundId || (curMode === "alarm" ? "tone_fajr_chime" : "notif_soft_chime");
+    const curSound = taskObj.alarmSoundId || (curMode === "alarm" ? getAllAlarmTones()[0].id : getAllNotifTones()[0].id);
     const sheet = document.getElementById("tilTaskAlarmSheet");
     sheet.innerHTML = [
       '<div class="tp-modal-head">',
@@ -1159,10 +1436,11 @@
       '    <option value="alarm" ' + (curMode === "alarm" ? "selected" : "") + '>⏰ منبّه يرن بالنغمة (مثل المنبّه الأساسي)</option>',
       '    <option value="reminder" ' + (curMode === "reminder" ? "selected" : "") + '>🔔 إشعار بصوت خفيف</option>',
       '  </select>',
-      '  <label style="font-size:12px;color:#e0be74;">اختر النغمة:</label>',
-      '  <div style="display:flex;gap:6px;">',
-      '    <select id="taSoundSel" class="input-select" style="flex:1;padding:8px;font-size:12px;">' + buildToneOptionsHtml(curMode === "alarm" ? "alarm" : "notif", curSound) + '</select>',
-      '    <button type="button" id="taPrevBtn" class="tp-mini-btn" style="padding:8px 11px;">▶ معاينة</button>',
+      '  <label style="font-size:12px;color:#e0be74;">اختر النغمة (أو اختر ملفاً صوتياً من جهازك):</label>',
+      '  <div style="display:flex;gap:5px;flex-wrap:wrap;">',
+      '    <select id="taSoundSel" class="input-select" style="flex:1;min-width:150px;padding:8px;font-size:12px;">' + buildToneOptionsHtml(curMode === "alarm" ? "alarm" : "notif", curSound) + '</select>',
+      '    <button type="button" id="taPickDevBtn" class="tp-action-chip" style="padding:8px 10px;font-size:11.5px;">📁 من جهازي</button>',
+      '    <button type="button" id="taPrevBtn" class="tp-mini-btn" style="padding:8px 10px;">▶</button>',
       '  </div>',
       '  <div style="display:flex;gap:7px;margin-top:4px;">',
       '    <button type="submit" class="tp-action-chip gold" style="flex:1;justify-content:center;padding:10px;">✓ حفظ وتفعيل المنبّه</button>',
@@ -1176,7 +1454,13 @@
     const sSel = document.getElementById("taSoundSel");
     mSel.onchange = () => {
       const isAl = mSel.value === "alarm";
-      sSel.innerHTML = buildToneOptionsHtml(isAl ? "alarm" : "notif", isAl ? "tone_fajr_chime" : "notif_soft_chime");
+      sSel.innerHTML = buildToneOptionsHtml(isAl ? "alarm" : "notif", isAl ? getAllAlarmTones()[0].id : getAllNotifTones()[0].id);
+    };
+    document.getElementById("taPickDevBtn").onclick = () => {
+      pickPersonalToneFromDevice((entry) => {
+        const isAl = mSel.value === "alarm";
+        sSel.innerHTML = buildToneOptionsHtml(isAl ? "alarm" : "notif", entry.id);
+      });
     };
     document.getElementById("taPrevBtn").onclick = () => previewToneById(sSel.value);
     document.getElementById("taClearBtn")?.addEventListener("click", () => {
@@ -1200,9 +1484,8 @@
     bg.classList.remove("hidden");
   }
 
-  // حلقة فحص الويب (للمتصفح)
   function checkWebAlarmsLoop() {
-    if (getNativePlugin()) return; // على APK يتولى Android AlarmManager الجدولة بالكامل
+    if (getNativePlugin()) return;
     const now = new Date();
     const hhmm = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
     const dayTag = now.getFullYear() + "-" + (now.getMonth() + 1) + "-" + now.getDate();
@@ -1243,20 +1526,23 @@
   function bindCloudSoundsRealtime() {
     const api = window.__TILAWAT_ALARM_SOUNDS_BRIDGE__;
     if (api && typeof api.subscribeAlarmSounds === "function" && !window.__TILAWAT_ALARM_SOUNDS_UNSUB__) {
-      window.__TILAWAT_ALARM_SOUNDS_UNSUB__ = api.subscribeAlarmSounds((list) => {
-        if (Array.isArray(list)) {
-          cloudSounds = list;
-          try { localStorage.setItem(CLOUD_SOUNDS_CACHE_KEY, JSON.stringify(cloudSounds)); } catch {}
-          // لو النافذة مفتوحة نحدّثها فوراً
-          const modal = document.getElementById("tilawatRemindersModal");
-          if (modal && !modal.classList.contains("hidden")) renderModalContent();
+      window.__TILAWAT_ALARM_SOUNDS_UNSUB__ = api.subscribeAlarmSounds((data) => {
+        if (Array.isArray(data)) {
+          cloudState = { items: data, disabledBuiltinIds: cloudState.disabledBuiltinIds || [] };
+        } else if (data && typeof data === "object") {
+          cloudState = {
+            items: Array.isArray(data.items) ? data.items : [],
+            disabledBuiltinIds: Array.isArray(data.disabledBuiltinIds) ? data.disabledBuiltinIds : []
+          };
         }
+        try { localStorage.setItem(CLOUD_SOUNDS_CACHE_KEY, JSON.stringify(cloudState)); } catch {}
+        const modal = document.getElementById("tilawatRemindersModal");
+        if (modal && !modal.classList.contains("hidden")) renderModalContent();
       });
     }
   }
 
   function initRemindersAndAlarms() {
-    // اختصار سريع للمنبّه والإشعارات في الشاشة الرئيسية (#homeQuickHub)
     const hub = document.getElementById("homeQuickHub");
     if (hub && !hub.querySelector('[data-qh-alarms="1"]')) {
       hub.insertAdjacentHTML("beforeend",
@@ -1268,10 +1554,8 @@
       hub.querySelector('[data-qh-alarms="1"]').onclick = () => openRemindersModal("alarms");
     }
 
-    // الاستماع لفتح شاشة المنبّه القادمة من أندرويد فوق شاشة القفل
     window.addEventListener("tilawat-native-alarm", (ev) => {
-      const d = ev?.detail || {};
-      openAlarmRingingStage(d, false);
+      openAlarmRingingStage(ev?.detail || {}, false);
     });
     if (window.__TILAWAT_PENDING_ALARM__) {
       const d = window.__TILAWAT_PENDING_ALARM__;
@@ -1280,6 +1564,11 @@
     }
 
     setTimeout(bindCloudSoundsRealtime, 600);
+    window.addEventListener("tilawat-admin-changed", () => {
+      const modal = document.getElementById("tilawatRemindersModal");
+      if (modal && !modal.classList.contains("hidden")) renderModalContent();
+    });
+
     setTimeout(() => {
       syncNativeReminders(false);
       syncNativePeriodicDhikr(false);

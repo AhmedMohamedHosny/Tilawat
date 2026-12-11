@@ -476,19 +476,29 @@ export async function saveFeaturedReciter(reciterId, note = "") {
   );
 }
 
-// --- نغمات المنبّه وأصوات الإشعارات المرفوعة من المشرف (مزامنة لحظية v131) ---
+// --- نغمات المنبّه وأصوات الإشعارات المرفوعة والمحذوفة من المشرف (مزامنة لحظية v132) ---
 export function subscribeAlarmSounds(callback) {
   return onSnapshot(
     doc(db, "settings", "alarm_sounds"),
-    (snap) => callback(snap.exists() && Array.isArray(snap.data()?.items) ? snap.data().items : []),
-    () => callback([])
+    (snap) => {
+      if (!snap.exists()) return callback({ items: [], disabledBuiltinIds: [] });
+      const d = snap.data() || {};
+      callback({
+        items: Array.isArray(d.items) ? d.items : [],
+        disabledBuiltinIds: Array.isArray(d.disabledBuiltinIds) ? d.disabledBuiltinIds : []
+      });
+    },
+    () => callback({ items: [], disabledBuiltinIds: [] })
   );
 }
 
-export async function saveAlarmSounds(items) {
+export async function saveAlarmSounds(payload) {
+  const isArr = Array.isArray(payload);
+  const items = isArr ? payload : (Array.isArray(payload?.items) ? payload.items : []);
+  const disabledBuiltinIds = isArr ? [] : (Array.isArray(payload?.disabledBuiltinIds) ? payload.disabledBuiltinIds : []);
   await setDoc(
     doc(db, "settings", "alarm_sounds"),
-    { items: Array.isArray(items) ? items : [], updatedAt: serverTimestamp() },
+    { items, disabledBuiltinIds, updatedAt: serverTimestamp() },
     { merge: true }
   );
 }
