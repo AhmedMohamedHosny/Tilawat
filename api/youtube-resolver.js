@@ -358,23 +358,21 @@ function isAllowedSunniResult(title, channel) {
   return true;
 }
 
-async function discoverYouTube(query, filterType = "all") {
-  const q = String(query || "").trim();
-  if (!q) return { ok: true, items: [] };
+async function discoverSingleQuery(q, filterType = "all", maxCollect = 28) {
+  const query = String(q || "").trim();
+  if (!query) return [];
 
-  // المحاولة 1: Innertube Search API (سريعة ودقيقة لكل مجلد على حدة)
-  const searchBody = { query: q };
+  const searchBody = { query };
   if (filterType === "playlist") searchBody.params = "EgIQAw%3D%3D";
-  let data = await fetchInnertubeJson("search", searchBody, 9000);
+  let data = await fetchInnertubeJson("search", searchBody, 8500);
 
-  // المحاولة 2: HTML Results fallback
   if (!data) {
     const spParam = filterType === "playlist" ? "&sp=EgIQAw%253D%253D" : "";
-    const url = "https://www.youtube.com/results?search_query=" + encodeURIComponent(q) + "&hl=ar&gl=EG" + spParam;
-    const html = await fetchText(url, 10000);
+    const url = "https://www.youtube.com/results?search_query=" + encodeURIComponent(query) + "&hl=ar&gl=EG" + spParam;
+    const html = await fetchText(url, 9500);
     data = extractYtInitialData(html);
   }
-  if (!data) return { ok: true, items: [] };
+  if (!data) return [];
 
   const items = [];
   const seen = new Set();
@@ -461,18 +459,45 @@ async function discoverYouTube(query, filterType = "all") {
       return false;
     },
     items,
-    45
+    maxCollect
   );
 
-  const playlists = items.filter((x) => x.type === "playlist");
-  const videos = items.filter((x) => x.type === "video");
-  const mixed = [];
-  const maxN = Math.max(playlists.length, videos.length);
-  for (let i = 0; i < maxN && mixed.length < 16; i++) {
-    if (playlists[i]) mixed.push(playlists[i]);
-    if (videos[i] && mixed.length < 16) mixed.push(videos[i]);
+  // موازنة قوائم التشغيل والحلقات داخل نفس الاستعلام
+  const pls = items.filter((x) => x.type === "playlist");
+  const vids = items.filter((x) => x.type === "video");
+  const balanced = [];
+  const maxN = Math.max(pls.length, vids.length);
+  for (let i = 0; i < maxN; i++) {
+    if (pls[i]) balanced.push(pls[i]);
+    if (vids[i]) balanced.push(vids[i]);
   }
-  return { ok: true, q, items: mixed };
+  return balanced;
+}
+
+async function discoverYouTube(query, filterType = "all") {
+  const rawQ = String(query || "").trim();
+  if (!rawQ) return { ok: true, items: [] };
+
+  // دعم البحث المتعدد المتوازي عبر الفاصل || لجمع كبار العلماء والدعاة الشباب معاً في نفس المجلد!
+  const subQueries = rawQ.split("||").map((s) => s.trim()).filter(Boolean).slice(0, 3);
+  const buckets = await Promise.all(
+    subQueries.map((sq) => discoverSingleQuery(sq, filterType, subQueries.length > 1 ? 22 : 42))
+  );
+
+  const merged = [];
+  const globalSeen = new Set();
+  const maxLen = Math.max(0, ...buckets.map((b) => b.length));
+  for (let i = 0; i < maxLen && merged.length < 24; i++) {
+    for (let b = 0; b < buckets.length && merged.length < 24; b++) {
+      const it = buckets[b][i];
+      if (!it) continue;
+      const key = it.playlistId ? ("pl:" + it.playlistId) : ("v:" + it.videoId);
+      if (!key || globalSeen.has(key)) continue;
+      globalSeen.add(key);
+      merged.push(it);
+    }
+  }
+  return { ok: true, q: rawQ, items: merged };
 }
 
 module.exports = async (req, res) => {
