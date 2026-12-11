@@ -357,8 +357,8 @@ server: "",
     avatar: "",
     initials: "أم",
     bio: "قارئ مصري متقن عذب الصوت يتميز بالأداء الخاشع وإتقان أحكام التلاوة.",
-    server: "https://archive.org/download/20230906_202309/",
-    archiveIds: ["20230906_202309"]
+    server: "https://archive.org/download/ahmed-al-saeed-mandour/",
+    archiveIds: ["ahmed-al-saeed-mandour"]
   },
   {"id":"haitham","name":"القارئ هيثم الدخين","short":"هيثم الدخين","style":"تلاوة هادئة خاشعة","school":"نادرة","country":"المملكة العربية السعودية","avatar":"","initials":"هد","bio":"صوت شبابي هادئ ونادر يتميز بنبرة حانية تبعث الطمأنينة والخشوع العميق في النفس.","server":"https://server16.mp3quran.net/h_dukhain/Rewayat-Hafs-A-n-Assem/","apiMatch":["هيثم الدخين","الدخين"]},
   {"id":"peshawa","name":"القارئ بيشه وا قادر الكردي","short":"بيشه وا الكردي","style":"تلاوة خاشعة نادرة","school":"نادرة","country":"العراق • كردستان","avatar":"","initials":"بك","bio":"من أرقى الأصوات الشابة الهادئة؛ تلاوة ندية مؤثرة تجمع بين جمال المقام وصفاء المخارج.","server":"https://server16.mp3quran.net/peshawa/Rewayat-Hafs-A-n-Assem/","apiMatch":["بيشه وا","بيشوا"]},
@@ -455,9 +455,9 @@ const SCHOOL_FIX_V108 = {
   noreen: "عربية", zain: "عربية", koshi: "عربية", qazabri: "عربية", sofi: "عربية"
 };
 const ARCHIVE_PRO_IDS_V108 = new Set([
-  "sherif", "abdulrahman_mossad", "naif", "kalo", "yousef_abkr", "mahmoud_minsh",
+  "sherif", "abdulrahman_mossad", "naif", "kalo", "yousef_abkr",
   "mahmoud_shahat", "anwar_shahat", "shabib", "mohamed_hisham", "mamdouh_amer",
-  "hamdi_zamel", "bahtimi", "ghalwash", "laithi", "shuaisha", "mohamed_tarek"
+  "hamdi_zamel", "bahtimi", "ghalwash", "laithi", "shuaisha"
 ]);
 RECITERS.forEach((r) => {
   if (SCHOOL_FIX_V108[r.id]) r.school = SCHOOL_FIX_V108[r.id];
@@ -478,7 +478,7 @@ window.addEventListener("tilawat-reciter-archive-ready", (ev) => {
 
 
 // ================= v107: إصلاح تدقيق القراء (82 قارئاً موثّقاً 100% • تصنيفات موحّدة • عداد السور الحقيقي) =================
-const REMOVED_BROKEN_RECITERS_V107 = new Set([]);
+const REMOVED_BROKEN_RECITERS_V107 = new Set(["mahmoud_minsh", "mohamed_tarek"]);
 
 const REGIONAL_SCHOOL_FIX_V107 = {
   kamel: "مصرية",
@@ -517,7 +517,9 @@ const STRICT_APIMATCH_FIX_V107 = {
     if (REGIONAL_SCHOOL_FIX_V107[r.id]) r.school = REGIONAL_SCHOOL_FIX_V107[r.id];
     if (STRICT_APIMATCH_FIX_V107[r.id]) r.apiMatch = STRICT_APIMATCH_FIX_V107[r.id];
     if (r.archiveQuery) delete r.archiveQuery;
-    if (r.id === "mandour") r.surahCount = 90;
+    if (r.id === "mandour") { r.surahCount = 56; try { localStorage.removeItem("mandour_surahs_map_v2"); } catch {} }
+    if (r.id === "shabib") { r.style = "تلاوات مختارة"; r.isSelectedOnly = true; r.surahCount = 4; }
+    if (r.id === "laithi") { r.style = "تلاوات مختارة"; r.isSelectedOnly = true; }
   }
   // استرجاع الكاش المحدّث للسيرفرات وعدد السور من MP3Quran v4
   try {
@@ -595,7 +597,7 @@ let homeReciterQuickFilter = "all";
 
 const YOUTH_RECITER_IDS = new Set([
   "obada", "islam", "kaseb", "mandour", "abdulrahman_mossad", "sherif",
-  "mohamed_hisham", "mamdouh_amer", "mohamed_tarek", "mahmoud_shahat", "anwar_shahat",
+  "mohamed_hisham", "mamdouh_amer", "mahmoud_shahat", "anwar_shahat",
   "haitham", "peshawa", "hazza", "raad", "nufais", "omar_d", "mansour",
   "yousef_abkr", "imadi", "kalo", "wadee", "badr", "salman", "diban", "kamel"
 ]);
@@ -2655,13 +2657,13 @@ const VERIFIED_ARCHIVE_RECITERS = {
     archiveIds: ["a250927aaaaaa", "20250118_20250118_1721", "112.1437271111111111111111111111111111111111111"]
   },
   mandour: {
-    cacheKey: "mandour_surahs_map_v2",
-    archiveIds: ["20230906_202309"]
+    cacheKey: "mandour_surahs_map_v3",
+    archiveIds: ["ahmed-al-saeed-mandour"]
   }
 };
 const archiveReciterMaps = {
   kaseb: JSON.parse(localStorage.getItem("kaseb_surahs_map_v2") || "{}"),
-  mandour: JSON.parse(localStorage.getItem("mandour_surahs_map_v2") || "{}")
+  mandour: JSON.parse(localStorage.getItem("mandour_surahs_map_v3") || "{}")
 };
 
 function getArchiveReciterUrlSync(recKey, surahId) {
@@ -3045,7 +3047,7 @@ function renderRecitersDirectory() {
         </div>
         <p class="reciter-dir-bio">${r.bio}</p>
         <div class="reciter-dir-stats">
-          <span>${getReciterSurahCount(r)} سورة</span>
+          <span>${r.isSelectedOnly ? (getReciterSurahCount(r) + " تلاوات مختارة") : (getReciterSurahCount(r) + " سورة")}</span>
           <span>• ${khCount} تلاوة خاشعة</span>
           <span>• ${listens} استماع</span>
         </div>
@@ -3131,7 +3133,7 @@ function openReciterProfile(reciterId, updateUrl = true) {
       </div>
       <p class="profile-bio">${reciter.bio}</p>
       <div class="profile-stats-row">
-        <span><strong>${getReciterSurahCount(reciter)}</strong> ${getReciterSurahCount(reciter) >= 114 ? "سورة كاملة" : "سورة متوفرة"}</span>
+        <span><strong>${getReciterSurahCount(reciter)}</strong> ${reciter.isSelectedOnly ? "تلاوات مختارة" : (getReciterSurahCount(reciter) >= 114 ? "سورة كاملة" : "سورة متوفرة")}</span>
         <span><strong>${reciterKhashia.length}</strong> تلاوة خاشعة</span>
         <span><strong>${listens}</strong> مرة استماع</span>
       </div>

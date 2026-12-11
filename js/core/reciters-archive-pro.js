@@ -4,7 +4,8 @@
   if (window.__TILAWAT_RECITERS_ARCHIVE_PRO_V108__) return;
   window.__TILAWAT_RECITERS_ARCHIVE_PRO_V108__ = true;
 
-  const ARC_CACHE_KEY = "tilawat_verified_arc_maps_v3";
+  const ARC_CACHE_KEY = "tilawat_verified_arc_maps_v4";
+  try { localStorage.removeItem("tilawat_verified_arc_maps_v3"); } catch {}
   const CLOUD_OV_CACHE_KEY = "tilawat_reciter_audio_overrides_v1";
 
   // خريطة ألبومات Archive.org الموثّقة والمفحوصة بدقة مع فلاتر منع تداخل أي قارئ آخر!
@@ -29,22 +30,21 @@
       archiveIds: ["0yyyyyy11_202yyyy00416"],
       exclude: []
     },
-    mahmoud_minsh: {
-      archiveIds: ["yolyo3ahoo_13563568536538563353585868556"],
-      exclude: []
-    },
     mahmoud_shahat: {
       archiveIds: ["20240302_20240302_1149"],
       exclude: ["انور الشحات", "المرحوم الشحات", "الشيخ الشحات محمد"]
     },
     anwar_shahat: {
       archiveIds: ["20240303_20240303_1332"],
+      blockSurahs: [1],
       exclude: []
     },
     shabib: {
       archiveIds: ["zz0316_202203zzzzz"],
       require: ["شبيب"],
-      exclude: []
+      onlySurahs: [3, 9, 14, 15],
+      exclude: [],
+      selectedOnly: true
     },
     mohamed_hisham: {
       archiveIds: ["20240120_20240120_2207"],
@@ -64,19 +64,21 @@
     },
     ghalwash: {
       archiveIds: ["z9_20240509_0456xx", "165780787850708978070857808169"],
+      blockSurahs: [1],
       exclude: []
     },
     laithi: {
-      archiveIds: ["20231107_20231107_1951", "mohammad---alleithy---19--telawa--mogawwad----mp3---from-el-moslem.com"],
-      exclude: []
+      archiveIds: ["mohammad---alleithy---19--telawa--mogawwad----mp3---from-el-moslem.com"],
+      blockSurahs: [1],
+      exclude: [],
+      selectedOnly: true
     },
     shuaisha: {
-      archiveIds: ["20240311_20240311_2128"],
+      archiveIds: ["Tasjilat-Mojawada_Kharijia_Abou_Il_Ainin_Chichaa", "20240311_20240311_2128"],
+      fixedSurahs: {
+        "1": "https://archive.org/download/Tasjilat-Mojawada_Kharijia_Abou_Il_Ainin_Chichaa/001-.mp3"
+      },
       exclude: ["الشعشاعي", "شعشاعي"]
-    },
-    mohamed_tarek: {
-      archiveIds: [],
-      exclude: []
     }
   };
 
@@ -195,7 +197,7 @@
           continue;
         }
       }
-      const pureNumMatch = f.name.match(/^0*(\d{1,3})(?:\.[a-z0-9]+|[\s_\-][a-zA-Z\s_\-]*\.[a-z0-9]+)$/);
+      const pureNumMatch = f.name.match(/^0*(\d{1,3})(?:[\s_\-]*\.[a-z0-9]+|[\s_\-][a-zA-Z\s_\-]*\.[a-z0-9]+)$/);
       if (pureNumMatch) {
         const num = Number(pureNumMatch[1]);
         if (num >= 1 && num <= 114) {
@@ -204,8 +206,15 @@
       }
     }
 
+    const blockedSet = new Set((opts.blockSurahs || []).map(Number));
+    const onlySet = Array.isArray(opts.onlySurahs) && opts.onlySurahs.length ? new Set(opts.onlySurahs.map(Number)) : null;
     const out = {};
-    bestForSurah.forEach((v, k) => { out[k] = v.url; });
+    bestForSurah.forEach((v, k) => {
+      const sid = Number(k);
+      if (blockedSet.has(sid)) return;
+      if (onlySet && !onlySet.has(sid)) return;
+      out[sid] = v.url;
+    });
     return out;
   }
 
@@ -224,6 +233,10 @@
       archiveIds,
       require: (ov && ov.require) || (base && base.require) || [],
       exclude: (ov && ov.exclude) || (base && base.exclude) || [],
+      blockSurahs: (base && base.blockSurahs) || [],
+      onlySurahs: (base && base.onlySurahs) || null,
+      fixedSurahs: (base && base.fixedSurahs) || {},
+      selectedOnly: Boolean(base && base.selectedOnly),
       surahUrls: (ov && ov.surahUrls && typeof ov.surahUrls === "object") ? ov.surahUrls : {}
     };
   }
@@ -235,8 +248,17 @@
   function getCombinedSurahMapSync(recId) {
     const cfg = getMergedConfigForReciter(recId);
     const arcMap = verifiedMaps[recId] || {};
+    const fixedMap = (cfg && cfg.fixedSurahs) ? cfg.fixedSurahs : {};
     const customMap = (cfg && cfg.surahUrls) ? cfg.surahUrls : {};
-    return { ...arcMap, ...customMap };
+    const merged = { ...arcMap, ...fixedMap, ...customMap };
+    if (cfg) {
+      (cfg.blockSurahs || []).forEach((b) => { delete merged[b]; delete merged[String(b)]; });
+      if (Array.isArray(cfg.onlySurahs) && cfg.onlySurahs.length && !Object.keys(customMap).length) {
+        const allow = new Set(cfg.onlySurahs.map(Number));
+        Object.keys(merged).forEach((k) => { if (!allow.has(Number(k))) delete merged[k]; });
+      }
+    }
+    return merged;
   }
 
   function applyResolvedCountsToReciter(recId) {
