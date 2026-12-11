@@ -1,6 +1,6 @@
 {
-  "version": "v121",
-  "notes": "إصلاح جذري لنشر وتحميل أحدث نسخة APK تلقائياً v121: إنشاء Release جديد بوسم الإصدار الفعلي مع make_latest: true ورفع versionCode/versionName تلقائياً + كسر كاش رابط التحميل في download.html وعرض رقم الإصدار + جلب تحديثات OTA من Vercel أولاً",
+  "version": "v122",
+  "notes": "إيقاف مؤقت لقفل الكونسول وأدوات المطورين (protect.js) لحين انتهاء الفحص والتعديلات",
   "files": [
     "channel-admin.html",
     "channel.html",
