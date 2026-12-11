@@ -139,6 +139,7 @@
         try { localStorage.setItem(CLOUD_ADHAN_CACHE_KEY, JSON.stringify(cloudAdhanConfig)); } catch {}
         rebuildMuezzinsList();
         if (typeof syncModalState === "function") syncModalState();
+        if (typeof applyHomeCardBgFromCloud === "function") applyHomeCardBgFromCloud();
       }
     } catch {}
   }
@@ -697,6 +698,11 @@
         color: #f7f3e8;
         box-shadow: 0 14px 36px rgba(0, 0, 0, 0.22);
       }
+      .tp-mosque-bg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; transition: opacity 0.35s ease; }
+      .tp-custom-bg-img { position: absolute; inset: 0; z-index: 0; background-size: cover; background-position: center; opacity: 0; pointer-events: none; transition: opacity 0.4s ease; }
+      .tp-custom-bg-img.has-img { opacity: 0.48; }
+      .tp-home-card.has-custom-bg .tp-mosque-bg { opacity: 0.08; }
+      .tp-home-card > *:not(.tp-mosque-bg):not(.tp-custom-bg-img) { position: relative; z-index: 2; }
       .tp-home-card::before {
         content: "";
         position: absolute;
@@ -900,6 +906,42 @@
   }
 
   // ================= 8. بناء بطاقة الواجهة الرئيسية + مودال التحكم =================
+
+  function applyHomeCardBgFromCloud() {
+    const card = document.getElementById("tilawatHomePrayerCard");
+    const bgDiv = document.getElementById("tpHomeCustomBg");
+    const admBtn = document.getElementById("tpAdminCardBgBtn");
+    const rstBtn = document.getElementById("tpAdminCardBgResetBtn");
+    const url = String(cloudAdhanConfig?.stageConfig?.homeBgImageUrl || "").trim();
+    if (bgDiv && card) {
+      if (url) { bgDiv.style.backgroundImage = "url('" + url + "')"; bgDiv.classList.add("has-img"); card.classList.add("has-custom-bg"); }
+      else { bgDiv.style.backgroundImage = ""; bgDiv.classList.remove("has-img"); card.classList.remove("has-custom-bg"); }
+    }
+    const adm = isCurrentUserAdhanAdmin();
+    if (admBtn) admBtn.style.display = adm ? "inline-flex" : "none";
+    if (rstBtn) rstBtn.style.display = (adm && url) ? "inline-flex" : "none";
+  }
+  function triggerAdminUploadHomeCardBg() {
+    if (!isCurrentUserAdhanAdmin()) return toast("متاح للمشرف فقط.");
+    let inp = document.getElementById("tpAdminHomeBgFileInp");
+    if (!inp) { inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.id = "tpAdminHomeBgFileInp"; inp.style.display = "none"; document.body.appendChild(inp); }
+    inp.onchange = async (ev) => {
+      const file = ev.target.files?.[0]; inp.value = ""; if (!file) return;
+      toast("⏳ جاري رفع صورة خلفية البطاقة للسحابة...");
+      try {
+        const fd = new FormData(); fd.append("file", file); fd.append("upload_preset", "tilawat");
+        const r = await fetch("https://api.cloudinary.com/v1_1/ng39glhi/image/upload", { method: "POST", body: fd });
+        const j = await r.json(); if (!r.ok || !j.secure_url) throw new Error(j?.error?.message || "فشل الرفع");
+        const optUrl = j.secure_url.replace("/image/upload/", "/image/upload/w_1200,q_auto,f_auto/");
+        cloudAdhanConfig.stageConfig = { ...(cloudAdhanConfig.stageConfig || {}), homeBgImageUrl: optUrl };
+        try { localStorage.setItem(CLOUD_ADHAN_CACHE_KEY, JSON.stringify(cloudAdhanConfig)); } catch {}
+        if (window.__TILAWAT_CLOUD_ADHAN__?.save) await window.__TILAWAT_CLOUD_ADHAN__.save(cloudAdhanConfig);
+        applyHomeCardBgFromCloud();
+        toast("✅ تم تحديث خلفية بطاقة الصلاة للجميع بنجاح ✓");
+      } catch (err) { toast("❌ تعذر الرفع: " + (err?.message || "تأكد من الإنترنت")); }
+    };
+    inp.click();
+  }
   function mountHomePrayerCard() {
     const tabHome = document.getElementById("tab-home");
     if (!tabHome || document.getElementById("tilawatHomePrayerCard")) return;
@@ -908,6 +950,7 @@
     card.id = "tilawatHomePrayerCard";
     card.className = "tp-home-card";
     card.innerHTML = `
+      <div class="tp-custom-bg-img" id="tpHomeCustomBg"></div>
       <svg class="tp-mosque-bg" viewBox="0 0 800 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
         <defs>
           <radialGradient id="tpMoonGlow" cx="18%" cy="20%" r="38%">
@@ -965,12 +1008,24 @@
         <button type="button" class="tp-action-chip gold" id="tpOpenAdhanSettingsBtn">${TP_SVG.sliders}<span>المؤذن وإعدادات الأذان</span></button>
         <button type="button" class="tp-action-chip" id="tpQuickTestAdhanBtn">${TP_SVG.play}<span>تجربة الأذان</span></button>
         <button type="button" class="tp-action-chip" id="tpOpenRemindersQuickBtn">${TP_SVG.bellOn}<span>التذكيرات</span></button>
+        <button type="button" class="tp-action-chip" id="tpAdminCardBgBtn" style="display:none;border-color:rgba(224,190,116,0.55);color:#f4d88c;">🖼️ تغيير خلفية البطاقة</button>
+        <button type="button" class="tp-action-chip" id="tpAdminCardBgResetBtn" style="display:none;color:#fca5a5;border-color:rgba(239,68,68,0.4);">↺ افتراضي</button>
       </div>
     `;
 
     tabHome.insertBefore(card, tabHome.firstChild);
 
     document.getElementById("tpOpenLocBtn")?.addEventListener("click", openPrayerSettingsModal);
+    document.getElementById("tpAdminCardBgBtn")?.addEventListener("click", triggerAdminUploadHomeCardBg);
+    document.getElementById("tpAdminCardBgResetBtn")?.addEventListener("click", async () => {
+      if (!isCurrentUserAdhanAdmin()) return;
+      cloudAdhanConfig.stageConfig = { ...(cloudAdhanConfig.stageConfig || {}), homeBgImageUrl: "" };
+      try { localStorage.setItem(CLOUD_ADHAN_CACHE_KEY, JSON.stringify(cloudAdhanConfig)); } catch {}
+      try { if (window.__TILAWAT_CLOUD_ADHAN__?.save) await window.__TILAWAT_CLOUD_ADHAN__.save(cloudAdhanConfig); } catch {}
+      applyHomeCardBgFromCloud();
+      toast("↺ تمت استعادة الخلفية الافتراضية للجميع ✓");
+    });
+    applyHomeCardBgFromCloud();
     document.getElementById("tpOpenAdhanSettingsBtn")?.addEventListener("click", openPrayerSettingsModal);
     document.getElementById("tpOpenRemindersQuickBtn")?.addEventListener("click", () => {
       if (typeof window.openTilawatRemindersModal === "function") window.openTilawatRemindersModal();
@@ -2297,7 +2352,7 @@
     });
   }
 
-  window.addEventListener("tilawat-admin-changed", () => { syncCloudAdhanFromFirestore(); if (typeof syncModalState === "function") syncModalState(); });
+  window.addEventListener("tilawat-admin-changed", () => { if (typeof applyHomeCardBgFromCloud === "function") applyHomeCardBgFromCloud();  syncCloudAdhanFromFirestore(); if (typeof syncModalState === "function") syncModalState(); });
   setTimeout(syncCloudAdhanFromFirestore, 1200);
 
   if (document.readyState === "loading") {

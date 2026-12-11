@@ -967,7 +967,6 @@
               '<div class="fpro-actions">' +
                 '<span style="font-size:0.7rem;color:var(--muted);">موسوعة تلاوات الشرعية</span>' +
                 '<div class="fpro-act-group">' +
-                  '<button type="button" class="fpro-mini" data-b-speak="' + entry.id + '">' + SVG.volume + '<span>استماع</span></button>' +
                   '<button type="button" class="fpro-mini" data-b-save="' + entry.id + '">' + SVG.bookmark + '<span>حفظ</span></button>' +
                   '<button type="button" class="fpro-mini" data-b-img="' + entry.id + '">' + SVG.image + '<span>صورة</span></button>' +
                   '<button type="button" class="fpro-mini" data-b-copy="' + entry.id + '">' + SVG.copy + '<span>نسخ</span></button>' +
@@ -1035,7 +1034,6 @@
           '<div class="fpro-actions">' +
             '<span style="font-size:0.71rem;color:var(--muted);">محفوظة أوفلاين</span>' +
             '<div class="fpro-act-group">' +
-              '<button type="button" class="fpro-mini" data-sv-speak="' + idx + '">' + SVG.volume + '<span>استماع</span></button>' +
               '<button type="button" class="fpro-mini" data-sv-img="' + idx + '">' + SVG.image + '<span>صورة</span></button>' +
               '<button type="button" class="fpro-mini" data-sv-copy="' + idx + '">' + SVG.copy + '<span>نسخ</span></button>' +
               '<button type="button" class="fpro-mini" data-sv-del="' + idx + '" style="color:#fca5a5;">' + SVG.trash + '<span>حذف</span></button>' +
@@ -1077,7 +1075,6 @@
         '<div class="fpro-actions">' +
           '<span style="font-size:0.7rem;color:var(--muted);">' + esc(m.badge || "اسأل فقيهاً") + '</span>' +
           '<div class="fpro-act-group">' +
-            '<button type="button" class="fpro-mini" data-c-speak="' + idx + '">' + SVG.volume + '<span>استماع</span></button>' +
             '<button type="button" class="fpro-mini" data-c-save="' + idx + '">' + SVG.bookmark + '<span>حفظ</span></button>' +
             '<button type="button" class="fpro-mini" data-c-img="' + idx + '">' + SVG.image + '<span>صورة</span></button>' +
             '<button type="button" class="fpro-mini" data-c-copy="' + idx + '">' + SVG.copy + '<span>نسخ</span></button>' +

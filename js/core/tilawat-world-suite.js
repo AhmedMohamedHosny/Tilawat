@@ -237,6 +237,8 @@
       "  display: inline-flex; align-items: center; justify-content: center; gap: 8px;",
       "  box-shadow: 0 8px 22px rgba(16,185,129,0.34); transition: transform 0.1s ease;",
       "}",
+      ".tws-pulse-tap-btn { max-width: 380px; margin: 0 auto; }",
+      ".tws-pulse-tap-btn svg { width: 18px !important; height: 18px !important; flex-shrink: 0; }",
       ".tws-pulse-tap-btn:active { transform: scale(0.96); }",
       ".tws-pulse-foot { display: flex; justify-content: space-between; width: 100%; font-size: 0.75rem; color: var(--muted); flex-wrap: wrap; gap: 6px; }",
       "",

@@ -777,36 +777,231 @@ window.TILAWAT_SURAHS = SURAHS;
 // مصفوفات الصفحة الرئيسية في الأعلى لتفادي أخطاء التحميل
 const CURATED_PLAYLISTS = [
   {
-    id: "curated_fajr",
-    badge: "سكينة الفجر",
-    title: "تلاوات الفجر الهادئة",
-    desc: "سورة ق، الواقعة، الرحمن، والفجر بصوت خاشع",
-    reciterId: "yasser",
-    surahIds: [50, 55, 56, 89]
+    "id": "c1_fajr",
+    "badge": "سكينة الفجر",
+    "mood": "linear-gradient(145deg, rgba(14,59,44,0.88), rgba(6,22,17,0.96))",
+    "title": "تلاوات الفجر الهادئة",
+    "desc": "ق، الواقعة، الرحمن، والفجر بصوت خاشع",
+    "reciterId": "yasser",
+    "surahIds": [
+      50,
+      55,
+      56,
+      89
+    ]
   },
   {
-    id: "curated_friday",
-    badge: "نور الجمعة",
-    title: "أوراد يوم الجمعة",
-    desc: "الكهف، الجمعة، والأعلى بأصوات متقنة",
-    reciterId: "basit",
-    surahIds: [18, 62, 87]
+    "id": "c1_friday",
+    "badge": "نور الجمعة",
+    "mood": "linear-gradient(145deg, rgba(84,60,18,0.85), rgba(10,24,18,0.96))",
+    "title": "أوراد يوم الجمعة",
+    "desc": "الكهف، الجمعة، المنافقون، والأعلى",
+    "reciterId": "basit",
+    "surahIds": [
+      18,
+      62,
+      63,
+      87
+    ]
   },
   {
-    id: "curated_sakinah",
-    badge: "طمأنينة القلب",
-    title: "آيات السكينة والانشراح",
-    desc: "مريم، طه، الفتح، والشرح بصوت المنشاوي",
-    reciterId: "minsh",
-    surahIds: [19, 20, 48, 94]
+    "id": "c1_sakinah",
+    "badge": "طمأنينة القلب",
+    "mood": "linear-gradient(145deg, rgba(16,66,58,0.88), rgba(6,20,17,0.96))",
+    "title": "آيات السكينة والانشراح",
+    "desc": "مريم، طه، الفتح، والشرح بصوت المنشاوي",
+    "reciterId": "minsh",
+    "surahIds": [
+      19,
+      20,
+      48,
+      94
+    ]
   },
   {
-    id: "curated_sleep",
-    badge: "قبل النوم",
-    title: "تلاوات هادئة قبل النوم",
-    desc: "الملك، السجدة، الإخلاص، والمعوذتان",
-    reciterId: "husr",
-    surahIds: [67, 32, 112, 113, 114]
+    "id": "c1_sleep",
+    "badge": "قبل النوم",
+    "mood": "linear-gradient(145deg, rgba(18,34,62,0.9), rgba(6,14,26,0.96))",
+    "title": "تلاوات هادئة قبل النوم",
+    "desc": "الملك، السجدة، الإخلاص، والمعوذتان",
+    "reciterId": "husr",
+    "surahIds": [
+      67,
+      32,
+      112,
+      113,
+      114
+    ]
+  },
+  {
+    "id": "c2_faraj",
+    "badge": "تفريج الهموم",
+    "mood": "linear-gradient(145deg, rgba(20,74,56,0.88), rgba(7,22,18,0.96))",
+    "title": "سور الفرج واليقين بالله",
+    "desc": "يوسف، الشرح، الضحى، والطلاق",
+    "reciterId": "obada",
+    "surahIds": [
+      12,
+      94,
+      93,
+      65
+    ]
+  },
+  {
+    "id": "c2_focus",
+    "badge": "للمذاكرة والعمل",
+    "mood": "linear-gradient(145deg, rgba(26,54,72,0.88), rgba(8,18,26,0.96))",
+    "title": "ترتيل هادئ يصفّي الذهن",
+    "desc": "لقمان، يس، الحجرات، والنجم",
+    "reciterId": "nufais",
+    "surahIds": [
+      31,
+      36,
+      49,
+      53
+    ]
+  },
+  {
+    "id": "c2_ruqyah",
+    "badge": "التحصين والبركة",
+    "mood": "linear-gradient(145deg, rgba(72,48,20,0.88), rgba(14,18,14,0.96))",
+    "title": "سور الحفظ والبركة في البيت",
+    "desc": "الفاتحة، البقرة، الإخلاص، والفلق والناس",
+    "reciterId": "maher",
+    "surahIds": [
+      1,
+      2,
+      112,
+      113,
+      114
+    ]
+  },
+  {
+    "id": "c2_night",
+    "badge": "خشوع الليل",
+    "mood": "linear-gradient(145deg, rgba(32,24,58,0.88), rgba(8,12,24,0.96))",
+    "title": "مناجاة الليل والتهجد",
+    "desc": "المزمل، الإنسان، الفجر، والقيامة",
+    "reciterId": "islam",
+    "surahIds": [
+      73,
+      76,
+      89,
+      75
+    ]
+  },
+  {
+    "id": "c3_jannah",
+    "badge": "شوقاً للجنة",
+    "mood": "linear-gradient(145deg, rgba(16,76,54,0.88), rgba(6,22,16,0.96))",
+    "title": "سور وصف الجنة والنعيم",
+    "desc": "الرحمن، الواقعة، الإنسان، والمطففين",
+    "reciterId": "afs",
+    "surahIds": [
+      55,
+      56,
+      76,
+      83
+    ]
+  },
+  {
+    "id": "c3_egypt",
+    "badge": "المدرسة المصرية",
+    "mood": "linear-gradient(145deg, rgba(88,58,18,0.86), rgba(14,18,14,0.96))",
+    "title": "روائع دولة التلاوة المصرية",
+    "desc": "إبراهيم، الحجر، الإسراء، والزمر",
+    "reciterId": "bna",
+    "surahIds": [
+      14,
+      15,
+      17,
+      39
+    ]
+  },
+  {
+    "id": "c3_hope",
+    "badge": "الرجاء والتوبة",
+    "mood": "linear-gradient(145deg, rgba(18,62,76,0.88), rgba(6,18,24,0.96))",
+    "title": "أبواب الرحمة والمغفرة",
+    "desc": "الزمر، غافر، الحديد، والنصر",
+    "reciterId": "qtm",
+    "surahIds": [
+      39,
+      40,
+      57,
+      110
+    ]
+  },
+  {
+    "id": "c3_drive",
+    "badge": "في الطريق والسفر",
+    "mood": "linear-gradient(145deg, rgba(24,58,46,0.88), rgba(7,20,16,0.96))",
+    "title": "رفيق الطريق والسكينة",
+    "desc": "المؤمنون، الفرقان، النمل، والعنكبوت",
+    "reciterId": "s_gmd",
+    "surahIds": [
+      23,
+      25,
+      27,
+      29
+    ]
+  },
+  {
+    "id": "c4_stories",
+    "badge": "قصص وعبر",
+    "mood": "linear-gradient(145deg, rgba(78,52,22,0.86), rgba(12,18,15,0.96))",
+    "title": "أروع سور القصص القرآني",
+    "desc": "القصص، الأنبياء، هود، ونوح",
+    "reciterId": "jleel",
+    "surahIds": [
+      28,
+      21,
+      11,
+      71
+    ]
+  },
+  {
+    "id": "c4_youth",
+    "badge": "أصوات شابة ندية",
+    "mood": "linear-gradient(145deg, rgba(14,68,62,0.88), rgba(6,20,19,0.96))",
+    "title": "تلاوات شابة تلامس القلوب",
+    "desc": "فصلت، الشورى، ق، والطور",
+    "reciterId": "haitham",
+    "surahIds": [
+      41,
+      42,
+      50,
+      52
+    ]
+  },
+  {
+    "id": "c4_tazkiyah",
+    "badge": "تزكية النفس",
+    "mood": "linear-gradient(145deg, rgba(46,32,68,0.88), rgba(10,14,24,0.96))",
+    "title": "سور تهذيب القلب والأخلاق",
+    "desc": "الحجرات، النور، الشمس، والبلد",
+    "reciterId": "ayyub",
+    "surahIds": [
+      49,
+      24,
+      91,
+      90
+    ]
+  },
+  {
+    "id": "c4_juz30",
+    "badge": "قصار السور",
+    "mood": "linear-gradient(145deg, rgba(18,70,48,0.88), rgba(6,20,14,0.96))",
+    "title": "جولة خاشعة في جزء عمّ",
+    "desc": "النبأ، النازعات، الأعلى، الغاشية، والفجر",
+    "reciterId": "abkr",
+    "surahIds": [
+      78,
+      79,
+      87,
+      88,
+      89
+    ]
   }
 ];
 
@@ -3982,34 +4177,72 @@ function renderHomePage() {
     });
   });
 
-  // --- 6: قوائم تشغيل مميزة ---
+  // --- 6: قوائم تشغيل مميزة (16 قائمة فاخرة تتجدد تلقائياً كل 3 أيام) ---
   const plGrid = document.getElementById("homeFeaturedPlaylistsGrid");
-  plGrid.innerHTML = CURATED_PLAYLISTS.map(
-    (pl, idx) => `
-    <div class="home-pl-card">
-      <div>
-        <span class="home-pl-badge">${pl.badge}</span>
-        <div class="surah-name" style="margin-top:4px;">${pl.title}</div>
-        <div class="surah-meta" style="margin-top:4px;">${pl.desc}</div>
-      </div>
-      <div class="home-pl-footer">
-        <span class="surah-meta">${pl.surahIds.length} سور</span>
-        <button class="btn-primary" style="padding:6px 12px; font-size:0.82rem;" data-play-curated="${idx}">تشغيل ▶</button>
-      </div>
-    </div>`
-  ).join("");
+  if (plGrid) {
+    const CYCLE_DAYS = 3;
+    const batchCount = Math.max(1, Math.ceil(CURATED_PLAYLISTS.length / 4));
+    const autoCycleIdx = Math.floor(Date.now() / (CYCLE_DAYS * 86400000));
+    const manualShift = Number(window.__tilawatCuratedShift || 0);
+    const activeBatch = (autoCycleIdx + manualShift) % batchCount;
+    const remDays = CYCLE_DAYS - (Math.floor(Date.now() / 86400000) % CYCLE_DAYS);
+    const activePlaylists = CURATED_PLAYLISTS.slice(activeBatch * 4, activeBatch * 4 + 4);
 
-  plGrid.querySelectorAll("[data-play-curated]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const pl = CURATED_PLAYLISTS[Number(btn.dataset.playCurated)];
+    // إضافة شارة التجديد وزر تبديل المجموعة بجانب عنوان القسم
+    const plHead = plGrid.previousElementSibling;
+    if (plHead && !document.getElementById("curatedCycleMetaWrap")) {
+      const wrap = document.createElement("div");
+      wrap.id = "curatedCycleMetaWrap";
+      wrap.style.cssText = "display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap;";
+      wrap.innerHTML =
+        '<span class="badge-soft" id="curatedCycleBadge" style="font-size:0.74rem;">تتجدد كل 3 أيام • مجموعة ' + (activeBatch + 1) + '/' + batchCount + '</span>' +
+        '<button type="button" class="chip-btn" id="curatedNextBatchBtn" style="font-size:0.75rem;padding:4px 10px;">مجموعة أخرى ↻</button>';
+      plHead.insertBefore(wrap, plHead.lastElementChild);
+      document.getElementById("curatedNextBatchBtn").onclick = () => {
+        window.__tilawatCuratedShift = (Number(window.__tilawatCuratedShift || 0) + 1) % batchCount;
+        renderHomePage();
+      };
+    } else {
+      const bEl = document.getElementById("curatedCycleBadge");
+      if (bEl) bEl.textContent = "تتجدد كل " + CYCLE_DAYS + " أيام (متبقي " + remDays + " ي) • " + (activeBatch + 1) + "/" + batchCount;
+    }
+
+    plGrid.style.gridTemplateColumns = "repeat(auto-fit, minmax(230px, 1fr))";
+    plGrid.innerHTML = activePlaylists.map((pl) => {
       const rec = RECITERS.find((r) => r.id === pl.reciterId) || getActiveReciter();
-      const queue = pl.surahIds.map((sid) => buildSurahTrack(sid, rec)).filter(Boolean);
-      if (queue.length) {
-        playQueue(queue, 0);
-        showToast(`جاري تشغيل "${pl.title}"`);
-      }
+      return `
+      <div class="home-pl-card" style="background:${pl.mood || "var(--surface)"}; color:#f8f5ec; border-color:rgba(224,190,116,0.34); position:relative; overflow:hidden;">
+        <div style="display:flex;flex-direction:column;gap:7px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+            <span class="home-pl-badge" style="background:rgba(224,190,116,0.18);color:#f4d88c;padding:3px 9px;border-radius:999px;font-weight:800;">${pl.badge}</span>
+            <span style="font-size:0.72rem;color:rgba(248,245,236,0.72);font-weight:700;">${pl.surahIds.length} سور</span>
+          </div>
+          <div class="surah-name" style="color:#fffaf0;font-size:1.02rem;line-height:1.35;">${pl.title}</div>
+          <div class="surah-meta" style="color:rgba(248,245,236,0.78);font-size:0.8rem;line-height:1.55;">${pl.desc}</div>
+        </div>
+        <div class="home-pl-footer" style="margin-top:8px;padding-top:9px;border-top:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="display:flex;align-items:center;gap:7px;min-width:0;">
+            ${buildAvatarHtml(rec, "avatar-sm")}
+            <span style="font-size:0.76rem;color:#e7d5a5;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${rec.short}</span>
+          </div>
+          <button class="btn-primary" style="padding:6px 13px;font-size:0.8rem;background:linear-gradient(135deg,#eccd82,#b88b3a);color:#061b14;border:none;flex-shrink:0;" data-play-curated-id="${pl.id}">تشغيل ▶</button>
+        </div>
+      </div>`;
+    }).join("");
+
+    plGrid.querySelectorAll("[data-play-curated-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pl = CURATED_PLAYLISTS.find((x) => x.id === btn.dataset.playCuratedId);
+        if (!pl) return;
+        const rec = RECITERS.find((r) => r.id === pl.reciterId) || getActiveReciter();
+        const queue = pl.surahIds.map((sid) => buildSurahTrack(sid, rec)).filter(Boolean);
+        if (queue.length) {
+          playQueue(queue, 0);
+          showToast(`🎧 جاري تشغيل "${pl.title}" بصوت ${rec.short}`);
+        }
+      });
     });
-  });
+  }
 
   // --- 5: السور الأكثر استماعاً ---
   const mostWrap = document.getElementById("homeMostListenedList");
