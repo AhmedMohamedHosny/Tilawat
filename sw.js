@@ -1,4 +1,4 @@
-const APP_CACHE = "tilawat-app-shell-v116";
+const APP_CACHE = "tilawat-app-shell-v117";
 const FONTS_CACHE = "tilawat-mushaf-fonts-v1";
 const HADITH_CACHE = "tilawat-hadith-books-v1";
 const OTA_CACHE = "tilawat-ota-live-v1";
@@ -153,6 +153,8 @@ if (
 
   // تجاهل باقي الـ APIs الخارجية (تُدار تلقائياً عبر IndexedDB داخل الصفحات)
   if (url.origin !== self.location.origin) return;
+  // تجاهل جميع مسارات الـ API السحابية و version.json حتى لا يطابقها ignoreSearch بكاش مجلد آخر!
+  if (url.pathname.startsWith("/api/") || url.pathname.endsWith("/version.json")) return;
 
   // ج) فتح الصفحات (تنقّل المتصفح): محاولة شبكة سريعة ثم الكاش المخصص للصفحة فوراً
   if (req.mode === "navigate") {

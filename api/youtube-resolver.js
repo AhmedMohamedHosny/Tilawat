@@ -1,4 +1,4 @@
-// api/youtube-resolver.js — محرك يوتيوب المباشر لتبويب البودكاستات v115 (تعرّف تلقائي على الحلقات وقوائم التشغيل الكاملة + جلب مباشر بدون مفتاح مدفوع)
+// api/youtube-resolver.js — محرك يوتيوب المباشر لتبويب البودكاستات v117 (استخراج 100% لقوائم التشغيل درساً بدرس عبر 3 طرق + بحث مباشر)
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
 
 function decodeEntities(str) {
@@ -17,6 +17,7 @@ function getText(obj) {
   if (!obj) return "";
   if (typeof obj === "string") return obj;
   if (typeof obj.simpleText === "string") return obj.simpleText;
+  if (typeof obj.content === "string") return obj.content;
   if (Array.isArray(obj.runs)) return obj.runs.map((r) => r.text || "").join("");
   return "";
 }
@@ -27,7 +28,6 @@ function parseYouTubeUrl(raw) {
   let videoId = "";
   let playlistId = "";
 
-  // معرّف مباشر (فيديو 11 حرفاً أو قائمة تبدأ بـ PL/UU/OL/FL)
   if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return { videoId: s, playlistId: "" };
   if (/^(?:PL|UU|OLAK5uy_|FL|RD)[a-zA-Z0-9_-]{10,}$/.test(s)) return { videoId: "", playlistId: s };
 
@@ -79,21 +79,51 @@ async function fetchText(url, ms = 10000) {
   }
 }
 
+async function fetchInnertubeJson(endpoint, bodyObj, ms = 9500) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms);
+  try {
+    const res = await fetch("https://www.youtube.com/youtubei/v1/" + endpoint + "?prettyPrint=false", {
+      method: "POST",
+      signal: ctrl.signal,
+      headers: {
+        "Content-Type": "application/json",
+        "User-Agent": UA,
+        "Origin": "https://www.youtube.com",
+        "Referer": "https://www.youtube.com/",
+        "Accept-Language": "ar,en;q=0.8",
+        "X-YouTube-Client-Name": "1",
+        "X-YouTube-Client-Version": "2.20250501.00.00"
+      },
+      body: JSON.stringify({
+        context: {
+          client: {
+            clientName: "WEB",
+            clientVersion: "2.20250501.00.00",
+            hl: "ar",
+            gl: "EG"
+          }
+        },
+        ...bodyObj
+      })
+    });
+    clearTimeout(t);
+    return res.ok ? await res.json() : null;
+  } catch {
+    clearTimeout(t);
+    return null;
+  }
+}
+
 function extractYtInitialData(html) {
   if (!html) return null;
-  const markers = [
-    "var ytInitialData = ",
-    'window["ytInitialData"] = ',
-    "ytInitialData = "
-  ];
+  const markers = ["var ytInitialData = ", 'window["ytInitialData"] = ', "ytInitialData = "];
   for (const mk of markers) {
     const idx = html.indexOf(mk);
     if (idx === -1) continue;
     const start = html.indexOf("{", idx + mk.length);
     if (start === -1) continue;
-    let depth = 0;
-    let inStr = false;
-    let escNext = false;
+    let depth = 0, inStr = false, escNext = false;
     for (let i = start; i < html.length; i++) {
       const ch = html[i];
       if (escNext) { escNext = false; continue; }
@@ -129,13 +159,62 @@ function walkCollect(node, predicate, out, limit = 150) {
   }
 }
 
+function collectEpisodesFromData(data, episodes, seen, fallbackChannel) {
+  if (!data) return { title: "", channel: fallbackChannel || "" };
+  const title =
+    getText(data?.metadata?.playlistMetadataRenderer?.title) ||
+    getText(data?.header?.playlistHeaderRenderer?.title) ||
+    getText(data?.header?.pageHeaderRenderer?.pageTitle) ||
+    "";
+  let channel =
+    getText(data?.header?.playlistHeaderRenderer?.ownerText) ||
+    fallbackChannel ||
+    "";
+
+  const rawVideos = [];
+  walkCollect(
+    data,
+    (obj, out) => {
+      if (obj.playlistVideoRenderer && obj.playlistVideoRenderer.videoId) {
+        out.push(obj.playlistVideoRenderer);
+        return true;
+      }
+      if (obj.playlistPanelVideoRenderer && obj.playlistPanelVideoRenderer.videoId) {
+        out.push(obj.playlistPanelVideoRenderer);
+        return true;
+      }
+      return false;
+    },
+    rawVideos,
+    120
+  );
+
+  for (const v of rawVideos) {
+    const vid = String(v.videoId || "").trim();
+    if (!vid || seen.has(vid)) continue;
+    const vTitle = getText(v.title).trim();
+    if (!vTitle || /\[Private video\]|\[Deleted video\]|فيديو خاص|فيديو محذوف/i.test(vTitle)) continue;
+    seen.add(vid);
+    const vDur = getText(v.lengthText).trim();
+    const vChan = getText(v.shortBylineText).trim() || channel;
+    if (!channel && vChan) channel = vChan;
+    episodes.push({
+      videoId: vid,
+      title: vTitle,
+      duration: vDur,
+      channel: vChan,
+      thumbnail: "https://i.ytimg.com/vi/" + vid + "/mqdefault.jpg"
+    });
+  }
+  return { title, channel };
+}
+
 async function resolveSingleVideo(videoId) {
   const thumb = "https://i.ytimg.com/vi/" + videoId + "/hqdefault.jpg";
   let title = "";
   let channel = "";
   let duration = "";
 
-  // 1) واجهة oEmbed الرسمية من يوتيوب (سريعة ومضمونة 100%)
   const oembedRaw = await fetchText(
     "https://www.youtube.com/oembed?url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + videoId) + "&format=json",
     7500
@@ -148,7 +227,6 @@ async function resolveSingleVideo(videoId) {
     } catch {}
   }
 
-  // 2) جلب المدة أو العنوان البديل من صفحة الفيديو
   if (!title || !duration) {
     const html = await fetchText("https://www.youtube.com/watch?v=" + videoId + "&hl=ar", 8000);
     if (html) {
@@ -189,53 +267,27 @@ async function resolvePlaylist(playlistId, fallbackVideoId = "") {
   const episodes = [];
   const seen = new Set();
 
-  // 1) تحليل صفحة قائمة التشغيل الرسمية لاستخراج حتى 100+ حلقة بأسمائها ومدتها
-  const html = await fetchText("https://www.youtube.com/playlist?list=" + encodeURIComponent(playlistId) + "&hl=ar", 10500);
-  const data = extractYtInitialData(html);
-  if (data) {
-    title =
-      getText(data?.metadata?.playlistMetadataRenderer?.title) ||
-      getText(data?.header?.playlistHeaderRenderer?.title) ||
-      getText(data?.header?.pageHeaderRenderer?.pageTitle) ||
-      "";
-    channel =
-      getText(data?.header?.playlistHeaderRenderer?.ownerText) ||
-      "";
+  // الطبقة 1: واجهة YouTube Innertube Browse المباشرة (أسرع وأدق في جلب حتى 100 درس بالترتيب!)
+  const browseId = playlistId.startsWith("VL") ? playlistId : ("VL" + playlistId);
+  const innerData = await fetchInnertubeJson("browse", { browseId }, 9500);
+  if (innerData) {
+    const meta1 = collectEpisodesFromData(innerData, episodes, seen, channel);
+    if (meta1.title) title = meta1.title;
+    if (meta1.channel) channel = meta1.channel;
+  }
 
-    const rawVideos = [];
-    walkCollect(
-      data,
-      (obj, out) => {
-        if (obj.playlistVideoRenderer && obj.playlistVideoRenderer.videoId) {
-          out.push(obj.playlistVideoRenderer);
-          return true;
-        }
-        return false;
-      },
-      rawVideos,
-      120
-    );
-
-    for (const v of rawVideos) {
-      const vid = String(v.videoId || "").trim();
-      if (!vid || seen.has(vid)) continue;
-      const vTitle = getText(v.title).trim();
-      if (!vTitle || /\[Private video\]|\[Deleted video\]|فيديو خاص|فيديو محذوف/i.test(vTitle)) continue;
-      seen.add(vid);
-      const vDur = getText(v.lengthText).trim();
-      const vChan = getText(v.shortBylineText).trim() || channel;
-      if (!channel && vChan) channel = vChan;
-      episodes.push({
-        videoId: vid,
-        title: vTitle,
-        duration: vDur,
-        channel: vChan,
-        thumbnail: "https://i.ytimg.com/vi/" + vid + "/mqdefault.jpg"
-      });
+  // الطبقة 2: تحليل HTML صفحة قائمة التشغيل مباشرة إن لم ترجع الطبقة 1 حلقات
+  if (!episodes.length) {
+    const html = await fetchText("https://www.youtube.com/playlist?list=" + encodeURIComponent(playlistId) + "&hl=ar", 10000);
+    const data = extractYtInitialData(html);
+    if (data) {
+      const meta2 = collectEpisodesFromData(data, episodes, seen, channel);
+      if (!title && meta2.title) title = meta2.title;
+      if (!channel && meta2.channel) channel = meta2.channel;
     }
   }
 
-  // 2) خطة بديلة موثوقة: خلاصة YouTube RSS الرسمية لقائمة التشغيل
+  // الطبقة 3: خلاصة YouTube RSS الرسمية (احتياطي مضمون دائماً)
   if (!episodes.length) {
     const xml = await fetchText("https://www.youtube.com/feeds/videos.xml?playlist_id=" + encodeURIComponent(playlistId), 8500);
     if (xml && xml.includes("<entry>")) {
@@ -259,7 +311,7 @@ async function resolvePlaylist(playlistId, fallbackVideoId = "") {
         seen.add(vid);
         episodes.push({
           videoId: vid,
-          title: decodeEntities(titM ? titM[1] : "").trim() || ("حلقة " + (episodes.length + 1)),
+          title: decodeEntities(titM ? titM[1] : "").trim() || ("الدرس " + (episodes.length + 1)),
           duration: "",
           channel: decodeEntities(chM ? chM[1] : "").trim() || channel,
           thumbnail: "https://i.ytimg.com/vi/" + vid + "/mqdefault.jpg"
@@ -288,11 +340,19 @@ async function resolvePlaylist(playlistId, fallbackVideoId = "") {
 async function discoverYouTube(query, filterType = "all") {
   const q = String(query || "").trim();
   if (!q) return { ok: true, items: [] };
-  // sp=EgIQAw%253D%253D filters playlists only if requested
-  const spParam = filterType === "playlist" ? "&sp=EgIQAw%253D%253D" : "";
-  const url = "https://www.youtube.com/results?search_query=" + encodeURIComponent(q) + "&hl=ar&gl=EG" + spParam;
-  const html = await fetchText(url, 10000);
-  const data = extractYtInitialData(html);
+
+  // المحاولة 1: Innertube Search API (سريعة ودقيقة لكل مجلد على حدة)
+  const searchBody = { query: q };
+  if (filterType === "playlist") searchBody.params = "EgIQAw%3D%3D";
+  let data = await fetchInnertubeJson("search", searchBody, 9000);
+
+  // المحاولة 2: HTML Results fallback
+  if (!data) {
+    const spParam = filterType === "playlist" ? "&sp=EgIQAw%253D%253D" : "";
+    const url = "https://www.youtube.com/results?search_query=" + encodeURIComponent(q) + "&hl=ar&gl=EG" + spParam;
+    const html = await fetchText(url, 10000);
+    data = extractYtInitialData(html);
+  }
   if (!data) return { ok: true, items: [] };
 
   const items = [];
@@ -313,7 +373,7 @@ async function discoverYouTube(query, filterType = "all") {
           const ttl = getText(pr.title).trim();
           const ch = getText(pr.shortBylineText).trim() || getText(pr.longBylineText).trim();
           const cnt = Number(pr.videoCount || 0) || 0;
-          if (ttl && cnt >= 2) {
+          if (ttl && (cnt === 0 || cnt >= 2)) {
             out.push({
               type: "playlist",
               playlistId: pid,
@@ -321,7 +381,7 @@ async function discoverYouTube(query, filterType = "all") {
               title: ttl,
               channel: ch || "يوتيوب",
               episodeCount: cnt,
-              duration: cnt + " حلقة",
+              duration: cnt ? (cnt + " درس") : "قائمة تشغيل",
               thumbnail: tUrl
             });
           }
@@ -359,7 +419,6 @@ async function discoverYouTube(query, filterType = "all") {
           const ttl = getText(vr.title).trim();
           const ch = getText(vr.ownerText).trim() || getText(vr.longBylineText).trim();
           const dur = getText(vr.lengthText).trim();
-          // تجاهل الفيديوهات القصيرة جداً (أقل من 3 دقائق) للحفاظ على جودة البودكاست والدروس
           const durParts = dur.split(":").map(Number);
           const totalSec = durParts.length === 3
             ? durParts[0] * 3600 + durParts[1] * 60 + durParts[2]
@@ -384,7 +443,6 @@ async function discoverYouTube(query, filterType = "all") {
     24
   );
 
-  // ترتيب القوائم والحلقات بشكل متوازن
   const playlists = items.filter((x) => x.type === "playlist");
   const videos = items.filter((x) => x.type === "video");
   const mixed = [];
@@ -409,11 +467,10 @@ module.exports = async (req, res) => {
       const q = String(req.query?.q || "").trim();
       const filterType = String(req.query?.type || "all").trim().toLowerCase();
       const out = await discoverYouTube(q, filterType);
-      res.setHeader("Cache-Control", "s-maxage=3600, stale-while-revalidate=86400");
+      res.setHeader("Cache-Control", "s-maxage=1800, stale-while-revalidate=43200");
       return res.status(200).json(out);
     }
 
-    // action === "resolve"
     const rawUrl = String(req.query?.url || "").trim();
     const explicitList = String(req.query?.list || "").trim();
     const explicitVid = String(req.query?.v || "").trim();

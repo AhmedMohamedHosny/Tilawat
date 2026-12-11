@@ -1,54 +1,57 @@
-// js/core/podcasts-youtube-hub.js — v115: تبويب «بودكاستات» بالربط المباشر مع يوتيوب (حلقات + قوائم تشغيل كاملة + مجلدات المشرف + 5 مجلدات إسلامية جاهزة)
+// js/core/podcasts-youtube-hub.js — v117: تبويب «بودكاستات» (إصلاح جلب كل مجلد على حدة + فتح قوائم التشغيل درساً بدرس + تبويب «المخفي للمشرف» لإخفاء واستعادة أي فيديو أو قائمة للجميع)
 (function () {
   "use strict";
-  if (window.__TILAWAT_PODCASTS_HUB_V115__) return;
+  if (window.__TILAWAT_PODCASTS_HUB_V117__) return;
+  window.__TILAWAT_PODCASTS_HUB_V117__ = true;
   window.__TILAWAT_PODCASTS_HUB_V115__ = true;
 
   const API_BASE = (location.hostname === "tilawat-quran-eight.vercel.app" || location.hostname.endsWith(".vercel.app"))
     ? "/api/youtube-resolver"
     : "https://tilawat-quran-eight.vercel.app/api/youtube-resolver";
 
-  const CLOUD_CACHE_KEY = "tilawat_podcasts_catalog_v1";
-  const DISCOVER_CACHE_KEY = "tilawat_podcasts_discover_v1";
+  const CLOUD_CACHE_KEY = "tilawat_podcasts_catalog_v2";
+  const DISCOVER_CACHE_KEY = "tilawat_podcasts_discover_v2";
   const WATCHED_KEY = "tilawat_podcasts_watched_v1";
   const FAVS_KEY = "tilawat_podcasts_favs_v1";
 
-  // 5 مجلدات إسلامية جاهزة ومتنوعة تجلب من يوتيوب مباشرة وتقبل إضافات المشرف المخصصة
+  // مسح الكاش الملوّث من النسخة السابقة v115 تلقائياً حتى يجلب كل مجلد محتواه الحقيقي فوراً
+  try { localStorage.removeItem("tilawat_podcasts_discover_v1"); } catch {}
+
   const DEFAULT_FOLDERS = [
     {
       id: "seerah",
       name: "السيرة النبوية والشمائل",
       icon: "🕌",
       desc: "رحلة السيرة النبوية العطرة، غزوات النبي ﷺ، ومواقف الصحابة الكرام",
-      query: "بودكاست السيرة النبوية كاملة دروس قائمة تشغيل"
+      query: "السيرة النبوية كاملة دروس قائمة تشغيل"
     },
     {
       id: "tafsir",
       name: "تفسير وتدبّر القرآن",
       icon: "📖",
       desc: "مجالس التفسير الموضوعي وتدبّر السور والآيات بأسلوب ميسّر وماتع",
-      query: "بودكاست تفسير وتدبر القرآن الكريم دروس"
+      query: "تفسير القرآن الكريم تدبر السور دروس"
     },
     {
       id: "tazkiyah",
       name: "تزكية النفس والرقائق",
       icon: "🌿",
       desc: "دروس إصلاح القلب، الخشوع، التوكل، وعلاج الفتور والهموم اليومية",
-      query: "بودكاست تزكية النفس والرقائق اسلامي"
+      query: "تزكية النفس والرقائق وإصلاح القلوب دروس"
     },
     {
       id: "podcasts",
       name: "بودكاستات إسلامية هادفة",
       icon: "🎙️",
       desc: "حوارات بودكاست إسلامية وثقافية معاصرة (وعي، إيه المشكلة، ومجالس الفكر)",
-      query: "بودكاست وعي ايه المشكلة بودكاست اسلامي"
+      query: "بودكاست وعي بودكاست ايه المشكلة إسلامي"
     },
     {
       id: "fiqh_family",
       name: "الفقه وبناء الأسرة",
       icon: "⚖️",
       desc: "الفقه اليومي الميسّر، تربية الأبناء، وأسس البيت المسلم السعيد",
-      query: "بودكاست بناء الاسرة المسلمة والفقه الميسر"
+      query: "الفقه الميسر وبناء الأسرة المسلمة دروس"
     }
   ];
 
@@ -56,12 +59,13 @@
     mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1"/><path d="M12 18v4M8 22h8"/></svg>',
     play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>',
     folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>',
-    list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>',
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
     heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/></svg>',
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
     trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>',
+    ban: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="5.6" y1="5.6" x2="18.4" y2="18.4"/></svg>',
+    restore: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>',
     share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>',
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
     pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1h1V4H7v2h1a1 1 0 0 1 1 1z"/></svg>',
@@ -69,11 +73,17 @@
     ext: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>'
   };
 
-  // الحالة المحلية + السحابية
-  let cloudCatalog = { folders: null, items: [] };
+  let cloudCatalog = { folders: null, items: [], hiddenKeys: [], hiddenMeta: {} };
   try {
-    const saved = JSON.parse(localStorage.getItem(CLOUD_CACHE_KEY) || "null");
-    if (saved && typeof saved === "object") cloudCatalog = { folders: saved.folders || null, items: Array.isArray(saved.items) ? saved.items : [] };
+    const saved = JSON.parse(localStorage.getItem(CLOUD_CACHE_KEY) || localStorage.getItem("tilawat_podcasts_catalog_v1") || "null");
+    if (saved && typeof saved === "object") {
+      cloudCatalog = {
+        folders: Array.isArray(saved.folders) && saved.folders.length ? saved.folders : null,
+        items: Array.isArray(saved.items) ? saved.items : [],
+        hiddenKeys: Array.isArray(saved.hiddenKeys) ? saved.hiddenKeys : [],
+        hiddenMeta: (saved.hiddenMeta && typeof saved.hiddenMeta === "object") ? saved.hiddenMeta : {}
+      };
+    }
   } catch {}
 
   let discoverCache = {};
@@ -94,14 +104,14 @@
     if (Array.isArray(fv)) favItems = fv;
   } catch {}
 
-  let activeFolderId = "seerah"; // folderId | "all" | "favs"
+  const playlistEpisodesCache = new Map();
+
+  let activeFolderId = "seerah"; // folderId | "all" | "favs" | "admin_hidden"
   let searchFilter = "";
   let liveSearchMode = false;
   let liveSearchResults = [];
   let liveSearchLoading = false;
   let discoverLoadingFolder = "";
-
-  // حالة المشغّل الداخلي
   let activePlayer = null; // { item, episodes:[], epIndex:0, audioFocus:false, loadingPlaylist:false }
 
   function esc(s) {
@@ -117,13 +127,31 @@
     return window.__TILAWAT_PODCASTS_BRIDGE__ || null;
   }
   function getFolders() {
-    if (Array.isArray(cloudCatalog.folders) && cloudCatalog.folders.length > 0) {
-      return cloudCatalog.folders;
-    }
+    if (Array.isArray(cloudCatalog.folders) && cloudCatalog.folders.length > 0) return cloudCatalog.folders;
     return DEFAULT_FOLDERS;
   }
   function getItems() {
     return Array.isArray(cloudCatalog.items) ? cloudCatalog.items : [];
+  }
+  function getHiddenKeys() {
+    return Array.isArray(cloudCatalog.hiddenKeys) ? cloudCatalog.hiddenKeys : [];
+  }
+  function getHiddenMeta() {
+    return (cloudCatalog.hiddenMeta && typeof cloudCatalog.hiddenMeta === "object") ? cloudCatalog.hiddenMeta : {};
+  }
+  function getContentKey(it) {
+    if (!it) return "";
+    if (it.playlistId) return "pl:" + String(it.playlistId).trim();
+    if (it.videoId) return "v:" + String(it.videoId).trim();
+    return "";
+  }
+  function isItemHidden(it) {
+    const k = getContentKey(it);
+    if (!k) return false;
+    const set = new Set(getHiddenKeys());
+    if (set.has(k)) return true;
+    if (it.videoId && set.has("v:" + String(it.videoId).trim())) return true;
+    return false;
   }
   function saveWatched() {
     try { localStorage.setItem(WATCHED_KEY, JSON.stringify(Array.from(watchedSet).slice(-400))); } catch {}
@@ -132,12 +160,13 @@
     try { localStorage.setItem(FAVS_KEY, JSON.stringify(favItems.slice(0, 120))); } catch {}
   }
   function isFavItem(it) {
-    const key = it.playlistId ? ("pl:" + it.playlistId) : ("v:" + it.videoId);
-    return favItems.some((x) => (x.playlistId ? ("pl:" + x.playlistId) : ("v:" + x.videoId)) === key);
+    const key = getContentKey(it);
+    return key ? favItems.some((x) => getContentKey(x) === key) : false;
   }
   function toggleFavItem(it) {
-    const key = it.playlistId ? ("pl:" + it.playlistId) : ("v:" + it.videoId);
-    const idx = favItems.findIndex((x) => (x.playlistId ? ("pl:" + x.playlistId) : ("v:" + x.videoId)) === key);
+    const key = getContentKey(it);
+    if (!key) return;
+    const idx = favItems.findIndex((x) => getContentKey(x) === key);
     if (idx >= 0) {
       favItems.splice(idx, 1);
       notify("تمت الإزالة من المفضلة");
@@ -193,18 +222,20 @@
 
   async function resolveYouTubeRemote(urlStr, preferMode = "") {
     try {
-      const u = API_BASE + "?action=resolve&url=" + encodeURIComponent(urlStr) + (preferMode ? ("&prefer=" + preferMode) : "");
+      const parsed = parseYtUrlClient(urlStr);
+      const qs = parsed.playlistId && preferMode !== "video"
+        ? ("?action=resolve&list=" + encodeURIComponent(parsed.playlistId) + (parsed.videoId ? ("&v=" + encodeURIComponent(parsed.videoId)) : ""))
+        : ("?action=resolve&url=" + encodeURIComponent(urlStr) + (preferMode ? ("&prefer=" + preferMode) : ""));
       const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 14000);
-      const res = await fetch(u, { signal: ctrl.signal });
+      const t = setTimeout(() => ctrl.abort(), 14500);
+      const res = await fetch(API_BASE + qs, { signal: ctrl.signal, cache: "no-store" });
       clearTimeout(t);
       if (res.ok) {
         const j = await res.json();
-        if (j && j.ok) return j;
+        if (j && j.ok && (j.type === "playlist" || j.type === "video")) return j;
       }
     } catch {}
 
-    // خطة احتياطية فورية محلية عبر oEmbed الرسمي من يوتيوب للروابط الفردية
     const parsed = parseYtUrlClient(urlStr);
     if (parsed.playlistId && preferMode !== "video") {
       return {
@@ -247,8 +278,8 @@
   async function ensureDiscoverForFolder(folder, forceRefresh = false) {
     if (!folder || !folder.query) return;
     const cached = discoverCache[folder.id];
-    const FRESH_MS = 6 * 3600 * 1000; // 6 ساعات
-    if (!forceRefresh && cached && Array.isArray(cached.items) && cached.items.length && (Date.now() - (cached.ts || 0)) < FRESH_MS) {
+    const FRESH_MS = 6 * 3600 * 1000;
+    if (!forceRefresh && cached && cached.q === folder.query && Array.isArray(cached.items) && cached.items.length && (Date.now() - (cached.ts || 0)) < FRESH_MS) {
       return;
     }
     if (discoverLoadingFolder === folder.id) return;
@@ -256,18 +287,19 @@
     renderPodcastsView();
     try {
       const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 14000);
-      const res = await fetch(API_BASE + "?action=discover&q=" + encodeURIComponent(folder.query), { signal: ctrl.signal });
+      const t = setTimeout(() => ctrl.abort(), 14500);
+      const url = API_BASE + "?action=discover&fid=" + encodeURIComponent(folder.id) + "&q=" + encodeURIComponent(folder.query);
+      const res = await fetch(url, { signal: ctrl.signal, cache: "no-store" });
       clearTimeout(t);
       if (res.ok) {
         const j = await res.json();
         if (j && Array.isArray(j.items)) {
-          discoverCache[folder.id] = { ts: Date.now(), items: j.items };
+          discoverCache[folder.id] = { ts: Date.now(), q: folder.query, items: j.items };
           try { localStorage.setItem(DISCOVER_CACHE_KEY, JSON.stringify(discoverCache)); } catch {}
         }
       }
     } catch {}
-    discoverLoadingFolder = "";
+    if (discoverLoadingFolder === folder.id) discoverLoadingFolder = "";
     renderPodcastsView();
   }
 
@@ -280,8 +312,8 @@
     renderPodcastsView();
     try {
       const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 14000);
-      const res = await fetch(API_BASE + "?action=discover&q=" + encodeURIComponent(query), { signal: ctrl.signal });
+      const t = setTimeout(() => ctrl.abort(), 14500);
+      const res = await fetch(API_BASE + "?action=discover&q=" + encodeURIComponent(query), { signal: ctrl.signal, cache: "no-store" });
       clearTimeout(t);
       if (res.ok) {
         const j = await res.json();
@@ -292,15 +324,17 @@
     renderPodcastsView();
   }
 
-  // ================= حفظ التحديثات السحابية للمشرف =================
+  // ================= حفظ التحديثات السحابية للمشرف (المجلدات + الإضافات + قائمة المخفي) =================
   async function persistCatalogToCloud(nextCatalog, okMsg) {
     const api = getApi();
     if (!api || typeof api.savePodcastsCatalog !== "function") {
       return notify("جسر الحفظ السحابي غير جاهز.");
     }
     const cleanPayload = {
-      folders: Array.isArray(nextCatalog.folders) && nextCatalog.folders.length ? nextCatalog.folders : DEFAULT_FOLDERS,
-      items: Array.isArray(nextCatalog.items) ? nextCatalog.items : []
+      folders: Array.isArray(nextCatalog.folders) && nextCatalog.folders.length ? nextCatalog.folders : getFolders(),
+      items: Array.isArray(nextCatalog.items) ? nextCatalog.items : getItems(),
+      hiddenKeys: Array.isArray(nextCatalog.hiddenKeys) ? nextCatalog.hiddenKeys : getHiddenKeys(),
+      hiddenMeta: (nextCatalog.hiddenMeta && typeof nextCatalog.hiddenMeta === "object") ? nextCatalog.hiddenMeta : getHiddenMeta()
     };
     await api.savePodcastsCatalog(cleanPayload);
     cloudCatalog = cleanPayload;
@@ -309,24 +343,58 @@
     if (okMsg) notify(okMsg);
   }
 
+  async function adminHideContentItem(it) {
+    if (!isAdmin() || !it) return;
+    const key = getContentKey(it);
+    if (!key) return;
+    const nextKeys = Array.from(new Set([key, ...getHiddenKeys()]));
+    const nextMeta = { ...getHiddenMeta() };
+    nextMeta[key] = {
+      key,
+      type: it.type || (it.playlistId ? "playlist" : "video"),
+      videoId: it.videoId || "",
+      playlistId: it.playlistId || "",
+      title: it.title || key,
+      channel: it.channel || "يوتيوب",
+      thumbnail: it.thumbnail || (it.videoId ? ("https://i.ytimg.com/vi/" + it.videoId + "/hqdefault.jpg") : ""),
+      hiddenAt: Date.now()
+    };
+    // لو كان هذا العنصر مشغّلاً حالياً -> نغلقه فوراً
+    if (activePlayer && getContentKey(activePlayer.item) === key) activePlayer = null;
+    // لو كان مضافاً في مختارات المشرف أيضاً نزيله
+    const nextItems = getItems().filter((x) => getContentKey(x) !== key);
+    await persistCatalogToCloud(
+      { folders: getFolders(), items: nextItems, hiddenKeys: nextKeys, hiddenMeta: nextMeta },
+      "🚫 تم إخفاء المحتوى عن جميع المستخدمين بنجاح ✓"
+    );
+  }
+
+  async function adminUnhideContentKey(key) {
+    if (!isAdmin() || !key) return;
+    const nextKeys = getHiddenKeys().filter((k) => k !== key);
+    const nextMeta = { ...getHiddenMeta() };
+    delete nextMeta[key];
+    await persistCatalogToCloud(
+      { folders: getFolders(), items: getItems(), hiddenKeys: nextKeys, hiddenMeta: nextMeta },
+      "↩️ تم استعادة المحتوى وإظهاره مجدداً للجميع ✓"
+    );
+  }
+
   async function adminQuickPinLiveItem(item, targetFolderId) {
     if (!isAdmin()) return;
-    const fId = targetFolderId && !["all", "favs"].includes(targetFolderId) ? targetFolderId : getFolders()[0].id;
+    const fId = targetFolderId && !["all", "favs", "admin_hidden"].includes(targetFolderId) ? targetFolderId : getFolders()[0].id;
     let episodes = Array.isArray(item.episodes) ? item.episodes : [];
     let epCount = item.episodeCount || episodes.length || 0;
-    if (item.type === "playlist" && item.playlistId && !episodes.length) {
-      notify("⏳ جاري جلب حلقات القائمة لتثبيتها في المجلد...");
+    if ((item.type === "playlist" || item.playlistId) && item.playlistId && !episodes.length) {
+      notify("⏳ جاري جلب جميع دروس القائمة لتثبيتها في المجلد...");
       const resolved = await resolveYouTubeRemote("https://www.youtube.com/playlist?list=" + item.playlistId);
       if (resolved && resolved.ok && Array.isArray(resolved.episodes)) {
-        episodes = resolved.episodes.slice(0, 80);
+        episodes = resolved.episodes.slice(0, 90);
         epCount = resolved.episodeCount || episodes.length;
       }
     }
     const items = [...getItems()];
-    const dup = items.some((x) =>
-      x.folderId === fId &&
-      ((item.playlistId && x.playlistId === item.playlistId) || (item.videoId && !item.playlistId && x.videoId === item.videoId))
-    );
+    const dup = items.some((x) => x.folderId === fId && getContentKey(x) === getContentKey(item));
     if (dup) return notify("هذا المحتوى مثبّت بالفعل في هذا المجلد ✓");
 
     items.unshift({
@@ -337,7 +405,7 @@
       playlistId: item.playlistId || "",
       title: item.title || "بودكاست",
       channel: item.channel || "يوتيوب",
-      duration: item.duration || (epCount ? (epCount + " حلقة") : ""),
+      duration: item.duration || (epCount ? (epCount + " درس") : ""),
       thumbnail: item.thumbnail || (item.videoId ? ("https://i.ytimg.com/vi/" + item.videoId + "/hqdefault.jpg") : ""),
       episodeCount: epCount,
       episodes: episodes.map((e) => ({ videoId: e.videoId, title: e.title, duration: e.duration || "" })),
@@ -347,39 +415,61 @@
     await persistCatalogToCloud({ folders: getFolders(), items }, "📌 تم تثبيت البودكاست في المجلد ونشره للجميع ✓");
   }
 
-  // ================= تشغيل حلقة أو قائمة تشغيل داخل التطبيق =================
+  // ================= تشغيل حلقة أو قائمة تشغيل كاملة درساً بدرس =================
+  async function loadPlaylistEpisodesIntoPlayer(item, force = false) {
+    if (!item || !item.playlistId) return;
+    if (!force && playlistEpisodesCache.has(item.playlistId)) {
+      const eps = playlistEpisodesCache.get(item.playlistId);
+      if (activePlayer && activePlayer.item === item) {
+        activePlayer.episodes = eps;
+        activePlayer.loadingPlaylist = false;
+        if (!item.videoId && eps[0]) item.videoId = eps[0].videoId;
+        renderPodcastsView();
+      }
+      return;
+    }
+    if (activePlayer && activePlayer.item === item) {
+      activePlayer.loadingPlaylist = true;
+      renderPodcastsView();
+    }
+    const res = await resolveYouTubeRemote("https://www.youtube.com/playlist?list=" + item.playlistId);
+    if (activePlayer && activePlayer.item === item) {
+      activePlayer.loadingPlaylist = false;
+      if (res && res.ok && Array.isArray(res.episodes) && res.episodes.length) {
+        const cleanEps = res.episodes.filter((ep) => ep && ep.videoId && !isItemHidden({ videoId: ep.videoId }));
+        playlistEpisodesCache.set(item.playlistId, cleanEps);
+        activePlayer.episodes = cleanEps;
+        if (!item.videoId && cleanEps[0]) item.videoId = cleanEps[0].videoId;
+        if (cleanEps[0]?.videoId) { watchedSet.add(cleanEps[0].videoId); saveWatched(); }
+      }
+      renderPodcastsView();
+    }
+  }
+
   async function openPodcastPlayer(item) {
     if (!item) return;
-    // إيقاف مشغّل القرآن الرئيسي حتى لا يتداخل صوتان
     const mainAudio = document.getElementById("audioElement");
     if (mainAudio && !mainAudio.paused) { try { mainAudio.pause(); } catch {} }
 
     const isPl = item.type === "playlist" || Boolean(item.playlistId);
-    const cachedEps = Array.isArray(item.episodes) ? item.episodes : [];
+    const savedEps = Array.isArray(item.episodes) && item.episodes.length
+      ? item.episodes.filter((ep) => ep && ep.videoId && !isItemHidden({ videoId: ep.videoId }))
+      : (item.playlistId && playlistEpisodesCache.has(item.playlistId) ? playlistEpisodesCache.get(item.playlistId) : []);
 
     activePlayer = {
       item,
-      episodes: cachedEps,
+      episodes: savedEps,
       epIndex: 0,
       audioFocus: false,
-      loadingPlaylist: isPl && !cachedEps.length
+      loadingPlaylist: isPl && !savedEps.length
     };
-    if (item.videoId) { watchedSet.add(item.videoId); saveWatched(); }
+    const firstVid = (savedEps[0] && savedEps[0].videoId) || item.videoId || "";
+    if (firstVid) { watchedSet.add(firstVid); saveWatched(); }
     renderPodcastsView();
     window.scrollTo({ top: 0, behavior: "smooth" });
 
-    // إذا كانت قائمة تشغيل ولم تُحفظ حلقاتها بعد -> نجلب كل الحلقات فوراً من يوتيوب!
-    if (isPl && item.playlistId && !cachedEps.length) {
-      const res = await resolveYouTubeRemote("https://www.youtube.com/playlist?list=" + item.playlistId);
-      if (activePlayer && activePlayer.item === item) {
-        activePlayer.loadingPlaylist = false;
-        if (res && res.ok && Array.isArray(res.episodes) && res.episodes.length) {
-          activePlayer.episodes = res.episodes;
-          if (!item.videoId && res.episodes[0]) item.videoId = res.episodes[0].videoId;
-          if (res.episodes[0]?.videoId) { watchedSet.add(res.episodes[0].videoId); saveWatched(); }
-        }
-        renderPodcastsView();
-      }
+    if (isPl && item.playlistId && !savedEps.length) {
+      loadPlaylistEpisodesIntoPlayer(item, false);
     }
   }
 
@@ -403,7 +493,7 @@
     return "";
   }
 
-  // ================= التنسيقات النظيفة الفاخرة =================
+  // ================= التنسيقات =================
   function injectStyles() {
     if (document.getElementById("tilawatPodcastsCss")) return;
     const css = [
@@ -425,12 +515,11 @@
       "  background: color-mix(in srgb, var(--bg) 48%, var(--surface)); color: var(--text); transition: transform 0.12s ease;",
       "}",
       ".pod-btn:active { transform: scale(0.96); }",
+      ".pod-btn:disabled { opacity: 0.45; cursor: not-allowed; }",
       ".pod-btn svg { width: 15px; height: 15px; }",
       ".pod-btn.gold { background: linear-gradient(135deg, #eccd82, #b88b3a); color: #061b14; border-color: transparent; }",
       ".pod-btn.emerald { background: linear-gradient(135deg, #10b981, #047857); color: #fff; border-color: transparent; }",
-      ".pod-btn.danger { background: rgba(239,68,68,0.14); border-color: rgba(239,68,68,0.4); color: #f87171; }",
-      "",
-      "/* === شبكة المجلدات === */",
+      ".pod-btn.danger { background: rgba(239,68,68,0.14); border-color: rgba(239,68,68,0.42); color: #f87171; }",
       ".pod-folders-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 9px; }",
       ".pod-folder-card {",
       "  padding: 12px 13px; border-radius: 16px; cursor: pointer; text-align: right; font-family: inherit;",
@@ -449,8 +538,6 @@
       ".pod-folder-name { font-size: 0.86rem; font-weight: 800; color: var(--text); }",
       ".pod-folder-card.active .pod-folder-name { color: var(--gold, #e0be74); }",
       ".pod-folder-desc { font-size: 0.72rem; color: var(--muted); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }",
-      "",
-      "/* === مشغّل يوتيوب المدمج الفاخر === */",
       ".pod-player-box {",
       "  border-radius: 20px; overflow: hidden;",
       "  background: var(--surface); border: 1.5px solid color-mix(in srgb, var(--gold, #d4af64) 52%, var(--border));",
@@ -460,17 +547,16 @@
       ".pod-video-frame-wrap.audio-focus { aspect-ratio: auto; height: 92px; }",
       ".pod-video-frame-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }",
       ".pod-player-meta { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }",
-      ".pod-ep-list { max-height: 310px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px dashed var(--border); }",
+      ".pod-ep-list { max-height: 340px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px dashed var(--border); }",
       ".pod-ep-row {",
       "  padding: 9px 11px; border-radius: 12px; border: 1px solid var(--border); cursor: pointer;",
       "  background: color-mix(in srgb, var(--bg) 52%, var(--surface));",
       "  display: flex; align-items: center; justify-content: space-between; gap: 9px; text-align: right; font-family: inherit; color: var(--text);",
       "}",
-      ".pod-ep-row.active { border-color: #10b981; background: rgba(16,185,129,0.14); }",
-      ".pod-ep-num { width: 24px; height: 24px; border-radius: 8px; flex-shrink: 0; background: rgba(224,190,116,0.16); color: var(--gold, #e0be74); font-size: 0.72rem; font-weight: 900; display: grid; place-items: center; }",
+      ".pod-ep-row:hover { border-color: color-mix(in srgb, var(--gold, #d4af64) 55%, var(--border)); }",
+      ".pod-ep-row.active { border-color: #10b981; background: rgba(16,185,129,0.16); }",
+      ".pod-ep-num { width: 26px; height: 26px; border-radius: 8px; flex-shrink: 0; background: rgba(224,190,116,0.16); color: var(--gold, #e0be74); font-size: 0.72rem; font-weight: 900; display: grid; place-items: center; }",
       ".pod-ep-row.active .pod-ep-num { background: #10b981; color: #fff; }",
-      "",
-      "/* === بطاقات البودكاست والسلاسل === */",
       ".pod-sec-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }",
       ".pod-sec-hd h3 { margin: 0; font-family: 'Amiri', serif; font-size: 1.2rem; color: var(--gold, #e0be74); }",
       ".pod-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 13px; }",
@@ -495,8 +581,7 @@
       ".pod-card-title { margin: 0; font-size: 0.89rem; font-weight: 800; line-height: 1.5; color: var(--text); cursor: pointer; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }",
       ".pod-card-sub { font-size: 0.75rem; color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 6px; }",
       ".pod-card-acts { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding-top: 6px; border-top: 1px dashed var(--border); }",
-      "",
-      "/* === نوافذ المشرف المنبثقة === */",
+      ".pod-hidden-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 11px 13px; border-radius: 15px; background: var(--surface); border: 1px solid rgba(239,68,68,0.34); }",
       ".pod-modal-bg { position: fixed; inset: 0; z-index: 9890; background: rgba(2,10,8,0.82); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; padding: 14px; direction: rtl; }",
       ".pod-modal-bg.hidden { display: none !important; }",
       ".pod-modal { width: min(560px, 100%); max-height: 88vh; overflow-y: auto; padding: 18px; border-radius: 22px; background: var(--surface, #0c1f19); color: var(--text); border: 1.5px solid color-mix(in srgb, var(--gold, #d4af64) 50%, var(--border)); box-shadow: 0 24px 62px rgba(0,0,0,0.65); display: flex; flex-direction: column; gap: 12px; }",
@@ -508,7 +593,7 @@
     document.head.appendChild(st);
   }
 
-  // ================= نافذة المشرف: إضافة حلقة أو قائمة تشغيل كاملة من يوتيوب =================
+  // ================= نافذة المشرف: إضافة حلقة أو قائمة تشغيل =================
   function openAdminAddYouTubeModal(presetFolderId) {
     if (!isAdmin()) return notify("هذه اللوحة متاحة لحساب المشرف فقط.");
     let bg = document.getElementById("podAdminModalBg");
@@ -519,7 +604,7 @@
     }
 
     const folders = getFolders();
-    const defFolder = presetFolderId && !["all", "favs"].includes(presetFolderId) ? presetFolderId : folders[0].id;
+    const defFolder = presetFolderId && !["all", "favs", "admin_hidden"].includes(presetFolderId) ? presetFolderId : folders[0].id;
     let resolvedData = null;
 
     const sheet = document.getElementById("podAdminModalSheet");
@@ -528,7 +613,7 @@
       '  <h3 style="margin:0;font-size:1.02rem;color:var(--gold);">🎙️ إضافة حلقة أو قائمة تشغيل من يوتيوب</h3>',
       '  <button type="button" class="pod-btn" id="podAdmCloseBtn" style="min-height:32px;padding:4px 9px;">' + SVG.close + '</button>',
       '</div>',
-      '<p style="margin:0;font-size:0.79rem;color:var(--muted);line-height:1.65;">الصق رابط أي <strong>حلقة يوتيوب</strong> أو <strong>قائمة تشغيل كاملة (Playlist)</strong> وسيتعرف التطبيق تلقائياً على العنوان، القناة، الغلاف، وجميع حلقات القائمة!</p>',
+      '<p style="margin:0;font-size:0.79rem;color:var(--muted);line-height:1.65;">الصق رابط أي <strong>حلقة يوتيوب</strong> أو <strong>قائمة تشغيل كاملة (Playlist)</strong> وسيتعرف التطبيق تلقائياً على العنوان والقناة وجميع الدروس بالترتيب!</p>',
       '<div style="display:flex;gap:7px;flex-wrap:wrap;">',
       '  <input type="url" id="podAdmUrlInp" class="pod-inp" style="flex:1;min-width:210px;direction:ltr;" placeholder="https://youtube.com/playlist?list=PL... أو https://youtu.be/..." />',
       '  <button type="button" class="pod-btn gold" id="podAdmDetectBtn">' + SVG.search + '<span>تعرّف وجلب</span></button>',
@@ -563,14 +648,12 @@
       const prevBox = document.getElementById("podAdmPreviewBox");
       if (!urlVal) return notify("الصق رابط يوتيوب أولاً.");
       const parsed = parseYtUrlClient(urlVal);
-      if (!parsed.videoId && !parsed.playlistId) {
-        return notify("الرابط غير صالح — الصق رابط حلقة أو قائمة تشغيل يوتيوب.");
-      }
+      if (!parsed.videoId && !parsed.playlistId) return notify("الرابط غير صالح — الصق رابط حلقة أو قائمة تشغيل يوتيوب.");
 
       stEl.style.display = "block";
       stEl.textContent = parsed.playlistId
-        ? "⏳ تم التعرف على قائمة تشغيل كاملة — جاري جلب عنوان القائمة وجميع الحلقات من يوتيوب..."
-        : "⏳ تم التعرف على حلقة يوتيوب — جاري جلب البيانات...";
+        ? "⏳ جاري جلب عنوان القائمة وجميع الدروس بالترتيب من يوتيوب..."
+        : "⏳ جاري جلب بيانات الحلقة من يوتيوب...";
 
       const res = await resolveYouTubeRemote(urlVal);
       if (!res || !res.ok) {
@@ -580,13 +663,13 @@
 
       resolvedData = res;
       stEl.textContent = res.type === "playlist"
-        ? ("✅ تم التعرف على قائمة التشغيل بنجاح (" + (res.episodes?.length || 0) + " حلقة جاهزة للنشر)!")
-        : "✅ تم التعرف على الحلقة بنجاح وجلب الغلاف والعنوان!";
+        ? ("✅ تم جلب قائمة التشغيل بنجاح (" + (res.episodes?.length || 0) + " درس جاهز للنشر)!")
+        : "✅ تم جلب بيانات الحلقة بنجاح!";
 
       document.getElementById("podAdmPrevImg").src = res.thumbnail || "";
       document.getElementById("podAdmPrevType").textContent = res.type === "playlist" ? "قائمة تشغيل كاملة 📋" : "حلقة مفردة 🎙️";
       document.getElementById("podAdmPrevEpCnt").textContent = res.type === "playlist"
-        ? ((res.episodes?.length ? (res.episodes.length + " حلقة تم جلبها تلقائياً") : "ستعمل القائمة بالكامل عبر مشغّل يوتيوب"))
+        ? ((res.episodes?.length ? (res.episodes.length + " درس تم جلبهم تلقائياً") : "قائمة تشغيل يوتيوب"))
         : (res.duration ? ("المدة: " + res.duration) : "جاهزة للتشغيل الفوري");
       document.getElementById("podAdmTitleInp").value = res.title || "";
       document.getElementById("podAdmChanInp").value = res.channel || "";
@@ -595,7 +678,7 @@
       if (res.type === "playlist" && Array.isArray(res.episodes) && res.episodes.length) {
         epBox.innerHTML = res.episodes.slice(0, 12).map((ep, i) =>
           '<div>' + (i + 1) + '. ' + esc(ep.title) + (ep.duration ? (' (' + esc(ep.duration) + ')') : '') + '</div>'
-        ).join("") + (res.episodes.length > 12 ? ('<div style="color:var(--gold);">+ ' + (res.episodes.length - 12) + ' حلقة أخرى...</div>') : '');
+        ).join("") + (res.episodes.length > 12 ? ('<div style="color:var(--gold);">+ ' + (res.episodes.length - 12) + ' درس آخر...</div>') : '');
       } else {
         epBox.innerHTML = "";
       }
@@ -611,7 +694,7 @@
       const channel = document.getElementById("podAdmChanInp").value.trim() || resolvedData.channel || "يوتيوب";
       const folderId = document.getElementById("podAdmFolderSel").value;
       const eps = Array.isArray(resolvedData.episodes)
-        ? resolvedData.episodes.slice(0, 90).map((e) => ({ videoId: e.videoId, title: e.title, duration: e.duration || "" }))
+        ? resolvedData.episodes.slice(0, 95).map((e) => ({ videoId: e.videoId, title: e.title, duration: e.duration || "" }))
         : [];
 
       const newItem = {
@@ -622,18 +705,20 @@
         playlistId: resolvedData.playlistId || "",
         title,
         channel,
-        duration: resolvedData.duration || (eps.length ? (eps.length + " حلقة") : ""),
+        duration: resolvedData.duration || (eps.length ? (eps.length + " درس") : ""),
         thumbnail: resolvedData.thumbnail || "",
         episodeCount: resolvedData.episodeCount || eps.length || 0,
         episodes: eps,
         addedAt: Date.now()
       };
 
+      const k = getContentKey(newItem);
+      const nextHiddenKeys = getHiddenKeys().filter((hk) => hk !== k);
       const btn = document.getElementById("podAdmSaveBtn");
       btn.disabled = true;
       try {
         await persistCatalogToCloud(
-          { folders: getFolders(), items: [newItem, ...getItems()] },
+          { folders: getFolders(), items: [newItem, ...getItems()], hiddenKeys: nextHiddenKeys },
           "✅ تم نشر البودكاست في المجلد المختار لجميع المستخدمين ✓"
         );
         activeFolderId = folderId;
@@ -650,7 +735,7 @@
     bg.classList.remove("hidden");
   }
 
-  // ================= نافذة المشرف: إدارة المجلدات (إضافة / تعديل / حذف) =================
+  // ================= نافذة المشرف: إدارة المجلدات =================
   function openAdminFoldersModal() {
     if (!isAdmin()) return notify("هذه اللوحة متاحة لحساب المشرف فقط.");
     let bg = document.getElementById("podAdminModalBg");
@@ -685,7 +770,7 @@
       '    <input type="text" id="podNewFldName" class="pod-inp" style="flex:1;" placeholder="اسم المجلد (مثال: قصص الصحابة، العقيدة...)" required />',
       '  </div>',
       '  <input type="text" id="podNewFldDesc" class="pod-inp" placeholder="وصف مختصر للمجلد..." />',
-      '  <input type="text" id="podNewFldQuery" class="pod-inp" placeholder="كلمة بحث يوتيوب التلقائية للمجلد (اختياري — لجلب محتوى تلقائي من يوتيوب)" />',
+      '  <input type="text" id="podNewFldQuery" class="pod-inp" placeholder="كلمة بحث يوتيوب التلقائية للمجلد (اختياري)" />',
       '  <button type="submit" class="pod-btn gold">' + SVG.plus + '<span>إضافة المجلد للجميع</span></button>',
       '</form>'
     ].join("\n");
@@ -710,7 +795,7 @@
       if (!name) return;
       const icon = document.getElementById("podNewFldIco").value.trim() || "🎙️";
       const desc = document.getElementById("podNewFldDesc").value.trim() || ("مجلد " + name);
-      const query = document.getElementById("podNewFldQuery").value.trim() || ("بودكاست " + name + " اسلامي");
+      const query = document.getElementById("podNewFldQuery").value.trim() || ("بودكاست " + name + " إسلامي");
       const newFld = { id: "fld_" + Date.now().toString(36), name, icon, desc, query };
       await persistCatalogToCloud({ folders: [...folders, newFld], items: getItems() }, "✅ تم إنشاء المجلد الجديد بنجاح ✓");
       activeFolderId = newFld.id;
@@ -727,7 +812,7 @@
     const watched = it.videoId && watchedSet.has(it.videoId);
     const thumb = it.thumbnail || (it.videoId ? ("https://i.ytimg.com/vi/" + it.videoId + "/hqdefault.jpg") : "");
     const dataPrefix = isLiveCard ? "live" : "saved";
-    const durLbl = it.duration || (isPl && it.episodeCount ? (it.episodeCount + " حلقة") : "");
+    const durLbl = it.duration || (isPl && it.episodeCount ? (it.episodeCount + " درس") : "");
 
     return '<article class="pod-card">' +
       '<div class="pod-thumb" data-pod-play="' + dataPrefix + ":" + idx + '">' +
@@ -745,9 +830,10 @@
           '</div>' +
         '</div>' +
         '<div class="pod-card-acts">' +
-          '<button type="button" class="pod-btn gold" style="flex:1;min-height:32px;padding:4px 10px;font-size:0.75rem;" data-pod-play="' + dataPrefix + ":" + idx + '">' + SVG.play + '<span>' + (isPl ? "فتح القائمة" : "استماع الآن") + '</span></button>' +
+          '<button type="button" class="pod-btn gold" style="flex:1;min-height:32px;padding:4px 10px;font-size:0.75rem;" data-pod-play="' + dataPrefix + ":" + idx + '">' + SVG.play + '<span>' + (isPl ? "فتح الدروس" : "استماع الآن") + '</span></button>' +
           '<button type="button" class="pod-btn" style="min-height:32px;padding:4px 9px;' + (fav ? "color:#ef4444;border-color:rgba(239,68,68,0.45);" : "") + '" data-pod-fav="' + dataPrefix + ":" + idx + '" title="حفظ في المفضلة">' + SVG.heart + '</button>' +
-          (isAdm && isLiveCard ? '<button type="button" class="pod-btn emerald" style="min-height:32px;padding:4px 9px;font-size:0.73rem;" data-pod-pin="' + idx + '" title="تثبيت في هذا المجلد للجميع">' + SVG.pin + '<span>تثبيت</span></button>' : '') +
+          (isAdm && isLiveCard ? '<button type="button" class="pod-btn emerald" style="min-height:32px;padding:4px 8px;font-size:0.72rem;" data-pod-pin="' + idx + '" title="تثبيت في هذا المجلد للجميع">' + SVG.pin + '<span>تثبيت</span></button>' : '') +
+          (isAdm && isLiveCard ? '<button type="button" class="pod-btn danger" style="min-height:32px;padding:4px 8px;font-size:0.72rem;" data-pod-hide="' + idx + '" title="إخفاء ومنع ظهوره للجميع">' + SVG.ban + '<span>إخفاء</span></button>' : '') +
           (isAdm && !isLiveCard ? '<button type="button" class="pod-btn danger" style="min-height:32px;padding:4px 9px;" data-pod-del="' + esc(it.id) + '" title="حذف من المجلد">' + SVG.trash + '</button>' : '') +
         '</div>' +
       '</div>' +
@@ -761,13 +847,16 @@
 
     const adm = isAdmin();
     const folders = getFolders();
-    const allSavedItems = getItems();
+    const allSavedItems = getItems().filter((it) => !isItemHidden(it));
+    const hiddenKeysList = getHiddenKeys();
+    const hiddenMetaMap = getHiddenMeta();
     const currentFolder = folders.find((f) => f.id === activeFolderId) || null;
 
-    // 1) قسم المشغّل الداخلي إذا كانت هناك حلقة أو قائمة شغالة
+    // 1) قسم المشغّل الداخلي (يدعم قوائم التشغيل درساً بدرس + وضع التركيز الصوتي)
     let playerHtml = "";
     if (activePlayer && activePlayer.item) {
       const pIt = activePlayer.item;
+      const isPl = pIt.type === "playlist" || Boolean(pIt.playlistId);
       const eps = activePlayer.episodes || [];
       const curEp = eps[activePlayer.epIndex] || null;
       const curTitle = (curEp && curEp.title) || pIt.title;
@@ -786,23 +875,25 @@
         '    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;">',
         '      <div style="flex:1;min-width:200px;">',
         '        <strong style="font-size:1rem;color:var(--gold);line-height:1.45;display:block;">' + esc(curTitle) + '</strong>',
-        '        <div style="font-size:0.78rem;color:var(--muted);margin-top:2px;">' + esc(pIt.channel || "يوتيوب") + (eps.length ? (' • الحلقة ' + (activePlayer.epIndex + 1) + ' من ' + eps.length) : '') + '</div>',
+        '        <div style="font-size:0.78rem;color:var(--muted);margin-top:2px;">' + esc(pIt.channel || "يوتيوب") + (eps.length ? (' • الدرس ' + (activePlayer.epIndex + 1) + ' من ' + eps.length) : '') + '</div>',
         '      </div>',
         '      <div style="display:flex;gap:6px;flex-wrap:wrap;">',
-        '        <button type="button" class="pod-btn ' + (activePlayer.audioFocus ? "emerald" : "") + '" id="podAudioFocusBtn" style="min-height:33px;padding:4px 10px;font-size:0.75rem;">' + SVG.headphones + '<span>' + (activePlayer.audioFocus ? "إظهار الفيديو" : "وضع التركيز الصوتي") + '</span></button>',
+        '        <button type="button" class="pod-btn ' + (activePlayer.audioFocus ? "emerald" : "") + '" id="podAudioFocusBtn" style="min-height:33px;padding:4px 10px;font-size:0.75rem;">' + SVG.headphones + '<span>' + (activePlayer.audioFocus ? "إظهار الفيديو" : "تركيز صوتي") + '</span></button>',
+        (adm ? '<button type="button" class="pod-btn danger" id="podHideActiveBtn" style="min-height:33px;padding:4px 10px;font-size:0.75rem;">' + SVG.ban + '<span>إخفاء للجميع</span></button>' : ''),
         '        <button type="button" class="pod-btn" id="podShareActiveBtn" style="min-height:33px;padding:4px 10px;font-size:0.75rem;">' + SVG.share + '<span>مشاركة</span></button>',
         '        <a class="pod-btn" href="' + esc(ytExternalUrl) + '" target="_blank" rel="noopener" style="min-height:33px;padding:4px 10px;font-size:0.75rem;">' + SVG.ext + '<span>يوتيوب</span></a>',
         '        <button type="button" class="pod-btn danger" id="podClosePlayerBtn" style="min-height:33px;padding:4px 9px;">' + SVG.close + '</button>',
         '      </div>',
         '    </div>',
         (eps.length > 1
-          ? '<div style="display:flex;gap:7px;flex-wrap:wrap;">' +
-              '<button type="button" class="pod-btn" id="podPrevEpBtn" ' + (activePlayer.epIndex <= 0 ? "disabled" : "") + '>→ الحلقة السابقة</button>' +
-              '<button type="button" class="pod-btn gold" id="podNextEpBtn" ' + (activePlayer.epIndex + 1 >= eps.length ? "disabled" : "") + '>الحلقة التالية ←</button>' +
+          ? '<div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">' +
+              '<button type="button" class="pod-btn" id="podPrevEpBtn" ' + (activePlayer.epIndex <= 0 ? "disabled" : "") + '>→ الدرس السابق</button>' +
+              '<button type="button" class="pod-btn gold" id="podNextEpBtn" ' + (activePlayer.epIndex + 1 >= eps.length ? "disabled" : "") + '>الدرس التالي ←</button>' +
+              '<span style="font-size:0.76rem;color:var(--muted);margin-right:auto;">قائمة الدروس (' + eps.length + ' درس)</span>' +
             '</div>'
           : ''),
         (activePlayer.loadingPlaylist
-          ? '<div style="font-size:0.8rem;color:var(--gold);font-weight:700;">⏳ جاري جلب قائمة حلقات السلسلة من يوتيوب...</div>'
+          ? '<div style="font-size:0.82rem;color:var(--gold);font-weight:700;padding:8px 0;">⏳ جاري جلب دروس قائمة التشغيل درساً بدرس من يوتيوب...</div>'
           : (eps.length
               ? '<div class="pod-ep-list">' +
                   eps.map((ep, eIdx) => {
@@ -811,43 +902,81 @@
                     return '<button type="button" class="pod-ep-row ' + (isAct ? "active" : "") + '" data-pod-ep-idx="' + eIdx + '">' +
                       '<div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">' +
                         '<span class="pod-ep-num">' + (done && !isAct ? "✓" : (eIdx + 1)) + '</span>' +
-                        '<span style="font-size:0.81rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(ep.title) + '</span>' +
+                        '<span style="font-size:0.82rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(ep.title) + '</span>' +
                       '</div>' +
                       (ep.duration ? '<span style="font-size:0.72rem;color:var(--muted);direction:ltr;flex-shrink:0;">' + esc(ep.duration) + '</span>' : '') +
                     '</button>';
                   }).join("") +
                 '</div>'
-              : '')),
+              : (isPl && pIt.playlistId
+                  ? '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:6px;border-top:1px dashed var(--border);">' +
+                      '<span style="font-size:0.78rem;color:var(--muted);">لم تُجلب قائمة الدروس بعد — اضغط لتحديث الدروس من يوتيوب.</span>' +
+                      '<button type="button" class="pod-btn gold" id="podRetryEpsBtn" style="min-height:31px;padding:3px 10px;font-size:0.75rem;">↻ جلب الدروس الآن</button>' +
+                    '</div>'
+                  : ''))),
         '  </div>',
         '</section>'
       ].join("\n");
     }
 
-    // 2) تصفية العناصر المعروضة (المثبّتة من المشرف + المجلوبة مباشرة من يوتيوب)
+    // 2) تصفية العناصر (مع استبعاد أي فيديو/قائمة أخفاها المشرف عن الجميع!)
     let savedList = [];
     if (activeFolderId === "favs") {
-      savedList = favItems;
+      savedList = favItems.filter((it) => !isItemHidden(it));
     } else if (activeFolderId === "all") {
       savedList = allSavedItems;
-    } else {
+    } else if (activeFolderId !== "admin_hidden") {
       savedList = allSavedItems.filter((it) => it.folderId === activeFolderId);
     }
 
-    if (searchFilter && !liveSearchMode) {
+    if (searchFilter && !liveSearchMode && activeFolderId !== "admin_hidden") {
       const qL = searchFilter.toLowerCase();
       savedList = savedList.filter((it) => (it.title + " " + (it.channel || "")).toLowerCase().includes(qL));
     }
 
     let liveList = [];
     if (liveSearchMode) {
-      liveList = liveSearchResults;
+      liveList = liveSearchResults.filter((it) => !isItemHidden(it));
     } else if (currentFolder && currentFolder.query) {
       const cached = discoverCache[currentFolder.id];
-      liveList = (cached && Array.isArray(cached.items)) ? cached.items : [];
+      liveList = (cached && Array.isArray(cached.items)) ? cached.items.filter((it) => !isItemHidden(it)) : [];
       if (searchFilter) {
         const qL = searchFilter.toLowerCase();
         liveList = liveList.filter((it) => (it.title + " " + (it.channel || "")).toLowerCase().includes(qL));
       }
+    }
+
+    // 3) محتوى تبويب «🚫 المخفي للمشرف» (يظهر للمشرف فقط لإخفاء أو استعادة أي فيديو/قائمة تشغيل)
+    let adminHiddenSectionHtml = "";
+    if (adm && !liveSearchMode && activeFolderId === "admin_hidden") {
+      adminHiddenSectionHtml = [
+        '<div class="pod-sec-hd">',
+        '  <h3>🚫 المحتوى المخفي عن المستخدمين (' + hiddenKeysList.length + ')</h3>',
+        (hiddenKeysList.length ? '<button type="button" class="pod-btn" id="podUnhideAllBtn" style="min-height:31px;padding:3px 10px;font-size:0.75rem;">↩️ استعادة الكل</button>' : ''),
+        '</div>',
+        '<form id="podBanLinkForm" style="display:flex;gap:7px;flex-wrap:wrap;padding:12px;border-radius:15px;background:var(--surface);border:1px solid rgba(239,68,68,0.34);">',
+        '  <input type="url" id="podBanLinkInp" class="pod-inp" style="flex:1;min-width:210px;direction:ltr;" placeholder="الصق رابط أي فيديو أو قائمة تشغيل يوتيوب لمنع ظهوره للجميع..." />',
+        '  <button type="submit" class="pod-btn danger">' + SVG.ban + '<span>حظر وإخفاء الرابط</span></button>',
+        '</form>',
+        (hiddenKeysList.length
+          ? '<div style="display:flex;flex-direction:column;gap:8px;">' +
+              hiddenKeysList.map((hk) => {
+                const meta = hiddenMetaMap[hk] || {};
+                const isPlH = hk.startsWith("pl:") || meta.type === "playlist";
+                return '<div class="pod-hidden-row">' +
+                  '<div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">' +
+                    (meta.thumbnail ? '<img src="' + esc(meta.thumbnail) + '" alt="" style="width:74px;height:42px;border-radius:8px;object-fit:cover;flex-shrink:0;" />' : '') +
+                    '<div style="min-width:0;flex:1;">' +
+                      '<div style="font-size:0.86rem;font-weight:800;color:var(--text);">' + esc(meta.title || hk) + '</div>' +
+                      '<div style="font-size:0.74rem;color:var(--muted);">' + (isPlH ? "قائمة تشغيل محظورة 📋" : "فيديو محظور 🎙️") + (meta.channel ? (" • " + esc(meta.channel)) : "") + '</div>' +
+                    '</div>' +
+                  '</div>' +
+                  '<button type="button" class="pod-btn emerald" data-pod-unhide="' + esc(hk) + '" style="min-height:33px;padding:4px 11px;font-size:0.76rem;">' + SVG.restore + '<span>إظهار للجميع</span></button>' +
+                '</div>';
+              }).join("") +
+            '</div>'
+          : '<div style="text-align:center;padding:24px;color:var(--muted);font-size:0.85rem;">لا توجد أي قوائم أو فيديوهات مخفية حالياً. اضغط «🚫 إخفاء» على أي كارت في أي مجلد لمنع ظهوره للمستخدمين فوراً.</div>')
+      ].join("\n");
     }
 
     root.innerHTML = [
@@ -855,7 +984,7 @@
       '  <div class="pod-hero-top">',
       '    <div>',
       '      <h2>بودكاستات ودروس يوتيوب 🎙️</h2>',
-      '      <p>مكتبة بودكاستات وسلاسل مرئية وصوتية مباشرة من يوتيوب مقسّمة في مجلدات منظّمة، تُشغَّل داخل التطبيق بسلاسة.</p>',
+      '      <p>مكتبة بودكاستات وسلاسل مرئية وصوتية مباشرة من يوتيوب مقسّمة في مجلدات منظّمة، تُشغَّل داخل التطبيق درساً بدرس.</p>',
       '    </div>',
       (adm
         ? '<div class="pod-admin-bar">' +
@@ -870,8 +999,9 @@
       (liveSearchMode ? '<button type="button" class="pod-btn" id="podExitLiveSearchBtn">العودة للمجلدات</button>' : ''),
       '  </form>',
       '  <div style="display:flex;gap:6px;flex-wrap:wrap;">',
-      '    <button type="button" class="pill ' + (!liveSearchMode && activeFolderId === "all" ? "active" : "") + '" data-pod-spec="all">جميع إضافات المشرف (' + allSavedItems.length + ')</button>',
+      '    <button type="button" class="pill ' + (!liveSearchMode && activeFolderId === "all" ? "active" : "") + '" data-pod-spec="all">مختارات المشرف (' + allSavedItems.length + ')</button>',
       '    <button type="button" class="pill ' + (!liveSearchMode && activeFolderId === "favs" ? "active" : "") + '" data-pod-spec="favs">المفضلة (' + favItems.length + ') ♥</button>',
+      (adm ? '<button type="button" class="pill ' + (!liveSearchMode && activeFolderId === "admin_hidden" ? "active" : "") + '" data-pod-spec="admin_hidden" style="border-color:rgba(239,68,68,0.45);color:#fca5a5;">🚫 المخفي للمشرف (' + hiddenKeysList.length + ')</button>' : ''),
       '  </div>',
       '  <div class="pod-folders-row">' +
           folders.map((fl) => {
@@ -887,24 +1017,23 @@
       '</div>',
 
       playerHtml,
+      adminHiddenSectionHtml,
 
-      // قسم إضافات المشرف المخصصة داخل المجلد
-      (!liveSearchMode && savedList.length
+      (!liveSearchMode && activeFolderId !== "admin_hidden" && savedList.length
         ? '<div class="pod-sec-hd"><h3>' + (activeFolderId === "favs" ? "♥ بودكاستاتك المحفوظة" : (activeFolderId === "all" ? "⭐ مختارات وإضافات المشرف" : ("⭐ مختارات المشرف في «" + esc(currentFolder?.name || "") + "»"))) + '</h3><span style="font-size:0.76rem;color:var(--muted);">' + savedList.length + ' عنصر</span></div>' +
           '<div class="pod-grid">' + savedList.map((it, i) => renderCardHtml(it, i, false, adm)).join("") + '</div>'
         : (activeFolderId === "favs" ? '<div style="text-align:center;padding:24px;color:var(--muted);font-size:0.86rem;">اضغط على ♥ في أي حلقة أو سلسلة لحفظها هنا.</div>' : '')),
 
-      // قسم المحتوى الحي من يوتيوب (للمجلد الحالي أو نتائج البحث الحي)
-      (liveSearchMode || (currentFolder && currentFolder.query)
+      (liveSearchMode || (activeFolderId !== "admin_hidden" && currentFolder && currentFolder.query)
         ? '<div class="pod-sec-hd">' +
             '<h3>' + (liveSearchMode ? ('🔍 نتائج يوتيوب المباشرة عن «' + esc(searchFilter) + '»') : ('📺 مقترحات يوتيوب المباشرة • ' + esc(currentFolder.name))) + '</h3>' +
             (!liveSearchMode && currentFolder ? '<button type="button" class="pod-btn" id="podRefreshLiveBtn" style="min-height:31px;padding:3px 10px;font-size:0.74rem;">↻ تحديث من يوتيوب</button>' : '') +
           '</div>' +
           ((liveSearchLoading || discoverLoadingFolder === currentFolder?.id)
-            ? '<div style="text-align:center;padding:26px;color:var(--gold);font-weight:700;font-size:0.88rem;">⏳ جاري جلب أحدث الحلقات وقوائم التشغيل مباشرة من يوتيوب...</div>'
+            ? '<div style="text-align:center;padding:26px;color:var(--gold);font-weight:700;font-size:0.88rem;">⏳ جاري جلب أحدث الدروس وقوائم التشغيل الخاصة بـ «' + esc(liveSearchMode ? searchFilter : (currentFolder?.name || "")) + '»...</div>'
             : (liveList.length
                 ? '<div class="pod-grid">' + liveList.map((it, i) => renderCardHtml(it, i, true, adm)).join("") + '</div>'
-                : '<div style="text-align:center;padding:22px;color:var(--muted);font-size:0.84rem;">لم تُجلب نتائج بعد — اضغط «↻ تحديث من يوتيوب» أو أضف روابط يوتيوب مباشرة من زر المشرف بالأعلى.</div>'))
+                : '<div style="text-align:center;padding:22px;color:var(--muted);font-size:0.84rem;">اضغط «↻ تحديث من يوتيوب» لجلب السلاسل والدروس لهذا المجلد.</div>'))
         : '')
     ].join("\n");
 
@@ -919,7 +1048,6 @@
       const val = document.getElementById("podSearchInp")?.value.trim() || "";
       searchFilter = val;
       if (!val) { liveSearchMode = false; renderPodcastsView(); return; }
-      // لو المشرف لصق رابط يوتيوب مباشر في شريط البحث -> نفتح له نافذة الإضافة أو نشغله فوراً!
       const parsed = parseYtUrlClient(val);
       if (parsed.videoId || parsed.playlistId) {
         if (adm) {
@@ -959,7 +1087,7 @@
       };
     });
 
-    // أحداث البطاقات (تشغيل / مفضلة / تثبيت المشرف / حذف المشرف)
+    // أحداث البطاقات
     root.querySelectorAll("[data-pod-play]").forEach((el) => {
       el.onclick = () => {
         const [kind, idxStr] = el.dataset.podPlay.split(":");
@@ -980,6 +1108,12 @@
         if (it) adminQuickPinLiveItem(it, activeFolderId);
       };
     });
+    root.querySelectorAll("[data-pod-hide]").forEach((el) => {
+      el.onclick = () => {
+        const it = liveList[Number(el.dataset.podHide)];
+        if (it) adminHideContentItem(it);
+      };
+    });
     root.querySelectorAll("[data-pod-del]").forEach((el) => {
       el.onclick = async () => {
         const id = el.dataset.podDel;
@@ -989,8 +1123,36 @@
       };
     });
 
+    // أحداث تبويب المخفي للمشرف
+    root.querySelectorAll("[data-pod-unhide]").forEach((btn) => {
+      btn.onclick = () => adminUnhideContentKey(btn.dataset.podUnhide);
+    });
+    document.getElementById("podUnhideAllBtn")?.addEventListener("click", async () => {
+      if (!confirm("استعادة جميع القوائم والفيديوهات المخفية وإظهارها مجدداً؟")) return;
+      await persistCatalogToCloud({ folders: getFolders(), items: getItems(), hiddenKeys: [], hiddenMeta: {} }, "تمت استعادة كل المحتوى المخفي ✓");
+    });
+    document.getElementById("podBanLinkForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const raw = document.getElementById("podBanLinkInp")?.value.trim() || "";
+      const parsed = parseYtUrlClient(raw);
+      if (!parsed.playlistId && !parsed.videoId) return notify("الصق رابط فيديو أو قائمة تشغيل يوتيوب صحيح.");
+      await adminHideContentItem({
+        type: parsed.playlistId ? "playlist" : "video",
+        playlistId: parsed.playlistId,
+        videoId: parsed.videoId,
+        title: parsed.playlistId ? ("قائمة تشغيل (" + parsed.playlistId + ")") : ("فيديو (" + parsed.videoId + ")"),
+        channel: "حظر مباشر من المشرف"
+      });
+    });
+
     // أحداث المشغّل الداخلي
     document.getElementById("podClosePlayerBtn")?.addEventListener("click", () => { activePlayer = null; renderPodcastsView(); });
+    document.getElementById("podHideActiveBtn")?.addEventListener("click", () => {
+      if (activePlayer && activePlayer.item) adminHideContentItem(activePlayer.item);
+    });
+    document.getElementById("podRetryEpsBtn")?.addEventListener("click", () => {
+      if (activePlayer && activePlayer.item) loadPlaylistEpisodesIntoPlayer(activePlayer.item, true);
+    });
     document.getElementById("podAudioFocusBtn")?.addEventListener("click", () => {
       if (!activePlayer) return;
       activePlayer.audioFocus = !activePlayer.audioFocus;
@@ -1040,7 +1202,9 @@
         if (data && typeof data === "object") {
           cloudCatalog = {
             folders: Array.isArray(data.folders) && data.folders.length ? data.folders : null,
-            items: Array.isArray(data.items) ? data.items : []
+            items: Array.isArray(data.items) ? data.items : [],
+            hiddenKeys: Array.isArray(data.hiddenKeys) ? data.hiddenKeys : [],
+            hiddenMeta: (data.hiddenMeta && typeof data.hiddenMeta === "object") ? data.hiddenMeta : {}
           };
           try { localStorage.setItem(CLOUD_CACHE_KEY, JSON.stringify(cloudCatalog)); } catch {}
           renderPodcastsView();
@@ -1052,7 +1216,6 @@
   function mountPodcastsHub() {
     injectStyles();
 
-    // اختصار سريع في الرئيسية (#homeQuickHub)
     const hub = document.getElementById("homeQuickHub");
     if (hub && !hub.querySelector('[data-qh-podcasts="1"]')) {
       hub.insertAdjacentHTML("beforeend",
@@ -1070,7 +1233,6 @@
     setTimeout(bindCloudRealtime, 450);
     window.addEventListener("tilawat-admin-changed", () => renderPodcastsView());
 
-    // عند فتح تبويب البودكاستات لأول مرة نجلب محتوى المجلد النشط تلقائياً من يوتيوب
     document.addEventListener("click", (e) => {
       if (e.target.closest('[data-tab="podcasts"], [data-qh-podcasts="1"]')) {
         setTimeout(() => {
