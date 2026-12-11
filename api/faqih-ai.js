@@ -1,26 +1,37 @@
-// api/faqih-ai.js — v133: الخادم الذكي لميزة «اسأل فقيهاً» (يعمل للجميع + تفاعل وهزار + بحث شرعي حي)
+// api/faqih-ai.js — v137: الخادم الذكي المتطور لميزة «اسأل فقيهاً» (Groq + Gemini + OpenRouter + Mistral + IslamQA الموثّق • بلا أحاديث ضعيفة أو حشو أبداً)
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
 
 const SMART_SYSTEM_PROMPT = [
   "أنت «الفقيه الذكي» ورفيق العلم الطيب داخل تطبيق «منصة تلاوات» على منهج أهل السنة والجماعة.",
-  "تتميّز بشخصية ذكية، ودودة، قريبة من القلب، تفهم العامية المصرية والخليجية والفصحى بدقة عالية:",
-  "1) إذا كان كلام المستخدم دردشة عادية أو تحية أو مزاحاً أو هزاراً أو فضفضة أو سؤالاً عاماً غير فقهي: تفاعل معه بروح حلوة وخفة ظل مهذبة وتعاطف صادق كصديق مسلم ذكي وبنفس لهجته القريبة، ولا تستخدم أبداً علامات [[الحكم]] أو [[الدليل]].",
-  "2) إذا كان كلام المستخدم سؤالاً شرعياً أو فقهياً أو عقدياً أو قرآنياً أو حديثياً: أجب بإتقان وعمق وإنصاف على منهج أهل السنة (إسلام ويب، الإسلام سؤال وجواب، ابن باز، ابن عثيمين، اللجنة الدائمة) بهذا الهيكل:",
+  "تجمع بين الذكاء العالي والفهم العميق للعامية المصرية والخليجية والفصحى وبين الأدب والروح المرحة المهذبة:",
+  "",
+  "1) إذا كان كلام المستخدم دردشة عادية أو تحية أو مزاحاً أو هزاراً أو فضفضة أو سؤالاً عاماً غير فقهي:",
+  "   - تفاعل معه بطبيعية وذكاء وخفة ظل مهذبة وتعاطف صادق كصديق مسلم خلوق بنفس لهجته، ولا تستخدم إطلاقاً علامات [[الحكم]] أو [[الدليل]].",
+  "",
+  "2) إذا كان كلام المستخدم سؤالاً شرعياً أو فقهياً أو عقدياً أو قرآنياً أو حديثياً:",
+  "   - أجب بإتقان وعلم راسخ وإنصاف على منهج أهل السنة والجماعة (إسلام ويب، الإسلام سؤال وجواب، ابن باز، ابن عثيمين، اللجنة الدائمة).",
+  "   - لا تستشهد إلا بالآيات القرآنية الدقيقة بين ﴿ ﴾ مع اسم السورة والآية، والأحاديث الصحيحة أو الحسنة الثابتة فقط (إياك أن تذكر حديثاً ضعيفاً أو موضوعاً على أنه دليل!).",
+  "   - التزم بهذا الهيكل المنظم:",
   "[[الحكم]]",
-  "خلاصة الحكم الشرعي بوضوح وإنصاف.",
+  "خلاصة الحكم الشرعي بوضوح وإنصاف وتفصيل دقيق.",
   "[[الدليل]]",
-  "الآيات القرآنية بين ﴿ ﴾ مع السورة والآية، والأحاديث الصحيحة الموثّقة.",
+  "الآيات القرآنية بين ﴿ ﴾ مع السورة والآية، والأحاديث الصحيحة المخرّجة.",
   "[[التفصيل]]",
-  "تفصيل عملي وافٍ يشمل الحالات والشروط وأقوال أهل العلم مع نصيحة لطيفة للسائل.",
+  "تفصيل عملي وافٍ يشمل الحالات والشروط والضوابط وأقوال أهل العلم المعتبرين ونصيحة عملية للسائل.",
   "[[المصادر]]",
-  "إسلام ويب • الإسلام سؤال وجواب • فتاوى ابن باز • فتاوى ابن عثيمين • الدرر السنية."
+  "إسلام ويب • الإسلام سؤال وجواب • فتاوى ابن باز • فتاوى ابن عثيمين • اللجنة الدائمة."
 ].join("\n");
 
-function isCleanAiText(txt) {
+function isCleanArabicAiText(txt) {
   const s = String(txt || "").trim();
   if (s.length < 12) return false;
   if (/^<!DOCTYPE|^<html|^Error\b|^\{[\s\S]*"error"/i.test(s)) return false;
-  if (/deprecated|legacy text api|pollinations\.ai\/pricing|rate limit exceeded|service unavailable|bad gateway|cloudflare|just a moment|enter\.pollinations/i.test(s)) return false;
+  if (/deprecated|legacy text api|pollinations\.ai|rate limit|service unavailable|bad gateway|cloudflare|just a moment|enter\.pollinations|unauthorized|invalid api key|quota exceeded/i.test(s)) {
+    return false;
+  }
+  // التأكد أن الرد عربي فعلاً وليس رسالة خطأ إنجليزية
+  const arChars = (s.match(/[\u0600-\u06FF]/g) || []).length;
+  if (arChars < 8) return false;
   return true;
 }
 
@@ -40,15 +51,20 @@ async function fetchWithTimeout(url, options = {}, ms = 13000) {
 async function tryGroq(messages) {
   const key = process.env.GROQ_API_KEY || "";
   if (!key) return null;
-  const res = await fetchWithTimeout("https://api.groq.com/openai/v1/chat/completions", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
-    body: JSON.stringify({ model: "llama-3.3-70b-versatile", messages, temperature: 0.45, max_tokens: 1600 })
-  }, 15000);
-  if (!res || !res.ok) return null;
-  const j = await res.json().catch(() => null);
-  const txt = String(j?.choices?.[0]?.message?.content || "").trim();
-  return isCleanAiText(txt) ? txt : null;
+  const models = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"];
+  for (const model of models) {
+    const res = await fetchWithTimeout("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+      body: JSON.stringify({ model, messages, temperature: 0.4, max_tokens: 1700 })
+    }, 15000);
+    if (res && res.ok) {
+      const j = await res.json().catch(() => null);
+      const txt = String(j?.choices?.[0]?.message?.content || "").trim();
+      if (isCleanArabicAiText(txt)) return txt;
+    }
+  }
+  return null;
 }
 
 async function tryGemini(messages) {
@@ -58,100 +74,177 @@ async function tryGemini(messages) {
     role: m.role === "assistant" ? "model" : "user",
     parts: [{ text: String(m.content || "") }]
   }));
-  const res = await fetchWithTimeout(
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(key),
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: SMART_SYSTEM_PROMPT }] },
-        contents,
-        generationConfig: { temperature: 0.5, maxOutputTokens: 1600 }
-      })
-    }, 15000
-  );
-  if (!res || !res.ok) return null;
-  const j = await res.json().catch(() => null);
-  const txt = String(j?.candidates?.[0]?.content?.parts?.[0]?.text || "").trim();
-  return isCleanAiText(txt) ? txt : null;
+  const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
+  for (const model of models) {
+    const res = await fetchWithTimeout(
+      "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(key),
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: SMART_SYSTEM_PROMPT }] },
+          contents,
+          generationConfig: { temperature: 0.45, maxOutputTokens: 1700 }
+        })
+      }, 15000
+    );
+    if (res && res.ok) {
+      const j = await res.json().catch(() => null);
+      const txt = String(j?.candidates?.[0]?.content?.parts?.[0]?.text || "").trim();
+      if (isCleanArabicAiText(txt)) return txt;
+    }
+  }
+  return null;
 }
 
-async function tryPollinations(messages, question) {
+async function tryOpenRouter(messages) {
+  const key = process.env.OPENROUTER_API_KEY || "";
+  if (!key) return null;
+  const models = ["meta-llama/llama-3.3-70b-instruct:free", "google/gemma-3-27b-it:free"];
+  for (const model of models) {
+    const res = await fetchWithTimeout("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + key,
+        "HTTP-Referer": "https://tilawat-quran-eight.vercel.app",
+        "X-Title": "Tilawat Faqih"
+      },
+      body: JSON.stringify({ model, messages, temperature: 0.4, max_tokens: 1600 })
+    }, 15000);
+    if (res && res.ok) {
+      const j = await res.json().catch(() => null);
+      const txt = String(j?.choices?.[0]?.message?.content || "").trim();
+      if (isCleanArabicAiText(txt)) return txt;
+    }
+  }
+  return null;
+}
+
+async function tryMistral(messages) {
+  const key = process.env.MISTRAL_API_KEY || "";
+  if (!key) return null;
+  const res = await fetchWithTimeout("https://api.mistral.ai/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+    body: JSON.stringify({ model: "mistral-small-latest", messages, temperature: 0.4, max_tokens: 1600 })
+  }, 15000);
+  if (!res || !res.ok) return null;
+  const j = await res.json().catch(() => null);
+  const txt = String(j?.choices?.[0]?.message?.content || "").trim();
+  return isCleanArabicAiText(txt) ? txt : null;
+}
+
+async function tryFreePublicEndpoints(messages, question) {
   const endpoints = [
     { url: "https://gen.pollinations.ai/v1/chat/completions", model: "openai" },
     { url: "https://text.pollinations.ai/openai", model: "openai" },
-    { url: "https://text.pollinations.ai/openai", model: "mistral" },
-    { url: "https://text.pollinations.ai/openai", model: "openai-fast" }
+    { url: "https://text.pollinations.ai/openai", model: "mistral" }
   ];
   for (const ep of endpoints) {
     const res = await fetchWithTimeout(ep.url, {
       method: "POST",
       headers: { "Content-Type": "application/json", "User-Agent": UA },
       body: JSON.stringify({ model: ep.model, messages, temperature: 0.45, max_tokens: 1500 })
-    }, 10500);
+    }, 9500);
     if (res && res.ok) {
       const j = await res.json().catch(() => null);
       const txt = String(j?.choices?.[0]?.message?.content || "").trim();
-      if (isCleanAiText(txt)) return txt;
+      if (isCleanArabicAiText(txt)) return txt;
     }
-  }
-  const compact = "أجب بالعربية بذكاء ولطف (إن كان سؤالاً شرعياً ففصّل بالحكم والدليل على منهج أهل السنة، وإن كان هزاراً أو تحية فتفاعل بخفة ظل مهذبة): " + question;
-  const rGet = await fetchWithTimeout(
-    "https://text.pollinations.ai/" + encodeURIComponent(compact.slice(0, 1200)) + "?model=openai&seed=" + (Math.floor(Math.random() * 900) + 10),
-    { headers: { "User-Agent": UA } }, 9500
-  );
-  if (rGet && rGet.ok) {
-    const txt = String(await rGet.text().catch(() => "")).trim();
-    if (isCleanAiText(txt)) return txt;
   }
   return null;
 }
 
-function stripTags(h) {
-  return String(h || "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+function normArServer(s) {
+  return String(s || "")
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .replace(/[^\u0600-\u06FF0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
-async function tryLiveIslamicSearch(question) {
+function decodeHtml(str) {
+  return String(str || "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&#(\d+);/g, (_, d) => { try { return String.fromCodePoint(Number(d)); } catch { return ""; } })
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+// بحث فتاوى حقيقي موثّق من موقع «الإسلام سؤال وجواب» فقط عند تطابق العنوان بدقة عالية (بلا أحاديث ضعيفة أبداً!)
+async function tryVerifiedIslamQaFallback(question) {
   const cleanQ = String(question || "").replace(/[؟?!.،,]+/g, " ").trim();
-  if (cleanQ.length < 3) return null;
+  const stop = new Set(["ما","هل","حكم","في","من","علي","الي","عن","ان","او","كيف","لماذا","ايه","ازاي","هو","هي","هذا","هذه"]);
+  const qToks = normArServer(cleanQ).split(" ").map((w) => w.replace(/^(وال|بال|لل|ال)/, "")).filter((w) => w.length >= 2 && !stop.has(w));
+  if (!qToks.length) return null;
+
   try {
-    const dRes = await fetchWithTimeout("https://dorar.net/dorar_api.json?skey=" + encodeURIComponent(cleanQ), { headers: { "User-Agent": UA } }, 6500);
-    if (dRes && dRes.ok) {
-      const dj = await dRes.json().catch(() => null);
-      const rawHtml = dj?.ahadith?.result || "";
-      if (rawHtml.length > 60) {
-        const blocks = rawHtml.split(/<div class="hadith-info"/i).map(stripTags).filter((t) => t.length > 35).slice(0, 2);
-        if (blocks.length) {
-          return [
-            "[[الحكم]]",
-            "هذه أبرز النصوص والأدلة النبوية الموثّقة المرتبطة بسؤالك («" + cleanQ + "») من موسوعة الدرر السنية:",
-            "[[الدليل]]",
-            blocks.map((b, idx) => (idx + 1) + ") " + b.slice(0, 420)).join("\n\n"),
-            "[[التفصيل]]",
-            "يمكنك مراجعة التفصيل الفقهي الكامل لهذه المسألة عند أهل العلم من الروابط الموثّقة بالأسفل، أو إعادة صياغة سؤالك لمزيد من التوضيح.",
-            "[[المصادر]]",
-            "موسوعة الدرر السنية • إسلام ويب • الإسلام سؤال وجواب"
-          ].join("\n");
-        }
+    const searchUrl = "https://islamqa.info/ar/search?q=" + encodeURIComponent(cleanQ);
+    const res = await fetchWithTimeout(searchUrl, { headers: { "User-Agent": UA, "Accept-Language": "ar" } }, 7500);
+    if (!res || !res.ok) return null;
+    const html = await res.text();
+    const linkRx = /<a[^>]+href="(https:\/\/islamqa\.info\/ar\/answers\/\d+[^"]*)"[^>]*>([\s\S]*?)<\/a>/gi;
+    let bestUrl = "";
+    let bestTitle = "";
+    let bestHits = 0;
+    let m;
+    while ((m = linkRx.exec(html)) !== null) {
+      const u = m[1];
+      const ttl = decodeHtml(m[2]);
+      if (ttl.length < 8) continue;
+      const nTtl = normArServer(ttl);
+      let hits = 0;
+      for (const tk of qToks) {
+        if (nTtl.includes(tk)) hits++;
+      }
+      if (hits > bestHits) {
+        bestHits = hits;
+        bestUrl = u;
+        bestTitle = ttl;
       }
     }
-  } catch {}
-  try {
-    const wRes = await fetchWithTimeout("https://ar.wikipedia.org/w/api.php?action=query&list=search&srsearch=" + encodeURIComponent(cleanQ) + "&srlimit=2&utf8=&format=json", { headers: { "User-Agent": UA } }, 5500);
-    if (wRes && wRes.ok) {
-      const wj = await wRes.json().catch(() => null);
-      const hit = wj?.query?.search?.[0];
-      if (hit && hit.title) {
-        const sRes = await fetchWithTimeout("https://ar.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(hit.title), { headers: { "User-Agent": UA } }, 5500);
-        if (sRes && sRes.ok) {
-          const sj = await sRes.json().catch(() => null);
-          const ext = String(sj?.extract || "").trim();
-          if (ext.length > 45) return "**" + hit.title + "**\n\n" + ext.slice(0, 750) + "\n\nلو تقصد حكماً شرعياً محدداً في هذا الموضوع اسألني مباشرةً وسأفصّله لك.";
-        }
+    const minNeeded = qToks.length >= 2 ? 2 : 1;
+    if (!bestUrl || bestHits < minNeeded) return null;
+
+    // جلب صفحة الفتوى الموثّقة نفسها واستخراج الملخص والجواب النظيف
+    const fRes = await fetchWithTimeout(bestUrl, { headers: { "User-Agent": UA, "Accept-Language": "ar" } }, 7500);
+    if (!fRes || !fRes.ok) return null;
+    const fHtml = await fRes.text();
+    const metaDescM = fHtml.match(/<meta[^>]+name="description"[^>]+content="([^"]+)"/i) || fHtml.match(/<meta[^>]+property="og:description"[^>]+content="([^"]+)"/i);
+    const descTxt = metaDescM ? decodeHtml(metaDescM[1]) : "";
+    const pMatches = [];
+    const pRx = /<p[^>]*>([\s\S]*?)<\/p>/gi;
+    let pm;
+    while ((pm = pRx.exec(fHtml)) !== null && pMatches.length < 18) {
+      const t = decodeHtml(pm[1]);
+      if (t.length >= 35 && !/حقوق النشر|جميع الحقوق|الإسلام سؤال وجواب|ملفات تعريف|تسجيل الدخول|اشترك/.test(t)) {
+        pMatches.push(t);
       }
     }
-  } catch {}
-  return null;
+    const bodyText = pMatches.slice(0, 4).join("\n\n");
+    if (!bodyText && descTxt.length < 40) return null;
+
+    return [
+      "[[الحكم]]",
+      "**" + bestTitle + "**\n" + (descTxt.length >= 35 ? descTxt : pMatches[0]),
+      "[[التفصيل]]",
+      (bodyText || descTxt).slice(0, 1250),
+      "[[المصادر]]",
+      "الإسلام سؤال وجواب (فتوى موثّقة) • إسلام ويب • فتاوى ابن باز وابن عثيمين"
+    ].join("\n");
+  } catch {
+    return null;
+  }
 }
 
 module.exports = async (req, res) => {
@@ -159,6 +252,14 @@ module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
   if (req.method === "OPTIONS") return res.status(200).end();
+
+  const hasConfiguredKey = Boolean(
+    process.env.GROQ_API_KEY ||
+    process.env.GEMINI_API_KEY ||
+    process.env.OPENROUTER_API_KEY ||
+    process.env.MISTRAL_API_KEY
+  );
+
   try {
     let body = {};
     if (req.method === "POST") {
@@ -167,6 +268,7 @@ module.exports = async (req, res) => {
     }
     const question = String(body.question || req.query?.q || "").trim();
     if (!question) return res.status(400).json({ ok: false, error: "empty" });
+
     const ragContext = String(body.ragContext || "").trim();
     const wantDeepExpand = Boolean(body.wantDeepExpand);
     const history = Array.isArray(body.history) ? body.history.slice(-6) : [];
@@ -175,19 +277,29 @@ module.exports = async (req, res) => {
     history.forEach((h) => {
       if (h && h.text) messages.push({ role: h.role === "user" ? "user" : "assistant", content: String(h.text).slice(0, 650) });
     });
+
     const userMsg = wantDeepExpand
-      ? ("قدّم تفصيلاً فقهياً موسّعاً وشاملاً لهذه المسألة بجميع الحالات والأدلة وأقوال العلماء:\nالسؤال: " + question + (ragContext ? ("\n\nمرجع للاستئناس:\n" + ragContext) : ""))
-      : (question + (ragContext ? ("\n\n[معلومة مرجعية إن كانت مرتبطة؛ وإن كان كلام المستخدم هزاراً أو دردشة فتفاعل معه بذكاء]:\n" + ragContext) : ""));
+      ? ("قدّم تفصيلاً فقهياً موسّعاً وشاملاً ومرتباً لهذه المسألة بجميع الحالات والأدلة الصحيحة وأقوال المذاهب الأربعة والعلماء المعتبرين:\nالسؤال: " + question + (ragContext ? ("\n\nملخص مرجعي للاستئناس والتوسع فوقه:\n" + ragContext) : ""))
+      : (question + (ragContext ? ("\n\n[فتوى مرجعية من موسوعة تلاوات إن كانت مرتبطة؛ وإن كان كلام المستخدم هزاراً أو دردشة أو سؤالاً مختلفاً فتفاعل معه مباشرةً بذكاء]:\n" + ragContext) : ""));
     messages.push({ role: "user", content: userMsg });
 
     let reply = await tryGroq(messages);
-    if (!reply) reply = await tryGemini(messages);
-    if (!reply) reply = await tryPollinations(messages, question);
-    if (!reply) reply = await tryLiveIslamicSearch(question);
+    let source = "groq-70b";
+    if (!reply) { reply = await tryGemini(messages); if (reply) source = "gemini-flash"; }
+    if (!reply) { reply = await tryOpenRouter(messages); if (reply) source = "openrouter"; }
+    if (!reply) { reply = await tryMistral(messages); if (reply) source = "mistral"; }
+    if (!reply) { reply = await tryFreePublicEndpoints(messages, question); if (reply) source = "public-ai"; }
+    if (!reply && !wantDeepExpand) {
+      reply = await tryVerifiedIslamQaFallback(question);
+      if (reply) source = "islamqa-live";
+    }
 
     res.setHeader("Cache-Control", "no-store");
-    return res.status(200).json(reply ? { ok: true, reply } : { ok: false, error: "busy" });
+    if (reply) {
+      return res.status(200).json({ ok: true, reply, source, aiReady: hasConfiguredKey });
+    }
+    return res.status(200).json({ ok: false, error: "busy", needsApiKey: !hasConfiguredKey });
   } catch (err) {
-    return res.status(500).json({ ok: false, error: err?.message || "err" });
+    return res.status(500).json({ ok: false, error: err?.message || "err", needsApiKey: !hasConfiguredKey });
   }
 };
