@@ -1,6 +1,6 @@
 {
-  "version": "v102",
-  "notes": "إظهار «اسأل فقيهاً» في الصفحة الرئيسية فقط + إزالة الواتساب من قسم الراحلين وتحويله إلى نظام تقديم مباشر داخل التطبيق (مع رفع صورة اختيارية) يصل لصندوق موافقات المشرف ويظهر للجميع فور الاعتماد",
+  "version": "v103",
+  "notes": "إطلاق حزمة المصحف الاحترافية v103 (5 ميزات متكاملة): خريطة مواضع الضعف في الحفظ وقائمة مراجعة الأخطاء + هامش التدبر ودفتر الخواطر بالمزامنة السحابية وتصدير PDF + كاشف علامات الوقف والابتداء التفاعلي + وضع قيام الليل OLED مع Wake Lock وتقليب باللمس الواسع + بطاقة السورة لجميع الـ 114 سورة",
   "files": [
     "channel-admin.html",
     "channel.html",
@@ -34,9 +34,11 @@
     "js/library/library-books-data.js",
     "js/library/waqfeya-library.js",
     "js/mushaf/mushaf-asbab-nuzul.js",
+    "js/mushaf/mushaf-master-v103.js",
     "js/mushaf/mushaf-page-map.js",
     "js/mushaf/mushaf-pro-addons.js",
     "js/mushaf/mushaf-qiraat.js",
+    "js/mushaf/mushaf-surah-cards-data.js",
     "js/mushaf/mushaf-tajweed.js",
     "js/mushaf/mushaf-voice-hifz.js",
     "js/reels/islamic-live-addons.js",
