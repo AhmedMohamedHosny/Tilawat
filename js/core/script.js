@@ -4893,7 +4893,7 @@ function updateProPlayerTrackUI(track) {
       ambientEl.innerHTML = TILAWAT_SVG_MOSQUE_FULL_BG;
     }
   }
-  if (isPlayerCollapsed) showPlayerFab.classList.remove("hidden");
+  if (isPlayerCollapsed && showPlayerFab) showPlayerFab.classList.remove("hidden");
   if (!queueModal.classList.contains("hidden")) renderQueueModal();
 }
 
@@ -4907,7 +4907,7 @@ function syncPlayingStateUI(playing) {
   if (fullBtn) fullBtn.innerHTML = svg;
   playerBar.classList.toggle("is-playing", playing);
   fullPlayerModal.classList.toggle("is-playing", playing);
-  showPlayerFab.classList.toggle("is-playing", playing);
+  if (showPlayerFab) showPlayerFab.classList.toggle("is-playing", playing);
 }
 
 // --- A-B Repeat ---
