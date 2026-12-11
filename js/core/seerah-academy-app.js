@@ -53,6 +53,7 @@
   if (!Number.isFinite(fontScale) || fontScale < 0.85 || fontScale > 1.35) fontScale = 1;
 
   let activeEra = "all";
+  let activeDossierTab = "lineage"; // "lineage" | "wives" | "children" | "family" | "all"
   let viewMode = "roadmap"; // "roadmap" | "lesson" | "quiz"
   let currentLessonId = null;
   let quizAnswers = {}; // qIdx -> optIdx
@@ -157,7 +158,7 @@
 
       ctx.fillStyle = "#e0be74";
       ctx.font = "800 30px Cairo, sans-serif";
-      ctx.fillText("اجتاز جميع الدروس (" + course.length + " / " + course.length + ") واختبارات الإتقان (100 سؤال) بمتوسط: " + avg + "%", 700, 650);
+      ctx.fillText("اجتاز جميع الدروس (" + course.length + " / " + course.length + ") واختبارات الإتقان (' + course.reduce((a, l) => a + (l.quiz ? l.quiz.length : 0), 0) + ' سؤال) بمتوسط: " + avg + "%", 700, 650);
 
       ctx.fillStyle = "rgba(245,241,230,0.82)";
       ctx.font = "600 26px Amiri, serif";
@@ -262,12 +263,147 @@
       "[data-theme='light'] .sra-q-opt.correct { color: #047857 !important; }",
       "[data-theme='light'] .sra-q-opt.wrong { color: #b91c1c !important; }",
       ".sra-q-exp { padding: 10px 12px; border-radius: 12px; background: rgba(224,190,116,0.1); border: 1px dashed rgba(224,190,116,0.42); font-size: 0.82rem; line-height: 1.75; color: var(--text); }",
+      ".sra-dossier-wrap { padding: 17px; border-radius: 20px; background: linear-gradient(155deg, color-mix(in srgb, var(--surface) 86%, rgba(224,190,116,0.12)), var(--surface)); border: 1.5px solid color-mix(in srgb, var(--gold, #d4af64) 50%, var(--border)); display: flex; flex-direction: column; gap: 13px; }",
+      ".sra-dos-tabs { display: flex; gap: 6px; flex-wrap: wrap; }",
+      ".sra-dos-tab { padding: 7px 11px; border-radius: 11px; border: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 52%, var(--surface)); color: var(--text); font-family: inherit; font-size: 0.77rem; font-weight: 800; cursor: pointer; transition: all 0.14s ease; }",
+      ".sra-dos-tab.active { background: linear-gradient(135deg, #eccd82, #c19442); color: #061b14; border-color: transparent; }",
+      ".sra-lineage-box { padding: 14px 15px; border-radius: 15px; background: color-mix(in srgb, var(--bg) 60%, var(--surface)); border: 1px solid rgba(224,190,116,0.38); font-family: 'Amiri', serif; font-size: calc(1.16rem * var(--sra-fs, 1)); line-height: 2.05; color: var(--gold, #e0be74); }",
+      ".sra-meta-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }",
+      "@media (max-width: 640px) { .sra-meta-grid { grid-template-columns: 1fr; } }",
+      ".sra-mini-card { padding: 12px 13px; border-radius: 14px; background: color-mix(in srgb, var(--bg) 52%, var(--surface)); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 5px; }",
+      ".sra-mini-card strong { font-size: calc(0.88rem * var(--sra-fs, 1)); color: var(--gold, #e0be74); }",
+      ".sra-mini-card p { margin: 0; font-size: calc(0.81rem * var(--sra-fs, 1)); line-height: 1.72; color: var(--text); }",
       ".sra-cert-card { padding: 18px; border-radius: 20px; background: linear-gradient(135deg, rgba(224,190,116,0.22), rgba(16,185,129,0.14)); border: 1.5px solid var(--gold, #e0be74); display: flex; flex-direction: column; gap: 10px; }"
     ].join("\n");
     const st = document.createElement("style");
     st.id = "tilawatSeerahAcademyCss";
     st.textContent = css;
     document.head.appendChild(st);
+  }
+
+  function renderDossierHtml(dos) {
+    if (!dos) return "";
+    const showLineage = activeDossierTab === "lineage" || activeDossierTab === "all";
+    const showWives = activeDossierTab === "wives" || activeDossierTab === "all";
+    const showChildren = activeDossierTab === "children" || activeDossierTab === "all";
+    const showFamily = activeDossierTab === "family" || activeDossierTab === "all";
+
+    const lineageHtml = showLineage
+      ? '<div style="display:flex;flex-direction:column;gap:10px;">' +
+          '<div style="font-size:0.84rem;font-weight:900;color:var(--gold);">📜 الاسم والنسب الشريف الكامل المتفق عليه إلى عدنان:</div>' +
+          '<div class="sra-lineage-box">' + esc(dos.fullLineage) + '</div>' +
+          '<div class="sra-meta-grid">' +
+            '<div class="sra-mini-card"><strong>🌿 نسب أمه الشريف</strong><p>' + esc(dos.motherLineage) + '</p></div>' +
+            '<div class="sra-mini-card"><strong>🏷️ كنيته وتفصيل عمره الشريف</strong><p><strong>الكُنية:</strong> ' + esc(dos.kunya) + '<br><strong>العمر الشريف:</strong> ' + esc(dos.lifespan) + '</p></div>' +
+          '</div>' +
+          '<div style="font-size:0.84rem;font-weight:900;color:var(--gold);margin-top:2px;">✨ أسماؤه الشريفة ﷺ الثابتة في الصحيحين ومعانيها:</div>' +
+          '<div class="sra-meta-grid">' +
+            (dos.names || []).map((nm) => '<div class="sra-mini-card"><strong>' + esc(nm.n) + ' ﷺ</strong><p>' + esc(nm.m) + '</p></div>').join("") +
+          '</div>' +
+        '</div>'
+      : '';
+
+    const wivesHtml = showWives
+      ? '<div style="display:flex;flex-direction:column;gap:10px;">' +
+          '<div class="sra-mini-card" style="border-color:rgba(224,190,116,0.42);"><strong>👑 أمهات المؤمنين — زوجات النبي ﷺ (11 زوجة + أم ولده مارية القبطية)</strong><p>' + esc(dos.wivesNote) + '</p></div>' +
+          '<div class="sra-meta-grid">' +
+            (dos.wives || []).map((w) =>
+              '<div class="sra-mini-card">' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">' +
+                  '<strong>' + w.ord + '. ' + esc(w.name) + '</strong>' +
+                  '<span class="sra-pill gold" style="font-size:0.67rem;">' + esc(w.status) + '</span>' +
+                '</div>' +
+                '<div style="font-size:0.73rem;color:#34d399;font-weight:700;">📅 ' + esc(w.year) + '</div>' +
+                '<p>' + esc(w.bio) + '</p>' +
+              '</div>'
+            ).join("") +
+          '</div>' +
+        '</div>'
+      : '';
+
+    const childrenHtml = showChildren
+      ? '<div style="display:flex;flex-direction:column;gap:10px;">' +
+          '<div style="font-size:0.85rem;font-weight:900;color:var(--gold);">👦 أبناؤه الذكور الثلاثة رضي الله عنهم:</div>' +
+          '<div class="sra-meta-grid">' +
+            (dos.sons || []).map((sn, i) =>
+              '<div class="sra-mini-card">' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
+                  '<strong>' + (i + 1) + '. ' + esc(sn.name) + '</strong>' +
+                  '<span class="sra-pill" style="font-size:0.67rem;">أمه: ' + esc(sn.mother) + '</span>' +
+                '</div>' +
+                '<p>' + esc(sn.info) + '</p>' +
+              '</div>'
+            ).join("") +
+          '</div>' +
+          '<div class="sra-mini-card" style="border-right:3px solid var(--gold);"><strong>💡 الحكمة الإلهية في وفاة أبنائه الذكور صغاراً:</strong><p>' + esc(dos.sonsWisdom) + '</p></div>' +
+          '<div style="font-size:0.85rem;font-weight:900;color:var(--gold);margin-top:4px;">🌸 بناته الأربع الكريمات رضي الله عنهن وأسباطه:</div>' +
+          '<div class="sra-meta-grid">' +
+            (dos.daughters || []).map((dg, i) =>
+              '<div class="sra-mini-card">' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">' +
+                  '<strong>' + (i + 1) + '. ' + esc(dg.name) + '</strong>' +
+                  '<span class="sra-pill green" style="font-size:0.67rem;">زوجها: ' + esc(dg.spouse) + '</span>' +
+                '</div>' +
+                '<div style="font-size:0.73rem;color:var(--muted);">أولادها (أسباط النبي ﷺ): <strong style="color:var(--text);">' + esc(dg.kids) + '</strong></div>' +
+                '<p>' + esc(dg.info) + '</p>' +
+              '</div>'
+            ).join("") +
+          '</div>' +
+        '</div>'
+      : '';
+
+    const familyHtml = showFamily
+      ? '<div style="display:flex;flex-direction:column;gap:10px;">' +
+          '<div style="font-size:0.85rem;font-weight:900;color:var(--gold);">🏛️ أعمامه الشرفاء (ومن أسلم منهم):</div>' +
+          '<div class="sra-meta-grid">' +
+            (dos.uncles || []).map((u) =>
+              '<div class="sra-mini-card">' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
+                  '<strong>' + esc(u.name) + '</strong>' +
+                  '<span class="sra-pill ' + (u.status.includes("✓") ? "green" : "") + '" style="font-size:0.67rem;">' + esc(u.status) + '</span>' +
+                '</div>' +
+                '<p>' + esc(u.note) + '</p>' +
+              '</div>'
+            ).join("") +
+          '</div>' +
+          '<div style="font-size:0.85rem;font-weight:900;color:var(--gold);margin-top:2px;">🌿 عماته الست رضي الله عنهن:</div>' +
+          '<div class="sra-meta-grid">' +
+            (dos.aunts || []).map((a) =>
+              '<div class="sra-mini-card">' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
+                  '<strong>' + esc(a.name) + '</strong>' +
+                  '<span class="sra-pill ' + (a.status.includes("✓") ? "green" : "") + '" style="font-size:0.67rem;">' + esc(a.status) + '</span>' +
+                '</div>' +
+                '<p>' + esc(a.note) + '</p>' +
+              '</div>'
+            ).join("") +
+          '</div>' +
+          '<div style="font-size:0.85rem;font-weight:900;color:var(--gold);margin-top:2px;">🤍 مرضعاته وحاضناته ﷺ:</div>' +
+          '<div class="sra-meta-grid">' +
+            (dos.nurses || []).map((nr) =>
+              '<div class="sra-mini-card"><strong>' + esc(nr.name) + '</strong><p>' + esc(nr.role) + '</p></div>'
+            ).join("") +
+          '</div>' +
+        '</div>'
+      : '';
+
+    return '<section class="sra-dossier-wrap">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+        '<div style="font-family:\'Amiri\',serif;font-size:1.3rem;font-weight:900;color:var(--gold);">🪪 بطاقة الهوية الكاملة والبيت النبوي الشريف ﷺ</div>' +
+        '<span class="sra-pill green">مرجع شامل للحفظ والمراجعة</span>' +
+      '</div>' +
+      '<div class="sra-dos-tabs">' +
+        '<button type="button" class="sra-dos-tab ' + (activeDossierTab === "lineage" ? "active" : "") + '" data-sra-dostab="lineage">📜 النسب الكامل والأسماء</button>' +
+        '<button type="button" class="sra-dos-tab ' + (activeDossierTab === "wives" ? "active" : "") + '" data-sra-dostab="wives">👑 أمهات المؤمنين (11)</button>' +
+        '<button type="button" class="sra-dos-tab ' + (activeDossierTab === "children" ? "active" : "") + '" data-sra-dostab="children">🌿 الأبناء والبنات (7)</button>' +
+        '<button type="button" class="sra-dos-tab ' + (activeDossierTab === "family" ? "active" : "") + '" data-sra-dostab="family">🏛️ الأعمام والعمات والمرضعات</button>' +
+        '<button type="button" class="sra-dos-tab ' + (activeDossierTab === "all" ? "active" : "") + '" data-sra-dostab="all">📋 عرض البطاقة كاملة</button>' +
+      '</div>' +
+      lineageHtml +
+      wivesHtml +
+      childrenHtml +
+      familyHtml +
+    '</section>';
   }
 
   function renderSeerahAcademy() {
@@ -292,6 +428,7 @@
         qs.forEach((q, i) => { if (quizAnswers[i] === q.ans) score++; });
       }
       const pct = qs.length ? Math.round((score / qs.length) * 100) : 0;
+      const reqPass = Math.ceil(qs.length * PASS_RATIO);
       const passedNow = quizSubmitted && (score / Math.max(1, qs.length)) >= PASS_RATIO;
       const nextLes = course.find((x) => x.num === les.num + 1);
 
@@ -309,7 +446,7 @@
               '</div>' +
             '</div>'
           : '<div class="sra-q-card" style="border-color:rgba(239,68,68,0.5);background:rgba(239,68,68,0.08);">' +
-              '<div style="font-size:1rem;font-weight:900;color:#f87171;">درجتك: ' + score + ' / ' + qs.length + ' (' + pct + '%) — المطلوب 4 / 5 (80%) لفتح الدرس التالي</div>' +
+              '<div style="font-size:1rem;font-weight:900;color:#f87171;">درجتك: ' + score + ' / ' + qs.length + ' (' + pct + '%) — المطلوب ' + reqPass + ' / ' + qs.length + ' (80%) لفتح الدرس التالي</div>' +
               '<div style="font-size:0.83rem;color:var(--muted);line-height:1.7;">اقرأ التوضيحات العلمية أسفل الإجابات بالأسفل لترسيخ المعلومة، ثم أعد الاختبار الآن!</div>' +
               '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
                 '<button type="button" class="sra-btn gold" id="sraRetryQuizBtn">↻ إعادة الاختبار الآن</button>' +
@@ -323,13 +460,13 @@
       root.innerHTML = [
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">',
         '  <button type="button" class="sra-btn" id="sraQuizBackBtn">' + SVG.back + '<span>العودة لمادة الدرس</span></button>',
-        '  <span class="sra-pill gold">اختبار إتقان الدرس ' + les.num + ' • المطلوب 4 / 5 (80%)</span>',
+        '  <span class="sra-pill gold">اختبار إتقان الدرس ' + les.num + ' • المطلوب ' + reqPass + ' / ' + qs.length + ' (80%)</span>',
         '</div>',
 
         '<div class="sra-reader-hero">',
         '  <span class="sra-pill gold">' + SVG.quiz + '<span>اختبار الفهم والعمق</span></span>',
         '  <h2 style="margin:0;font-family:\'Amiri\',serif;font-size:1.55rem;color:var(--gold);">الدرس ' + les.num + ': ' + esc(les.title) + '</h2>',
-        '  <div style="font-size:0.82rem;color:var(--muted);">أجب عن الأسئلة الخمسة بدقة؛ اجتياز هذا الاختبار يفتح لك الدرس ' + (nextLes ? nextLes.num : "والشهادة النهائية") + ' مباشرةً.</div>',
+        '  <div style="font-size:0.82rem;color:var(--muted);">أجب عن الأسئلة الـ ' + qs.length + ' بدقة؛ اجتياز هذا الاختبار يفتح لك الدرس ' + (nextLes ? nextLes.num : "والشهادة النهائية") + ' مباشرةً.</div>',
         '</div>',
 
         resultBannerHtml,
@@ -451,7 +588,9 @@
         '  </div>',
         '</div>',
 
-        // المحاور التحليلية الثلاثة العميقة
+        (les.dossier ? renderDossierHtml(les.dossier) : ""),
+
+        // المحاور التحليلية المعمّقة
         (les.sections || []).map((sec) =>
           '<article class="sra-sec-card">' +
             '<h3>' + esc(sec.h) + '</h3>' +
@@ -502,7 +641,7 @@
         // بوابة الاختبار الإلزامي لفتح الدرس التالي
         '<div class="sra-cert-card" style="text-align:center;">',
         '  <div style="font-size:0.98rem;font-weight:900;color:var(--gold);">' + (passedInfo ? ("✅ أحسنت! اجتزت اختبار هذا الدرس بدرجة " + passedInfo.score + " / " + passedInfo.total) : ("📝 هل أتممت دراسة الدرس " + les.num + " بتركيز؟")) + '</div>',
-        '  <div style="font-size:0.82rem;color:var(--text);line-height:1.65;">' + (passedInfo ? "يمكنك الانتقال للدرس التالي أو إعادة الاختبار لمراجعة معلوماتك." : ("اجتز الاختبار المعمّق (5 أسئلة — المطلوب 4/5 على الأقل) لفتح " + (nextLes ? ("الدرس " + nextLes.num + " فوراً") : "شهادة إتمام السلسلة الكاملة!"))) + '</div>',
+        '  <div style="font-size:0.82rem;color:var(--text);line-height:1.65;">' + (passedInfo ? "يمكنك الانتقال للدرس التالي أو إعادة الاختبار لمراجعة معلوماتك." : ("اجتز الاختبار المعمّق (" + les.quiz.length + " أسئلة — المطلوب " + Math.ceil(les.quiz.length * PASS_RATIO) + "/" + les.quiz.length + " على الأقل) لفتح " + (nextLes ? ("الدرس " + nextLes.num + " فوراً") : "شهادة إتمام السلسلة الكاملة!"))) + '</div>',
         '  <div style="display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin-top:4px;">',
         '    <button type="button" class="sra-btn gold" id="sraStartQuizBtn" style="padding:11px 22px;font-size:0.9rem;">' + SVG.quiz + '<span>' + (passedInfo ? "إعادة اختبار الدرس" : "ابدأ اختبار الدرس لفتح التالي ←") + '</span></button>',
         (nextLes && nextUnlocked ? '<button type="button" class="sra-btn emerald" id="sraJumpNextBtn" style="padding:11px 18px;">الدرس التالي (' + nextLes.num + ') ←</button>' : ''),
@@ -534,6 +673,9 @@
           }
         };
       });
+      root.querySelectorAll("[data-sra-dostab]").forEach((btn) => {
+        btn.onclick = () => { activeDossierTab = btn.dataset.sraDostab; renderSeerahAcademy(); };
+      });
       document.getElementById("sraStartQuizBtn").onclick = () => {
         quizAnswers = {};
         quizSubmitted = false;
@@ -555,6 +697,7 @@
     // ================= 3. الشاشة الرئيسية: خريطة سلسلة معرفة الرسول ﷺ (20 درساً متدرجاً) =================
     const passedCount = getPassedCount();
     const totalCount = course.length;
+    const totalQuizQs = course.reduce((acc, l) => acc + (l.quiz ? l.quiz.length : 0), 0);
     const progPct = Math.round((passedCount / Math.max(1, totalCount)) * 100);
     const avgPct = getAverageScorePct();
     const rankLbl = getScholarRank(passedCount);
@@ -570,12 +713,12 @@
       '    <span class="sra-pill green">منهج معمّق بالقرآن والصحيحين</span>',
       '  </div>',
       '  <h2>سلسلة معرفة الرسول ﷺ الكاملة</h2>',
-      '  <p>رحلة دراسية متدرّجة وعميقة عبر السيرة النبوية كاملة من قبل المولد الشريف عام الفيل حتى اللحظات الأخيرة والانتقال إلى الرفيق الأعلى ﷺ — <strong>20 درساً معمّقاً بالآيات والأحاديث الصحيحة</strong>؛ لا يُفتح أي درس إلا بعد إتقانك واجتيازك لاختبار الدرس السابق (4/5).</p>',
+      '  <p>رحلة دراسية متدرّجة وعميقة عبر السيرة النبوية كاملة من قبل المولد الشريف عام الفيل حتى اللحظات الأخيرة والانتقال إلى الرفيق الأعلى ﷺ — <strong>20 درساً معمّقاً بالآيات والأحاديث الصحيحة</strong>؛ لا يُفتح أي درس إلا بعد إتقانك واجتيازك لاختبار الدرس السابق (80%).</p>',
       '  <div class="sra-stats-grid">',
       '    <div class="sra-stat"><strong>' + passedCount + ' / ' + totalCount + '</strong><span>دروس مُجتازة</span></div>',
       '    <div class="sra-stat"><strong>' + progPct + '%</strong><span>نسبة الإنجاز</span></div>',
       '    <div class="sra-stat"><strong>' + (passedCount ? (avgPct + "%") : "—") + '</strong><span>متوسط اختباراتك</span></div>',
-      '    <div class="sra-stat"><strong>100</strong><span>سؤال إتقان عميق</span></div>',
+      '    <div class="sra-stat"><strong>' + totalQuizQs + '</strong><span>سؤال إتقان عميق</span></div>',
       '  </div>',
       '  <div class="sra-prog-track"><div class="sra-prog-fill" style="width:' + progPct + '%;"></div></div>',
       '  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">',
@@ -624,10 +767,10 @@
             '</div>' +
             '<div style="font-size:0.8rem;color:var(--muted);line-height:1.68;">' + esc(les.overview.slice(0, 145)) + '...</div>' +
             '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-              '<span class="sra-pill">📚 3 محاور معمّقة</span>' +
+              '<span class="sra-pill">📚 ' + les.sections.length + ' محاور معمّقة</span>' + (les.dossier ? '<span class="sra-pill gold">🪪 الهوية والبيت النبوي</span>' : '') + '' +
               '<span class="sra-pill">📖 ' + les.ayat.length + ' شواهد قرآنية</span>' +
               '<span class="sra-pill">🕌 ' + les.hadiths.length + ' أحاديث صحيحة</span>' +
-              '<span class="sra-pill">📝 اختبار 5 أسئلة</span>' +
+              '<span class="sra-pill">📝 اختبار ' + les.quiz.length + ' أسئلة</span>' +
             '</div>' +
           '</article>';
         }).join("\n") +
@@ -659,7 +802,7 @@
         const unlocked = card.dataset.sraUnlocked === "1";
         const num = Number(card.dataset.sraNum);
         if (!unlocked) {
-          notify("🔒 الدرس " + num + " مقفل — يجب اجتياز اختبار الدرس " + (num - 1) + " أولاً (4/5 على الأقل) لفتحه!");
+          notify("🔒 الدرس " + num + " مقفل — يجب اجتياز اختبار الدرس " + (num - 1) + " أولاً (بنسبة 80% على الأقل) لفتحه!");
           return;
         }
         currentLessonId = card.dataset.sraLesson;
