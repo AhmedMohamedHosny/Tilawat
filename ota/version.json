@@ -1,6 +1,6 @@
 {
-  "version": "v122",
-  "notes": "إيقاف مؤقت لقفل الكونسول وأدوات المطورين (protect.js) لحين انتهاء الفحص والتعديلات",
+  "version": "v123",
+  "notes": "إصلاح جذري عاجل v123: حل خطأ مصفوفة القراء الفارغة (DEFAULT_RECITERS_COUNT) وعودة تشغيل جميع السور لجميع القراء فوراً",
   "files": [
     "channel-admin.html",
     "channel.html",

@@ -442,7 +442,7 @@ server: "",
   {"id":"mamdouh_amer","name":"القارئ ممدوح عامر","short":"ممدوح عامر","style":"تلاوة مصرية شجية","school":"مصرية","country":"مصر","isYouth":true,"avatar":"","initials":"مع","bio":"صوت مصري شجي جداً ومتمكن من النغمة المصرية الأصيلة والأداء الخاشع.","server":"","apiMatch":["ممدوح عامر"],"archiveQuery":"الشيخ ممدوح عامر قرآن"}
 ];
 
-const DEFAULT_RECITERS_COUNT = RECITERS.length;
+let DEFAULT_RECITERS_COUNT = RECITERS.length;
 
 // ================= v108: إرجاع القراء الـ 16 بألبومات Archive.org موثّقة + لوحة إدارة تلاوات القارئ للمشرف =================
 const SCHOOL_FIX_V108 = {
@@ -526,6 +526,7 @@ const STRICT_APIMATCH_FIX_V107 = {
     if (r.id === "shabib") { r.style = "تلاوات مختارة"; r.isSelectedOnly = true; r.surahCount = 4; }
     if (r.id === "laithi") { r.style = "تلاوات مختارة"; r.isSelectedOnly = true; }
   }
+  DEFAULT_RECITERS_COUNT = RECITERS.length;
   // استرجاع الكاش المحدّث للسيرفرات وعدد السور من MP3Quran v4
   try {
     const c4 = JSON.parse(localStorage.getItem("tilawat_mp3q_servers_v4") || "{}");
@@ -1867,9 +1868,9 @@ async function loadDynamicContent() {
     ]);
     try {
       const customRecs = await fetchCustomReciters();
-      RECITERS.length = DEFAULT_RECITERS_COUNT;
-      customRecs.forEach((cr) => {
-        if (!RECITERS.some((r) => r.id === cr.id)) RECITERS.push(cr);
+      if (RECITERS.length > DEFAULT_RECITERS_COUNT) RECITERS.length = DEFAULT_RECITERS_COUNT;
+      (customRecs || []).forEach((cr) => {
+        if (cr && cr.id && !RECITERS.some((r) => r && r.id === cr.id)) RECITERS.push(cr);
       });
       syncCustomRecitersUI();
     } catch (e) {
@@ -2657,7 +2658,7 @@ if (track.reciterId) {
     reciterListens[track.reciterId] = (reciterListens[track.reciterId] || 0) + 1;
     localStorage.setItem("reciter_listens", JSON.stringify(reciterListens));
   }
-  recordTrackPlayStat(track);
+  try { recordTrackPlayStat(track); } catch (e) { console.warn(e); }
   playerBar.classList.remove("hidden");
   document.getElementById("playerTitle").textContent = track.title;
   document.getElementById("playerSub").textContent = track.subtitle;
@@ -4010,7 +4011,7 @@ function renderStats() {
   const maxRecSec = recEntries[0]?.[1] || 1;
   recWrap.innerHTML = recEntries.length
     ? recEntries.slice(0, 6).map(([rid, sec]) => {
-        const r = RECITERS.find((x) => x.id === rid);
+        const r = RECITERS.find((x) => x && x.id === rid);
         const pct = Math.max(6, Math.round((sec / maxRecSec) * 100));
         return `
         <div class="stat-bar-item">
