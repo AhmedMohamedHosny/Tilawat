@@ -34,6 +34,11 @@
     shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5.2-3.4 9.2-8 10-4.6-.8-8-4.8-8-10V6l8-4z"/><path d="M9 12l2 2 4-4"/></svg>',
     users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
     compass: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>',
+    women: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="5"/><path d="M12 13.5V22M9 18.5h6"/></svg>',
+    janazah: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21c-4.5-3.2-8-6.4-8-10.5A4.5 4.5 0 0 1 8.5 6c1.5 0 2.8.8 3.5 2 .7-1.2 2-2 3.5-2A4.5 4.5 0 0 1 20 10.5C20 14.6 16.5 17.8 12 21Z"/></svg>',
+    modern: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 15h3M1 9h3M1 15h3"/></svg>',
+    grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+    share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>',
     alertTri: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
     archBg: '<svg class="fpro-arch-bg" viewBox="0 0 400 130" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="fqGeoPat" width="42" height="42" patternUnits="userSpaceOnUse"><path d="M21 0L42 21L21 42L0 21Z" fill="none" stroke="rgba(224,190,116,0.1)" stroke-width="1"/><circle cx="21" cy="21" r="4.2" fill="none" stroke="rgba(224,190,116,0.09)" stroke-width="0.9"/></pattern></defs><rect width="400" height="130" fill="url(#fqGeoPat)"/></svg>'
   };
@@ -50,7 +55,10 @@
     { key: "hajj", label: "الحج والعمرة", icon: "kaaba" },
     { key: "aqeedah", label: "العقيدة", icon: "shield" },
     { key: "family", label: "الأسرة والزواج", icon: "users" },
-    { key: "adab", label: "الآداب والنوازل", icon: "compass" }
+    { key: "women", label: "فقه المرأة", icon: "women" },
+    { key: "janazah", label: "الجنائز والميراث", icon: "janazah" },
+    { key: "modern", label: "النوازل والتقنية", icon: "modern" },
+    { key: "adab", label: "الآداب والأخلاق", icon: "compass" }
   ];
 
   const SYSTEM_PROMPT = [
@@ -68,14 +76,56 @@
   ].join("\n");
 
   let __fatwaAdminOverrides = { customFatwas: [], hiddenQuestions: [] };
+  let visibleLimit = 30;
+  let showCatGrid = false;
+  let fatwaFontScale = Number(localStorage.getItem("tilawat_faqih_fscale_v1") || 1);
+
   function getBank() {
     const base = Array.isArray(window.TILAWAT_FATWA_BANK_100) ? window.TILAWAT_FATWA_BANK_100 : [];
+    const extra = Array.isArray(window.TILAWAT_FATWA_BANK_EXTRA) ? window.TILAWAT_FATWA_BANK_EXTRA : [];
     const custom = Array.isArray(__fatwaAdminOverrides.customFatwas) ? __fatwaAdminOverrides.customFatwas : [];
     const hidden = new Set(Array.isArray(__fatwaAdminOverrides.hiddenQuestions) ? __fatwaAdminOverrides.hiddenQuestions : []);
-    return [...custom, ...base].filter((it) => it && it.q && !hidden.has(it.q));
+    return [...custom, ...base, ...extra].filter((it) => it && it.q && !hidden.has(it.q));
+  }
+
+  function getCatLabel(catKey) {
+    const c = CATEGORIES.find((x) => x.key === catKey);
+    return c ? c.label : "مسألة شرعية";
+  }
+
+  function detectVerdictBadge(rulingTxt) {
+    const r = String(rulingTxt || "");
+    if (/يحرم|لا يجوز|حرام|محرم|من كبائر|تبطل|لا تصح|باطل/.test(r)) return { label: "لا يجوز / محرّم", tone: "prohib" };
+    if (/يجب|واجب|فرض|لا بد/.test(r)) return { label: "واجب / فرض", tone: "oblig" };
+    if (/يُكره|يكره|مكروه|خلاف الأولى|لا ينبغي/.test(r)) return { label: "مكروه / خلاف الأولى", tone: "makruh" };
+    if (/يُسن|يسن|سنة|مستحب|يُستحب|يُشرع/.test(r)) return { label: "سُنّة / مستحب", tone: "sunnah" };
+    if (/يجوز|جائز|مباح|تصح|صحيح|حلال|لا حرج|لا بأس/.test(r)) return { label: "جائز / مشروع", tone: "allow" };
+    return { label: "بيان شرعي", tone: "info" };
+  }
+
+  function highlightMatchText(text, query) {
+    const safeTxt = esc(text);
+    const q = String(query || "").trim();
+    if (!q || q.length < 2) return safeTxt;
+    const words = q.split(/\s+/).filter((w) => w.length >= 2).slice(0, 4);
+    let out = safeTxt;
+    words.forEach((w) => {
+      const reEsc = w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      try { out = out.replace(new RegExp("(" + reEsc + ")", "gi"), '<mark class="fpro-hl">$1</mark>'); } catch {}
+    });
+    return out;
   }
   function refreshFatwaCountsAndUI() {
     const bank = getBank();
+    const pickCat = (catKey) => {
+      activeCat = catKey;
+      openCardIdx = -1;
+      visibleLimit = 30;
+      showCatGrid = false;
+      document.getElementById("fproCatGrid")?.classList.add("hidden");
+      document.querySelectorAll("[data-fcat]").forEach((b) => b.classList.toggle("active", b.dataset.fcat === activeCat));
+      renderDrawerContent();
+    };
     const catsRow = document.getElementById("fproCatsRow");
     if (catsRow) {
       catsRow.innerHTML = CATEGORIES.map((c) => {
@@ -84,19 +134,25 @@
           SVG[c.icon] + '<span>' + c.label + ' (' + cnt + ')</span>' +
         '</button>';
       }).join("");
-      catsRow.querySelectorAll("[data-fcat]").forEach((btn) => {
-        btn.onclick = () => {
-          activeCat = btn.dataset.fcat;
-          openCardIdx = -1;
-          catsRow.querySelectorAll("[data-fcat]").forEach((b) => b.classList.toggle("active", b === btn));
-          renderDrawerContent();
-        };
-      });
+      catsRow.querySelectorAll("[data-fcat]").forEach((btn) => { btn.onclick = () => pickCat(btn.dataset.fcat); });
+    }
+    const catGrid = document.getElementById("fproCatGrid");
+    if (catGrid) {
+      catGrid.innerHTML = CATEGORIES.map((c) => {
+        const cnt = c.key === "all" ? bank.length : bank.filter((x) => x.cat === c.key).length;
+        return '<button type="button" class="fpro-cat-tile ' + (c.key === activeCat ? "active" : "") + '" data-fcat="' + c.key + '">' +
+          '<span style="display:inline-flex;align-items:center;gap:6px;">' + SVG[c.icon] + '<span>' + c.label + '</span></span>' +
+          '<b>' + cnt + '</b>' +
+        '</button>';
+      }).join("");
+      catGrid.querySelectorAll("[data-fcat]").forEach((btn) => { btn.onclick = () => pickCat(btn.dataset.fcat); });
     }
     const browseTabSpan = document.querySelector('[data-fmode="browse"] span');
     if (browseTabSpan) browseTabSpan.textContent = "الموسوعة (" + bank.length + ")";
     const qhSmall = document.querySelector('[data-qh-open-fatwa="1"] small');
-    if (qhSmall) qhSmall.textContent = bank.length + " فتوى بالدليل";
+    if (qhSmall) qhSmall.textContent = bank.length + " فتوى • 14 قسماً";
+    const sInp = document.getElementById("fproBankSearchInp");
+    if (sInp) sInp.placeholder = "ابحث في " + bank.length + "+ فتوى (السهو، الحائض، فاليو، الميراث، الليزر...)";
     renderDrawerContent();
   }
   function bindFatwaAdminRealtime() {
@@ -653,7 +709,6 @@
       "}",
       ".fpro-fab:hover { transform: translateY(-2px); border-color: #f4d88c; }",
       ".fpro-fab:active { transform: scale(0.94); }",
-      ".fpro-fab.fpro-home-hidden { display: none !important; }",
       ".fpro-fab-seal {",
       "  width: 30px; height: 30px; border-radius: 50%;",
       "  background: linear-gradient(135deg, #eccd82, #b88b3a);",
@@ -899,6 +954,45 @@
       "  display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;",
       "}",
       ".fpro-send-btn svg { width: 15px; height: 15px; }",
+      ".fpro-fab.fpro-home-hidden { display: none !important; }",
+      ".fpro-drawer { --fpro-fs: 1; max-width: 600px; }",
+      ".fpro-head { padding: 15px 16px 12px; background: radial-gradient(circle at top left, rgba(224,190,116,0.18), transparent 55%), linear-gradient(150deg, #0f3a2c 0%, #061811 100%); }",
+      ".fpro-search-box { padding: 8px 11px; border-radius: 13px; transition: border-color 0.16s ease, box-shadow 0.16s ease; }",
+      ".fpro-search-box:focus-within { border-color: var(--gold, #d4af64); box-shadow: 0 0 0 3px rgba(224,190,116,0.14); }",
+      ".fpro-search-clear { width: 22px; height: 22px; border-radius: 50%; border: none; background: rgba(255,255,255,0.1); color: var(--muted); display: grid; place-items: center; cursor: pointer; font-size: 11px; flex-shrink: 0; }",
+      ".fpro-search-clear.hidden { display: none !important; }",
+      ".fpro-cat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; padding-top: 2px; max-height: 230px; overflow-y: auto; }",
+      ".fpro-cat-grid.hidden { display: none !important; }",
+      ".fpro-cat-tile { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-family: inherit; font-size: 0.76rem; font-weight: 800; cursor: pointer; text-align: right; transition: all 0.15s ease; }",
+      ".fpro-cat-tile svg { width: 15px; height: 15px; color: var(--gold, #d4af64); flex-shrink: 0; }",
+      ".fpro-cat-tile.active { background: linear-gradient(135deg, #eccd82, #c19442); color: #061b14; border-color: transparent; }",
+      ".fpro-cat-tile.active svg { color: #061b14; }",
+      ".fpro-cat-tile b { font-size: 0.7rem; opacity: 0.78; padding: 1px 6px; border-radius: 999px; background: rgba(0,0,0,0.14); }",
+      ".fpro-daily-pick { flex-shrink: 0; padding: 12px 13px; border-radius: 16px; background: linear-gradient(145deg, rgba(224,190,116,0.15), rgba(16,185,129,0.08)); border: 1px solid color-mix(in srgb, var(--gold, #d4af64) 48%, var(--border)); display: flex; flex-direction: column; gap: 6px; cursor: pointer; transition: transform 0.14s ease; }",
+      ".fpro-daily-pick:hover { transform: translateY(-1px); }",
+      ".fpro-daily-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 0.71rem; font-weight: 800; color: var(--gold, #e0be74); }",
+      ".fpro-daily-tag svg { width: 13px; height: 13px; }",
+      ".fpro-daily-q { font-size: 0.88rem; font-weight: 800; color: var(--text); line-height: 1.5; }",
+      ".fpro-acc-card { border-radius: 16px; background: linear-gradient(160deg, color-mix(in srgb, var(--surface) 92%, rgba(224,190,116,0.06)), var(--surface)); }",
+      ".fpro-acc-qtxt { font-size: calc(0.87rem * var(--fpro-fs, 1)); }",
+      ".fpro-acc-meta-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 4px; }",
+      ".fpro-cat-mini { font-size: 0.67rem; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--bg) 58%, var(--surface)); color: var(--muted); border: 1px solid var(--border); }",
+      ".fpro-verdict-pill { font-size: 0.67rem; font-weight: 800; padding: 1px 8px; border-radius: 999px; }",
+      ".fpro-verdict-pill.allow { background: rgba(16,185,129,0.16); color: #34d399; }",
+      ".fpro-verdict-pill.prohib { background: rgba(239,68,68,0.16); color: #f87171; }",
+      ".fpro-verdict-pill.oblig { background: rgba(224,190,116,0.2); color: #e0be74; }",
+      ".fpro-verdict-pill.sunnah { background: rgba(56,189,248,0.16); color: #38bdf8; }",
+      ".fpro-verdict-pill.makruh { background: rgba(245,158,11,0.18); color: #fbbf24; }",
+      ".fpro-verdict-pill.info { background: rgba(148,163,184,0.16); color: var(--muted); }",
+      "[data-theme='light'] .fpro-verdict-pill.allow { color: #047857; }",
+      "[data-theme='light'] .fpro-verdict-pill.prohib { color: #b91c1c; }",
+      "[data-theme='light'] .fpro-verdict-pill.oblig { color: #92400e; }",
+      "[data-theme='light'] .fpro-verdict-pill.sunnah { color: #0369a1; }",
+      "[data-theme='light'] .fpro-verdict-pill.makruh { color: #b45309; }",
+      ".fpro-sec-tx { font-size: calc(0.86rem * var(--fpro-fs, 1)); line-height: 1.88; }",
+      ".fpro-ayah { font-size: calc(1.16rem * var(--fpro-fs, 1)); }",
+      ".fpro-hl { background: rgba(224,190,116,0.34); color: inherit; padding: 0 3px; border-radius: 4px; }",
+      ".fpro-more-btn { flex-shrink: 0; width: 100%; padding: 11px; border-radius: 13px; border: 1px solid color-mix(in srgb, var(--gold, #d4af64) 48%, var(--border)); background: linear-gradient(135deg, color-mix(in srgb, var(--gold-soft, rgba(212,175,100,0.16)) 85%, var(--surface)), var(--surface)); color: var(--gold, #e0be74); font-family: inherit; font-size: 0.84rem; font-weight: 800; cursor: pointer; }",
       ".fpro-disclaimer { font-size: 0.68rem; color: var(--muted); text-align: center; }"
     ].join("\n");
 
@@ -916,12 +1010,13 @@
 
     subCtrl?.classList.toggle("hidden", activeMode !== "browse");
 
-    // 1) وضع الموسوعة المنسدلة (+120 فتوى بسهم ينفتح تحت السؤال)
+    // 1) وضع الموسوعة المطوّرة (+505 فتوى في 14 قسماً مع عرض فائق السرعة وشارة الحكم وفتوى اليوم)
     if (activeMode === "browse") {
       const bank = getBank();
+      const qTrim = searchFilter.trim();
       let list = [];
-      if (searchFilter.trim()) {
-        list = rankBankForQuery(searchFilter).map((x) => ({ item: x.item, id: x.idx }));
+      if (qTrim) {
+        list = rankBankForQuery(qTrim).map((x) => ({ item: x.item, id: x.idx }));
       } else {
         list = bank
           .map((item, id) => ({ item, id }))
@@ -931,13 +1026,14 @@
       if (!list.length) {
         body.innerHTML =
           '<div class="fpro-msg bot" style="text-align:center;">' +
-            '<strong>لم نجد هذا السؤال نصياً في القائمة المختصرة</strong>' +
-            '<div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:4px;">' +
+            '<strong>لم نجد هذا السؤال نصياً في الموسوعة</strong>' +
+            '<span style="font-size:0.8rem;color:var(--muted);">يمكنك طرح سؤالك بحرية في تبويب «اسأل سؤالك» بالأسفل</span>' +
+            '<div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:6px;">' +
               '<button type="button" class="fpro-send-btn" id="fproAskCustomNowBtn">اسأل هذا السؤال الآن ←</button>' +
             '</div>' +
           '</div>';
         document.getElementById("fproAskCustomNowBtn")?.addEventListener("click", () => {
-          const q = searchFilter.trim();
+          const q = qTrim;
           activeMode = "ask";
           syncModeTabsUI();
           askCustomQuestion(q);
@@ -945,79 +1041,148 @@
         return;
       }
 
+      // فتوى اليوم المختارة (تتجدد تلقائياً كل يوم عند فتح عرض «الكل» بدون بحث)
+      let dailyPickHtml = "";
+      if (!qTrim && activeCat === "all" && bank.length > 0) {
+        const dayIdx = Math.floor(Date.now() / 86400000) % bank.length;
+        const dp = bank[dayIdx];
+        const dpV = detectVerdictBadge(dp.ruling);
+        dailyPickHtml =
+          '<div class="fpro-daily-pick" id="fproDailyPickCard" data-dp-id="' + dayIdx + '">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">' +
+              '<span class="fpro-daily-tag">' + SVG.spark + '<span>فتوى اليوم المختارة • ' + esc(getCatLabel(dp.cat)) + '</span></span>' +
+              '<span class="fpro-verdict-pill ' + dpV.tone + '">' + dpV.label + '</span>' +
+            '</div>' +
+            '<div class="fpro-daily-q">' + esc(dp.q) + '</div>' +
+          '</div>';
+      }
+
+      const shown = list.slice(0, visibleLimit);
+      const remaining = Math.max(0, list.length - shown.length);
+
+      const renderPanelInner = (it, entryId) => {
+        const rawTxt = formatItemAsText(it);
+        return renderStructuredHtml(rawTxt, it.q) +
+          '<div class="fpro-actions">' +
+            '<span style="font-size:0.7rem;color:var(--muted);">' + esc(getCatLabel(it.cat)) + ' • موسوعة تلاوات</span>' +
+            '<div class="fpro-act-group">' +
+              '<button type="button" class="fpro-mini" data-b-save="' + entryId + '">' + SVG.bookmark + '<span>حفظ</span></button>' +
+              '<button type="button" class="fpro-mini" data-b-img="' + entryId + '">' + SVG.image + '<span>صورة</span></button>' +
+              '<button type="button" class="fpro-mini" data-b-share="' + entryId + '">' + SVG.share + '<span>مشاركة</span></button>' +
+              '<button type="button" class="fpro-mini" data-b-copy="' + entryId + '">' + SVG.copy + '<span>نسخ</span></button>' +
+            '</div>' +
+          '</div>';
+      };
+
+      const bindPanelActionBtns = (scopeEl) => {
+        scopeEl.querySelectorAll("[data-b-save]").forEach((btn) => {
+          btn.onclick = () => {
+            const it = bank[Number(btn.dataset.bSave)];
+            if (!it) return;
+            if (!savedFatwas.some((s) => s.question === it.q)) {
+              savedFatwas.unshift({ question: it.q, answer: formatItemAsText(it), at: Date.now() });
+              saveBookmarks();
+            }
+            notify("تم حفظ الفتوى في المحفوظات أوفلاين ✓");
+          };
+        });
+        scopeEl.querySelectorAll("[data-b-img]").forEach((btn) => {
+          btn.onclick = () => {
+            const it = bank[Number(btn.dataset.bImg)];
+            if (it) exportFatwaPng(it.q, formatItemAsText(it));
+          };
+        });
+        scopeEl.querySelectorAll("[data-b-share]").forEach((btn) => {
+          btn.onclick = () => {
+            const it = bank[Number(btn.dataset.bShare)];
+            if (!it) return;
+            const txt = "📖 " + it.q + "\n\n" + cleanPlain(formatItemAsText(it)) + "\n\n— موسوعة اسأل فقيهاً • تطبيق تلاوات";
+            if (navigator.share) navigator.share({ title: it.q, text: txt }).catch(() => {});
+            else if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => notify("تم نسخ الفتوى للمشاركة ✓")).catch(() => {});
+          };
+        });
+        scopeEl.querySelectorAll("[data-b-copy]").forEach((btn) => {
+          btn.onclick = async () => {
+            const it = bank[Number(btn.dataset.bCopy)];
+            if (!it) return;
+            try { await navigator.clipboard.writeText(it.q + "\n\n" + cleanPlain(formatItemAsText(it)) + "\n\n— تطبيق تلاوات"); notify("تم نسخ الفتوى ✓"); } catch {}
+          };
+        });
+      };
+
       body.innerHTML =
+        dailyPickHtml +
         '<div class="fpro-count-bar">' +
-          '<span>عرض <strong>' + list.length + '</strong> فتوى موثّقة — اضغط السهم لفتح الدليل</span>' +
-          '<span>إسلام ويب • الإسلام سؤال وجواب</span>' +
+          '<span>عرض <strong>' + shown.length + '</strong> من <strong>' + list.length + '</strong> فتوى موثّقة</span>' +
+          '<span>' + esc(activeCat === "all" ? "جميع الأقسام الـ 14" : getCatLabel(activeCat)) + '</span>' +
         '</div>' +
-        list.map((entry, visIdx) => {
+        shown.map((entry, visIdx) => {
           const it = entry.item;
           const isOpen = openCardIdx === entry.id;
-          const rawTxt = formatItemAsText(it);
+          const vBadge = detectVerdictBadge(it.ruling);
           return '<article class="fpro-acc-card ' + (isOpen ? "open" : "") + '" data-acc-id="' + entry.id + '">' +
             '<button type="button" class="fpro-acc-trigger" data-acc-toggle="' + entry.id + '" aria-expanded="' + (isOpen ? "true" : "false") + '">' +
               '<div class="fpro-acc-qwrap">' +
                 '<span class="fpro-acc-num">' + (visIdx + 1) + '</span>' +
-                '<span class="fpro-acc-qtxt">' + esc(it.q) + '</span>' +
+                '<div style="flex:1;min-width:0;">' +
+                  '<div class="fpro-acc-qtxt">' + highlightMatchText(it.q, qTrim) + '</div>' +
+                  '<div class="fpro-acc-meta-row">' +
+                    '<span class="fpro-cat-mini">' + esc(getCatLabel(it.cat)) + '</span>' +
+                    '<span class="fpro-verdict-pill ' + vBadge.tone + '">' + vBadge.label + '</span>' +
+                  '</div>' +
+                '</div>' +
               '</div>' +
               '<span class="fpro-acc-arrow">' + SVG.chevron + '</span>' +
             '</button>' +
-            '<div class="fpro-acc-panel">' +
-              renderStructuredHtml(rawTxt, it.q) +
-              '<div class="fpro-actions">' +
-                '<span style="font-size:0.7rem;color:var(--muted);">موسوعة تلاوات الشرعية</span>' +
-                '<div class="fpro-act-group">' +
-                  '<button type="button" class="fpro-mini" data-b-save="' + entry.id + '">' + SVG.bookmark + '<span>حفظ</span></button>' +
-                  '<button type="button" class="fpro-mini" data-b-img="' + entry.id + '">' + SVG.image + '<span>صورة</span></button>' +
-                  '<button type="button" class="fpro-mini" data-b-copy="' + entry.id + '">' + SVG.copy + '<span>نسخ</span></button>' +
-                '</div>' +
-              '</div>' +
+            '<div class="fpro-acc-panel" data-panel-loaded="' + (isOpen ? "1" : "0") + '">' +
+              (isOpen ? renderPanelInner(it, entry.id) : "") +
             '</div>' +
           '</article>';
-        }).join("");
+        }).join("") +
+        (remaining > 0
+          ? '<button type="button" class="fpro-more-btn" id="fproLoadMoreBtn">عرض المزيد من الفتاوى (+' + Math.min(30, remaining) + ' من أصل ' + remaining + ' متبقية) ▾</button>'
+          : '');
+
+      document.getElementById("fproDailyPickCard")?.addEventListener("click", (e) => {
+        const dpId = Number(e.currentTarget.dataset.dpId);
+        const dpItem = bank[dpId];
+        if (!dpItem) return;
+        activeCat = dpItem.cat;
+        visibleLimit = 60;
+        openCardIdx = dpId;
+        refreshFatwaCountsAndUI();
+        setTimeout(() => {
+          body.querySelector('.fpro-acc-card[data-acc-id="' + dpId + '"]')?.scrollIntoView({ behavior: "smooth", block: "center" });
+        }, 60);
+      });
+
+      document.getElementById("fproLoadMoreBtn")?.addEventListener("click", () => {
+        visibleLimit += 30;
+        renderDrawerContent();
+      });
 
       body.querySelectorAll("[data-acc-toggle]").forEach((btn) => {
         btn.onclick = () => {
           const id = Number(btn.dataset.accToggle);
           openCardIdx = openCardIdx === id ? -1 : id;
           body.querySelectorAll(".fpro-acc-card").forEach((c) => {
-            const match = Number(c.dataset.accId) === openCardIdx;
+            const cid = Number(c.dataset.accId);
+            const match = cid === openCardIdx;
             c.classList.toggle("open", match);
             c.querySelector(".fpro-acc-trigger")?.setAttribute("aria-expanded", match ? "true" : "false");
+            if (match) {
+              const panel = c.querySelector(".fpro-acc-panel");
+              if (panel && panel.dataset.panelLoaded !== "1" && bank[cid]) {
+                panel.innerHTML = renderPanelInner(bank[cid], cid);
+                panel.dataset.panelLoaded = "1";
+                bindPanelActionBtns(panel);
+              }
+            }
           });
         };
       });
 
-      body.querySelectorAll("[data-b-speak]").forEach((btn) => {
-        btn.onclick = () => {
-          const it = bank[Number(btn.dataset.bSpeak)];
-          if (it) speakFatwaNatural(it.q + ". " + formatItemAsText(it));
-        };
-      });
-      body.querySelectorAll("[data-b-save]").forEach((btn) => {
-        btn.onclick = () => {
-          const it = bank[Number(btn.dataset.bSave)];
-          if (!it) return;
-          if (!savedFatwas.some((s) => s.question === it.q)) {
-            savedFatwas.unshift({ question: it.q, answer: formatItemAsText(it), at: Date.now() });
-            saveBookmarks();
-          }
-          notify("تم حفظ الفتوى في المحفوظات أوفلاين ✓");
-        };
-      });
-      body.querySelectorAll("[data-b-img]").forEach((btn) => {
-        btn.onclick = () => {
-          const it = bank[Number(btn.dataset.bImg)];
-          if (it) exportFatwaPng(it.q, formatItemAsText(it));
-        };
-      });
-      body.querySelectorAll("[data-b-copy]").forEach((btn) => {
-        btn.onclick = async () => {
-          const it = bank[Number(btn.dataset.bCopy)];
-          if (!it) return;
-          try { await navigator.clipboard.writeText(it.q + "\n\n" + cleanPlain(formatItemAsText(it)) + "\n\n— تطبيق تلاوات"); notify("تم نسخ الفتوى ✓"); } catch {}
-        };
-      });
+      bindPanelActionBtns(body);
       return;
     }
 
@@ -1042,7 +1207,6 @@
         '</div>'
       ).join("");
 
-      body.querySelectorAll("[data-sv-speak]").forEach((b) => { b.onclick = () => { const it = savedFatwas[Number(b.dataset.svSpeak)]; if (it) speakFatwaNatural(it.question + ". " + it.answer); }; });
       body.querySelectorAll("[data-sv-img]").forEach((b) => { b.onclick = () => { const it = savedFatwas[Number(b.dataset.svImg)]; if (it) exportFatwaPng(it.question, it.answer); }; });
       body.querySelectorAll("[data-sv-copy]").forEach((b) => {
         b.onclick = async () => {
@@ -1062,7 +1226,7 @@
       body.innerHTML =
         '<div class="fpro-msg bot">' +
           '<div class="fpro-sec-hd">' + SVG.starSeal + '<span>اسأل أي سؤال شرعي بالكتابة أو بصوتك</span></div>' +
-          '<div class="fpro-sec-tx">اكتب سؤالك بأسلوبك (بالعامية أو الفصحى) وسأبحث لك في موسوعة الـ <strong>265+ فتوى</strong> وفي المصادر السنية الموثوقة (<strong>إسلام ويب، الإسلام سؤال وجواب، ابن باز، ابن عثيمين، واللجنة الدائمة</strong>) مع إمكانية الاستماع بصوت طبيعي.</div>' +
+          '<div class="fpro-sec-tx">اكتب سؤالك بأسلوبك (بالعامية أو الفصحى) وسأبحث لك في موسوعة الـ <strong>505+ فتوى</strong> وفي المصادر السنية الموثوقة (<strong>إسلام ويب، الإسلام سؤال وجواب، ابن باز، ابن عثيمين، واللجنة الدائمة</strong>) مرتبة في 14 قسماً فقهياً مع الحكم والدليل والتفصيل.</div>' +
         '</div>';
       return;
     }
@@ -1088,7 +1252,6 @@
       '</div>';
     }).join("");
 
-    body.querySelectorAll("[data-c-speak]").forEach((b) => { b.onclick = () => { const it = chatHistory[Number(b.dataset.cSpeak)]; if (it) speakFatwaNatural(it.text); }; });
     body.querySelectorAll("[data-c-save]").forEach((b) => {
       b.onclick = () => {
         const idx = Number(b.dataset.cSave);
@@ -1200,24 +1363,15 @@
       const pl = document.getElementById("audioPlayerBar");
       const visible = Boolean(pl && !pl.classList.contains("hidden") && !pl.classList.contains("collapsed"));
       document.body.classList.toggle("fpro-has-player", visible);
-
-      // إظهار زر «اسأل فقيهاً» العائم في الصفحة الرئيسية (#tab-home) فقط وإخفاؤه في جميع التبويبات الأخرى
       const homeTab = document.getElementById("tab-home");
       const fab = document.getElementById("fproFabBtn");
-      if (fab && homeTab) {
-        const isHomeActive = homeTab.classList.contains("active");
-        fab.classList.toggle("fpro-home-hidden", !isHomeActive);
-      }
+      if (fab && homeTab) fab.classList.toggle("fpro-home-hidden", !homeTab.classList.contains("active"));
     };
     sync();
     const pl = document.getElementById("audioPlayerBar");
-    if (pl) {
-      new MutationObserver(sync).observe(pl, { attributes: true, attributeFilter: ["class"] });
-    }
+    if (pl) new MutationObserver(sync).observe(pl, { attributes: true, attributeFilter: ["class"] });
     const homeTab = document.getElementById("tab-home");
-    if (homeTab) {
-      new MutationObserver(sync).observe(homeTab, { attributes: true, attributeFilter: ["class"] });
-    }
+    if (homeTab) new MutationObserver(sync).observe(homeTab, { attributes: true, attributeFilter: ["class"] });
     document.addEventListener("click", (e) => {
       if (e.target.closest("[data-tab], [data-go-tab]")) setTimeout(sync, 30);
     });
@@ -1254,6 +1408,9 @@
       '          </div>',
       '        </div>',
       '        <div class="fpro-head-btns">',
+      '          <button type="button" class="fpro-icbtn" id="fproFontMinusBtn" title="تصغير الخط">A−</button>',
+      '          <button type="button" class="fpro-icbtn" id="fproFontPlusBtn" title="تكبير الخط">A+</button>',
+      '          <button type="button" class="fpro-icbtn" id="fproToggleCatGridBtn" title="دليل الأقسام الـ 14">' + SVG.grid + '<span>الأقسام</span></button>',
       '          <button type="button" class="fpro-icbtn" id="fproCloseBtn" title="إغلاق">' + SVG.close + '</button>',
       '        </div>',
       '      </div>',
@@ -1270,9 +1427,11 @@
       '    <div class="fpro-sub-controls" id="fproSubControls">',
       '      <div class="fpro-search-box">',
       SVG.search,
-      '        <input type="search" id="fproBankSearchInp" placeholder="ابحث في 265+ فتوى (مثال: السهو، الحائض، الزكاة، التقسيط)..." autocomplete="off" />',
+      '        <input type="search" id="fproBankSearchInp" placeholder="ابحث في 505+ فتوى (السهو، الحائض، فاليو، الميراث، الليزر...)" autocomplete="off" />',
+      '        <button type="button" class="fpro-search-clear hidden" id="fproSearchClearBtn" title="مسح البحث">✕</button>',
       '      </div>',
       '      <div class="fpro-cats" id="fproCatsRow"></div>',
+      '      <div class="fpro-cat-grid hidden" id="fproCatGrid"></div>',
       '    </div>',
       '    <div class="fpro-body" id="fproBody"></div>',
       '    <div class="fpro-foot">',
@@ -1312,11 +1471,43 @@
       };
     });
 
-    document.getElementById("fproBankSearchInp").addEventListener("input", (e) => {
+    const applyDrawerFontScale = () => {
+      const dr = document.querySelector(".fpro-drawer");
+      if (dr) dr.style.setProperty("--fpro-fs", String(fatwaFontScale));
+      try { localStorage.setItem("tilawat_faqih_fscale_v1", String(fatwaFontScale)); } catch {}
+    };
+    applyDrawerFontScale();
+    document.getElementById("fproFontMinusBtn")?.addEventListener("click", () => {
+      fatwaFontScale = Math.max(0.86, Number((fatwaFontScale - 0.08).toFixed(2)));
+      applyDrawerFontScale();
+    });
+    document.getElementById("fproFontPlusBtn")?.addEventListener("click", () => {
+      fatwaFontScale = Math.min(1.28, Number((fatwaFontScale + 0.08).toFixed(2)));
+      applyDrawerFontScale();
+    });
+    document.getElementById("fproToggleCatGridBtn")?.addEventListener("click", () => {
+      showCatGrid = !showCatGrid;
+      document.getElementById("fproCatGrid")?.classList.toggle("hidden", !showCatGrid);
+    });
+    const bankSearchEl = document.getElementById("fproBankSearchInp");
+    const searchClearBtn = document.getElementById("fproSearchClearBtn");
+    bankSearchEl.addEventListener("input", (e) => {
       searchFilter = e.target.value || "";
       openCardIdx = -1;
+      visibleLimit = 30;
+      searchClearBtn?.classList.toggle("hidden", !searchFilter.trim());
       renderDrawerContent();
     });
+    searchClearBtn?.addEventListener("click", () => {
+      searchFilter = "";
+      bankSearchEl.value = "";
+      searchClearBtn.classList.add("hidden");
+      openCardIdx = -1;
+      visibleLimit = 30;
+      renderDrawerContent();
+      bankSearchEl.focus();
+    });
+    refreshFatwaCountsAndUI();
 
     document.getElementById("fproTtsStopBtn").onclick = stopNaturalVoice;
     document.getElementById("fproCloseBtn").onclick = closeDrawer;
