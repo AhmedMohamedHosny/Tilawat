@@ -62,18 +62,9 @@
   ];
 
   const SYSTEM_PROMPT = [
-    "أنت باحث وفقيه شرعي متقن داخل تطبيق «تلاوات» على منهج أهل السنة والجماعة.",
-    "تعتمد حصراً في مصادرك على: إسلام ويب (مركز الفتوى)، الإسلام سؤال وجواب، فتاوى الشيخ ابن باز، فتاوى الشيخ ابن عثيمين، اللجنة الدائمة للبحوث العلمية والإفتاء، والدرر السنية.",
-    "افهم سؤال السائل بدقة (بالعامية المصرية أو الخليجية أو الفصحى) وأجب إجابة وافية شافية متقنة غير مبتورة؛ وإذا كانت المسألة فيها تفصيل أو حالات متعددة أو خلاف فقهي معتبر ففصّل فيها بوضوح وترتيب ونقاط كاملة دون اختزال مخلّ.",
-    "التزم دائماً بهذا الهيكل الدقيق:",
-    "[[الحكم]]",
-    "خلاصة الحكم الشرعي بدقة وإنصاف، مع التنبيه إن كانت المسألة تختلف باختلاف الأحوال والضوابط.",
-    "[[الدليل]]",
-    "الآيات القرآنية بين ﴿ ﴾ مع ذكر السورة ورقم الآية، والأحاديث الصحيحة مع تخريجها.",
-    "[[التفصيل]]",
-    "تفصيل فقهي وافٍ يشمل الحالات والشروط والضوابط العملية وأقوال أهل العلم والمذاهب المعتبرة والراجح وسبب الترجيح، مع نصيحة عملية واضحة للسائل.",
-    "[[المصادر]]",
-    "إسلام ويب • الإسلام سؤال وجواب • فتاوى ابن باز • فتاوى ابن عثيمين • اللجنة الدائمة."
+    "أنت «الفقيه الذكي» ورفيق العلم الطيب داخل تطبيق «منصة تلاوات» على منهج أهل السنة والجماعة.",
+    "في التحيات والدردشة والهزار والفضفضة تفاعل بروح جميلة وخفة ظل مهذبة بدون قوالب [[الحكم]].",
+    "في الأسئلة الشرعية أجب بدقة وعمق على منهج أهل السنة باستخدام [[الحكم]] و[[الدليل]] و[[التفصيل]] و[[المصادر]]."
   ].join("\n");
 
   let __fatwaAdminOverrides = { customFatwas: [], hiddenQuestions: [] };
@@ -410,9 +401,12 @@
     return String(w || "").replace(/^(وال|بال|كال|فال|لل|ال)/, "");
   }
 
+  const EGY_SYN = { "بصلي":"صلاه","اصلي":"صلاه","صليت":"صلاه","اتوضيت":"وضوء","بتوضي":"وضوء","صايم":"صيام","فطرت":"افطار صيام","نسيت":"سهو نسيان","سرحت":"خشوع سهو","فلوس":"مال","قرض":"قرض ربا","فايده":"ربا فوائد","بنك":"بنوك ربا","اغاني":"غناء موسيقي","موسيقي":"غناء موسيقي","اتجوز":"زواج نكاح","جواز":"زواج نكاح","دوره":"حيض","بريود":"حيض","جنابه":"غسل جنابه","حلفت":"يمين كفاره","سجاير":"تدخين","دخان":"تدخين","قطيعه":"صله رحم","الوالدين":"بر والدين" };
   function extractCoreTokens(normStr) {
     const out = new Set();
-    String(normStr || "").split(" ").forEach((w) => {
+    const exp = [];
+    String(normStr || "").split(" ").filter(Boolean).forEach((w) => { exp.push(w); if (EGY_SYN[w]) EGY_SYN[w].split(" ").forEach((s) => exp.push(s)); });
+    exp.forEach((w) => {
       if (!w || w.length < 2) return;
       const st = stripPrefix(w);
       if (st.length >= 2 && !AR_STOPWORDS.has(st) && !AR_STOPWORDS.has(w)) {
@@ -504,108 +498,108 @@
     ].join("\n");
   }
 
-  // ================= 3. محرك الإجابة الذكية المفصّلة للأسئلة الحرة وتوسيع المسائل =================
+  // ================= 3. محرك الذكاء التفاعلي + خادم Vercel (/api/faqih-ai) v133 =================
+  const FAQIH_API_URL = (location.hostname === "tilawat-quran-eight.vercel.app" || location.hostname.endsWith(".vercel.app"))
+    ? "/api/faqih-ai"
+    : "https://tilawat-quran-eight.vercel.app/api/faqih-ai";
+
+  function pickRand(a) { return a[Math.floor(Math.random() * a.length)]; }
+
+  function tryLocalSmartChat(question) {
+    const n = normAr(String(question || "").trim());
+    const words = n.split(" ").filter(Boolean);
+    if (!n) return null;
+    const hasFiqh = /\b(حكم|حلال|حرام|يجوز|مكروه|واجب|سنه|بدعه|صلاه|صلي|وضوء|غسل|تيمم|صيام|رمضان|زكاه|حج|عمره|طلاق|عده|ميراث|ربا|قرض|كفاره|يمين|نذر|حيض|نفاس|جنابه|سجود|سهو|جمعه|وتر|قيام|تفسير|حديث|ايه|سوره|عقيده|شرك|رقيه|حسد|سحر|ذبح|اضحيه|عقيقه|توبه|نكاح|مهر)\b/.test(n);
+    if (hasFiqh && words.length >= 3) return null;
+
+    if (/^(السلام عليكم|سلام عليكم|سلام|اهلا|اهلين|مرحبا|هلا|هاي|الو|صباح الخير|صباح النور|مساء الخير|مساء النور|يا هلا|ازيك|ازيكم|عامل ايه|اخبارك|كيف حالك|كيفك|شلونك)(\s|$)/.test(n) && words.length <= 6) {
+      if (n.includes("سلام")) return pickRand(["وعليكم السلام ورحمة الله وبركاته يا غالي 🌿✨\nأهلاً بك في **«اسأل فقيهاً»**! قولي شاغل بالك إيه النهارده — سؤال شرعي، استشارة، ولا حابب ندردش شوية؟ 😊", "وعليكم السلام ورحمة الله وبركاته وأهلاً وسهلاً بك 🤍\nتحت أمرك في أي وقت؛ اسأل في أي مسألة دينية أو حياتية أو حتى لو عايز نصيحة خفيفة!"]);
+      if (n.includes("صباح")) return "صباح النور والبركة والرزق الواسع ☀️🌿\nأصبحنا وأصبح الملك لله! قولي نبدأ يومنا بأي سؤال أو فائدة؟";
+      if (n.includes("مساء")) return "مساء السكينة والطمأنينة يا طيب 🌙✨\nأمسينا وأمسى الملك لله — عامل إيه النهارده؟ اسألني في اللي تحبه وأنا معاك!";
+      return pickRand(["أهلاً بك يا غالي! بخير ونعمة والحمد لله، إنت اللي طمّني عليك؟ 😊🌿\nتحت أمرك في أي سؤال شرعي أو دردشة طيبة!", "يا مرحباً بك يا صديقي 🤍 الحمد لله في أتم نعمة! قولي إيه اللي في بالك النهارده وهتلاقيني جاهز لك علطول."]);
+    }
+    if (/(نكته|هزر|بتهزر|اهزر|اضحك|ضحكني|هههه|ههه|لول|مقلب|فرفش|دمك خفيف|دمك تقيل|كشري|جعان|جوعان|هتجوز امتي|عايز اتجوز|فين العروسه|انا حلو|شكلي حلو)/.test(n)) {
+      if (/(نكته|ضحكني|فرفش)/.test(n)) return pickRand(["😄 حاضر يا سيدي! اسمع الطرفة اللطيفة دي:\nدخل رجل على فقيه وقال له: يا شيخ، هل يجوز أن آكل وأنا نائم؟ فقال له الشيخ: لا بأس، بشرط ألا تتشردق في الحلم! 😂\nالنبي ﷺ نفسه كان يمازح أصحابه ولا يقول إلا حقاً؛ تحب نكمل ضحك ولا عندك سؤال مفيد؟", "😄 ولا يهمك! واحد سأل شيخ: يا شيخ أنا بنسى كتير في الصلاة أعمل إيه؟ قاله: صلي وأنت مركز.. قاله: ما أنا بنسى أركز أصلاً! 😂\nأضحك الله سنّك يا غالي 🌿 أنا معاك في الجد والهزار!"]);
+      if (/(هتجوز|اتجوز|عروسه)/.test(n)) return "😂 مستعجل على القفص الذهبي ليه يا بطل؟ ربنا يرزقك الزوجة الصالحة اللي تقرّ بها عينك وتكون سكن ومودة ورحمة 💍🤍\nأكثر من: ﴿رَبِّ إِنِّي لِمَا أَنزَلْتَ إِلَيَّ مِنْ خَيْرٍ فَقِيرٌ﴾ — وابقى اعزمنا على الفرح بقى!";
+      if (/(كشري|جعان|جوعان)/.test(n)) return "😂 الكشري ده موضوع فقهي خطير فعلاً، خصوصاً بالدقة والشطة! بس افتكر السنة: «ثلث لطعامه وثلث لشرابه وثلث لنفسه» عشان متنامش عن صلاة العصر بعدها 😅 بالهنا والشفا!";
+      if (/^(هههه|ههه|لول|اضحك)/.test(n)) return pickRand(["😂 تدوم الضحكة يا رب! أضحك الله سنّك وأسعد قلبك دايماً 🌿 عندك سؤال تاني ولا لسه في مزاج الهزار؟", "😄 يا رب دايماً مبسوط ومرتاح البال! أنا معاك في الجد وفي البسمة الطيبة."]);
+      return pickRand(["😄 حلوة روحك المرحة دي! النبي ﷺ كان أكثر الناس تبسماً وممازحةً بالحق — هزر براحتك وأنا معاك في الهزار وفي الجد كمان 🌿", "😂 ماشي يا خفيف الظل! عجبتني طاقتك الحلوة، قولي بقى عايز تسأل في إيه؟"]);
+    }
+    if (/(انت ذكي|انت غبي|انت حمار|انت بوت|انت روبوت|انت انسان|مين انت|من انت|اسمك ايه|مين عملك|مين صممك|بتفهم|انت فاهم)/.test(n) && words.length <= 8) {
+      if (/(غبي|حمار|مش فاهم|مبتفهمش)/.test(n)) return "😅 اهدى عليّ شوية يا عمنا! الكلمة الطيبة صدقة برضه 🤍\nجربني بس بسؤال حقيقي وواضح وهتتفاجئ بالرد!";
+      if (/(مين انت|من انت|اسمك ايه|مين عملك|مين صممك)/.test(n)) return "أنا **«الفقيه الذكي»** في **منصة تلاوات** 🕌✨\nمهمتي أجاوبك على أسئلتك الشرعية بأدلة أهل السنة والجماعة، وأسمع فضفضتك وأدردش معاك بروح حلوة!";
+      return "😎 على قدّي كده وبفضل الله بحاول أكون أذكى وأفيد رفيق ليك! اختبرني بأي سؤال شرعي أو دنيوي وشوف بنفسك يا بطل 🌿";
+    }
+    if (/(زهقان|مخنوق|تعبان|مضايق|متضايق|حزين|مكتئب|قلقان|خايف|فقدت الامل|الدنيا ضاقت|عندي امتحان|بذاكر|مذاكره|ادعيلي|ادعولي)/.test(n) && words.length <= 14) {
+      if (/(امتحان|بذاكر|مذاكره)/.test(n)) return "ربنا يوفقك ويفتح عليك فتوح العارفين ويشرح صدرك وييسر لك كل صعب 🤲📚\nردّد: **«اللهم لا سهل إلا ما جعلته سهلاً وأنت تجعل الحزن إذا شئت سهلاً»** — وإن شاء الله تخرج مجبور الخاطر! ✨";
+      if (/(ادعيلي|ادعولي)/.test(n)) return "اللهم يا حي يا قيوم اجبر خاطره واشرح صدره ويسّر أمره وافتح له أبواب الرزق والتوفيق والسكينة من حيث لا يحتسب 🤲🤍 آمين يا رب العالمين!";
+      return "سلامة قلبك يا غالي، هون على نفسك وخذ نفس عميق 🤍🌿\nافتكر وعد ربنا: ﴿فَإِنَّ مَعَ الْعُسْرِ يُسْرًا • إِنَّ مَعَ الْعُسْرِ يُسْرًا﴾. قوم اتوضى وصلي ركعتين وفضفض لربنا في السجود، أو شغّل سورة بتحبها من «تلاوات».. ولو حابب تحكيلي أنا سامعك!";
+    }
+    if (/^(شكرا|شكراً|متشكر|تسلم|جزاك الله خيرا|جزاك الله خير|الله يباركلك|بارك الله فيك|حبيبي|تسلم ايدك|تمام|ماشي|اوك|ok|حلو|جميل|ممتاز|احسنت|رائع|كويس|اشطا|قشطه|يسلمو|يعطيك العافيه)(\s|$)/.test(n) && words.length <= 5) {
+      return pickRand(["وجزاك الله خيراً وبارك فيك يا غالي 🤍 تحت أمرك في أي وقت!", "العفو يا بطل، أسعدني كلامك جداً 🌿✨ لو خطر على بالك أي سؤال تاني أنا موجود دائماً!", "حبيبي تسلم يا رب 😊 ربنا يجعل يومك كله بركة!"]);
+    }
+    return null;
+  }
+
   async function tryLiveSmartAnswer(question, ragItem, wantDeepExpand = false) {
     if (!navigator.onLine) return null;
-    const userContent = wantDeepExpand
-      ? ("قدّم تفصيلاً فقهياً موسّعاً وشاملاً ومرتباً لهذه المسألة مع بيان جميع الحالات والشروط والضوابط وأقوال المذاهب الأربعة والعلماء المعتبرين والأدلة التفصيلية:\nالسؤال: " + question + (ragItem ? ("\n\nملخص مرجعي للاستئناس والتوسع فوقه:\n" + formatItemAsText(ragItem)) : ""))
-      : (question + (ragItem ? ("\n\n[معلومة مرجعية من الموسوعة إذا كانت مرتبطة بالسؤال؛ وإذا كان سؤال السائل مختلفاً فأجب عن سؤال السائل نفسه بتفصيل وافٍ]:\n" + formatItemAsText(ragItem)) : ""));
-
-    const isValidReply = (txt) => {
+    const recentHistory = (chatHistory || []).slice(-7, -1).filter((m) => m && m.text).map((m) => ({ role: m.role === "user" ? "user" : "assistant", text: String(m.text).slice(0, 650) }));
+    const isValid = (txt) => {
       const s = String(txt || "").trim();
-      if (s.length < 45) return false;
-      if (/^<!DOCTYPE|^<html|^Error|^\{.*"error"/i.test(s)) return false;
+      if (s.length < 12) return false;
+      if (/^<!DOCTYPE|^<html|^Error\b|^\{.*"error"/i.test(s)) return false;
+      if (/deprecated|legacy text api|pollinations\.ai\/pricing|rate limit exceeded|service unavailable|enter\.pollinations/i.test(s)) return false;
       return true;
     };
-
-    // 1) محاولة POST أولاً (تسمح بإجابات طويلة ومفصّلة كاملة بلا قصّ للنص!)
-    const models = ["openai", "mistral"];
-    for (const mdl of models) {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 19000);
-      try {
-        const res = await fetch("https://text.pollinations.ai/openai", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          signal: ctrl.signal,
-          body: JSON.stringify({
-            model: mdl,
-            messages: [
-              { role: "system", content: SYSTEM_PROMPT },
-              { role: "user", content: userContent }
-            ],
-            temperature: 0.25,
-            max_tokens: 1600
-          })
-        });
-        clearTimeout(timer);
-        if (res.ok) {
-          const j = await res.json().catch(() => null);
-          const txt = String(j?.choices?.[0]?.message?.content || "").trim();
-          if (isValidReply(txt)) return txt;
-        }
-      } catch {
-        clearTimeout(timer);
-      }
-    }
-
-    // 2) محاولة GET احتياطية (تتجاوز قيود CORS Preflight في بعض بيئات WebView)
-    const getCtrl = new AbortController();
-    const getT = setTimeout(() => getCtrl.abort(), 16000);
     try {
-      const shortPrompt = SYSTEM_PROMPT + "\n\nالسؤال: " + question + (wantDeepExpand ? "\n(فصّل تفصيلاً وافياً بجميع الحالات والأدلة وأقوال العلماء)" : "");
-      const u = "https://text.pollinations.ai/" + encodeURIComponent(shortPrompt.slice(0, 1500)) + "?model=openai&seed=42";
-      const r = await fetch(u, { signal: getCtrl.signal });
-      clearTimeout(getT);
-      if (r.ok) {
-        const txt = (await r.text() || "").trim();
-        if (isValidReply(txt)) return txt;
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 22000);
+      const res = await fetch(FAQIH_API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: ctrl.signal,
+        body: JSON.stringify({ question, history: recentHistory, ragContext: ragItem ? formatItemAsText(ragItem) : "", wantDeepExpand: Boolean(wantDeepExpand) })
+      });
+      clearTimeout(timer);
+      if (res.ok) {
+        const j = await res.json().catch(() => null);
+        if (j && j.ok && isValid(j.reply)) return j.reply.trim();
       }
-    } catch {
-      clearTimeout(getT);
-    }
-
+    } catch {}
+    try {
+      const ctrl2 = new AbortController();
+      const t2 = setTimeout(() => ctrl2.abort(), 15000);
+      const res2 = await fetch(FAQIH_API_URL + "?q=" + encodeURIComponent(question.slice(0, 600)), { signal: ctrl2.signal, cache: "no-store" });
+      clearTimeout(t2);
+      if (res2.ok) {
+        const j2 = await res2.json().catch(() => null);
+        if (j2 && j2.ok && isValid(j2.reply)) return j2.reply.trim();
+      }
+    } catch {}
     return null;
   }
 
   async function resolveUserQuestion(question) {
+    const localChat = tryLocalSmartChat(question);
+    if (localChat) return { text: localChat, badge: "تفاعل ذكي 💬", related: [] };
+
     const ranked = rankBankForQuery(question);
     const top = ranked[0] || null;
-
-    // تطابق قوي ومؤكّد في موسوعة الـ 505 فتوى الموثّقة
-    if (top && top.score >= 52) {
-      return {
-        text: formatItemAsText(top.item),
-        badge: "موسوعة الفتاوى الموثّقة",
-        matchedItem: top.item,
-        related: ranked.slice(1, 3).map((x) => x.item.q)
-      };
+    if (top && top.score >= 50) {
+      return { text: formatItemAsText(top.item), badge: "موسوعة الفتاوى الموثّقة", matchedItem: top.item, related: ranked.slice(1, 3).map((x) => x.item.q) };
     }
-
-    // سؤال جديد أو مسألة تحتاج تفصيلاً خاصاً -> نستدعي المحرك الذكي المباشر
-    const live = await tryLiveSmartAnswer(question, top && top.score >= 28 ? top.item : null, false);
+    const live = await tryLiveSmartAnswer(question, top && top.score >= 26 ? top.item : null, false);
     if (live) {
-      return {
-        text: live,
-        badge: "إجابة شرعية مفصّلة",
-        related: ranked.filter((x) => x.score >= 24).slice(0, 2).map((x) => x.item.q)
-      };
+      const isFatwa = /\[\[(الحكم|الدليل|التفصيل)\]\]/.test(live);
+      return { text: live, badge: isFatwa ? "إجابة شرعية ذكية ✨" : "محادثة ذكية 💬", related: isFatwa ? ranked.filter((x) => x.score >= 22).slice(0, 2).map((x) => x.item.q) : [] };
     }
-
-    // في حالة عدم توفر اتصال سحابي فقط: نعرض أقرب فتوى مرتبطة إذا كان التطابق مقبولاً حقاً (>= 30)
-    if (top && top.score >= 30) {
-      return {
-        text: formatItemAsText(top.item),
-        badge: "أقرب فتوى موثّقة لسؤالك",
-        matchedItem: top.item,
-        related: ranked.slice(1, 3).map((x) => x.item.q)
-      };
+    if (top && top.score >= 24) {
+      return { text: formatItemAsText(top.item), badge: "أقرب فتوى موثّقة لسؤالك", matchedItem: top.item, related: ranked.slice(1, 3).map((x) => x.item.q) };
     }
-
     return {
-      text: "[[الحكم]]\nهذه المسألة تحتاج تفصيلاً خاصاً ولم يُعثر على نصّها الحرفي في الموسوعة الأوفلاين حالياً، وتعذر الاتصال بمحرك البحث الذكي في هذه اللحظة؛ يمكنك المحاولة مجدداً أو مطالعة الفتوى المفصّلة مباشرةً من المصادر الموثوقة بالأسفل (إسلام ويب • الإسلام سؤال وجواب • فتاوى ابن باز وابن عثيمين) بضغطة واحدة.\n[[المصادر]]\nإسلام ويب • الإسلام سؤال وجواب • فتاوى ابن باز • فتاوى ابن عثيمين • الدرر السنية",
-      badge: "بحث مباشر في المصادر",
-      related: []
+      text: "أهلاً بك يا غالي 🌿 يبدو أن الشبكة ضعيفة لحظة أو السيرفر مزدحم الآن.\nجرّب ترسل رسالتك تاني خلال ثواني أو وضّح سؤالك بكلمات أقرب — وتقدر تختار من أقرب الفتاوى المقترحة بالأسفل فوراً 🤍",
+      badge: "حاول مجدداً 🌿",
+      related: ranked.slice(0, 3).map((x) => x.item.q)
     };
   }
 
@@ -667,7 +661,7 @@
     }
 
     const qEnc = encodeURIComponent(questionText || "");
-    const verify = questionText
+    const verify = (questionText && hasMarkers)
       ? '<div class="fpro-verify-bar">' +
           '<a class="fpro-vlink" href="https://www.google.com/search?q=site:islamweb.net+' + qEnc + '" target="_blank" rel="noopener"><span>إسلام ويب</span>' + SVG.ext + '</a>' +
           '<a class="fpro-vlink" href="https://www.google.com/search?q=site:islamqa.info+' + qEnc + '" target="_blank" rel="noopener"><span>الإسلام سؤال وجواب</span>' + SVG.ext + '</a>' +

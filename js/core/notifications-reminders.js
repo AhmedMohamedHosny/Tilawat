@@ -91,7 +91,7 @@
   }
 
   function loadPeriodicDhikr() {
-    const def = { enabled: true, intervalMinutes: 30, customItems: [], useBuiltins: true, soundId: "notif_soft_chime", exactClockMode: true };
+    const def = { enabled: true, intervalMinutes: 30, customItems: [], useBuiltins: true, soundId: "notif_soft_chime", exactClockMode: true, guardianEnabled: true };
     try {
       const saved = JSON.parse(localStorage.getItem(PD_STORAGE_KEY) || "null");
       if (saved && typeof saved === "object") {
@@ -101,7 +101,8 @@
           customItems: Array.isArray(saved.customItems) ? saved.customItems : [],
           useBuiltins: saved.useBuiltins !== false,
           soundId: String(saved.soundId || "notif_soft_chime"),
-          exactClockMode: saved.exactClockMode !== false
+          exactClockMode: saved.exactClockMode !== false,
+          guardianEnabled: saved.guardianEnabled !== false
         };
       }
     } catch {}
@@ -596,8 +597,12 @@
         items: pool,
         soundKey: pdConfig.soundId || "notif_soft_chime",
         soundUrl: (tone && tone.url && tone.url.startsWith("http")) ? tone.url : "",
-        exactClockMode: pdConfig.exactClockMode !== false
+        exactClockMode: pdConfig.exactClockMode !== false,
+        guardianEnabled: pdConfig.guardianEnabled !== false
       });
+      if (typeof plugin.setGuardianEnabled === "function") {
+        await plugin.setGuardianEnabled({ enabled: Boolean(pdConfig.enabled && pdConfig.guardianEnabled !== false) }).catch(() => {});
+      }
       if (showMsg) {
         toast(pdConfig.enabled
           ? ("📿 تم جدولة الذكر الدوري بالخلفية (" + formatIntervalLabel(pdConfig.intervalMinutes) + ") ✓")
@@ -1149,8 +1154,12 @@
         '    <input type="checkbox" id="pdEnableChk" ' + (pdConfig.enabled ? "checked" : "") + ' style="width:18px;height:18px;accent-color:#10b981;" />',
         '  </label>',
         '  <label style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:#fde68a;cursor:pointer;padding:7px 9px;border-radius:10px;background:rgba(224,190,116,0.1);border:1px solid rgba(224,190,116,0.28);">',
-        '    <span>⚡ وضع الدقة القصوى (يعمل حتى لو أغلقت التطبيق نهائياً)</span>',
+        '    <span>⚡ وضع الدقة القصوى (جدولة 16 إشعاراً مسبقاً بنظام الساعة)</span>',
         '    <input type="checkbox" id="pdExactChk" ' + (pdConfig.exactClockMode !== false ? "checked" : "") + ' style="width:17px;height:17px;accent-color:#e0be74;" />',
+        '  </label>',
+        '  <label style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:#6ee7b7;cursor:pointer;padding:7px 9px;border-radius:10px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.34);">',
+        '    <span>🛡️ حارس الخلفية الدائم (يمنع الهاتف من إيقاف الإشعارات بعد إغلاق التطبيق)</span>',
+        '    <input type="checkbox" id="pdGuardianChk" ' + (pdConfig.guardianEnabled !== false ? "checked" : "") + ' style="width:17px;height:17px;accent-color:#10b981;" />',
         '  </label>',
         '  <div style="display:flex;flex-direction:column;gap:5px;">',
         '    <span style="font-size:11.5px;color:#e0be74;font-weight:700;">🔔 صوت إشعار الذكر:</span>',
@@ -1206,6 +1215,12 @@
         pdConfig.exactClockMode = e.target.checked;
         savePeriodicDhikr();
         await syncNativePeriodicDhikr(true);
+      };
+      document.getElementById("pdGuardianChk").onchange = async (e) => {
+        pdConfig.guardianEnabled = e.target.checked;
+        savePeriodicDhikr();
+        await syncNativePeriodicDhikr(true);
+        toast(pdConfig.guardianEnabled ? "🛡️ تم تشغيل حارس الخلفية الدائم لضمان وصول كل إشعار ✓" : "تم إيقاف حارس الخلفية الدائم");
       };
       document.getElementById("pdSoundSelect").onchange = async (e) => {
         pdConfig.soundId = e.target.value;

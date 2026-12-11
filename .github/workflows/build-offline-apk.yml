@@ -793,6 +793,23 @@ jobs:
                   JSObject r = new JSObject(); r.put("requested", true); call.resolve(r);
               }
 
+              public static final int PERIODIC_BATCH_BASE = 30990;
+              public static final int PERIODIC_BATCH_COUNT = 16;
+
+              @PluginMethod
+              public void setGuardianEnabled(PluginCall call) {
+                  boolean en = Boolean.TRUE.equals(call.getBoolean("enabled", true));
+                  Context ctx = getContext();
+                  SharedPreferences sp = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+                  sp.edit().putBoolean("pd_guardian_enabled", en).apply();
+                  try {
+                      Intent svc = new Intent(ctx, DhikrGuardianService.class);
+                      if (en && sp.getBoolean("pd_enabled", false)) ContextCompat.startForegroundService(ctx, svc);
+                      else ctx.stopService(svc);
+                  } catch (Exception ignored) {}
+                  JSObject r = new JSObject(); r.put("guardian", en); call.resolve(r);
+              }
+
               @PluginMethod
               public void schedulePeriodicDhikr(PluginCall call) {
                   boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled", false));
@@ -802,6 +819,7 @@ jobs:
                   String soundKey = call.getString("soundKey", "notif_soft_chime");
                   String soundUrl = call.getString("soundUrl", "");
                   boolean exactClockMode = Boolean.TRUE.equals(call.getBoolean("exactClockMode", true));
+                  boolean guardianEnabled = Boolean.TRUE.equals(call.getBoolean("guardianEnabled", true));
 
                   Context ctx = getContext();
                   SharedPreferences sp = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
@@ -812,11 +830,19 @@ jobs:
                       .putString("pd_sound_key", soundKey != null ? soundKey : "notif_soft_chime")
                       .putString("pd_sound_url", soundUrl != null ? soundUrl : "")
                       .putBoolean("pd_exact_clock", exactClockMode)
+                      .putBoolean("pd_guardian_enabled", guardianEnabled)
                       .apply();
 
-                  cancelSingleAlarm(ctx, PERIODIC_DHIKR_ID);
+                  cancelPeriodicDhikrBatch(ctx);
                   boolean scheduled = false;
-                  if (enabled) scheduled = scheduleNextPeriodicDhikr(ctx);
+                  if (enabled) {
+                      scheduled = scheduleNextPeriodicDhikr(ctx);
+                      if (guardianEnabled) {
+                          try { ContextCompat.startForegroundService(ctx, new Intent(ctx, DhikrGuardianService.class)); } catch (Exception ignored) {}
+                      }
+                  } else {
+                      try { ctx.stopService(new Intent(ctx, DhikrGuardianService.class)); } catch (Exception ignored) {}
+                  }
                   JSObject r = new JSObject();
                   r.put("scheduled", scheduled);
                   r.put("intervalMinutes", intervalMin);
@@ -832,6 +858,11 @@ jobs:
                   JSObject r = new JSObject(); r.put("sent", true); call.resolve(r);
               }
 
+              public static void cancelPeriodicDhikrBatch(Context ctx) {
+                  cancelSingleAlarm(ctx, PERIODIC_DHIKR_ID);
+                  for (int i = 0; i < PERIODIC_BATCH_COUNT; i++) cancelSingleAlarm(ctx, PERIODIC_BATCH_BASE + i);
+              }
+
               public static boolean scheduleNextPeriodicDhikr(Context ctx) {
                   try {
                       SharedPreferences sp = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
@@ -844,12 +875,15 @@ jobs:
                       String sk = sp.getString("pd_sound_key", "notif_soft_chime");
                       String sUrl = sp.getString("pd_sound_url", "");
                       boolean exactClock = sp.getBoolean("pd_exact_clock", true);
-                      long triggerAt = System.currentTimeMillis() + (intervalMin * 60000L);
-                      scheduleSingleAlarm(ctx, am, PERIODIC_DHIKR_ID, triggerAt, "periodic_dhikr", "📿 ذكر من منصة تلاوات", "", sk, sUrl, "", "", false, "[]", exactClock);
+                      long now = System.currentTimeMillis();
+                      long stepMs = intervalMin * 60000L;
+                      for (int k = 0; k < PERIODIC_BATCH_COUNT; k++) {
+                          long triggerAt = now + ((k + 1L) * stepMs);
+                          scheduleSingleAlarm(ctx, am, PERIODIC_BATCH_BASE + k, triggerAt, "periodic_dhikr", "📿 ذكر من منصة تلاوات", "", sk, sUrl, "", "", false, "[]", exactClock);
+                      }
+                      sp.edit().putLong("pd_next_due_ms", now + stepMs).apply();
                       return true;
-                  } catch (Exception e) {
-                      return false;
-                  }
+                  } catch (Exception e) { return false; }
               }
 
               public static void cancelSingleAlarm(Context ctx, int id) {
@@ -1135,7 +1169,7 @@ jobs:
                           if (arr.length() > 0) {
                               int cursor = sp.getInt("pd_cursor", 0);
                               String dhikrText = arr.optString(cursor % arr.length(), "سبحان الله وبحمده، سبحان الله العظيم");
-                              sp.edit().putInt("pd_cursor", (cursor + 1) % arr.length()).apply();
+                              sp.edit().putInt("pd_cursor", (cursor + 1) % arr.length()).putLong("pd_last_fired_ms", System.currentTimeMillis()).apply();
                               String pdSk = sp.getString("pd_sound_key", "notif_soft_chime");
                               String pdUrl = sp.getString("pd_sound_url", "");
                               showCustomSoundNotification(ctx, 31000 + (cursor % 50), "tilawat_dhikr_v2", "الأذكار الدورية التلقائية", "📿 ذكر من منصة تلاوات", dhikrText, pdSk, pdUrl);
@@ -1473,7 +1507,86 @@ jobs:
                   TilawatAdhanPlugin.scheduleAlarmsFromJson(ctx, sp.getString("ns_alarms", "[]"));
                   TilawatAdhanPlugin.scheduleAlarmsFromJson(ctx, sp.getString("ns_schedule_tasks", "[]"));
                   TilawatAdhanPlugin.scheduleNextPeriodicDhikr(ctx);
+                  if (sp.getBoolean("pd_enabled", false) && sp.getBoolean("pd_guardian_enabled", true)) { try { androidx.core.content.ContextCompat.startForegroundService(ctx, new Intent(ctx, DhikrGuardianService.class)); } catch (Exception ignored) {} }
               }
+          }
+          EOF
+
+          # 5b) DhikrGuardianService (حارس الخلفية الدائم الصامت لمنع إيقاف الإشعارات بعد إغلاق التطبيق)
+          cat << 'EOF' > "$JAVA_DIR/DhikrGuardianService.java"
+          package app.tilawat.quran;
+
+          import android.app.*;
+          import android.content.*;
+          import android.content.pm.ServiceInfo;
+          import android.os.*;
+          import androidx.core.app.NotificationCompat;
+          import org.json.JSONArray;
+
+          public class DhikrGuardianService extends Service {
+              private static final String CH_ID = "tilawat_guardian_silent_ch";
+              private static final int NOTIF_ID = 7799;
+              private Handler watchdog;
+              private final Runnable checkTask = new Runnable() {
+                  @Override
+                  public void run() {
+                      try {
+                          SharedPreferences sp = getSharedPreferences(TilawatAdhanPlugin.PREFS_NAME, Context.MODE_PRIVATE);
+                          if (!sp.getBoolean("pd_enabled", false) || !sp.getBoolean("pd_guardian_enabled", true)) { stopSelf(); return; }
+                          long now = System.currentTimeMillis();
+                          long nextDue = sp.getLong("pd_next_due_ms", 0L);
+                          long lastFired = sp.getLong("pd_last_fired_ms", 0L);
+                          int intervalMin = Math.max(1, sp.getInt("pd_interval_min", 30));
+                          long stepMs = intervalMin * 60000L;
+                          if (nextDue > 0L && now >= nextDue + 15000L && (now - lastFired) >= Math.max(45000L, stepMs - 15000L)) {
+                              JSONArray arr = new JSONArray(sp.getString("pd_items_json", "[]"));
+                              if (arr.length() > 0) {
+                                  int cursor = sp.getInt("pd_cursor", 0);
+                                  String txt = arr.optString(cursor % arr.length(), "سبحان الله وبحمده، سبحان الله العظيم");
+                                  sp.edit().putInt("pd_cursor", (cursor + 1) % arr.length()).putLong("pd_last_fired_ms", now).apply();
+                                  AdhanAlarmReceiver.showCustomSoundNotification(DhikrGuardianService.this, 31000 + (cursor % 50), "tilawat_dhikr_v2", "الأذكار الدورية التلقائية", "📿 ذكر من منصة تلاوات", txt, sp.getString("pd_sound_key", "notif_soft_chime"), sp.getString("pd_sound_url", ""));
+                              }
+                              TilawatAdhanPlugin.scheduleNextPeriodicDhikr(DhikrGuardianService.this);
+                          }
+                      } catch (Exception ignored) {}
+                      if (watchdog != null) watchdog.postDelayed(this, 60000L);
+                  }
+              };
+
+              @Override
+              public void onCreate() {
+                  super.onCreate();
+                  if (Build.VERSION.SDK_INT >= 26) {
+                      NotificationChannel ch = new NotificationChannel(CH_ID, "حارس الإشعارات والأذان بالخلفية", NotificationManager.IMPORTANCE_MIN);
+                      ch.setSound(null, null); ch.enableVibration(false); ch.setShowBadge(false);
+                      NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                      if (nm != null) nm.createNotificationChannel(ch);
+                  }
+                  Intent open = new Intent(this, MainActivity.class);
+                  open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                  PendingIntent pi = PendingIntent.getActivity(this, 7799, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  Notification n = new NotificationCompat.Builder(this, CH_ID)
+                      .setSmallIcon(getApplicationInfo().icon)
+                      .setContentTitle("منصة تلاوات • التنبيهات والأذان نشطة")
+                      .setContentText("تعمل بصمت لضمان وصول الأذكار والمنبّهات في وقتها")
+                      .setPriority(NotificationCompat.PRIORITY_MIN)
+                      .setSilent(true).setOngoing(true).setContentIntent(pi).build();
+                  if (Build.VERSION.SDK_INT >= 34) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+                  else startForeground(NOTIF_ID, n);
+                  watchdog = new Handler(Looper.getMainLooper());
+                  watchdog.postDelayed(checkTask, 45000L);
+              }
+
+              @Override public int onStartCommand(Intent intent, int flags, int startId) { return START_STICKY; }
+              @Override public void onTaskRemoved(Intent rootIntent) {
+                  super.onTaskRemoved(rootIntent);
+                  try {
+                      SharedPreferences sp = getSharedPreferences(TilawatAdhanPlugin.PREFS_NAME, Context.MODE_PRIVATE);
+                      if (sp.getBoolean("pd_enabled", false)) TilawatAdhanPlugin.scheduleNextPeriodicDhikr(this);
+                  } catch (Exception ignored) {}
+              }
+              @Override public void onDestroy() { if (watchdog != null) { watchdog.removeCallbacksAndMessages(null); watchdog = null; } super.onDestroy(); }
+              @Override public IBinder onBind(Intent intent) { return null; }
           }
           EOF
 
@@ -2411,7 +2524,8 @@ jobs:
             let xml = fs.readFileSync(p, "utf8");
             const comps = [
               "<receiver android:name=\".AdhanAlarmReceiver\" android:exported=\"false\" />",
-              "<receiver android:name=\".AdhanBootReceiver\" android:exported=\"true\"><intent-filter><action android:name=\"android.intent.action.BOOT_COMPLETED\" /><action android:name=\"android.intent.action.LOCKED_BOOT_COMPLETED\" /><action android:name=\"android.intent.action.TIME_SET\" /><action android:name=\"android.intent.action.TIMEZONE_CHANGED\" /></intent-filter></receiver>",
+              "<receiver android:name=\".AdhanBootReceiver\" android:exported=\"true\"><intent-filter><action android:name=\"android.intent.action.BOOT_COMPLETED\" /><action android:name=\"android.intent.action.LOCKED_BOOT_COMPLETED\" /><action android:name=\"android.intent.action.TIME_SET\" /><action android:name=\"android.intent.action.TIMEZONE_CHANGED\" /><action android:name=\"android.intent.action.MY_PACKAGE_REPLACED\" /><action android:name=\"android.intent.action.QUICKBOOT_POWERON\" /></intent-filter></receiver>",
+              "<service android:name=\".DhikrGuardianService\" android:exported=\"false\" android:stopWithTask=\"false\" android:foregroundServiceType=\"mediaPlayback\" />",
               "<service android:name=\".AdhanForegroundService\" android:exported=\"false\" android:stopWithTask=\"false\" android:foregroundServiceType=\"mediaPlayback\" />",
               "<service android:name=\".TilawatMediaService\" android:exported=\"false\" android:foregroundServiceType=\"mediaPlayback\" />"
             ].join("\n");

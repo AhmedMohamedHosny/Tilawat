@@ -450,68 +450,6 @@
           <div class="khatmah-days-grid" id="khatmahDaysGrid"></div>
         </div>
       </div>
-<!-- الختمة الجماعية (للعائلة والأصدقاء عبر رابط) -->
-        <div class="card gk-section-card" id="groupKhatmahSection">
-          <div class="gk-head">
-            <div>
-              <span class="hero-eyebrow">ختمة العائلة والأصدقاء</span>
-              <h3 style="margin:6px 0 2px;">الختمة الجماعية المباشرة</h3>
-              <p class="muted">أنشئ ختمة (صدقة جارية أو ختمة شهرية) وشارك رابطها على واتساب ليحجز كل فرد جزءه بتحديث لحظي.</p>
-            </div>
-            <button type="button" class="btn-outline hidden" id="gkBackToListBtn">← ختمة أخرى</button>
-          </div>
-
-          <!-- شاشة إنشاء أو الانضمام لختمة جماعية -->
-          <div id="gkLobbyView">
-            <form id="gkCreateForm" class="form-stack" style="margin-top:12px;">
-              <div class="admin-two-col">
-                <label class="field">
-                  <span>اسم الختمة الجماعية</span>
-                  <input type="text" id="gkTitleInput" required maxlength="60" placeholder="مثال: ختمة العائلة / صدقة جارية لروح..." />
-                </label>
-                <label class="field">
-                  <span>دعاء أو نية الختمة (اختياري)</span>
-                  <input type="text" id="gkNiyyahInput" maxlength="90" placeholder="مثال: اللهم اجعلها في ميزان حسناتنا..." />
-                </label>
-              </div>
-              <button type="submit" class="btn-primary" id="gkCreateBtn">إنشاء ختمة جماعية وتوليد الرابط</button>
-            </form>
-
-            <form id="gkJoinForm" class="playlist-create-bar" style="margin-top:14px; margin-bottom:0;">
-              <input type="text" id="gkJoinCodeInput" class="input-search" placeholder="لديك رابط أو كود ختمة جماعية؟ الصقه هنا للانضمام..." />
-              <button type="submit" class="btn-outline">دخول الختمة</button>
-            </form>
-
-            <div id="gkRecentWrap" class="hidden" style="margin-top:14px;">
-              <div class="surah-meta" style="margin-bottom:8px;">ختماتك الجماعية الأخيرة:</div>
-              <div id="gkRecentList" class="admin-list"></div>
-            </div>
-          </div>
-
-          <!-- شاشة الختمة الجماعية النشطة (30 جزءاً لحظياً) -->
-          <div id="gkRoomView" class="hidden">
-            <div class="gk-room-banner">
-              <div>
-                <h3 id="gkRoomTitle" style="margin:0; color:var(--gold);">—</h3>
-                <p class="muted" id="gkRoomNiyyah" style="margin:4px 0 0;">—</p>
-              </div>
-              <div class="gk-share-actions">
-                <button type="button" class="btn-primary" id="gkShareWaBtn">مشاركة على واتساب ↗</button>
-                <button type="button" class="btn-outline" id="gkCopyLinkBtn">نسخ الرابط</button>
-              </div>
-            </div>
-
-            <div class="gk-progress-meta">
-              <span id="gkProgressCounts">مكتمل 0 • محجوز 0 • متاح 30</span>
-              <strong id="gkProgressPct" style="color:var(--gold);">0%</strong>
-            </div>
-            <div class="stat-bar-track" style="margin-bottom:14px;">
-              <div class="stat-bar-fill" id="gkProgressBar" style="width:0%"></div>
-            </div>
-
-            <div class="gk-parts-grid" id="gkPartsGrid"></div>
-          </div>
-        </div>
       <!-- 2. المفضلة والعلامات -->
       <div class="lib-pane hidden" id="pane-favorites">
         <div class="section-head">
