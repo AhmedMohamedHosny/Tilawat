@@ -44,7 +44,11 @@ getUserProfileData,
   createMemorialItem,
   updateMemorialItem,
   deleteMemorialItem,
-  incrementMemorialStat
+  incrementMemorialStat,
+  submitUserFeedback,
+  subscribeUserFeedback,
+  updateFeedbackStatus,
+  deleteFeedbackItem
 } from "./firebase.js";
 import { initDashboard } from "./dashboard.js";
 
@@ -8497,4 +8501,12 @@ window.__TILAWAT_MEMORIALS_BRIDGE__ = {
   updateMemorialItem,
   deleteMemorialItem,
   incrementMemorialStat
+};
+
+// جسر رسائل ومقترحات المستخدمين للمشرف (v104)
+window.__TILAWAT_FEEDBACK_BRIDGE__ = {
+  submitUserFeedback,
+  subscribeUserFeedback,
+  updateFeedbackStatus,
+  deleteFeedbackItem
 };

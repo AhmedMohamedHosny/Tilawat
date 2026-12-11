@@ -400,3 +400,27 @@ export async function incrementMemorialStat(id, fieldName) {
   if (!["istighfarCount", "rahmaCount", "fatihaCount"].includes(fieldName)) return;
   await updateDoc(doc(db, "memorials", id), { [fieldName]: increment(1) });
 }
+
+// --- رسائل ومقترحات ومشاكل المستخدمين للمشرف (نص + صوت v104) ---
+export async function submitUserFeedback(data) {
+  await addDoc(collection(db, "user_feedback"), {
+    ...data,
+    status: "new",
+    createdAt: serverTimestamp()
+  });
+}
+
+export function subscribeUserFeedback(callback) {
+  const q = query(collection(db, "user_feedback"), orderBy("createdAt", "desc"), limit(100));
+  return onSnapshot(q, (snap) => {
+    callback(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+  }, () => callback([]));
+}
+
+export async function updateFeedbackStatus(id, status) {
+  await updateDoc(doc(db, "user_feedback", id), { status, updatedAt: serverTimestamp() });
+}
+
+export async function deleteFeedbackItem(id) {
+  await deleteDoc(doc(db, "user_feedback", id));
+}
