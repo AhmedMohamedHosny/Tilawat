@@ -19,8 +19,8 @@
     direct: '<svg viewBox="0 0 24 24" width="18" height="18"><rect width="24" height="24" rx="6" fill="#10B981"/><path fill="none" stroke="#FFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 5v10m0 0l-4-4m4 4l4-4M5 19h14"/></svg>'
   };
 
+  const YOUTUBE_RX = /(?:youtube\.com|youtu\.be|music\.youtube\.com)/i;
   const PLATFORMS = [
-    { id: "youtube", match: /(?:youtube\.com|youtu\.be|music\.youtube\.com)/i, name: "يوتيوب", color: "#FF0000", helper: "https://cobalt.tools" },
     { id: "facebook", match: /(?:facebook\.com|fb\.watch|fb\.com)/i, name: "فيسبوك", color: "#1877F2", helper: "https://fdown.net" },
     { id: "tiktok", match: /(?:tiktok\.com|vm\.tiktok\.com|vt\.tiktok\.com)/i, name: "تيك توك", color: "#25F4EE", helper: "https://snaptik.app" },
     { id: "instagram", match: /(?:instagram\.com|instagr\.am)/i, name: "إنستجرام", color: "#DD2A7B", helper: "https://snapinsta.app" },
@@ -140,9 +140,8 @@
       '  <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;">',
       '    <div style="flex:1;min-width:200px;">',
       '      <h2>مركز التحميل والقص الذكي ⬇️✂️</h2>',
-      '      <p>حمّل الفيديوهات والصوتيات من يوتيوب، فيسبوك، تيك توك، إنستجرام، X، وساوندكلاود مع اختيار الجودة ومعرفة الحجم بالميجابايت والتحميل في الخلفية.</p>',
+      '      <p>حمّل الفيديوهات والصوتيات من فيسبوك، تيك توك، إنستجرام، X، ساوندكلاود، والروابط المباشرة مع اختيار الجودة ومعرفة الحجم بالميجابايت والتحميل في الخلفية.</p>',
       '    </div>',
-      '    <button type="button" class="dlp-paste-btn hidden" id="dlpAdminYtCookiesBtn" style="border:1px solid rgba(224,190,116,0.48);padding:8px 12px;">🔑 كوكيز يوتيوب (للمشرف)</button>',
       '  </div>',
       '  <div class="dlp-plats" id="dlpPlatsRow">' +
           PLATFORMS.map((p) =>
@@ -154,7 +153,7 @@
       '  <div class="dlp-input-wrap">',
       '    <div class="dlp-url-box">',
       '      <span id="dlpInputLogo" style="display:inline-flex;align-items:center;flex-shrink:0;">' + LOGOS.direct + '</span>',
-      '      <input type="url" id="dlUrlInput" placeholder="الصق رابط يوتيوب، فيسبوك، تيك توك، إنستجرام أو رابط صوت..." autocomplete="off" />',
+      '      <input type="url" id="dlUrlInput" placeholder="الصق رابط فيسبوك، تيك توك، إنستجرام، إكس، ساوندكلاود أو رابط مباشر..." autocomplete="off" />',
       '      <button type="button" class="dlp-paste-btn" id="dlpSmartPasteBtn" title="لصق الرابط المنسوخ وفحصه فوراً">📋 لصق ذكي</button>',
       '    </div>',
       '    <button type="button" class="dlp-fetch-btn" id="dlFetchBtn">🔍 فحص واستخراج</button>',
@@ -273,26 +272,17 @@
     if (loadTxt) loadTxt.textContent = "جاري فحص رابط " + plat.name + " وحساب الميجات لكل جودة...";
     loader?.classList.remove("hidden");
 
-    // 1) المسار الذهبي داخل الـ APK: استخراج يوتيوب مباشرة من IP هاتف المستخدم نفسه (بدون حظر سيرفرات ولا حاجة لكوكيز!)
-    if (plat.id === "youtube" && window.TilawatNativeSave && typeof window.TilawatNativeSave.fetchYouTubeDirect === "function") {
-      try {
-        const ytIdMatch = url.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([a-zA-Z0-9_-]{11})/);
-        const ytId = ytIdMatch ? ytIdMatch[1] : "";
-        if (ytId) {
-          const nativeRaw = window.TilawatNativeSave.fetchYouTubeDirect(ytId);
-          const nativeData = JSON.parse(nativeRaw || "null");
-          if (nativeData && nativeData.ok && ((nativeData.videoOptions && nativeData.videoOptions.length) || (nativeData.audioOptions && nativeData.audioOptions.length))) {
-            loader?.classList.add("hidden");
-            inspectedMedia = { ...nativeData, sourceUrl: url, fromNativePhoneIp: true };
-            const hasV = Array.isArray(nativeData.videoOptions) && nativeData.videoOptions.length > 0;
-            selectedMode = hasV ? "video" : "audio";
-            const activeL = selectedMode === "video" ? nativeData.videoOptions : nativeData.audioOptions;
-            selectedOptionId = activeL[0]?.id || "";
-            renderInspectedMediaCard();
-            return;
-          }
-        }
-      } catch {}
+    if (YOUTUBE_RX.test(url)) {
+      loader?.classList.add("hidden");
+      if (errBox) errBox.classList.remove("hidden");
+      const msgEl = document.getElementById("dlErrorMsg");
+      const altEl = document.getElementById("dlAlternativeWrap");
+      if (msgEl) {
+        msgEl.innerHTML = "تعذر التحميل من يوتيوب — التحميل المباشر من يوتيوب غير مدعوم حالياً بسبب قيود الحماية.<br>يمكنك التحميل من <strong>فيسبوك، تيك توك، إنستجرام، إكس، ساوندكلاود، أو أي رابط مباشر</strong>، أو اختيار أي ملف من جهازك لقصّه فوراً.";
+      }
+      if (altEl) altEl.innerHTML = "";
+      toast("تعذر التحميل من يوتيوب — هذه المنصة غير مدعومة حالياً");
+      return;
     }
 
     try {
@@ -441,7 +431,9 @@
   }
 
   function buildBrowserDirectDownloadUrl(opt, filename) {
-    // رابط تحميل HTTP حقيقي بـ Content-Disposition: attachment (يُنزله متصفح Chrome/نظام أندرويد للمعرض حتى في الـ APK القديم!)
+    // الأولوية 1: رابط البث المباشر من خادم Hugging Face الخاص بك (بدون حد الـ 4.5MB الخاص بـ Vercel + دمج FFmpeg 1080p و MP3!)
+    if (opt && opt.hfDownloadUrl && opt.needsMerge) return opt.hfDownloadUrl;
+    if (opt && opt.hfStreamUrl) return opt.hfStreamUrl;
     return API_DL_URL + "?action=proxy&url=" + encodeURIComponent(opt.url) + "&filename=" + encodeURIComponent(filename);
   }
 
@@ -737,8 +729,9 @@
 
     try {
       let blob = null;
+      const primaryFetchUrl = (opt.needsMerge && opt.hfDownloadUrl) ? opt.hfDownloadUrl : opt.url;
       try {
-        blob = await streamFetchWithProgress(opt.url, task);
+        blob = await streamFetchWithProgress(primaryFetchUrl, task);
       } catch (directErr) {
         if (task.abortCtrl.signal.aborted) throw directErr;
         blob = await streamFetchWithProgress(browserDlUrl, task);
@@ -930,131 +923,6 @@
   }
 
 
-  // ================= لوحة المشرف: إدارة واختبار كوكيز يوتيوب (v147) =================
-  function normalizeCookiesClient(raw) {
-    const s = String(raw || "").trim();
-    if (!s) return "";
-    const keep = new Set([
-      "SID","HSID","SSID","APISID","SAPISID",
-      "__Secure-1PSID","__Secure-3PSID","__Secure-1PAPISID","__Secure-3PAPISID",
-      "__Secure-1PSIDTS","__Secure-3PSIDTS","__Secure-1PSIDCC","__Secure-3PSIDCC",
-      "SIDCC","LOGIN_INFO","VISITOR_INFO1_LIVE","VISITOR_PRIVACY_METADATA","YSC","PREF","SOCS","CONSENT"
-    ]);
-    const map = new Map();
-    if (s.includes("\t")) {
-      for (const line of s.split(/\r?\n/)) {
-        const ln = line.trim();
-        if (!ln || ln.startsWith("#")) continue;
-        const parts = ln.split("\t");
-        if (parts.length >= 7) {
-          const dom = String(parts[0] || "").toLowerCase();
-          if (!dom.includes("youtube.com") && !dom.includes("google.com")) continue;
-          const nm = String(parts[5] || "").trim();
-          const vl = String(parts[6] || "").trim();
-          if (nm && vl && !nm.startsWith("ST-")) map.set(nm, vl);
-        }
-      }
-    } else {
-      const cleaned = s.replace(/^cookie\s*:\s*/i, "").replace(/[\r\n]+/g, " ").trim();
-      for (const seg of cleaned.split(";")) {
-        const eq = seg.indexOf("=");
-        if (eq <= 0) continue;
-        const nm = seg.slice(0, eq).trim();
-        const vl = seg.slice(eq + 1).trim();
-        if (nm && vl && !nm.startsWith("ST-")) map.set(nm, vl);
-      }
-    }
-    const core = [];
-    map.forEach((v, k) => { if (keep.has(k)) core.push(k + "=" + v); });
-    return core.length >= 3 ? core.join("; ") : Array.from(map.entries()).map(([k, v]) => k + "=" + v).join("; ");
-  }
-
-  function syncAdminYtCookiesBtn() {
-    const btn = document.getElementById("dlpAdminYtCookiesBtn");
-    if (btn) btn.classList.toggle("hidden", !window.__TILAWAT_IS_ADMIN__);
-  }
-
-  async function openAdminYtCookiesModal() {
-    if (!window.__TILAWAT_IS_ADMIN__) return toast("هذه اللوحة متاحة لحساب المشرف فقط.");
-    let bg = document.getElementById("dlpYtCookiesModalBg");
-    if (!bg) {
-      bg = document.createElement("div");
-      bg.id = "dlpYtCookiesModalBg";
-      bg.style.cssText = "position:fixed;inset:0;z-index:9920;background:rgba(2,10,8,0.84);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl;";
-      bg.onclick = (e) => { if (e.target === bg) bg.style.display = "none"; };
-      document.body.appendChild(bg);
-    }
-    bg.style.display = "flex";
-    bg.innerHTML =
-      '<div style="width:min(560px,100%);max-height:88vh;overflow-y:auto;padding:18px;border-radius:22px;background:var(--surface,#0c1f19);color:var(--text);border:1.5px solid rgba(224,190,116,0.5);display:flex;flex-direction:column;gap:11px;">' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
-          '<h3 style="margin:0;color:var(--gold);font-size:1.05rem;">🔑 إعدادات كوكيز يوتيوب (للمشرف فقط)</h3>' +
-          '<button type="button" id="dlpCkCloseBtn" class="dlp-paste-btn">✕ إغلاق</button>' +
-        '</div>' +
-        '<div id="dlpCkStatusBox" style="padding:10px 12px;border-radius:12px;background:rgba(224,190,116,0.1);border:1px solid rgba(224,190,116,0.32);font-size:0.79rem;line-height:1.6;">⏳ جاري فحص حالة خادم يوتيوب...</div>' +
-        '<div style="padding:10px 12px;border-radius:12px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.34);font-size:0.76rem;line-height:1.65;color:#fecaca;">' +
-          '<strong>⚠️ تنبيه أمني مهم:</strong> استخدم كوكيز <strong>حساب جوجل فرعي مخصص للتحميل فقط</strong> (لا تستخدم حسابك الأساسي). يمكنك لصق ملف <code>cookies.txt</code> كاملاً من إضافة <strong>Get cookies.txt LOCALLY</strong> أو سطر <code>Cookie</code> من DevTools.' +
-        '</div>' +
-        '<textarea id="dlpCkInput" rows="5" placeholder="الصق محتوى cookies.txt أو سطر Cookie هنا..." style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--border);background:color-mix(in srgb,var(--bg) 62%,var(--surface));color:var(--text);font-family:monospace;font-size:0.76rem;direction:ltr;resize:vertical;"></textarea>' +
-        '<div style="display:flex;gap:7px;flex-wrap:wrap;">' +
-          '<button type="button" id="dlpCkSaveBtn" class="dlp-dl-main-btn" style="padding:10px 14px;font-size:0.84rem;min-width:150px;">💾 حفظ وتفعيل فوراً</button>' +
-          '<button type="button" id="dlpCkCopyVercelBtn" class="dlp-paste-btn" style="padding:10px 12px;font-size:0.78rem;">📋 نسخ كسطر لـ Vercel</button>' +
-          '<button type="button" id="dlpCkTestBtn" class="dlp-paste-btn" style="padding:10px 12px;font-size:0.78rem;background:rgba(16,185,129,0.2);color:#6ee7b7;">🧪 اختبار يوتيوب الآن</button>' +
-          '<button type="button" id="dlpCkClearBtn" class="dlp-paste-btn" style="padding:10px 12px;font-size:0.78rem;background:rgba(239,68,68,0.16);color:#fca5a5;">🗑️ مسح</button>' +
-        '</div>' +
-      '</div>';
-
-    const stBox = document.getElementById("dlpCkStatusBox");
-    const refreshStatus = async (runTest = false) => {
-      stBox.textContent = runTest ? "🧪 جاري اختبار استخراج فيديو يوتيوب حقيقي من السيرفر..." : "⏳ جاري فحص حالة الكوكيز...";
-      try {
-        const r = await fetch(API_DL_URL + "?action=yt-status" + (runTest ? "&test=1" : ""), { cache: "no-store" });
-        const j = await r.json();
-        const srcTxt = j.cookieSource === "vercel_env" ? "متغير Vercel (YT_COOKIES) 🔒" : (j.cookieSource === "firestore" ? "سحابة Firestore ☁️" : "غير مفعّلة بعد");
-        let html = "<strong>حالة الكوكيز:</strong> " + (j.hasCookies ? ("✅ مفعّلة (" + srcTxt + (j.hasSapisid ? " • SAPISIDHASH ✓" : " • ⚠️ ناقص SAPISID") + ")") : "❌ غير مضافة بعد");
-        if (runTest) {
-          html += "<br><strong>نتيجة الاختبار:</strong> " + (j.testOk
-            ? ("✅ نجح الاستخراج عبر <b>" + esc(j.winLayer) + "</b> (" + j.videoCount + " فيديو • " + j.audioCount + " صوت)")
-            : ("❌ تعذر الاستخراج (" + esc((j.diag || []).join(" | ") || "مطلوب كوكيز صالحة") + ")"));
-        }
-        stBox.innerHTML = html;
-      } catch {
-        stBox.textContent = "تعذر الاتصال بخادم يوتيوب حالياً.";
-      }
-    };
-    refreshStatus(false);
-
-    document.getElementById("dlpCkCloseBtn").onclick = () => { bg.style.display = "none"; };
-    document.getElementById("dlpCkTestBtn").onclick = () => refreshStatus(true);
-    document.getElementById("dlpCkCopyVercelBtn").onclick = () => {
-      const clean = normalizeCookiesClient(document.getElementById("dlpCkInput").value);
-      if (!clean) return toast("الصق الكوكيز في الخانة أولاً.");
-      navigator.clipboard?.writeText(clean).then(() => toast("✅ تم نسخ سطر الكوكيز — أضفه في Vercel باسم YT_COOKIES ✓")).catch(() => {});
-    };
-    document.getElementById("dlpCkSaveBtn").onclick = async () => {
-      const clean = normalizeCookiesClient(document.getElementById("dlpCkInput").value);
-      if (!clean || clean.length < 25) return toast("الصق كوكيز يوتيوب صالحة أولاً.");
-      const api = window.__TILAWAT_YT_COOKIES_BRIDGE__;
-      if (!api || typeof api.save !== "function") return toast("جسر الحفظ السحابي غير جاهز — اعمل Ctrl+Shift+R.");
-      try {
-        await api.save(clean);
-        toast("✅ تم حفظ كوكيز يوتيوب وتفعيلها للجميع ✓");
-        refreshStatus(true);
-      } catch (e) {
-        toast("❌ تعذر الحفظ: " + (e?.message || "تأكد من صلاحية المشرف"));
-      }
-    };
-    document.getElementById("dlpCkClearBtn").onclick = async () => {
-      const api = window.__TILAWAT_YT_COOKIES_BRIDGE__;
-      if (api && typeof api.save === "function") {
-        await api.save("");
-        document.getElementById("dlpCkInput").value = "";
-        toast("تم مسح كوكيز يوتيوب من السحابة ✓");
-        refreshStatus(false);
-      }
-    };
-  }
-
   // ================= تهيئة المركز وربط الموبايل =================
   function bootDownloaderPro() {
     injectProStyles();
@@ -1066,7 +934,7 @@
       hub.insertAdjacentHTML("beforeend",
         '<button type="button" class="qh-tile" data-qh-dl="1">' +
           '<span class="qh-ico">⬇️</span>' +
-          '<strong>التحميل والقص</strong><small>يوتيوب • فيس • تيك توك</small>' +
+          '<strong>التحميل والقص</strong><small>فيس • تيك توك • إنستا</small>' +
         '</button>'
       );
       hub.querySelector('[data-qh-dl="1"]').onclick = () => {
@@ -1099,10 +967,6 @@
         toast("اضغط مطولاً داخل الخانة واختر «لصق» وسيبدأ الفحص تلقائياً.");
       }
     });
-
-    syncAdminYtCookiesBtn();
-    window.addEventListener("tilawat-admin-changed", syncAdminYtCookiesBtn);
-    document.getElementById("dlpAdminYtCookiesBtn")?.addEventListener("click", openAdminYtCookiesModal);
 
     document.getElementById("dlFetchBtn")?.addEventListener("click", () => {
       inspectMediaUrl(urlInp?.value || "");
