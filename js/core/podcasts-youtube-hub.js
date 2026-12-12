@@ -27,8 +27,7 @@
     { id: "ilm", label: "القرآن والسيرة والعلم", icon: "📖" },
     { id: "podcasts_life", label: "بودكاستات وحوارات", icon: "🎙️" },
     { id: "skills_comm", label: "التواصل وبناء الشخصية", icon: "🗣️" },
-    { id: "heart_youth", label: "التزكية والشباب والآخرة", icon: "🌿" },
-    { id: "programming", label: "البرمجة وعلوم الحاسب", icon: "💻" }
+    { id: "heart_youth", label: "التزكية والشباب والآخرة", icon: "🌿" }
   ];
 
   const DEFAULT_FOLDERS = [
@@ -159,86 +158,6 @@
       "query": "بودكاست فاهم قصص التائبين والهداية || قصص تائبين مؤثرة حازم شومان محمد الغليظ || قصص الهداية والعودة إلى الله محمود الحسنات ياسر ممدوح"
     },
     {
-      "id": "prog_frontend",
-      "group": "programming",
-      "discoverType": "playlist",
-      "name": "الفرونت إند (Frontend)",
-      "fullName": "مسار الفرونت إند — HTML, CSS, JavaScript, React & Next.js",
-      "icon": "🎨",
-      "desc": "قوائم تشغيل كاملة لتعلم تطوير الواجهات من الصفر (الزيرو Elzero، كودزيلا، عبدالرحمن جمال، ترميز، React و Next.js)",
-      "query": "كورس HTML CSS JavaScript الزيرو Elzero || كورس React Next.js كامل بالعربي || كورس Frontend Web Development كامل بالعربي"
-    },
-    {
-      "id": "prog_backend",
-      "group": "programming",
-      "discoverType": "playlist",
-      "name": "الباك إند (Backend)",
-      "fullName": "مسار الباك إند وقواعد البيانات — Node.js, ASP.NET, PHP, Django & SQL",
-      "icon": "⚙️",
-      "desc": "قوائم تشغيل بناء السيرفرات والـ APIs وقواعد البيانات (Node.js & Express، .NET، Laravel، Django، SQL و MongoDB)",
-      "query": "كورس Node.js Express MongoDB كامل بالعربي || كورس Backend PHP Laravel ASP.NET عربي || كورس قواعد البيانات SQL Database كامل بالعربي"
-    },
-    {
-      "id": "prog_fullstack",
-      "group": "programming",
-      "discoverType": "playlist",
-      "name": "فول ستاك وموبايل",
-      "fullName": "مسار الفول ستاك وتطبيقات الموبايل — MERN, Flutter & React Native",
-      "icon": "🧩",
-      "desc": "تطوير تطبيقات الويب المتكاملة والموبايل من الصفر للاحتراف (MERN Stack، Flutter & Dart، React Native، Firebase)",
-      "query": "كورس MERN Stack Full Stack كامل بالعربي || كورس Flutter Dart كامل بالعربي من الصفر || كورس React Native تطبيقات الموبايل بالعربي"
-    },
-    {
-      "id": "prog_projects",
-      "group": "programming",
-      "discoverType": "playlist",
-      "name": "مشاريع برمجية",
-      "fullName": "مشاريع برمجية حقيقية وتطبيقات عملية (Portfolio Projects)",
-      "icon": "🛠️",
-      "desc": "قوائم تشغيل تطبيق مشاريع كاملة خطوة بخطوة لبناء معرض أعمال قوي (مواقع، متاجر إلكترونية، لوحات تحكم، تطبيقات بايثون وفلاتر)",
-      "query": "مشاريع HTML CSS JavaScript كاملة بالعربي || مشروع Full Stack React Node.js كامل بالعربي || مشاريع برمجة Python Flutter عملية بالعربي"
-    },
-    {
-      "id": "prog_cyber",
-      "group": "programming",
-      "discoverType": "playlist",
-      "name": "الأمن السيبراني",
-      "fullName": "الأمن السيبراني واختبار الاختراق والشبكات (Cybersecurity)",
-      "icon": "🔐",
-      "desc": "مسار الأمن السيبراني من الصفر: الشبكات (CCNA)، اللينكس، اختبار الاختراق الأخلاقي، و Bug Bounty بالعربي",
-      "query": "كورس الامن السيبراني Cybersecurity كامل بالعربي || كورس اختبار الاختراق Ethical Hacking Kali Linux عربي || كورس شبكات CCNA ولينكس Linux كامل بالعربي"
-    },
-    {
-      "id": "prog_ai",
-      "group": "programming",
-      "discoverType": "playlist",
-      "name": "الذكاء الاصطناعي (AI)",
-      "fullName": "الذكاء الاصطناعي وتعلم الآلة وعلم البيانات (AI, ML & Python)",
-      "icon": "🤖",
-      "desc": "قوائم تشغيل Python، تعلم الآلة (Machine Learning)، التعلم العميق (Deep Learning)، وعلم وتحليل البيانات بالعربي",
-      "query": "كورس الذكاء الاصطناعي Machine Learning كامل بالعربي || كورس Python كامل كودزيلا الزيرو || كورس Data Science Deep Learning تحليل البيانات بالعربي"
-    },
-    {
-      "id": "prog_cs",
-      "group": "programming",
-      "discoverType": "playlist",
-      "name": "علوم الحاسب (CS)",
-      "fullName": "علوم الحاسب والخوارزميات وهياكل البيانات (Computer Science)",
-      "icon": "🎓",
-      "desc": "كورس CS50 بالعربي، هياكل البيانات والخوارزميات (DSA)، البرمجة الكائنية (OOP)، وحل المشكلات (Problem Solving) ونظم التشغيل",
-      "query": "كورس CS50 بالعربي كامل عبدالرحمن جمال || كورس Data Structures Algorithms هياكل البيانات والخوارزميات عربي || كورس C++ OOP Problem Solving بالعربي"
-    },
-    {
-      "id": "prog_podcasts",
-      "group": "programming",
-      "discoverType": "all",
-      "name": "بودكاست المبرمجين",
-      "fullName": "بودكاستات البرمجة، خرائط التعلم، وسوق العمل التقني",
-      "icon": "🎧",
-      "desc": "حوارات ونصائح المهندسين (غريب الشيخ، يحيى تك، أسامة الزيرو، محمد أبو هدهود، حسام الدين، وبودكاست عارف ومتولي لابز)",
-      "query": "بودكاست برمجة يحيى تك غريب الشيخ || أسامة الزيرو محمد أبو هدهود نصائح برمجة || بودكاست مبرمجين سوق العمل التقني عربي"
-    },
-    {
       "id": "comm_speaking",
       "group": "skills_comm",
       "discoverType": "all",
@@ -327,7 +246,7 @@
     ext: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>'
   };
 
-  let cloudCatalog = { folders: null, items: [], hiddenKeys: [], hiddenMeta: {}, removedDefaultIds: [] };
+  let cloudCatalog = { folders: null, items: [], hiddenKeys: [], hiddenMeta: {}, removedDefaultIds: [], removedGroupIds: [] };
   try {
     const saved = JSON.parse(localStorage.getItem(CLOUD_CACHE_KEY) || localStorage.getItem("tilawat_podcasts_catalog_v1") || "null");
     if (saved && typeof saved === "object") {
@@ -336,7 +255,8 @@
         items: Array.isArray(saved.items) ? saved.items : [],
         hiddenKeys: Array.isArray(saved.hiddenKeys) ? saved.hiddenKeys : [],
         hiddenMeta: (saved.hiddenMeta && typeof saved.hiddenMeta === "object") ? saved.hiddenMeta : {},
-        removedDefaultIds: Array.isArray(saved.removedDefaultIds) ? saved.removedDefaultIds : []
+        removedDefaultIds: Array.isArray(saved.removedDefaultIds) ? saved.removedDefaultIds : [],
+        removedGroupIds: Array.isArray(saved.removedGroupIds) ? saved.removedGroupIds : []
       };
     }
   } catch {}
@@ -387,34 +307,51 @@
   function getRemovedDefaultIds() {
     return Array.isArray(cloudCatalog.removedDefaultIds) ? cloudCatalog.removedDefaultIds : [];
   }
+  function getRemovedGroupIds() {
+    return Array.isArray(cloudCatalog.removedGroupIds) ? cloudCatalog.removedGroupIds : [];
+  }
+  function getVisibleGroups() {
+    const rmG = new Set(getRemovedGroupIds());
+    return FOLDER_GROUPS.filter((g) => g.id !== "programming" && !rmG.has(g.id));
+  }
+  function isRemovedOrProgrammingFolder(fl) {
+    if (!fl) return true;
+    if (fl.group === "programming" || String(fl.id || "").startsWith("prog_")) return true;
+    const rmG = new Set(getRemovedGroupIds());
+    if (fl.group && rmG.has(fl.group)) return true;
+    return false;
+  }
   function getFolders() {
     const removedSet = new Set(getRemovedDefaultIds());
     const defMap = new Map(DEFAULT_FOLDERS.map((d) => [d.id, d]));
     if (Array.isArray(cloudCatalog.folders) && cloudCatalog.folders.length > 0) {
-      const merged = cloudCatalog.folders.map((fl) => {
-        const def = defMap.get(fl.id);
-        const legList = LEGACY_DEFAULT_QUERIES[fl.id] || [];
-        const base = {
-          ...fl,
-          group: fl.group || (def ? def.group : "podcasts_life"),
-          fullName: fl.fullName || (def ? def.fullName : fl.name),
-          discoverType: fl.discoverType || (def ? (def.discoverType || "all") : "all")
-        };
-        if (def && (!fl.query || legList.includes(fl.query))) {
-          base.query = def.query;
-          base.desc = def.desc;
-          base.name = def.name;
-          base.fullName = def.fullName;
-        }
-        return base;
-      });
+      const merged = cloudCatalog.folders
+        .filter((fl) => !isRemovedOrProgrammingFolder(fl) && !removedSet.has(fl.id))
+        .map((fl) => {
+          const def = defMap.get(fl.id);
+          const legList = LEGACY_DEFAULT_QUERIES[fl.id] || [];
+          const base = {
+            ...fl,
+            group: fl.group || (def ? def.group : "podcasts_life"),
+            fullName: fl.fullName || (def ? def.fullName : fl.name),
+            discoverType: fl.discoverType || (def ? (def.discoverType || "all") : "all")
+          };
+          if (def && (!fl.query || legList.includes(fl.query))) {
+            base.query = def.query;
+            base.desc = def.desc;
+            base.name = def.name;
+            base.fullName = def.fullName;
+          }
+          return base;
+        });
       const existingIds = new Set(merged.map((f) => f.id));
       DEFAULT_FOLDERS.forEach((def) => {
-        if (!existingIds.has(def.id) && !removedSet.has(def.id)) merged.push(def);
+        if (!existingIds.has(def.id) && !removedSet.has(def.id) && !isRemovedOrProgrammingFolder(def)) merged.push(def);
       });
-      return merged;
+      return merged.length ? merged : DEFAULT_FOLDERS.slice(0, 1);
     }
-    return DEFAULT_FOLDERS.filter((d) => !removedSet.has(d.id));
+    const baseList = DEFAULT_FOLDERS.filter((d) => !removedSet.has(d.id) && !isRemovedOrProgrammingFolder(d));
+    return baseList.length ? baseList : DEFAULT_FOLDERS.slice(0, 1);
   }
   function getItems() {
     return Array.isArray(cloudCatalog.items) ? cloudCatalog.items : [];
@@ -623,7 +560,8 @@
       items: Array.isArray(nextCatalog.items) ? nextCatalog.items : getItems(),
       hiddenKeys: Array.isArray(nextCatalog.hiddenKeys) ? nextCatalog.hiddenKeys : getHiddenKeys(),
       hiddenMeta: (nextCatalog.hiddenMeta && typeof nextCatalog.hiddenMeta === "object") ? nextCatalog.hiddenMeta : getHiddenMeta(),
-      removedDefaultIds: Array.isArray(nextCatalog.removedDefaultIds) ? nextCatalog.removedDefaultIds : getRemovedDefaultIds()
+      removedDefaultIds: Array.isArray(nextCatalog.removedDefaultIds) ? nextCatalog.removedDefaultIds : getRemovedDefaultIds(),
+      removedGroupIds: Array.isArray(nextCatalog.removedGroupIds) ? nextCatalog.removedGroupIds : getRemovedGroupIds()
     };
     await api.savePodcastsCatalog(cleanPayload);
     cloudCatalog = cleanPayload;
@@ -1113,12 +1051,30 @@
     }
 
     const folders = [...getFolders()];
+    const rmGroups = getRemovedGroupIds();
+    const rmDefaults = getRemovedDefaultIds();
+    const visibleGrps = getVisibleGroups().filter((g) => g.id !== "all_tracks");
     const grpLabel = (gid) => (FOLDER_GROUPS.find((g) => g.id === gid)?.label || "بودكاستات وحوارات");
     const sheet = document.getElementById("podAdminModalSheet");
     sheet.innerHTML = [
       '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">',
-      '  <h3 style="margin:0;font-size:1.02rem;color:var(--gold);">📁 إدارة وترتيب تبويبات البودكاست (' + folders.length + ')</h3>',
+      '  <h3 style="margin:0;font-size:1.02rem;color:var(--gold);">📁 إدارة وحذف المسارات والأقسام (' + folders.length + ')</h3>',
       '  <button type="button" class="pod-btn" id="podFldCloseBtn" style="min-height:32px;padding:4px 9px;">' + SVG.close + '</button>',
+      '</div>',
+      '<div style="padding:10px 12px;border-radius:14px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.28);display:flex;flex-direction:column;gap:6px;">',
+      '  <strong style="font-size:0.82rem;color:#fca5a5;">🧭 المسارات الرئيسية (يمكن للمشرف حذف أي مسار بالكامل للجميع):</strong>',
+      '  <div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+          visibleGrps.map((g) => {
+            const cnt = folders.filter((f) => (f.group || "podcasts_life") === g.id).length;
+            return '<span style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:10px;background:var(--surface);border:1px solid var(--border);font-size:0.75rem;font-weight:700;">' +
+              '<span>' + esc(g.icon + " " + g.label) + ' (' + cnt + ')</span>' +
+              (visibleGrps.length > 1 ? '<button type="button" class="pod-btn danger" data-del-grp="' + esc(g.id) + '" style="min-height:22px;padding:1px 6px;font-size:0.68rem;" title="حذف هذا المسار بالكامل">حذف ✕</button>' : '') +
+            '</span>';
+          }).join("") +
+      '  </div>',
+      ((rmGroups.length || rmDefaults.length)
+        ? '<button type="button" class="pod-btn" id="podRestoreAllDefaultsBtn" style="align-self:flex-start;min-height:28px;padding:3px 10px;font-size:0.73rem;">↩️ استعادة كل المسارات والأقسام المحذوفة (' + (rmGroups.length + rmDefaults.length) + ')</button>'
+        : ''),
       '</div>',
       '<div style="display:flex;flex-direction:column;gap:6px;max-height:310px;overflow-y:auto;">' +
         folders.map((fl, idx) =>
@@ -1146,7 +1102,6 @@
       '    <option value="podcasts_life" selected>🎙️ بودكاستات وحوارات هادفة</option>',
       '    <option value="heart_youth">🌿 التزكية والشباب والآخرة</option>',
       '    <option value="skills_comm">🗣️ التواصل وبناء الشخصية</option>',
-      '    <option value="programming">💻 البرمجة وعلوم الحاسب</option>',
       '  </select>',
       '  <input type="text" id="podNewFldDesc" class="pod-inp" placeholder="وصف مختصر للتبويب..." />',
       '  <input type="text" id="podNewFldQuery" class="pod-inp" placeholder="كلمات البحث في يوتيوب (يمكن الفصل بـ || للبحث المتعدد)" />',
@@ -1155,6 +1110,33 @@
     ].join("\n");
 
     document.getElementById("podFldCloseBtn").onclick = () => bg.classList.add("hidden");
+
+    sheet.querySelectorAll("[data-del-grp]").forEach((btn) => {
+      btn.onclick = async () => {
+        const gid = btn.dataset.delGrp;
+        const gObj = FOLDER_GROUPS.find((x) => x.id === gid);
+        if (!confirm("حذف مسار «" + (gObj ? gObj.label : gid) + "» وجميع أقسامه عن كل المستخدمين؟")) return;
+        const nextRmGroups = Array.from(new Set([...getRemovedGroupIds(), gid]));
+        const nextFolders = folders.filter((f) => (f.group || "podcasts_life") !== gid);
+        if (!nextFolders.length) return notify("يجب أن يبقى قسم واحد على الأقل.");
+        if (activeGroupId === gid) activeGroupId = "all_tracks";
+        if (!nextFolders.some((f) => f.id === activeFolderId)) activeFolderId = nextFolders[0].id;
+        await persistCatalogToCloud(
+          { folders: nextFolders, items: getItems(), removedGroupIds: nextRmGroups },
+          "🗑️ تم حذف مسار «" + (gObj ? gObj.label : gid) + "» للجميع ✓"
+        );
+        openAdminFoldersModal();
+      };
+    });
+
+    document.getElementById("podRestoreAllDefaultsBtn")?.addEventListener("click", async () => {
+      if (!confirm("استعادة جميع المسارات والأقسام المحذوفة وإظهارها مجدداً؟")) return;
+      await persistCatalogToCloud(
+        { folders: DEFAULT_FOLDERS.slice(), items: getItems(), removedDefaultIds: [], removedGroupIds: [] },
+        "↩️ تمت استعادة جميع المسارات والأقسام ✓"
+      );
+      openAdminFoldersModal();
+    });
 
     sheet.querySelectorAll("[data-mv-up]").forEach((btn) => {
       btn.onclick = async () => {
@@ -1236,7 +1218,7 @@
           '<button type="button" class="pod-btn gold" style="flex:1;min-height:32px;padding:4px 10px;font-size:0.75rem;" data-pod-play="' + dataPrefix + ":" + idx + '">' + SVG.play + '<span>' + (isPl ? "فتح الدروس" : "استماع الآن") + '</span></button>' +
           '<button type="button" class="pod-btn" style="min-height:32px;padding:4px 9px;' + (fav ? "color:#ef4444;border-color:rgba(239,68,68,0.45);" : "") + '" data-pod-fav="' + dataPrefix + ":" + idx + '" title="حفظ في المفضلة">' + SVG.heart + '</button>' +
           (isAdm && isLiveCard ? '<button type="button" class="pod-btn emerald" style="min-height:32px;padding:4px 8px;font-size:0.72rem;" data-pod-pin="' + idx + '" title="تثبيت في هذا المجلد للجميع">' + SVG.pin + '<span>تثبيت</span></button>' : '') +
-          (isAdm && isLiveCard ? '<button type="button" class="pod-btn danger" style="min-height:32px;padding:4px 8px;font-size:0.72rem;" data-pod-hide="' + idx + '" title="إخفاء ومنع ظهوره للجميع">' + SVG.ban + '<span>إخفاء</span></button>' : '') +
+          (isAdm && isLiveCard ? '<button type="button" class="pod-btn danger" style="min-height:32px;padding:4px 8px;font-size:0.72rem;" data-pod-hide="' + idx + '" title="حذف وإخفاء عن جميع المستخدمين">' + SVG.trash + '<span>حذف</span></button>' : '') +
           (isAdm && !isLiveCard ? '<button type="button" class="pod-btn danger" style="min-height:32px;padding:4px 9px;" data-pod-del="' + esc(it.id) + '" title="حذف من المجلد">' + SVG.trash + '</button>' : '') +
         '</div>' +
       '</div>' +
@@ -1409,6 +1391,7 @@
             '<button type="button" class="pod-tf-btn ' + (contentTypeFilter === "playlist" ? "active" : "") + '" data-pod-tf="playlist">📋 سلاسل</button>' +
             '<button type="button" class="pod-tf-btn ' + (contentTypeFilter === "video" ? "active" : "") + '" data-pod-tf="video">🎙️ حلقات</button>' +
             '<button type="button" class="pod-btn" id="podRefreshLiveBtn" style="min-height:29px;padding:3px 9px;font-size:0.72rem;">↻ تحديث</button>' +
+            (adm && folders.length > 1 ? '<button type="button" class="pod-btn danger" id="podAdminDelCurFolderBtn" style="min-height:29px;padding:3px 9px;font-size:0.72rem;">' + SVG.trash + '<span>حذف هذا القسم</span></button>' : '') +
           '</div>' +
         '</div>'
       : '';
@@ -1418,7 +1401,7 @@
       '  <div class="pod-hero-top">',
       '    <div>',
       '      <h2>بودكاستات ودروس يوتيوب 🎙️</h2>',
-      '      <p>' + folders.length + ' قسماً منظّماً للبودكاستات الإسلامية النافعة + مسار التواصل وبناء الشخصية وكسر الرهبة + مسار البرمجة وعلوم الحاسب.</p>',
+      '      <p>' + folders.length + ' قسماً منظّماً للبودكاستات الإسلامية النافعة والدروس الموثّقة' + (getVisibleGroups().some((g) => g.id === "skills_comm") ? ' + مسار التواصل وبناء الشخصية وكسر الرهبة' : '') + '.</p>',
       '    </div>',
       (adm
         ? '<div class="pod-admin-bar">' +
@@ -1436,7 +1419,7 @@
 
       /* المسارات الرئيسية + المختارات والمفضلة */
       '  <div class="pod-groups-bar">' +
-          FOLDER_GROUPS.map((g) => {
+          getVisibleGroups().map((g) => {
             const gCnt = g.id === "all_tracks" ? folders.length : folders.filter((f) => (f.group || "podcasts_life") === g.id).length;
             const act = !liveSearchMode && !["all", "favs", "admin_hidden"].includes(activeFolderId) && activeGroupId === g.id;
             return '<button type="button" class="pod-grp-pill ' + (act ? "active" : "") + '" data-pod-grp="' + esc(g.id) + '">' + esc(g.icon + " " + g.label) + ' (' + gCnt + ')</button>';
@@ -1582,6 +1565,19 @@
         if (it) adminHideContentItem(it);
       };
     });
+    document.getElementById("podAdminDelCurFolderBtn")?.addEventListener("click", async () => {
+      if (!isAdmin() || !currentFolder) return;
+      const curList = getFolders();
+      if (curList.length <= 1) return notify("يجب أن يبقى قسم واحد على الأقل.");
+      if (!confirm("حذف قسم «" + currentFolder.name + "» نهائياً عن جميع المستخدمين؟")) return;
+      const nextFolders = curList.filter((f) => f.id !== currentFolder.id);
+      const nextRmDef = DEFAULT_FOLDERS.some((d) => d.id === currentFolder.id)
+        ? Array.from(new Set([...getRemovedDefaultIds(), currentFolder.id]))
+        : getRemovedDefaultIds();
+      activeFolderId = nextFolders[0].id;
+      await persistCatalogToCloud({ folders: nextFolders, items: getItems(), removedDefaultIds: nextRmDef }, "🗑️ تم حذف قسم «" + currentFolder.name + "» للجميع ✓");
+    });
+
     root.querySelectorAll("[data-pod-del]").forEach((el) => {
       el.onclick = async () => {
         const id = el.dataset.podDel;
@@ -1673,7 +1669,8 @@
             items: Array.isArray(data.items) ? data.items : [],
             hiddenKeys: Array.isArray(data.hiddenKeys) ? data.hiddenKeys : [],
             hiddenMeta: (data.hiddenMeta && typeof data.hiddenMeta === "object") ? data.hiddenMeta : {},
-            removedDefaultIds: Array.isArray(data.removedDefaultIds) ? data.removedDefaultIds : []
+            removedDefaultIds: Array.isArray(data.removedDefaultIds) ? data.removedDefaultIds : [],
+            removedGroupIds: Array.isArray(data.removedGroupIds) ? data.removedGroupIds : []
           };
           try { localStorage.setItem(CLOUD_CACHE_KEY, JSON.stringify(cloudCatalog)); } catch {}
           renderPodcastsView();
