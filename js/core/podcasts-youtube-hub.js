@@ -10,7 +10,7 @@
     : "https://tilawat-quran-eight.vercel.app/api/youtube-resolver";
 
   const CLOUD_CACHE_KEY = "tilawat_podcasts_catalog_v2";
-  const DISCOVER_CACHE_KEY = "tilawat_podcasts_discover_v5";
+  const DISCOVER_CACHE_KEY = "tilawat_podcasts_discover_v6";
   const WATCHED_KEY = "tilawat_podcasts_watched_v1";
   const FAVS_KEY = "tilawat_podcasts_favs_v1";
 
@@ -26,7 +26,8 @@
     { id: "all_tracks", label: "الكل", icon: "✨" },
     { id: "ilm", label: "القرآن والسيرة والعلم", icon: "📖" },
     { id: "podcasts_life", label: "بودكاستات وحوارات", icon: "🎙️" },
-    { id: "heart_youth", label: "التزكية والشباب والآخرة", icon: "🌿" }
+    { id: "heart_youth", label: "التزكية والشباب والآخرة", icon: "🌿" },
+    { id: "programming", label: "البرمجة وعلوم الحاسب", icon: "💻" }
   ];
 
   const DEFAULT_FOLDERS = [
@@ -155,6 +156,86 @@
       "icon": "💎",
       "desc": "بودكاست فاهم لقصص التائبين والهداية، وتجارب العودة إلى الله مع محمد الغليظ ومحمود الحسنات وحازم شومان",
       "query": "بودكاست فاهم قصص التائبين والهداية || قصص تائبين مؤثرة حازم شومان محمد الغليظ || قصص الهداية والعودة إلى الله محمود الحسنات ياسر ممدوح"
+    },
+    {
+      "id": "prog_frontend",
+      "group": "programming",
+      "discoverType": "playlist",
+      "name": "الفرونت إند (Frontend)",
+      "fullName": "مسار الفرونت إند — HTML, CSS, JavaScript, React & Next.js",
+      "icon": "🎨",
+      "desc": "قوائم تشغيل كاملة لتعلم تطوير الواجهات من الصفر (الزيرو Elzero، كودزيلا، عبدالرحمن جمال، ترميز، React و Next.js)",
+      "query": "كورس HTML CSS JavaScript الزيرو Elzero || كورس React Next.js كامل بالعربي || كورس Frontend Web Development كامل بالعربي"
+    },
+    {
+      "id": "prog_backend",
+      "group": "programming",
+      "discoverType": "playlist",
+      "name": "الباك إند (Backend)",
+      "fullName": "مسار الباك إند وقواعد البيانات — Node.js, ASP.NET, PHP, Django & SQL",
+      "icon": "⚙️",
+      "desc": "قوائم تشغيل بناء السيرفرات والـ APIs وقواعد البيانات (Node.js & Express، .NET، Laravel، Django، SQL و MongoDB)",
+      "query": "كورس Node.js Express MongoDB كامل بالعربي || كورس Backend PHP Laravel ASP.NET عربي || كورس قواعد البيانات SQL Database كامل بالعربي"
+    },
+    {
+      "id": "prog_fullstack",
+      "group": "programming",
+      "discoverType": "playlist",
+      "name": "فول ستاك وموبايل",
+      "fullName": "مسار الفول ستاك وتطبيقات الموبايل — MERN, Flutter & React Native",
+      "icon": "🧩",
+      "desc": "تطوير تطبيقات الويب المتكاملة والموبايل من الصفر للاحتراف (MERN Stack، Flutter & Dart، React Native، Firebase)",
+      "query": "كورس MERN Stack Full Stack كامل بالعربي || كورس Flutter Dart كامل بالعربي من الصفر || كورس React Native تطبيقات الموبايل بالعربي"
+    },
+    {
+      "id": "prog_projects",
+      "group": "programming",
+      "discoverType": "playlist",
+      "name": "مشاريع برمجية",
+      "fullName": "مشاريع برمجية حقيقية وتطبيقات عملية (Portfolio Projects)",
+      "icon": "🛠️",
+      "desc": "قوائم تشغيل تطبيق مشاريع كاملة خطوة بخطوة لبناء معرض أعمال قوي (مواقع، متاجر إلكترونية، لوحات تحكم، تطبيقات بايثون وفلاتر)",
+      "query": "مشاريع HTML CSS JavaScript كاملة بالعربي || مشروع Full Stack React Node.js كامل بالعربي || مشاريع برمجة Python Flutter عملية بالعربي"
+    },
+    {
+      "id": "prog_cyber",
+      "group": "programming",
+      "discoverType": "playlist",
+      "name": "الأمن السيبراني",
+      "fullName": "الأمن السيبراني واختبار الاختراق والشبكات (Cybersecurity)",
+      "icon": "🔐",
+      "desc": "مسار الأمن السيبراني من الصفر: الشبكات (CCNA)، اللينكس، اختبار الاختراق الأخلاقي، و Bug Bounty بالعربي",
+      "query": "كورس الامن السيبراني Cybersecurity كامل بالعربي || كورس اختبار الاختراق Ethical Hacking Kali Linux عربي || كورس شبكات CCNA ولينكس Linux كامل بالعربي"
+    },
+    {
+      "id": "prog_ai",
+      "group": "programming",
+      "discoverType": "playlist",
+      "name": "الذكاء الاصطناعي (AI)",
+      "fullName": "الذكاء الاصطناعي وتعلم الآلة وعلم البيانات (AI, ML & Python)",
+      "icon": "🤖",
+      "desc": "قوائم تشغيل Python، تعلم الآلة (Machine Learning)، التعلم العميق (Deep Learning)، وعلم وتحليل البيانات بالعربي",
+      "query": "كورس الذكاء الاصطناعي Machine Learning كامل بالعربي || كورس Python كامل كودزيلا الزيرو || كورس Data Science Deep Learning تحليل البيانات بالعربي"
+    },
+    {
+      "id": "prog_cs",
+      "group": "programming",
+      "discoverType": "playlist",
+      "name": "علوم الحاسب (CS)",
+      "fullName": "علوم الحاسب والخوارزميات وهياكل البيانات (Computer Science)",
+      "icon": "🎓",
+      "desc": "كورس CS50 بالعربي، هياكل البيانات والخوارزميات (DSA)، البرمجة الكائنية (OOP)، وحل المشكلات (Problem Solving) ونظم التشغيل",
+      "query": "كورس CS50 بالعربي كامل عبدالرحمن جمال || كورس Data Structures Algorithms هياكل البيانات والخوارزميات عربي || كورس C++ OOP Problem Solving بالعربي"
+    },
+    {
+      "id": "prog_podcasts",
+      "group": "programming",
+      "discoverType": "all",
+      "name": "بودكاست المبرمجين",
+      "fullName": "بودكاستات البرمجة، خرائط التعلم، وسوق العمل التقني",
+      "icon": "🎧",
+      "desc": "حوارات ونصائح المهندسين (غريب الشيخ، يحيى تك، أسامة الزيرو، محمد أبو هدهود، حسام الدين، وبودكاست عارف ومتولي لابز)",
+      "query": "بودكاست برمجة يحيى تك غريب الشيخ || أسامة الزيرو محمد أبو هدهود نصائح برمجة || بودكاست مبرمجين سوق العمل التقني عربي"
     }
   ];
 
@@ -265,7 +346,8 @@
         const base = {
           ...fl,
           group: fl.group || (def ? def.group : "podcasts_life"),
-          fullName: fl.fullName || (def ? def.fullName : fl.name)
+          fullName: fl.fullName || (def ? def.fullName : fl.name),
+          discoverType: fl.discoverType || (def ? (def.discoverType || "all") : "all")
         };
         if (def && (!fl.query || legList.includes(fl.query))) {
           base.query = def.query;
@@ -376,8 +458,9 @@
   async function resolveYouTubeRemote(urlStr, preferMode = "") {
     try {
       const parsed = parseYtUrlClient(urlStr);
+      const bust = preferMode === "playlist_nocache" ? ("&t=" + Date.now()) : "";
       const qs = parsed.playlistId && preferMode !== "video"
-        ? ("?action=resolve&list=" + encodeURIComponent(parsed.playlistId) + (parsed.videoId ? ("&v=" + encodeURIComponent(parsed.videoId)) : ""))
+        ? ("?action=resolve&list=" + encodeURIComponent(parsed.playlistId) + (parsed.videoId ? ("&v=" + encodeURIComponent(parsed.videoId)) : "") + bust)
         : ("?action=resolve&url=" + encodeURIComponent(urlStr) + (preferMode ? ("&prefer=" + preferMode) : ""));
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), 14500);
@@ -441,7 +524,8 @@
     try {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), 14500);
-      const url = API_BASE + "?action=discover&fid=" + encodeURIComponent(folder.id) + "&q=" + encodeURIComponent(folder.query);
+      const dType = folder.discoverType || "all";
+      const url = API_BASE + "?action=discover&fid=" + encodeURIComponent(folder.id) + "&type=" + encodeURIComponent(dType) + "&q=" + encodeURIComponent(folder.query);
       const res = await fetch(url, { signal: ctrl.signal, cache: "no-store" });
       clearTimeout(t);
       if (res.ok) {
@@ -586,7 +670,51 @@
       activePlayer.loadingPlaylist = true;
       renderPodcastsView();
     }
-    const res = await resolveYouTubeRemote("https://www.youtube.com/playlist?list=" + item.playlistId);
+    const qsUrl = "https://www.youtube.com/playlist?list=" + item.playlistId + (item.videoId ? ("&v=" + item.videoId) : "");
+    let res = await resolveYouTubeRemote(qsUrl, force ? "playlist_nocache" : "");
+
+    // احتياطي ذكي مباشر من جهاز المستخدم لو أرجع السيرفر 0 دروس لأي سبب!
+    if (!res || !Array.isArray(res.episodes) || !res.episodes.length) {
+      const clientFallbacks = [
+        "https://api.piped.private.coffee/playlists/" + encodeURIComponent(item.playlistId),
+        "https://pipedapi.kavin.rocks/playlists/" + encodeURIComponent(item.playlistId),
+        "https://inv.nadeko.net/api/v1/playlists/" + encodeURIComponent(item.playlistId)
+      ];
+      for (let k = 0; k < clientFallbacks.length; k++) {
+        try {
+          const ctrl = new AbortController();
+          const tm = setTimeout(() => ctrl.abort(), 6500);
+          const r2 = await fetch(clientFallbacks[k], { signal: ctrl.signal });
+          clearTimeout(tm);
+          if (!r2.ok) continue;
+          const j2 = await r2.json().catch(() => null);
+          const list2 = [];
+          if (j2 && Array.isArray(j2.relatedStreams)) {
+            j2.relatedStreams.forEach((s, si) => {
+              const vm = String(s.url || "").match(/v=([a-zA-Z0-9_-]{11})/);
+              if (vm) {
+                const durS = Number(s.duration) || 0;
+                const mm = Math.floor(durS / 60), ss = durS % 60;
+                list2.push({ videoId: vm[1], title: s.title || ("الدرس " + (si + 1)), duration: durS > 0 ? (mm + ":" + String(ss).padStart(2, "0")) : "" });
+              }
+            });
+          } else if (j2 && Array.isArray(j2.videos)) {
+            j2.videos.forEach((v, vi) => {
+              if (v.videoId) {
+                const durS = Number(v.lengthSeconds) || 0;
+                const mm = Math.floor(durS / 60), ss = durS % 60;
+                list2.push({ videoId: v.videoId, title: v.title || ("الدرس " + (vi + 1)), duration: durS > 0 ? (mm + ":" + String(ss).padStart(2, "0")) : "" });
+              }
+            });
+          }
+          if (list2.length) {
+            res = { ok: true, type: "playlist", playlistId: item.playlistId, episodes: list2 };
+            break;
+          }
+        } catch {}
+      }
+    }
+
     if (activePlayer && activePlayer.item === item) {
       activePlayer.loadingPlaylist = false;
       if (res && res.ok && Array.isArray(res.episodes) && res.episodes.length) {
@@ -966,6 +1094,7 @@
       '    <option value="ilm">📖 القرآن والسيرة والعلم</option>',
       '    <option value="podcasts_life" selected>🎙️ بودكاستات وحوارات هادفة</option>',
       '    <option value="heart_youth">🌿 التزكية والشباب والآخرة</option>',
+      '    <option value="programming">💻 البرمجة وعلوم الحاسب</option>',
       '  </select>',
       '  <input type="text" id="podNewFldDesc" class="pod-inp" placeholder="وصف مختصر للتبويب..." />',
       '  <input type="text" id="podNewFldQuery" class="pod-inp" placeholder="كلمات البحث في يوتيوب (يمكن الفصل بـ || للبحث المتعدد)" />',
@@ -1237,7 +1366,7 @@
       '  <div class="pod-hero-top">',
       '    <div>',
       '      <h2>بودكاستات ودروس يوتيوب 🎙️</h2>',
-      '      <p>أكثر من ' + folders.length + ' قسماً منظّماً لأقوى السلاسل والبودكاستات الإسلامية النافعة على منهج أهل السنة.</p>',
+      '      <p>' + folders.length + ' قسماً منظّماً للبودكاستات والسلاسل الإسلامية النافعة + مسار البرمجة وعلوم الحاسب الكامل (قوائم تشغيل يوتيوب).</p>',
       '    </div>',
       (adm
         ? '<div class="pod-admin-bar">' +
