@@ -192,8 +192,8 @@
       position: relative;
       transition: all 0.16s ease;
     }
-    .header-tools-strip .header-chip-btn > span:not(.pro-menu-dot):not(.chip-ico-only) {
-      display: none !important;
+    .header-tools-strip .header-chip-btn > span:not(.pro-menu-dot) {
+      display: inline-block;
     }
 
     .header-chip-btn svg {
@@ -3704,6 +3704,7 @@ const map = { yasser: "dosr", minsh: "minsh", husr: "husary", basit: "basit", mi
     // ================= 2. APP STATE =================
     let currentPage = Math.max(1, Math.min(604, Number(localStorage.getItem("tilawat_mushaf_page")) || 1));
     let currentSurah = getSurahByPage(currentPage);
+    window.__TILAWAT_CURRENT_SURAH_NUM__ = currentSurah?.n || 1;
     let loadedPages = [];
     const versesByKey = new Map();
     const pageMetaMap = new Map();
@@ -3999,9 +4000,11 @@ try {
       localStorage.setItem("tilawat_mushaf_theme", t.id);
 
       const isDarkPaper = ["night", "midnight", "amoled"].includes(t.id);
-      document.getElementById("quickNightBtn").innerHTML = isDarkPaper ? SVG_SUN : SVG_MOON;
+      document.getElementById("quickNightBtn").innerHTML = (isDarkPaper ? SVG_SUN : SVG_MOON) + `<span>${isDarkPaper ? "نهاري" : "ليلي"}</span>`;
     }
 
+    window.applyMushafThemeById = applyMushafThemeById;
+    window.applyMushafFontScale = applyMushafFontScale;
     function applyMushafFontScale(scale) {
       mushafFontScale = Math.max(0.82, Math.min(1.2, Number(scale) || 1));
       document.documentElement.style.setProperty("--font-scale", String(mushafFontScale));
@@ -4552,6 +4555,7 @@ const availW = box.clientWidth - 2;
       stopAudio();
       currentPage = p;
       currentSurah = getSurahByPage(p);
+      window.__TILAWAT_CURRENT_SURAH_NUM__ = currentSurah?.n || 1;
       updateHeaderMeta(p);
 
       slider.innerHTML = `<div class="mushaf-page"><div class="mushaf-page-frame"><div class="page-loading-box">جاري فتح صفحة ${p}...</div></div></div>`;
@@ -4647,6 +4651,7 @@ const [data, fontOk] = await Promise.all([fetchPageData(targetP), loadQcfPageFon
       const surah = getSurahByPage(safePage);
       if (surah && (!currentSurah || currentSurah.n !== surah.n)) {
         currentSurah = surah;
+        window.__TILAWAT_CURRENT_SURAH_NUM__ = surah?.n || 1;
         if (isPlaying && !isPlayingQueue) stopAudio();
       }
       const meta = pageMetaMap.get(safePage);
@@ -10276,7 +10281,8 @@ const url = rec.getAsyncFullUrl ? await rec.getAsyncFullUrl(sNum) : rec.fullUrl(
       bindIndexClicks();
     }
 
-function goToPage(targetPage, highlightKey = null) {
+window.goToPage = goToPage;
+    function goToPage(targetPage, highlightKey = null) {
       const p = Math.max(1, Math.min(604, Number(targetPage) || 1));
       try {
         const url = new URL(window.location);
@@ -10794,7 +10800,6 @@ document.getElementById("mutashabihatModal")?.addEventListener("click", (e) => {
   <script src="js/mushaf/mushaf-tadabbur.js"></script>
   <script src="js/mushaf/mushaf-tajweed.js"></script>
   <script src="js/mushaf/mushaf-qiraat.js"></script>
-  <script src="js/mushaf/mushaf-page-map.js"></script>
   <script src="js/mushaf/mushaf-surah-cards-data.js"></script>
   <script type="module" src="js/mushaf/mushaf-master-v103.js"></script>
   <script src="js/reels/reels-addons.js"></script>
