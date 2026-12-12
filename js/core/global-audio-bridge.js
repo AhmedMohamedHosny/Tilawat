@@ -546,15 +546,23 @@
     }
     const isVid = cleanMime.startsWith("video/");
     const isImg = cleanMime.startsWith("image/");
-    const placeTxt = isVid ? ("المعرض (" + (folder || "Movies/Tilawat") + ")") : (isImg ? ("المعرض (" + (folder || "Pictures/Tilawat") + ")") : ("الملفات (" + (folder || "Download/Tilawat") + ")"));
+    const isAud = cleanMime.startsWith("audio/");
+    const placeTxt = isVid ? ("المعرض (" + (folder || "Movies/Tilawat") + ")") : (isImg ? ("المعرض (" + (folder || "Pictures/Tilawat") + ")") : (isAud ? ("الصوتيات (" + (folder || "Music/Tilawat") + ")") : ("الملفات (" + (folder || "Download/Tilawat") + ")")));
     bar.innerHTML =
       '<div style="display:flex;flex-direction:column;gap:2px;min-width:0;flex:1;">' +
         '<span style="font-size:12.5px;font-weight:800;color:#6ee7b7;">✅ تم الحفظ فعلياً في ' + placeTxt + '</span>' +
         '<span style="font-size:11px;color:rgba(247,243,232,0.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + String(filename || "").replace(/</g, "&lt;") + '</span>' +
       '</div>' +
-      (uri ? '<button type="button" id="tilUniShareBtn" style="border:none;border-radius:10px;padding:7px 12px;background:linear-gradient(135deg,#eccd82,#b88b3a);color:#061b14;font-family:inherit;font-size:12px;font-weight:900;cursor:pointer;white-space:nowrap;">مشاركة ↗</button>' : '') +
+      (uri && window.TilawatNativeSave && typeof window.TilawatNativeSave.openUri === "function" ? '<button type="button" id="tilUniOpenBtn" style="border:none;border-radius:10px;padding:7px 11px;background:#10b981;color:#fff;font-family:inherit;font-size:12px;font-weight:900;cursor:pointer;white-space:nowrap;">فتح ▶</button>' : '') +
+      (uri ? '<button type="button" id="tilUniShareBtn" style="border:none;border-radius:10px;padding:7px 11px;background:linear-gradient(135deg,#eccd82,#b88b3a);color:#061b14;font-family:inherit;font-size:12px;font-weight:900;cursor:pointer;white-space:nowrap;">مشاركة ↗</button>' : '') +
       '<button type="button" id="tilUniCloseBtn" style="border:none;background:rgba(255,255,255,0.12);color:#fff;border-radius:8px;padding:5px 8px;cursor:pointer;">✕</button>';
     bar.style.display = "flex";
+    const oBtn = document.getElementById("tilUniOpenBtn");
+    if (oBtn) {
+      oBtn.onclick = () => {
+        try { if (window.TilawatNativeSave?.openUri) window.TilawatNativeSave.openUri(uri, cleanMime); } catch {}
+      };
+    }
     const sBtn = document.getElementById("tilUniShareBtn");
     if (sBtn) {
       sBtn.onclick = () => {

@@ -1,6 +1,6 @@
 {
-  "version": "v144",
-  "notes": "إصلاح جذري v144: إصلاح خطأ saveCloudAdhanConfig is not defined عند تغيير خلفية بطاقة الصلاة وأصوات الأذان لتُحفظ في Firestore وتظهر لجميع المستخدمين لحظياً بدون ريفريش + منع نافذة إذن الحافظة المزعجة تلقائياً",
+  "version": "v145",
+  "notes": "إصلاح جذري لحفظ الفيديوهات والصوتيات في المعرض v145: منع تجاهل WebView لرابط blob الصامت + تحويل تلقائي لمتصفح الهاتف لحفظ الملف فوراً حتى في الـ APK القديم + تنظيف أسماء الملفات من الفواصل العربية + ترقية MediaStore (Movies/Tilawat و Music/Tilawat مع DATE_TAKEN و DownloadManager و openUri) في الـ APK",
   "files": [
     "channel-admin.html",
     "channel.html",

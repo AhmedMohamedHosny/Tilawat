@@ -208,7 +208,6 @@
   async function checkClipboardForLink(autoRunIfEmpty = false) {
     if (!navigator.clipboard || typeof navigator.clipboard.readText !== "function") return;
     try {
-      // لا نقرأ الحافظة تلقائياً إلا إذا كان الإذن ممنوحاً مسبقاً حتى لا تزعج نافذة المتصفح المستخدم!
       if (navigator.permissions && typeof navigator.permissions.query === "function") {
         const perm = await navigator.permissions.query({ name: "clipboard-read" }).catch(() => null);
         if (!perm || perm.state !== "granted") return;
@@ -394,13 +393,38 @@
     };
   }
 
-  // ================= محرك التحميل الحي في الخلفية (شريط تقدم MB + حفظ في معرض الـ APK) =================
+  // ================= محرك التحميل الحي والحفظ الحقيقي المضمون في المعرض (v145) =================
+  function isRunningInsideApk() {
+    if (window.TilawatNativeSave && typeof window.TilawatNativeSave.beginSave === "function") return true;
+    if (window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()) return true;
+    const ua = navigator.userAgent || "";
+    const isLocalHost = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+    return /Android/i.test(ua) && (isLocalHost || ua.includes("; wv)"));
+  }
+
+  function makeSafeMediaFilename(rawTitle, platformId, ext) {
+    // تنظيف عنوان فيسبوك/تيك توك من أرقام المشاهدات والفواصل العربية حتى يقبله MediaStore في جميع أجهزة أندرويد!
+    const cleaned = String(rawTitle || "")
+      .replace(/[٠-٩0-9.,،٫]+\s*(?:ألف|مليون|مشاهدة|تفاعل|إعجاب|تعليق|مشاركة|views?|likes?)[|•\-\s]*/gi, " ")
+      .replace(/[^a-zA-Z0-9\u0621-\u064A\s_-]/g, " ")
+      .replace(/\s+/g, "_")
+      .replace(/^_+|_+$/g, "")
+      .slice(0, 34);
+    const stamp = Date.now().toString(36).slice(-5);
+    const base = cleaned || ("tilawat_" + (platformId || "media"));
+    return base + "_" + stamp + "." + ext;
+  }
+
+  function buildBrowserDirectDownloadUrl(opt, filename) {
+    // رابط تحميل HTTP حقيقي بـ Content-Disposition: attachment (يُنزله متصفح Chrome/نظام أندرويد للمعرض حتى في الـ APK القديم!)
+    return API_DL_URL + "?action=proxy&url=" + encodeURIComponent(opt.url) + "&filename=" + encodeURIComponent(filename);
+  }
+
   function renderDownloadQueue() {
     const host = document.getElementById("dlpQueueHost");
     const bgPill = document.getElementById("dlpBgProgressPill");
     const activeTasks = downloadTasks.filter((t) => ["downloading", "extracting", "saving"].includes(t.status));
 
-    // تحديث الشريط العائم لو المستخدم انتقل لتبويب آخر أثناء التحميل
     if (bgPill) {
       const dlSec = document.getElementById("tab-downloader");
       const onDlTab = dlSec && dlSec.classList.contains("active");
@@ -428,10 +452,16 @@
           : (t.status === "extracting"
             ? "🎵 جاري استخراج الصوت النقي من الفيديو..."
             : (t.status === "saving"
-              ? "💾 جاري الحفظ في المعرض / الملفات..."
+              ? "💾 جاري الحفظ الفعلي في المعرض / الملفات..."
               : (t.status === "done"
-                ? ("✅ اكتمل التحميل والحفظ (" + fmtMB(t.loadedBytes || t.totalBytes) + ")")
-                : ("❌ " + (t.errMsg || "تعذر التحميل المباشر")))));
+                ? (t.savedFolder
+                  ? ("✅ محفوظ فعلياً في: " + t.savedFolder + " (" + fmtMB(t.loadedBytes || t.totalBytes) + ")")
+                  : ("✅ تم التنزيل (" + fmtMB(t.loadedBytes || t.totalBytes) + ")"))
+                : (t.status === "browser_handoff"
+                  ? ("📲 اضغط «حفظ في المعرض الآن» لحفظه فوراً عبر متصفح الهاتف (" + fmtMB(t.loadedBytes || t.totalBytes) + ") — أو حدّث الـ APK للحفظ الصامت المباشر")
+                  : ("❌ " + (t.errMsg || "تعذر التحميل المباشر"))))));
+
+        const stClr = t.status === "done" ? "#6ee7b7" : (t.status === "browser_handoff" ? "#f4d88c" : (t.status === "error" ? "#fca5a5" : "var(--muted)"));
 
         return '<div class="dlp-task-row">' +
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
@@ -443,11 +473,13 @@
           '</div>' +
           '<div class="dlp-prog-bar"><div class="dlp-prog-fill" style="width:' + Math.max(4, t.pct) + '%;"></div></div>' +
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
-            '<span style="font-size:0.74rem;color:var(--muted);">' + esc(stTxt) + '</span>' +
-            '<div style="display:flex;gap:6px;">' +
-              (t.status === "downloading" ? '<button type="button" class="dlp-paste-btn" data-dlp-cancel="' + t.id + '" style="background:rgba(239,68,68,0.16);color:#fca5a5;padding:4px 9px;">إلغاء</button>' : '') +
-              (t.status === "done" && t.blob ? '<button type="button" class="dlp-paste-btn" data-dlp-trim-task="' + t.id + '" style="padding:4px 9px;">✂️ قص الآن</button>' : '') +
-              (t.status === "done" && t.blob ? '<button type="button" class="dlp-paste-btn" data-dlp-resave="' + t.id + '" style="background:rgba(16,185,129,0.2);color:#6ee7b7;padding:4px 9px;">⬇️ حفظ مجدداً</button>' : '') +
+            '<span style="font-size:0.74rem;color:' + stClr + ';line-height:1.5;">' + esc(stTxt) + '</span>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+              (t.status === "downloading" ? '<button type="button" class="dlp-paste-btn" data-dlp-cancel="' + t.id + '" style="background:rgba(239,68,68,0.16);color:#fca5a5;padding:5px 10px;">إلغاء</button>' : '') +
+              (t.savedUri ? '<button type="button" class="dlp-paste-btn" data-dlp-open-uri="' + t.id + '" style="background:rgba(16,185,129,0.22);color:#6ee7b7;padding:5px 10px;">📂 فتح / مشاركة</button>' : '') +
+              ((t.status === "browser_handoff" || t.status === "error") && t.browserDlUrl ? '<a class="dlp-paste-btn" href="' + esc(t.browserDlUrl) + '" target="_blank" rel="noopener" style="background:linear-gradient(135deg,#10b981,#047857);color:#fff;padding:5px 11px;text-decoration:none;">⬇️ حفظ في المعرض عبر المتصفح ↗</a>' : '') +
+              (t.blob ? '<button type="button" class="dlp-paste-btn" data-dlp-trim-task="' + t.id + '" style="padding:5px 10px;">✂️ قص الآن</button>' : '') +
+              (t.status === "done" && t.blob && !t.savedUri ? '<button type="button" class="dlp-paste-btn" data-dlp-resave="' + t.id + '" style="background:rgba(16,185,129,0.2);color:#6ee7b7;padding:5px 10px;">⬇️ حفظ مجدداً</button>' : '') +
             '</div>' +
           '</div>' +
         '</div>';
@@ -467,6 +499,24 @@
         renderDownloadQueue();
       };
     });
+    host.querySelectorAll("[data-dlp-open-uri]").forEach((b) => {
+      b.onclick = () => {
+        const t = downloadTasks.find((x) => x.id === Number(b.dataset.dlpOpenUri));
+        if (!t || !t.savedUri) return;
+        if (window.TilawatNativeSave && typeof window.TilawatNativeSave.openUri === "function") {
+          const ok = window.TilawatNativeSave.openUri(t.savedUri, t.mime);
+          if (ok === "1") return;
+        }
+        if (window.TilawatNativeSave && typeof window.TilawatNativeSave.shareUri === "function") {
+          window.TilawatNativeSave.shareUri(t.savedUri, t.mime, t.title);
+          return;
+        }
+        const ota = window.Capacitor?.Plugins?.TilawatOta;
+        if (ota && typeof ota.shareVideoUri === "function") {
+          ota.shareVideoUri({ uri: t.savedUri, mimeType: t.mime, title: t.title }).catch(() => {});
+        }
+      };
+    });
     host.querySelectorAll("[data-dlp-trim-task]").forEach((b) => {
       b.onclick = () => {
         const t = downloadTasks.find((x) => x.id === Number(b.dataset.dlpTrimTask));
@@ -477,22 +527,81 @@
       };
     });
     host.querySelectorAll("[data-dlp-resave]").forEach((b) => {
-      b.onclick = () => {
+      b.onclick = async () => {
         const t = downloadTasks.find((x) => x.id === Number(b.dataset.dlpResave));
-        if (t && t.blob) saveDownloadedBlob(t.blob, t.filename, t.mime);
+        if (t && t.blob) await saveDownloadedBlob(t.blob, t.filename, t.mime, t);
       };
     });
   }
 
-  async function saveDownloadedBlob(blob, filename, mime) {
+  async function saveDownloadedBlob(blob, filename, mime, taskRef) {
     const cleanMime = String(mime || blob.type || "application/octet-stream").split(";")[0].trim();
+
+    // 1) المسار الأول (الأقوى داخل الـ APK): الحفظ المباشر إلى MediaStore (Movies/Tilawat أو Music/Tilawat)
     if (typeof window.tilawatSaveBlobNative === "function") {
-      const r = await window.tilawatSaveBlobNative(blob, filename, cleanMime);
+      const r = await window.tilawatSaveBlobNative(blob, filename, cleanMime, (p) => {
+        if (taskRef) { taskRef.pct = Math.max(taskRef.pct, Math.min(99, p)); renderDownloadQueue(); }
+      });
       if (r && r.ok) {
-        toast("✅ تم الحفظ فعلياً في " + (r.folder || "الجهاز") + " ✓");
-        return true;
+        const fld = r.folder || (cleanMime.startsWith("video/") ? "Movies/Tilawat" : (cleanMime.startsWith("audio/") ? "Music/Tilawat" : "Download/Tilawat"));
+        if (taskRef) {
+          taskRef.savedFolder = fld;
+          taskRef.savedUri = r.uri || "";
+          taskRef.status = "done";
+          taskRef.pct = 100;
+          renderDownloadQueue();
+        }
+        toast("✅ تم الحفظ فعلياً في " + fld + " ✓");
+        return { ok: true, mode: "native", folder: fld, uri: r.uri || "" };
+      }
+
+      // 2) لو المستخدم داخل APK قديم (قبل v136) لا يحتوي على جسر MediaStore بعد:
+      // لا تخدعه بـ <a download="blob:..."> لأن WebView يتجاهله تماماً!
+      if (r && r.needsApkUpdate) {
+        // تجربة مشاركة/حفظ الملف مباشرة عبر ورقة أندرويد إن دعمها WebView
+        try {
+          const fileObj = new File([blob], filename, { type: cleanMime });
+          if (navigator.canShare && navigator.canShare({ files: [fileObj] })) {
+            await navigator.share({ files: [fileObj], title: filename });
+            if (taskRef) {
+              taskRef.savedFolder = "تمت المشاركة / الحفظ";
+              taskRef.status = "done";
+              taskRef.pct = 100;
+              renderDownloadQueue();
+            }
+            return { ok: true, mode: "share" };
+          }
+        } catch {}
+
+        // فتح رابط التحميل الحقيقي عبر متصفح الهاتف (Chrome / مدير تنزيلات أندرويد) لحفظه فوراً في الجهاز!
+        if (taskRef) {
+          taskRef.status = "browser_handoff";
+          taskRef.pct = 100;
+          renderDownloadQueue();
+          if (taskRef.browserDlUrl) {
+            try { window.open(taskRef.browserDlUrl, "_blank", "noopener"); } catch {}
+          }
+        }
+        toast("📲 تم تحويل الملف لمتصفح الهاتف لحفظه في المعرض (حدّث الـ APK للحفظ التلقائي الصامت)");
+        return { ok: false, mode: "browser_handoff", needsApkUpdate: true };
       }
     }
+
+    // 3) في حالة Android WebView بدون جسر: لا نعتمد على blob: الصامت بل نفتح رابط التحميل الحقيقي
+    if (isRunningInsideApk()) {
+      if (taskRef) {
+        taskRef.status = "browser_handoff";
+        taskRef.pct = 100;
+        renderDownloadQueue();
+        if (taskRef.browserDlUrl) {
+          try { window.open(taskRef.browserDlUrl, "_blank", "noopener"); } catch {}
+        }
+      }
+      toast("📲 اضغط «حفظ في المعرض عبر المتصفح» لإكمال الحفظ على جهازك");
+      return { ok: false, mode: "browser_handoff" };
+    }
+
+    // 4) على المتصفح العادي (الكمبيوتر أو Chrome على الموبايل): التنزيل القياسي يحفظ مباشرة في Downloads
     const a = document.createElement("a");
     const u = URL.createObjectURL(blob);
     a.href = u;
@@ -500,7 +609,14 @@
     document.body.appendChild(a);
     a.click();
     setTimeout(() => { a.remove(); URL.revokeObjectURL(u); }, 5000);
-    return true;
+    if (taskRef) {
+      taskRef.savedFolder = "التنزيلات (Downloads)";
+      taskRef.status = "done";
+      taskRef.pct = 100;
+      renderDownloadQueue();
+    }
+    toast("✅ تم الحفظ في التنزيلات: " + filename);
+    return { ok: true, mode: "browser" };
   }
 
   async function extractWavFromVideoBlob(videoBlob) {
@@ -521,7 +637,7 @@
       const b = await res.blob();
       task.loadedBytes = b.size;
       task.totalBytes = b.size;
-      task.pct = 100;
+      task.pct = 90;
       return b;
     }
 
@@ -543,33 +659,42 @@
           task.loadedBytes = loaded;
           const elapsedS = Math.max(0.2, (now - t0) / 1000);
           task.speedBps = loaded / elapsedS;
-          task.pct = task.totalBytes > 0 ? Math.min(98, Math.round((loaded / task.totalBytes) * 100)) : Math.min(90, Math.round(20 + (loaded / (1024 * 1024)) * 4));
+          task.pct = task.totalBytes > 0 ? Math.min(88, Math.round((loaded / task.totalBytes) * 88)) : Math.min(85, Math.round(18 + (loaded / (1024 * 1024)) * 4));
           renderDownloadQueue();
         }
       }
     }
     task.loadedBytes = loaded;
-    task.pct = 99;
+    task.pct = 90;
     return new Blob(chunks, { type: task.mime || res.headers.get("content-type") || "application/octet-stream" });
   }
 
   async function startQueuedDownload(mediaMeta, opt, openInTrimmerAfter = false) {
-    const cleanTitle = String(mediaMeta.title || "tilawat_media")
-      .replace(/[^\u0600-\u06FFa-zA-Z0-9\s_-]/g, "")
-      .trim()
-      .replace(/\s+/g, "_")
-      .slice(0, 42) || ("tilawat_" + Date.now().toString(36));
+    const platId = detectPlatform(mediaMeta.sourceUrl).id;
     const ext = opt.extractAudioFromVideo ? "wav" : (opt.ext || (opt.kind === "audio" ? "m4a" : "mp4"));
     const mime = opt.extractAudioFromVideo ? "audio/wav" : (opt.mime || (opt.kind === "audio" ? "audio/mp4" : "video/mp4"));
-    const filename = cleanTitle + "_" + Date.now().toString(36).slice(-4) + "." + ext;
+    const filename = makeSafeMediaFilename(mediaMeta.title, platId, ext);
+    const browserDlUrl = buildBrowserDirectDownloadUrl(opt, filename);
+
+    // لو المستخدم على APK v145+ وبيرغب بتحميل فيديو/صوت كبير بدون قص -> نستطيع أيضاً استخدام DownloadManager الأصلي للملفات الكبيرة جداً (>35MB)
+    if (!openInTrimmerAfter && !opt.extractAudioFromVideo && (opt.sizeBytes || 0) > 35 * 1024 * 1024 && window.TilawatNativeSave && typeof window.TilawatNativeSave.downloadUrl === "function") {
+      const dmRes = window.TilawatNativeSave.downloadUrl(opt.url, filename, mime);
+      if (dmRes === "1") {
+        toast("⬇️ بدأ التحميل في شريط إشعارات الهاتف (Download/Tilawat) ✓");
+        return;
+      }
+    }
 
     const task = {
       id: taskIdSeq++,
-      title: (mediaMeta.title || "ملف وسائط").slice(0, 60) + " (" + opt.label + ")",
-      platform: detectPlatform(mediaMeta.sourceUrl).id,
+      title: (mediaMeta.title || "ملف وسائط").slice(0, 56) + " (" + opt.label + ")",
+      platform: platId,
       ext,
       mime,
       filename,
+      browserDlUrl,
+      savedFolder: "",
+      savedUri: "",
       status: "downloading",
       pct: 5,
       loadedBytes: 0,
@@ -583,23 +708,19 @@
     downloadTasks.unshift(task);
     if (downloadTasks.length > 8) downloadTasks = downloadTasks.slice(0, 8);
     renderDownloadQueue();
-    toast("⬇️ بدأ التحميل في الخلفية — يمكنك متابعة التصفح بحرية ✓");
+    toast("⬇️ بدأ التحميل — يمكنك متابعة التصفح بحرية ✓");
 
     try {
       let blob = null;
-      // 1) محاولة البث المباشر السريع (يدعم الأحجام الكبيرة بلا قيود حجم السيرفر!)
       try {
         blob = await streamFetchWithProgress(opt.url, task);
       } catch (directErr) {
         if (task.abortCtrl.signal.aborted) throw directErr;
-        // 2) احتياطي بروكسي السيرفر عند وجود قيود CORS
-        const proxyUrl = API_DL_URL + "?action=proxy&url=" + encodeURIComponent(opt.url) + "&filename=" + encodeURIComponent(filename);
-        blob = await streamFetchWithProgress(proxyUrl, task);
+        blob = await streamFetchWithProgress(browserDlUrl, task);
       }
 
       if (!blob || blob.size < 1024) throw new Error("الملف المحمّل فارغ");
 
-      // لو اختار المستخدم استخراج صوت من فيديو لا يملك مسار صوت مستقل
       if (opt.extractAudioFromVideo) {
         task.status = "extracting";
         task.pct = 92;
@@ -611,37 +732,27 @@
 
       task.blob = blob;
       task.status = "saving";
-      task.pct = 98;
+      task.pct = 95;
       renderDownloadQueue();
 
       if (openInTrimmerAfter) {
         task.status = "done";
+        task.savedFolder = "جاهز في المقص ✂️";
         task.pct = 100;
         renderDownloadQueue();
         loadMediaForTrimming(blob, opt.kind === "video" && !opt.extractAudioFromVideo ? "video" : "audio");
         return;
       }
 
-      await saveDownloadedBlob(blob, filename, mime);
-      task.status = "done";
-      task.pct = 100;
-      renderDownloadQueue();
-      toast("✅ اكتمل التحميل بنجاح: " + filename);
+      await saveDownloadedBlob(blob, filename, mime, task);
     } catch (err) {
       if (task.abortCtrl.signal.aborted) return;
-      // آخر احتياطي آمن للملفات الضخمة المحمية بـ CORS: فتح رابط البث في تنزيل النظام مباشرة
-      const proxyDirect = API_DL_URL + "?action=proxy&url=" + encodeURIComponent(opt.url) + "&filename=" + encodeURIComponent(filename);
-      task.status = "error";
-      task.errMsg = "الحجم كبير أو محمي — تم فتح رابط التنزيل المباشر";
+      task.status = "browser_handoff";
+      task.pct = 100;
       renderDownloadQueue();
-      const a = document.createElement("a");
-      a.href = (opt.sizeBytes > 4 * 1024 * 1024) ? opt.url : proxyDirect;
-      a.download = filename;
-      a.target = "_blank";
-      a.rel = "noopener";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
+      const targetUrl = (opt.sizeBytes > 4 * 1024 * 1024) ? opt.url : browserDlUrl;
+      try { window.open(targetUrl, "_blank", "noopener"); } catch {}
+      toast("📲 تم فتح التنزيل المباشر في المتصفح لحفظ الملف على جهازك");
     }
   }
 
