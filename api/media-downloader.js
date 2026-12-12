@@ -112,13 +112,23 @@ const FIRESTORE_YT_COOKIES_URL = "https://firestore.googleapis.com/v1/projects/t
 let cachedCloudCookieStr = "";
 let cachedCloudCookieTs = 0;
 
+const ESSENTIAL_YT_COOKIE_NAMES = new Set([
+  "SID", "HSID", "SSID", "APISID", "SAPISID",
+  "__Secure-1PSID", "__Secure-3PSID",
+  "__Secure-1PAPISID", "__Secure-3PAPISID",
+  "__Secure-1PSIDTS", "__Secure-3PSIDTS",
+  "__Secure-1PSIDCC", "__Secure-3PSIDCC",
+  "SIDCC", "LOGIN_INFO", "VISITOR_INFO1_LIVE",
+  "VISITOR_PRIVACY_METADATA", "YSC", "PREF", "SOCS", "CONSENT"
+]);
+
 function normalizeCookieInput(raw) {
   const s = String(raw || "").trim();
   if (!s) return "";
-  // لو كانت صيغة Netscape cookies.txt (أسطر مفصولة بـ Tab من إضافة Get cookies.txt LOCALLY)
-  if (s.includes("\n") || s.includes("\t")) {
-    const pairs = [];
-    const seen = new Set();
+  const pairsMap = new Map();
+
+  // 1) صيغة Netscape cookies.txt (أسطر مفصولة بـ Tab)
+  if (s.includes("\t")) {
     for (const line of s.split(/\r?\n/)) {
       const ln = line.trim();
       if (!ln || ln.startsWith("#")) continue;
@@ -128,25 +138,42 @@ function normalizeCookieInput(raw) {
         if (!domain.includes("youtube.com") && !domain.includes("google.com")) continue;
         const name = String(parts[5] || "").trim();
         const val = String(parts[6] || "").trim();
-        if (name && val && !seen.has(name)) {
-          seen.add(name);
-          pairs.push(name + "=" + val);
-        }
+        if (name && val && !name.startsWith("ST-")) pairsMap.set(name, val);
       }
     }
-    if (pairs.length) return pairs.join("; ");
+  } else {
+    // 2) صيغة Cookie Header (تنظيف الكوكيز المؤقتة الضخمة ST-* تلقائياً)
+    const cleaned = s.replace(/^cookie\s*:\s*/i, "").replace(/[\r\n]+/g, " ").trim();
+    for (const seg of cleaned.split(";")) {
+      const eq = seg.indexOf("=");
+      if (eq <= 0) continue;
+      const name = seg.slice(0, eq).trim();
+      const val = seg.slice(eq + 1).trim();
+      if (!name || !val || name.startsWith("ST-")) continue;
+      pairsMap.set(name, val);
+    }
   }
-  // لو كانت صيغة Header Cookie: جاهزة
-  return s.replace(/^cookie\s*:\s*/i, "").replace(/[\r\n]+/g, " ").trim();
+
+  if (!pairsMap.size) return "";
+  const filtered = [];
+  for (const [k, v] of pairsMap.entries()) {
+    if (ESSENTIAL_YT_COOKIE_NAMES.has(k)) filtered.push(k + "=" + v);
+  }
+  if (filtered.length >= 3) return filtered.join("; ");
+  return Array.from(pairsMap.entries()).map(([k, v]) => k + "=" + v).join("; ");
+}
+
+function getCookieVal(cookieStr, name) {
+  const m = String(cookieStr || "").match(new RegExp("(?:^|;\\s*)" + name.replace(/[.*+?^$()|[\]\\{}]/g, "\\$&") + "=([^;\\s]+)"));
+  return m ? m[1].trim() : "";
 }
 
 function extractSapisidFromCookie(cookieStr) {
-  const s = String(cookieStr || "");
-  const m =
-    s.match(/(?:^|;\s*)__Secure-3PAPISID=([^;\s]+)/) ||
-    s.match(/(?:^|;\s*)SAPISID=([^;\s]+)/) ||
-    s.match(/(?:^|;\s*)__Secure-1PAPISID=([^;\s]+)/);
-  return m ? m[1].trim() : "";
+  return (
+    getCookieVal(cookieStr, "__Secure-3PAPISID") ||
+    getCookieVal(cookieStr, "SAPISID") ||
+    getCookieVal(cookieStr, "__Secure-1PAPISID")
+  );
 }
 
 function buildYouTubeAuthHeaders(cookieStr) {
@@ -159,23 +186,30 @@ function buildYouTubeAuthHeaders(cookieStr) {
     "Referer": "https://www.youtube.com/",
     "X-Goog-AuthUser": "0"
   };
-  const sapisid = extractSapisidFromCookie(cleanCookie);
-  if (sapisid) {
-    const ts = Math.floor(Date.now() / 1000);
-    const hash = crypto.createHash("sha1").update(ts + " " + sapisid + " https://www.youtube.com").digest("hex");
-    headers["Authorization"] = "SAPISIDHASH " + ts + "_" + hash;
-  }
+  const ts = Math.floor(Date.now() / 1000);
+  const origin = "https://www.youtube.com";
+  const makeHash = (val) => crypto.createHash("sha1").update(ts + " " + val + " " + origin).digest("hex");
+
+  const sapisid = getCookieVal(cleanCookie, "SAPISID") || getCookieVal(cleanCookie, "__Secure-3PAPISID");
+  const p1 = getCookieVal(cleanCookie, "__Secure-1PAPISID") || sapisid;
+  const p3 = getCookieVal(cleanCookie, "__Secure-3PAPISID") || sapisid;
+
+  const authParts = [];
+  if (sapisid) authParts.push("SAPISIDHASH " + ts + "_" + makeHash(sapisid));
+  if (p1) authParts.push("SAPISID1PHASH " + ts + "_" + makeHash(p1));
+  if (p3) authParts.push("SAPISID3PHASH " + ts + "_" + makeHash(p3));
+  if (authParts.length) headers["Authorization"] = authParts.join(" ");
   return headers;
 }
 
 async function getAdminYouTubeCookies(forceFresh = false) {
-  // الأولوية 1: متغير البيئة السري في Vercel (YT_COOKIES) — الأكثر أماناً!
+  // الأولوية 1 (الأكثر أماناً): متغير البيئة السري في Vercel (YT_COOKIES)
   const envRaw = String(process.env.YT_COOKIES || process.env.YOUTUBE_COOKIES || "").trim();
   if (envRaw) {
     const norm = normalizeCookieInput(envRaw);
     if (norm) return { cookie: norm, source: "vercel_env" };
   }
-  // الأولوية 2: كوكيز المشرف المحفوظة من لوحة التطبيق في Firestore (مع كاش دقيقتين)
+  // الأولوية 2: كوكيز المشرف المحفوظة مؤقتاً في Firestore
   if (!forceFresh && cachedCloudCookieStr && (Date.now() - cachedCloudCookieTs) < 120000) {
     return { cookie: cachedCloudCookieStr, source: "firestore" };
   }
@@ -191,10 +225,14 @@ async function getAdminYouTubeCookies(forceFresh = false) {
   return { cookie: "", source: "none" };
 }
 
-async function fetchFreshVisitorData() {
+async function fetchFreshVisitorData(cookieStr) {
   try {
     const r = await fetchTimeout("https://www.youtube.com/sw.js_data", {
-      headers: { "User-Agent": UA_DESKTOP, "Accept-Language": "ar,en;q=0.9" }
+      headers: {
+        "User-Agent": UA_DESKTOP,
+        "Accept-Language": "ar,en;q=0.9",
+        ...(cookieStr ? { "Cookie": cookieStr } : {})
+      }
     }, 3500);
     if (!r || !r.ok) return "";
     const txt = await r.text();
@@ -232,7 +270,7 @@ function extractPlayerResponseFromHtml(html) {
   return null;
 }
 
-// ==================== 1) يوتيوب فائق القوة (كوكيز المشرف + SAPISIDHASH + visitorData + 5 عملاء + Piped/Invidious + Cobalt) ====================
+// ==================== 1) يوتيوب v148 (TVHTML5 + WEB_CREATOR + WEB_EMBEDDED + MWEB بتوقيع SAPISIDHASH الثلاثي + تنظيف الكوكيز) ====================
 async function inspectYouTube(urlStr, opts = {}) {
   const videoId = extractYouTubeId(urlStr);
   if (!videoId) return null;
@@ -257,7 +295,7 @@ async function inspectYouTube(urlStr, opts = {}) {
     if (!data || typeof data !== "object") return false;
     const ps = data.playabilityStatus || {};
     if (ps.status && ps.status !== "OK") {
-      diag.push(layerName + ":" + ps.status + (ps.reason ? ("(" + String(ps.reason).slice(0, 48) + ")") : ""));
+      diag.push(layerName + ":" + ps.status + (ps.reason ? ("(" + String(ps.reason).slice(0, 42) + ")") : ""));
     }
     const vd = data.videoDetails || {};
     if (!title && vd.title) title = String(vd.title);
@@ -265,9 +303,11 @@ async function inspectYouTube(urlStr, opts = {}) {
     if (!durationSec && vd.lengthSeconds) durationSec = Number(vd.lengthSeconds) || 0;
     const sd = data.streamingData || {};
     let added = 0;
+    let cipherOnlyCount = 0;
 
     for (const f of (sd.formats || [])) {
-      if (!f || !f.url) continue;
+      if (!f) continue;
+      if (!f.url) { if (f.signatureCipher || f.cipher) cipherOnlyCount++; continue; }
       const mime = String(f.mimeType || "video/mp4").split(";")[0];
       const ext = mime.includes("webm") ? "webm" : "mp4";
       const qLbl = f.qualityLabel || (f.height ? (f.height + "p") : "جودة قياسية");
@@ -289,7 +329,8 @@ async function inspectYouTube(urlStr, opts = {}) {
     }
 
     for (const f of (sd.adaptiveFormats || [])) {
-      if (!f || !f.url) continue;
+      if (!f) continue;
+      if (!f.url) { if (f.signatureCipher || f.cipher) cipherOnlyCount++; continue; }
       const mime = String(f.mimeType || "").split(";")[0];
       if (!mime.startsWith("audio/")) continue;
       const ext = mime.includes("mp4") ? "m4a" : (mime.includes("webm") ? "webm" : "mp3");
@@ -311,49 +352,50 @@ async function inspectYouTube(urlStr, opts = {}) {
       });
       added++;
     }
+    if (added === 0 && ps.status === "OK" && cipherOnlyCount > 0) {
+      diag.push(layerName + ":OK_CIPHER_ONLY(" + cipherOnlyCount + ")");
+    }
     if (added > 0 && !winLayer) winLayer = layerName;
     return added > 0;
   };
 
-  // جلب كوكيز المشرف + visitorData بالتوازي
-  const [cookieInfo, visitorData] = await Promise.all([
-    getAdminYouTubeCookies(Boolean(opts.forceFreshCookies)),
-    fetchFreshVisitorData()
-  ]);
+  const cookieInfo = await getAdminYouTubeCookies(Boolean(opts.forceFreshCookies));
   const hasCookies = Boolean(cookieInfo.cookie);
+  const visitorData = await fetchFreshVisitorData(cookieInfo.cookie);
   const authHeaders = hasCookies ? buildYouTubeAuthHeaders(cookieInfo.cookie) : {};
 
-  // الطبقة 1: عملاء Innertube المتعددون (ANDROID_VR + IOS 20 + TV_EMBED + WEB_EMBED + عميل موثّق بالكوكيز إن وُجدت!)
+  // الطبقة 1: العملاء المتوافقون فعلياً مع كوكيز المتصفح وتوقيع SAPISIDHASH الثلاثي (TVHTML5، WEB_CREATOR، WEB_EMBEDDED، MWEB)
+  // + عميل ANDROID_VR بدون كوكيز متصفح (لأن عملاء الموبايل يرفضون كوكيز المتصفح!)
   const clientsToTry = [
     {
-      label: "ANDROID_VR",
+      label: "TVHTML5",
       useAuth: hasCookies,
       headers: {
-        "User-Agent": "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip",
-        "X-YouTube-Client-Name": "28",
-        "X-YouTube-Client-Version": "1.60.19"
+        "User-Agent": "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version",
+        "X-YouTube-Client-Name": "7",
+        "X-YouTube-Client-Version": "7.20250312.16.00"
       },
-      client: { clientName: "ANDROID_VR", clientVersion: "1.60.19", androidSdkVersion: 32, hl: "ar", gl: "EG" }
+      client: { clientName: "TVHTML5", clientVersion: "7.20250312.16.00", hl: "ar", gl: "EG" }
     },
     {
-      label: "IOS",
-      useAuth: hasCookies,
-      headers: {
-        "User-Agent": "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",
-        "X-YouTube-Client-Name": "5",
-        "X-YouTube-Client-Version": "20.10.4"
-      },
-      client: { clientName: "IOS", clientVersion: "20.10.4", deviceMake: "Apple", deviceModel: "iPhone16,2", osName: "iPhone", osVersion: "18.3.2.22D82", hl: "ar", gl: "EG" }
-    },
-    {
-      label: "TV_EMBED",
+      label: "WEB_CREATOR",
       useAuth: hasCookies,
       headers: {
         "User-Agent": UA_DESKTOP,
-        "X-YouTube-Client-Name": "85",
-        "X-YouTube-Client-Version": "2.0"
+        "X-YouTube-Client-Name": "62",
+        "X-YouTube-Client-Version": "1.20250312.01.00"
       },
-      client: { clientName: "TVHTML5_SIMPLY_EMBEDDED_PLAYER", clientVersion: "2.0", hl: "ar", gl: "EG" },
+      client: { clientName: "WEB_CREATOR", clientVersion: "1.20250312.01.00", hl: "ar", gl: "EG" }
+    },
+    {
+      label: "WEB_EMBED",
+      useAuth: hasCookies,
+      headers: {
+        "User-Agent": UA_DESKTOP,
+        "X-YouTube-Client-Name": "56",
+        "X-YouTube-Client-Version": "1.20250312.01.00"
+      },
+      client: { clientName: "WEB_EMBEDDED_PLAYER", clientVersion: "1.20250312.01.00", hl: "ar", gl: "EG" },
       thirdParty: { embedUrl: "https://www.youtube.com/" }
     },
     {
@@ -362,9 +404,19 @@ async function inspectYouTube(urlStr, opts = {}) {
       headers: {
         "User-Agent": UA_MOBILE,
         "X-YouTube-Client-Name": "2",
-        "X-YouTube-Client-Version": "2.20250215.01.00"
+        "X-YouTube-Client-Version": "2.20250312.01.00"
       },
-      client: { clientName: "MWEB", clientVersion: "2.20250215.01.00", hl: "ar", gl: "EG" }
+      client: { clientName: "MWEB", clientVersion: "2.20250312.01.00", hl: "ar", gl: "EG" }
+    },
+    {
+      label: "ANDROID_VR",
+      useAuth: false,
+      headers: {
+        "User-Agent": "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip",
+        "X-YouTube-Client-Name": "28",
+        "X-YouTube-Client-Version": "1.60.19"
+      },
+      client: { clientName: "ANDROID_VR", clientVersion: "1.60.19", androidSdkVersion: 32, hl: "ar", gl: "EG" }
     }
   ];
 
@@ -389,7 +441,10 @@ async function inspectYouTube(urlStr, opts = {}) {
       headers: reqHeaders,
       body: JSON.stringify(bodyObj)
     }, 6500);
-    if (!r || !r.ok) return { label: cl.label, data: null };
+    if (!r || !r.ok) {
+      diag.push(cl.label + ":HTTP_" + (r ? r.status : "TMO"));
+      return { label: cl.label, data: null };
+    }
     return { label: cl.label, data: await r.json().catch(() => null) };
   }));
 
@@ -398,7 +453,7 @@ async function inspectYouTube(urlStr, opts = {}) {
     if (videoOptions.length && audioOptions.length) break;
   }
 
-  // الطبقة 2: لو الكوكيز متوفرة ولم تنجح Innertube -> فتح صفحة Watch نفسها بالكوكيز وقراءة ytInitialPlayerResponse!
+  // الطبقة 2: صفحة Watch بالكوكيز المنقّاة إن لم تنجح Innertube
   if ((!videoOptions.length || !audioOptions.length) && hasCookies) {
     const watchRes = await fetchTimeout("https://www.youtube.com/watch?v=" + videoId + "&hl=ar&bpctr=9999999999&has_verified=1", {
       headers: {
@@ -406,7 +461,7 @@ async function inspectYouTube(urlStr, opts = {}) {
         "Accept-Language": "ar,en;q=0.9",
         "Cookie": cookieInfo.cookie
       }
-    }, 7500);
+    }, 7000);
     if (watchRes && watchRes.ok) {
       const html = await watchRes.text();
       const prJson = extractPlayerResponseFromHtml(html);
@@ -414,7 +469,7 @@ async function inspectYouTube(urlStr, opts = {}) {
     }
   }
 
-  // الطبقة 3: Piped & Invidious العامة الموسّعة
+  // الطبقة 3: Piped & Invidious العامة
   if (!videoOptions.length || !audioOptions.length) {
     const pipedHosts = [
       "https://api.piped.private.coffee",
@@ -430,11 +485,11 @@ async function inspectYouTube(urlStr, opts = {}) {
     ];
     const fallbacks = await Promise.all([
       ...pipedHosts.map(async (h) => {
-        const r = await fetchTimeout(h + "/streams/" + videoId, { headers: { "User-Agent": UA_DESKTOP } }, 5500);
+        const r = await fetchTimeout(h + "/streams/" + videoId, { headers: { "User-Agent": UA_DESKTOP } }, 5000);
         return r && r.ok ? { src: "piped", host: h, d: await r.json().catch(() => null) } : null;
       }),
       ...invHosts.map(async (h) => {
-        const r = await fetchTimeout(h + "/api/v1/videos/" + videoId, { headers: { "User-Agent": UA_DESKTOP } }, 5500);
+        const r = await fetchTimeout(h + "/api/v1/videos/" + videoId, { headers: { "User-Agent": UA_DESKTOP } }, 5000);
         return r && r.ok ? { src: "inv", host: h, d: await r.json().catch(() => null) } : null;
       })
     ]);
@@ -532,7 +587,6 @@ async function inspectYouTube(urlStr, opts = {}) {
     }
   }
 
-  // جلب العنوان عبر oEmbed لو ما زال فارغاً
   if (!title) {
     const oe = await fetchTimeout("https://www.youtube.com/oembed?url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + videoId) + "&format=json", {}, 4000);
     if (oe && oe.ok) {
@@ -542,7 +596,6 @@ async function inspectYouTube(urlStr, opts = {}) {
     }
   }
 
-  // الطبقة 4: Cobalt v10 لو ما زالت الخيارات فارغة
   if (!videoOptions.length && !audioOptions.length) {
     const cb = await tryCobaltUniversal(urlStr);
     if (cb) {
@@ -575,7 +628,7 @@ async function inspectYouTube(urlStr, opts = {}) {
       platform: "youtube",
       needsCookies: botBlocked && !hasCookies,
       cookieSource: cookieInfo.source,
-      diag: diag.slice(0, 4),
+      diag: diag.slice(0, 6),
       title: title || "فيديو يوتيوب",
       author: author || "YouTube",
       thumbnail,

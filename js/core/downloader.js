@@ -934,9 +934,14 @@
   function normalizeCookiesClient(raw) {
     const s = String(raw || "").trim();
     if (!s) return "";
-    if (s.includes("\n") || s.includes("\t")) {
-      const pairs = [];
-      const seen = new Set();
+    const keep = new Set([
+      "SID","HSID","SSID","APISID","SAPISID",
+      "__Secure-1PSID","__Secure-3PSID","__Secure-1PAPISID","__Secure-3PAPISID",
+      "__Secure-1PSIDTS","__Secure-3PSIDTS","__Secure-1PSIDCC","__Secure-3PSIDCC",
+      "SIDCC","LOGIN_INFO","VISITOR_INFO1_LIVE","VISITOR_PRIVACY_METADATA","YSC","PREF","SOCS","CONSENT"
+    ]);
+    const map = new Map();
+    if (s.includes("\t")) {
       for (const line of s.split(/\r?\n/)) {
         const ln = line.trim();
         if (!ln || ln.startsWith("#")) continue;
@@ -946,12 +951,22 @@
           if (!dom.includes("youtube.com") && !dom.includes("google.com")) continue;
           const nm = String(parts[5] || "").trim();
           const vl = String(parts[6] || "").trim();
-          if (nm && vl && !seen.has(nm)) { seen.add(nm); pairs.push(nm + "=" + vl); }
+          if (nm && vl && !nm.startsWith("ST-")) map.set(nm, vl);
         }
       }
-      if (pairs.length) return pairs.join("; ");
+    } else {
+      const cleaned = s.replace(/^cookie\s*:\s*/i, "").replace(/[\r\n]+/g, " ").trim();
+      for (const seg of cleaned.split(";")) {
+        const eq = seg.indexOf("=");
+        if (eq <= 0) continue;
+        const nm = seg.slice(0, eq).trim();
+        const vl = seg.slice(eq + 1).trim();
+        if (nm && vl && !nm.startsWith("ST-")) map.set(nm, vl);
+      }
     }
-    return s.replace(/^cookie\s*:\s*/i, "").replace(/[\r\n]+/g, " ").trim();
+    const core = [];
+    map.forEach((v, k) => { if (keep.has(k)) core.push(k + "=" + v); });
+    return core.length >= 3 ? core.join("; ") : Array.from(map.entries()).map(([k, v]) => k + "=" + v).join("; ");
   }
 
   function syncAdminYtCookiesBtn() {

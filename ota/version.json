@@ -1,6 +1,6 @@
 {
-  "version": "v147",
-  "notes": "تطوير خارق لتحميل يوتيوب v147: دعم كوكيز يوتيوب للمشرف (عبر زر 🔑 داخل التطبيق أو متغير YT_COOKIES في Vercel) مع حساب SAPISIDHASH التلقائي + جلب visitorData و5 عملاء يوتيوب + استخراج مباشر من IP هاتف المستخدم داخل الـ APK (fetchYouTubeDirect) بدون حظر سيرفرات",
+  "version": "v148",
+  "notes": "إصلاح مصادقة يوتيوب v148: استبدال عميل TV_EMBED المتوقف بعملاء TVHTML5 و WEB_CREATOR و WEB_EMBEDDED المتوافقين مع كوكيز المتصفح + حساب توقيع SAPISIDHASH الثلاثي (1P/3P) وتنقية الكوكيز المؤقتة تلقائياً",
   "files": [
     "channel-admin.html",
     "channel.html",
