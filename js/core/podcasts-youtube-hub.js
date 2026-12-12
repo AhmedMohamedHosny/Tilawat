@@ -10,7 +10,7 @@
     : "https://tilawat-quran-eight.vercel.app/api/youtube-resolver";
 
   const CLOUD_CACHE_KEY = "tilawat_podcasts_catalog_v2";
-  const DISCOVER_CACHE_KEY = "tilawat_podcasts_discover_v4";
+  const DISCOVER_CACHE_KEY = "tilawat_podcasts_discover_v5";
   const WATCHED_KEY = "tilawat_podcasts_watched_v1";
   const FAVS_KEY = "tilawat_podcasts_favs_v1";
 
@@ -19,82 +19,146 @@
     localStorage.removeItem("tilawat_podcasts_discover_v1");
     localStorage.removeItem("tilawat_podcasts_discover_v2");
     localStorage.removeItem("tilawat_podcasts_discover_v3");
+    localStorage.removeItem("tilawat_podcasts_discover_v4");
   } catch {}
+
+  const FOLDER_GROUPS = [
+    { id: "all_tracks", label: "الكل", icon: "✨" },
+    { id: "ilm", label: "القرآن والسيرة والعلم", icon: "📖" },
+    { id: "podcasts_life", label: "بودكاستات وحوارات", icon: "🎙️" },
+    { id: "heart_youth", label: "التزكية والشباب والآخرة", icon: "🌿" }
+  ];
 
   const DEFAULT_FOLDERS = [
     {
       "id": "seerah",
-      "name": "السيرة النبوية والشمائل",
+      "group": "ilm",
+      "name": "السيرة النبوية",
+      "fullName": "السيرة النبوية والشمائل المحمدية",
       "icon": "🕌",
       "desc": "السيرة النبوية الكاملة بأسلوب الشيخ سمير مصطفى، م. أحمد عامر، بدر المشاري، وعثمان الخميس",
       "query": "السيرة النبوية الشيخ سمير مصطفى قائمة تشغيل || السيرة النبوية أحمد عامر كاملة || السيرة النبوية بدر المشاري عثمان الخميس"
     },
     {
       "id": "tafsir",
-      "name": "تفسير وتدبّر القرآن",
+      "group": "ilm",
+      "name": "تفسير وتدبّر",
+      "fullName": "تفسير وتدبّر القرآن الكريم",
       "icon": "📖",
       "desc": "مجالس القرآن لأحمد عامر، وتدبر السور لأحمد عبد المنعم، محمد الغليظ، علاء حامد، وعثمان الخميس",
       "query": "مجالس القرآن أحمد عامر قائمة تشغيل || تدبر القرآن أحمد عبد المنعم محمد الغليظ || تفسير القرآن عثمان الخميس علاء حامد"
     },
     {
       "id": "sahaba",
-      "name": "قصص الصحابة والتاريخ الإسلامي",
+      "group": "ilm",
+      "name": "الصحابة والتاريخ",
+      "fullName": "قصص الصحابة والتاريخ الإسلامي",
       "icon": "⚔️",
       "desc": "سلسلة أصحاب الرسول لأحمد عامر، وقصص الصحابة لسمير مصطفى، بدر المشاري، ومحمود الحسنات",
       "query": "أصحاب الرسول أحمد عامر قائمة تشغيل || قصص الصحابة سمير مصطفى بدر المشاري || قصص الصحابة عثمان الخميس محمود الحسنات"
     },
     {
       "id": "aqeedah",
-      "name": "العقيدة وأسماء الله الحسنى",
+      "group": "ilm",
+      "name": "العقيدة والأسماء",
+      "fullName": "العقيدة وأسماء الله الحسنى",
       "icon": "✨",
       "desc": "معرفة الله وشرح الأسماء الحسنى لسمير مصطفى، أحمد عامر، علاء حامد، وعثمان الخميس",
       "query": "شرح أسماء الله الحسنى سمير مصطفى || أسماء الله الحسنى أحمد عامر علاء حامد || العقيدة الصحيحة عثمان الخميس"
     },
     {
-      "id": "tazkiyah",
-      "name": "تزكية النفس وإصلاح القلوب",
-      "icon": "🌿",
-      "desc": "دروس الخشوع وإصلاح القلب للشيخ سمير مصطفى، حازم شومان، ياسر ممدوح، علاء حامد، ومحمد الغليظ",
-      "query": "تزكية النفس الشيخ سمير مصطفى || إصلاح القلوب ياسر ممدوح محمد الغليظ || الخشوع والتوبة حازم شومان علاء حامد"
-    },
-    {
-      "id": "podcasts",
-      "name": "بودكاستات إسلامية هادفة",
-      "icon": "🎙️",
-      "desc": "بودكاست وعي (أحمد عامر وحازم الصديق وشريف علي)، إيه المشكلة (محمد الغليظ وأمير منير)، وفاهم",
-      "query": "بودكاست وعي أحمد عامر حازم الصديق || بودكاست إيه المشكلة محمد الغليظ أمير منير ياسر ممدوح || بودكاست فاهم بودكاست بدون ورق إسلامي"
-    },
-    {
-      "id": "youth",
-      "name": "الشباب والهمة ومواجهة الفتن",
-      "icon": "🚀",
-      "desc": "دروس وبودكاست الشباب مع محمد الغليظ، أمير منير، ياسر ممدوح، أحمد عامر، علاء حامد، وأحمد السيد",
-      "query": "محمد الغليظ أمير منير ياسر ممدوح الشباب || أحمد عامر سمير مصطفى الشباب والفتن || علاء حامد أحمد السيد بناء الوعي"
-    },
-    {
-      "id": "fiqh_family",
-      "name": "الفقه الميسّر وبناء الأسرة",
-      "icon": "⚖️",
-      "desc": "الفقه اليومي والزواج وتربية الأبناء لعلاء حامد، سمير مصطفى، أحمد عامر، عثمان الخميس، وياسر الحزيمي",
-      "query": "الفقه الميسر علاء حامد سمير مصطفى || الزواج وبناء الأسرة أحمد عامر ياسر الحزيمي || فقه العبادات عثمان الخميس"
-    },
-    {
       "id": "hadith_sharh",
-      "name": "شرح الأحاديث والأربعين النووية",
+      "group": "ilm",
+      "name": "شرح الأحاديث",
+      "fullName": "شرح الأحاديث والأربعين النووية",
       "icon": "📜",
       "desc": "شروح ميسّرة للأربعين النووية ورياض الصالحين للشيخ سمير مصطفى، علاء حامد، وعثمان الخميس",
       "query": "شرح الأربعين النووية عثمان الخميس || شرح رياض الصالحين علاء حامد سمير مصطفى || شرح أحاديث نبوية أحمد عامر"
     },
     {
+      "id": "shubuhat",
+      "group": "ilm",
+      "name": "اليقين والشبهات",
+      "fullName": "بناء اليقين والرد على الشبهات",
+      "icon": "🛡️",
+      "desc": "سلسلة رحلة اليقين لد. إياد قنيبي، م. أيمن عبد الرحيم، د. هيثم طلعت، د. سامي عامري، وأحمد السيد",
+      "query": "رحلة اليقين إياد قنيبي قائمة تشغيل || أيمن عبد الرحيم الوعي الفكري || هيثم طلعت سامي عامري أحمد السيد الرد على الشبهات"
+    },
+    {
+      "id": "podcasts",
+      "group": "podcasts_life",
+      "name": "بودكاستات هادفة",
+      "fullName": "بودكاستات إسلامية وحوارات هادفة",
+      "icon": "🎙️",
+      "desc": "بودكاست وعي، إيه المشكلة، فاهم، بدون ورق، أسمار، نقطة، وحوارات ثقافية ودينية نافعة",
+      "query": "بودكاست وعي أحمد عامر حازم الصديق || بودكاست إيه المشكلة محمد الغليظ أمير منير ياسر ممدوح || بودكاست فاهم بودكاست بدون ورق بودكاست أسمار"
+    },
+    {
+      "id": "productivity",
+      "group": "podcasts_life",
+      "name": "التطوير والوقت",
+      "fullName": "التطوير الذاتي والإنتاجية وإدارة الوقت",
+      "icon": "🧠",
+      "desc": "بناء العادات والانضباط وطلب العلم مع ياسر الحزيمي، أحمد أبو زيد (دروس أونلاين)، وعلي محمد علي",
+      "query": "ياسر الحزيمي بناء العادات والشخصية || أحمد أبو زيد دروس أونلاين بودكاست إنتاجية || علي محمد علي بودكاست تنظيم الوقت والانضباط"
+    },
+    {
+      "id": "fiqh_family",
+      "group": "podcasts_life",
+      "name": "الفقه والأسرة",
+      "fullName": "الفقه الميسّر والزواج وبناء الأسرة",
+      "icon": "⚖️",
+      "desc": "الفقه اليومي والزواج وتربية الأبناء لعلاء حامد، سمير مصطفى، أحمد عامر، عثمان الخميس، وياسر الحزيمي",
+      "query": "الفقه الميسر علاء حامد سمير مصطفى || الزواج وبناء الأسرة أحمد عامر ياسر الحزيمي || تربية الأبناء عثمان الخميس بودكاست أسري"
+    },
+    {
       "id": "serenity",
-      "name": "السكينة وعلاج الهم والقلق",
+      "group": "podcasts_life",
+      "name": "السكينة والنفسية",
+      "fullName": "السكينة النفسية وعلاج الهم والقلق",
       "icon": "🤍",
-      "desc": "طمأنينة القلب والتوكل والرضا بالقدر مع سمير مصطفى، ياسر ممدوح، محمد الغليظ، وأحمد عامر",
-      "query": "علاج القلق والهموم ياسر ممدوح محمد الغليظ || السكينة والتوكل سمير مصطفى حازم شومان || الرضا بالقدر أحمد عامر أحمد العربي"
+      "desc": "التعافي النفسي والتوكل والرضا بالقدر مع د. عبد الرحمن ذاكر، ياسر ممدوح، محمد الغليظ، وسمير مصطفى",
+      "query": "عبد الرحمن ذاكر الهاشمي التعافي النفسي || علاج القلق والهموم ياسر ممدوح محمد الغليظ || السكينة والتوكل سمير مصطفى أحمد عامر"
+    },
+    {
+      "id": "tazkiyah",
+      "group": "heart_youth",
+      "name": "تزكية القلوب",
+      "fullName": "تزكية النفس وإصلاح القلوب",
+      "icon": "🌿",
+      "desc": "دروس الخشوع وإصلاح القلب للشيخ سمير مصطفى، حازم شومان، ياسر ممدوح، علاء حامد، ومحمد الغليظ",
+      "query": "تزكية النفس الشيخ سمير مصطفى || إصلاح القلوب ياسر ممدوح محمد الغليظ || الخشوع والتوبة حازم شومان علاء حامد"
+    },
+    {
+      "id": "youth",
+      "group": "heart_youth",
+      "name": "الشباب والفتن",
+      "fullName": "الشباب والهمة ومواجهة الفتن",
+      "icon": "🚀",
+      "desc": "دروس وبودكاست الشباب مع محمد الغليظ، أمير منير، ياسر ممدوح، أحمد عامر، علاء حامد، وأحمد السيد",
+      "query": "محمد الغليظ أمير منير ياسر ممدوح الشباب || أحمد عامر سمير مصطفى الشباب والفتن || علاء حامد أحمد السيد بناء الوعي"
+    },
+    {
+      "id": "akhirah",
+      "group": "heart_youth",
+      "name": "الدار الآخرة",
+      "fullName": "الدار الآخرة والرقائق والمواعظ",
+      "icon": "🌅",
+      "desc": "سلسلة الدار الآخرة للشيخ سمير مصطفى وعمر عبد الكافي، وأهوال القيامة والجنة لبدر المشاري وعثمان الخميس",
+      "query": "الدار الآخرة الشيخ سمير مصطفى || سلسلة الدار الآخرة عمر عبد الكافي || وصف الجنة وأهوال القيامة بدر المشاري عثمان الخميس"
+    },
+    {
+      "id": "stories_repent",
+      "group": "heart_youth",
+      "name": "قصص التائبين",
+      "fullName": "قصص التائبين وتجارب الهداية الملهمة",
+      "icon": "💎",
+      "desc": "بودكاست فاهم لقصص التائبين والهداية، وتجارب العودة إلى الله مع محمد الغليظ ومحمود الحسنات وحازم شومان",
+      "query": "بودكاست فاهم قصص التائبين والهداية || قصص تائبين مؤثرة حازم شومان محمد الغليظ || قصص الهداية والعودة إلى الله محمود الحسنات ياسر ممدوح"
     }
   ];
 
-  const LEGACY_DEFAULT_QUERIES = {"seerah": ["السيرة النبوية كاملة دروس قائمة تشغيل", "السيرة النبوية كاملة بدر المشاري عثمان الخميس أحمد العربي قائمة تشغيل"], "tafsir": ["تفسير القرآن الكريم تدبر السور دروس", "تفسير القرآن الكريم تدبر السور أحمد عبد المنعم محمد الغليظ عثمان الخميس"], "sahaba": ["قصص الصحابة والتاريخ الإسلامي بدر المشاري عثمان الخميس محمود الحسنات"], "aqeedah": ["شرح أسماء الله الحسنى العقيدة الصحيحة عثمان الخميس سمير مصطفى"], "tazkiyah": ["تزكية النفس والرقائق وإصلاح القلوب دروس", "تزكية النفس وإصلاح القلوب الخشوع ياسر ممدوح سمير مصطفى حازم شومان"], "podcasts": ["بودكاست وعي بودكاست ايه المشكلة إسلامي", "بودكاست وعي بودكاست ايه المشكلة بودكاست فاهم بودكاست بدون ورق"], "youth": ["بناء وعي الشباب ومواجهة الفتن أحمد السيد علاء حامد محمد الغليظ"], "fiqh_family": ["الفقه الميسر وبناء الأسرة المسلمة دروس", "الفقه الميسر وبناء الأسرة وتربية الأبناء عثمان الخميس ياسر الحزيمي"], "hadith_sharh": ["شرح الأربعين النووية رياض الصالحين عثمان الخميس ابن عثيمين"], "serenity": ["علاج القلق والهموم التوكل والرضا ياسر ممدوح أحمد العربي بدر المشاري"]};
+  const LEGACY_DEFAULT_QUERIES = {"seerah": ["السيرة النبوية كاملة دروس قائمة تشغيل", "السيرة النبوية كاملة بدر المشاري عثمان الخميس أحمد العربي قائمة تشغيل"], "tafsir": ["تفسير القرآن الكريم تدبر السور دروس", "تفسير القرآن الكريم تدبر السور أحمد عبد المنعم محمد الغليظ عثمان الخميس"], "sahaba": ["قصص الصحابة والتاريخ الإسلامي بدر المشاري عثمان الخميس محمود الحسنات"], "aqeedah": ["شرح أسماء الله الحسنى العقيدة الصحيحة عثمان الخميس سمير مصطفى"], "tazkiyah": ["تزكية النفس والرقائق وإصلاح القلوب دروس", "تزكية النفس وإصلاح القلوب الخشوع ياسر ممدوح سمير مصطفى حازم شومان"], "podcasts": ["بودكاست وعي بودكاست ايه المشكلة إسلامي", "بودكاست وعي بودكاست ايه المشكلة بودكاست فاهم بودكاست بدون ورق", "بودكاست وعي أحمد عامر حازم الصديق || بودكاست إيه المشكلة محمد الغليظ أمير منير ياسر ممدوح || بودكاست فاهم بودكاست بدون ورق إسلامي"], "youth": ["بناء وعي الشباب ومواجهة الفتن أحمد السيد علاء حامد محمد الغليظ"], "fiqh_family": ["الفقه الميسر وبناء الأسرة المسلمة دروس", "الفقه الميسر وبناء الأسرة وتربية الأبناء عثمان الخميس ياسر الحزيمي", "الفقه الميسر علاء حامد سمير مصطفى || الزواج وبناء الأسرة أحمد عامر ياسر الحزيمي || فقه العبادات عثمان الخميس"], "hadith_sharh": ["شرح الأربعين النووية رياض الصالحين عثمان الخميس ابن عثيمين"], "serenity": ["علاج القلق والهموم التوكل والرضا ياسر ممدوح أحمد العربي بدر المشاري", "علاج القلق والهموم ياسر ممدوح محمد الغليظ || السكينة والتوكل سمير مصطفى حازم شومان || الرضا بالقدر أحمد عامر أحمد العربي"]};
 
   const CLIENT_OFF_CURRICULUM_TERMS = ["اثني عشر", "احمد سلمان", "الاثني عشريه", "الامام الباقر عليه السلام", "الامام الحسين عليه السلام", "الامام الرضا عليه السلام", "الامام الصادق عليه السلام", "الامام الكاظم عليه السلام", "الامام علي عليه السلام", "الحوزه", "الخامنئي", "الخميني", "الرادود", "السيد بهاء الموسوي", "السيد محمد الصافي", "السيد محمد باقر", "السيد منير الخباز", "السيده زينب عليها السلام", "السيستاني", "الشيخ جعفر الابراهيمي", "الشيخ فاضل المالكي", "الشيرازي", "الشيعه", "الشيعي", "العتبه الحسينيه", "العتبه العباسيه", "العتبه العلويه", "الفالي", "القزويني", "الكربلائي", "الماتم", "المدرسي", "المرجعيه", "المهاجر", "النجف الاشرف", "الوائلي", "اليعقوبي", "امير القريشي", "اهل البيت عليهم السلام", "ايه الله", "ايه الله العظمي", "تطبير", "جعفر الابراهيمي", "حبيب الكاظمي", "حسينيه", "حوزه", "حيدر المولي", "دعاء الندبه", "دعاء كميل", "رشيد الحسيني", "زمان الحسناوي", "زياره عاشوراء", "سماحه السيد", "صاحب الزمان", "صباح شبر", "عجل الله فرجه", "عجل لوليك", "علي الكوراني", "فاطمه الزهراء عليها السلام", "قم المقدسه", "قناه الانوار", "قناه الكوثر", "قناه المعارف", "قناه المهدي", "قناه فدك", "كربلاء الفضائيه", "كمال الحيدري", "لطميات", "لطميه", "ماتم", "مجلس عزاء", "محمد صنقور", "ملا باسم", "نعي حسيني", "ياسر الحبيب"];
   function isSunniCleanItem(it) {
@@ -166,6 +230,9 @@
   const playlistEpisodesCache = new Map();
 
   let activeFolderId = "seerah"; // folderId | "all" | "favs" | "admin_hidden"
+  let activeGroupId = "all_tracks"; // "all_tracks" | "ilm" | "podcasts_life" | "heart_youth"
+  let expandAllFoldersGrid = false;
+  let contentTypeFilter = "all"; // "all" | "playlist" | "video"
   let searchFilter = "";
   let liveSearchMode = false;
   let liveSearchResults = [];
@@ -190,15 +257,23 @@
   }
   function getFolders() {
     const removedSet = new Set(getRemovedDefaultIds());
+    const defMap = new Map(DEFAULT_FOLDERS.map((d) => [d.id, d]));
     if (Array.isArray(cloudCatalog.folders) && cloudCatalog.folders.length > 0) {
-      const defMap = new Map(DEFAULT_FOLDERS.map((d) => [d.id, d]));
       const merged = cloudCatalog.folders.map((fl) => {
         const def = defMap.get(fl.id);
         const legList = LEGACY_DEFAULT_QUERIES[fl.id] || [];
+        const base = {
+          ...fl,
+          group: fl.group || (def ? def.group : "podcasts_life"),
+          fullName: fl.fullName || (def ? def.fullName : fl.name)
+        };
         if (def && (!fl.query || legList.includes(fl.query))) {
-          return { ...fl, query: def.query, desc: def.desc };
+          base.query = def.query;
+          base.desc = def.desc;
+          base.name = def.name;
+          base.fullName = def.fullName;
         }
-        return fl;
+        return base;
       });
       const existingIds = new Set(merged.map((f) => f.id));
       DEFAULT_FOLDERS.forEach((def) => {
@@ -572,26 +647,27 @@
     return "";
   }
 
-  // ================= التنسيقات =================
+  // ================= التنسيقات (v140 — شريط تبويبات منظّم وأنيق وخفيف على الموبايل) =================
   function injectStyles() {
-    if (document.getElementById("tilawatPodcastsCss")) return;
+    const oldSt = document.getElementById("tilawatPodcastsCss");
+    if (oldSt) oldSt.remove();
     const css = [
-      ".pod-shell { display: flex; flex-direction: column; gap: 15px; direction: rtl; padding-bottom: 46px; }",
+      ".pod-shell { display: flex; flex-direction: column; gap: 13px; direction: rtl; padding-bottom: 46px; }",
       ".pod-hero {",
-      "  padding: 20px 18px; border-radius: 22px;",
-      "  background: radial-gradient(circle at top left, rgba(224,190,116,0.19), transparent 55%), linear-gradient(155deg, color-mix(in srgb, var(--surface) 88%, #072017), var(--surface));",
+      "  padding: 16px 15px 14px; border-radius: 22px;",
+      "  background: radial-gradient(circle at top left, rgba(224,190,116,0.18), transparent 55%), linear-gradient(155deg, color-mix(in srgb, var(--surface) 88%, #072017), var(--surface));",
       "  border: 1px solid color-mix(in srgb, var(--gold, #d4af64) 44%, var(--border));",
-      "  display: flex; flex-direction: column; gap: 11px;",
+      "  display: flex; flex-direction: column; gap: 10px;",
       "}",
-      ".pod-hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }",
-      ".pod-hero h2 { margin: 0; font-family: 'Amiri', serif; font-size: clamp(1.45rem, 3.6vw, 1.95rem); color: var(--gold, #e0be74); }",
-      ".pod-hero p { margin: 3px 0 0; font-size: 0.84rem; color: var(--muted); line-height: 1.7; }",
-      ".pod-admin-bar { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }",
+      ".pod-hero-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }",
+      ".pod-hero h2 { margin: 0; font-family: 'Amiri', serif; font-size: clamp(1.38rem, 3.6vw, 1.85rem); color: var(--gold, #e0be74); }",
+      ".pod-hero p { margin: 2px 0 0; font-size: 0.8rem; color: var(--muted); line-height: 1.55; }",
+      ".pod-admin-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }",
       ".pod-btn {",
-      "  min-height: 36px; padding: 7px 13px; border-radius: 12px; font-family: inherit; font-size: 0.8rem; font-weight: 800;",
+      "  min-height: 35px; padding: 6px 12px; border-radius: 11px; font-family: inherit; font-size: 0.78rem; font-weight: 800;",
       "  cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;",
       "  border: 1px solid color-mix(in srgb, var(--gold, #d4af64) 38%, var(--border));",
-      "  background: color-mix(in srgb, var(--bg) 48%, var(--surface)); color: var(--text); transition: transform 0.12s ease;",
+      "  background: color-mix(in srgb, var(--bg) 48%, var(--surface)); color: var(--text); transition: transform 0.12s ease, border-color 0.15s ease;",
       "}",
       ".pod-btn:active { transform: scale(0.96); }",
       ".pod-btn:disabled { opacity: 0.45; cursor: not-allowed; }",
@@ -599,24 +675,57 @@
       ".pod-btn.gold { background: linear-gradient(135deg, #eccd82, #b88b3a); color: #061b14; border-color: transparent; }",
       ".pod-btn.emerald { background: linear-gradient(135deg, #10b981, #047857); color: #fff; border-color: transparent; }",
       ".pod-btn.danger { background: rgba(239,68,68,0.14); border-color: rgba(239,68,68,0.42); color: #f87171; }",
-      ".pod-folders-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 9px; }",
-      ".pod-folder-card {",
-      "  padding: 12px 13px; border-radius: 16px; cursor: pointer; text-align: right; font-family: inherit;",
-      "  background: color-mix(in srgb, var(--bg) 50%, var(--surface));",
-      "  border: 1px solid var(--border); color: var(--text);",
-      "  display: flex; flex-direction: column; gap: 5px; transition: all 0.16s ease;",
+
+      /* شريط المسارات العليا المنظّمة */
+      ".pod-groups-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }",
+      ".pod-groups-bar::-webkit-scrollbar { display: none; }",
+      ".pod-grp-pill {",
+      "  flex-shrink: 0; padding: 5px 11px; border-radius: 999px; font-family: inherit; font-size: 0.74rem; font-weight: 800;",
+      "  cursor: pointer; border: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 55%, var(--surface)); color: var(--muted);",
+      "  display: inline-flex; align-items: center; gap: 5px; transition: all 0.15s ease;",
       "}",
-      ".pod-folder-card:hover { border-color: color-mix(in srgb, var(--gold, #d4af64) 55%, var(--border)); transform: translateY(-1px); }",
-      ".pod-folder-card.active {",
-      "  background: linear-gradient(145deg, rgba(224,190,116,0.22), rgba(16,185,129,0.12));",
-      "  border-color: var(--gold, #d4af64); box-shadow: 0 8px 22px rgba(0,0,0,0.2);",
+      ".pod-grp-pill.active { background: rgba(16,185,129,0.2); border-color: #10b981; color: #6ee7b7; }",
+
+      /* شريط تبويبات الأقسام الأفقي الأنيق (مريح جداً على الموبايل) */
+      ".pod-tabs-wrap { display: flex; align-items: center; gap: 7px; }",
+      ".pod-tabs-rail {",
+      "  flex: 1; min-width: 0; display: flex; gap: 7px; overflow-x: auto; padding: 2px 1px 4px;",
+      "  scrollbar-width: none; -webkit-overflow-scrolling: touch;",
       "}",
-      ".pod-folder-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }",
-      ".pod-folder-ico { font-size: 1.25rem; line-height: 1; }",
-      ".pod-folder-cnt { font-size: 0.7rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: rgba(224,190,116,0.16); color: var(--gold, #e0be74); }",
-      ".pod-folder-name { font-size: 0.86rem; font-weight: 800; color: var(--text); }",
-      ".pod-folder-card.active .pod-folder-name { color: var(--gold, #e0be74); }",
-      ".pod-folder-desc { font-size: 0.72rem; color: var(--muted); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }",
+      ".pod-tabs-rail::-webkit-scrollbar { display: none; }",
+      ".pod-tabs-rail.is-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); overflow-x: visible; gap: 7px; }",
+      ".pod-tab-chip {",
+      "  flex-shrink: 0; padding: 8px 12px; border-radius: 13px; cursor: pointer; font-family: inherit;",
+      "  background: color-mix(in srgb, var(--bg) 56%, var(--surface)); border: 1px solid var(--border); color: var(--text);",
+      "  display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 0.79rem; font-weight: 800;",
+      "  white-space: nowrap; transition: all 0.16s ease;",
+      "}",
+      ".pod-tabs-rail.is-grid .pod-tab-chip { justify-content: flex-start; padding: 9px 10px; font-size: 0.77rem; }",
+      ".pod-tab-chip:hover { border-color: color-mix(in srgb, var(--gold, #d4af64) 55%, var(--border)); }",
+      ".pod-tab-chip.active {",
+      "  background: linear-gradient(135deg, #eccd82, #b88b3a); color: #061b14; border-color: transparent;",
+      "  box-shadow: 0 6px 18px rgba(212,175,100,0.3);",
+      "}",
+      ".pod-tab-dot { font-size: 0.65rem; font-weight: 900; padding: 1px 6px; border-radius: 999px; background: rgba(224,190,116,0.2); color: var(--gold, #e0be74); }",
+      ".pod-tab-chip.active .pod-tab-dot { background: rgba(6,27,20,0.22); color: #061b14; }",
+
+      /* بانر القسم النشط + فلاتر سريعة (الكل / سلاسل / حلقات) */
+      ".pod-active-banner {",
+      "  padding: 12px 14px; border-radius: 16px; background: var(--surface);",
+      "  border: 1px solid color-mix(in srgb, var(--gold, #d4af64) 36%, var(--border));",
+      "  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;",
+      "}",
+      ".pod-active-banner-info { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 210px; }",
+      ".pod-active-ico { width: 40px; height: 40px; border-radius: 13px; flex-shrink: 0; background: rgba(224,190,116,0.16); border: 1px solid rgba(224,190,116,0.36); display: grid; place-items: center; font-size: 1.25rem; }",
+      ".pod-active-title { font-family: 'Amiri', serif; font-size: 1.12rem; font-weight: 800; color: var(--gold, #e0be74); line-height: 1.25; }",
+      ".pod-active-desc { font-size: 0.75rem; color: var(--muted); line-height: 1.5; margin-top: 2px; }",
+      ".pod-type-filter-bar { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }",
+      ".pod-tf-btn {",
+      "  padding: 5px 10px; border-radius: 999px; font-family: inherit; font-size: 0.73rem; font-weight: 800;",
+      "  cursor: pointer; border: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 52%, var(--surface)); color: var(--muted);",
+      "}",
+      ".pod-tf-btn.active { background: rgba(224,190,116,0.2); border-color: var(--gold, #d4af64); color: var(--gold, #e0be74); }",
+
       ".pod-player-box {",
       "  border-radius: 20px; overflow: hidden;",
       "  background: var(--surface); border: 1.5px solid color-mix(in srgb, var(--gold, #d4af64) 52%, var(--border));",
@@ -637,7 +746,7 @@
       ".pod-ep-num { width: 26px; height: 26px; border-radius: 8px; flex-shrink: 0; background: rgba(224,190,116,0.16); color: var(--gold, #e0be74); font-size: 0.72rem; font-weight: 900; display: grid; place-items: center; }",
       ".pod-ep-row.active .pod-ep-num { background: #10b981; color: #fff; }",
       ".pod-sec-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }",
-      ".pod-sec-hd h3 { margin: 0; font-family: 'Amiri', serif; font-size: 1.2rem; color: var(--gold, #e0be74); }",
+      ".pod-sec-hd h3 { margin: 0; font-family: 'Amiri', serif; font-size: 1.15rem; color: var(--gold, #e0be74); }",
       ".pod-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 13px; }",
       ".pod-card {",
       "  border-radius: 18px; overflow: hidden; background: var(--surface);",
@@ -814,7 +923,7 @@
     bg.classList.remove("hidden");
   }
 
-  // ================= نافذة المشرف: إدارة المجلدات =================
+  // ================= نافذة المشرف: إدارة وترتيب مجلدات البودكاست =================
   function openAdminFoldersModal() {
     if (!isAdmin()) return notify("هذه اللوحة متاحة لحساب المشرف فقط.");
     let bg = document.getElementById("podAdminModalBg");
@@ -825,36 +934,65 @@
     }
 
     const folders = [...getFolders()];
+    const grpLabel = (gid) => (FOLDER_GROUPS.find((g) => g.id === gid)?.label || "بودكاستات وحوارات");
     const sheet = document.getElementById("podAdminModalSheet");
     sheet.innerHTML = [
       '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">',
-      '  <h3 style="margin:0;font-size:1.02rem;color:var(--gold);">📁 إدارة مجلدات البودكاست</h3>',
+      '  <h3 style="margin:0;font-size:1.02rem;color:var(--gold);">📁 إدارة وترتيب تبويبات البودكاست (' + folders.length + ')</h3>',
       '  <button type="button" class="pod-btn" id="podFldCloseBtn" style="min-height:32px;padding:4px 9px;">' + SVG.close + '</button>',
       '</div>',
-      '<div style="display:flex;flex-direction:column;gap:7px;">' +
+      '<div style="display:flex;flex-direction:column;gap:6px;max-height:310px;overflow-y:auto;">' +
         folders.map((fl, idx) =>
-          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border-radius:12px;background:color-mix(in srgb,var(--bg) 52%,var(--surface));border:1px solid var(--border);">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:7px;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,var(--bg) 52%,var(--surface));border:1px solid var(--border);">' +
             '<div style="min-width:0;flex:1;">' +
-              '<strong style="font-size:0.86rem;color:var(--gold);">' + esc(fl.icon + " " + fl.name) + '</strong>' +
-              '<div style="font-size:0.73rem;color:var(--muted);">' + esc(fl.desc || "") + '</div>' +
+              '<strong style="font-size:0.84rem;color:var(--gold);">' + esc((fl.icon || "📁") + " " + fl.name) + '</strong>' +
+              '<div style="font-size:0.71rem;color:var(--muted);">' + esc(grpLabel(fl.group)) + ' • ' + esc(fl.desc || "") + '</div>' +
             '</div>' +
-            '<button type="button" class="pod-btn danger" data-del-fld="' + idx + '" style="min-height:30px;padding:3px 9px;font-size:0.74rem;">' + SVG.trash + '</button>' +
+            '<div style="display:flex;gap:4px;flex-shrink:0;">' +
+              '<button type="button" class="pod-btn" data-mv-up="' + idx + '" ' + (idx === 0 ? "disabled" : "") + ' style="min-height:28px;padding:2px 7px;font-size:0.72rem;" title="تحريك لأعلى">▲</button>' +
+              '<button type="button" class="pod-btn" data-mv-dn="' + idx + '" ' + (idx === folders.length - 1 ? "disabled" : "") + ' style="min-height:28px;padding:2px 7px;font-size:0.72rem;" title="تحريك لأسفل">▼</button>' +
+              '<button type="button" class="pod-btn danger" data-del-fld="' + idx + '" style="min-height:28px;padding:2px 8px;font-size:0.72rem;">' + SVG.trash + '</button>' +
+            '</div>' +
           '</div>'
         ).join("") +
       '</div>',
       '<form id="podAddFolderForm" style="display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;border:1px dashed color-mix(in srgb,var(--gold) 45%,var(--border));">',
-      '  <strong style="font-size:0.84rem;color:var(--gold);">+ إنشاء مجلد جديد</strong>',
+      '  <strong style="font-size:0.84rem;color:var(--gold);">+ إنشاء تبويب / مجلد بودكاست جديد</strong>',
       '  <div style="display:flex;gap:7px;">',
-      '    <input type="text" id="podNewFldIco" class="pod-inp" style="width:68px;text-align:center;" value="🎧" maxlength="4" />',
-      '    <input type="text" id="podNewFldName" class="pod-inp" style="flex:1;" placeholder="اسم المجلد (مثال: قصص الصحابة، العقيدة...)" required />',
+      '    <input type="text" id="podNewFldIco" class="pod-inp" style="width:64px;text-align:center;" value="🎧" maxlength="4" />',
+      '    <input type="text" id="podNewFldName" class="pod-inp" style="flex:1;" placeholder="اسم التبويب (مثال: قصص الأنبياء، التجويد...)" required />',
       '  </div>',
-      '  <input type="text" id="podNewFldDesc" class="pod-inp" placeholder="وصف مختصر للمجلد..." />',
-      '  <input type="text" id="podNewFldQuery" class="pod-inp" placeholder="كلمة بحث يوتيوب التلقائية للمجلد (اختياري)" />',
-      '  <button type="submit" class="pod-btn gold">' + SVG.plus + '<span>إضافة المجلد للجميع</span></button>',
+      '  <select id="podNewFldGroup" class="input-select" style="padding:8px;font-size:0.8rem;">',
+      '    <option value="ilm">📖 القرآن والسيرة والعلم</option>',
+      '    <option value="podcasts_life" selected>🎙️ بودكاستات وحوارات هادفة</option>',
+      '    <option value="heart_youth">🌿 التزكية والشباب والآخرة</option>',
+      '  </select>',
+      '  <input type="text" id="podNewFldDesc" class="pod-inp" placeholder="وصف مختصر للتبويب..." />',
+      '  <input type="text" id="podNewFldQuery" class="pod-inp" placeholder="كلمات البحث في يوتيوب (يمكن الفصل بـ || للبحث المتعدد)" />',
+      '  <button type="submit" class="pod-btn gold">' + SVG.plus + '<span>إضافة التبويب للجميع</span></button>',
       '</form>'
     ].join("\n");
 
     document.getElementById("podFldCloseBtn").onclick = () => bg.classList.add("hidden");
+
+    sheet.querySelectorAll("[data-mv-up]").forEach((btn) => {
+      btn.onclick = async () => {
+        const idx = Number(btn.dataset.mvUp);
+        if (idx <= 0) return;
+        const tmp = folders[idx - 1]; folders[idx - 1] = folders[idx]; folders[idx] = tmp;
+        await persistCatalogToCloud({ folders, items: getItems() }, "تم تعديل ترتيب التبويبات ✓");
+        openAdminFoldersModal();
+      };
+    });
+    sheet.querySelectorAll("[data-mv-dn]").forEach((btn) => {
+      btn.onclick = async () => {
+        const idx = Number(btn.dataset.mvDn);
+        if (idx >= folders.length - 1) return;
+        const tmp = folders[idx + 1]; folders[idx + 1] = folders[idx]; folders[idx] = tmp;
+        await persistCatalogToCloud({ folders, items: getItems() }, "تم تعديل ترتيب التبويبات ✓");
+        openAdminFoldersModal();
+      };
+    });
 
     sheet.querySelectorAll("[data-del-fld]").forEach((btn) => {
       btn.onclick = async () => {
@@ -876,11 +1014,13 @@
       const name = document.getElementById("podNewFldName").value.trim();
       if (!name) return;
       const icon = document.getElementById("podNewFldIco").value.trim() || "🎙️";
+      const group = document.getElementById("podNewFldGroup").value || "podcasts_life";
       const desc = document.getElementById("podNewFldDesc").value.trim() || ("مجلد " + name);
       const query = document.getElementById("podNewFldQuery").value.trim() || ("بودكاست " + name + " إسلامي");
-      const newFld = { id: "fld_" + Date.now().toString(36), name, icon, desc, query };
-      await persistCatalogToCloud({ folders: [...folders, newFld], items: getItems() }, "✅ تم إنشاء المجلد الجديد بنجاح ✓");
+      const newFld = { id: "fld_" + Date.now().toString(36), group, name, fullName: name, icon, desc, query };
+      await persistCatalogToCloud({ folders: [...folders, newFld], items: getItems() }, "✅ تم إنشاء التبويب الجديد بنجاح ✓");
       activeFolderId = newFld.id;
+      activeGroupId = "all_tracks";
       openAdminFoldersModal();
     };
 
@@ -1061,44 +1201,89 @@
       ].join("\n");
     }
 
+    // تصفية الأقسام الظاهرة حسب المسار المختار + فلترة نوع المحتوى (قائمة تشغيل / حلقة)
+    const visibleFolders = activeGroupId === "all_tracks"
+      ? folders
+      : folders.filter((fl) => (fl.group || "podcasts_life") === activeGroupId);
+
+    const filterByType = (arr) => {
+      if (contentTypeFilter === "playlist") return arr.filter((it) => it.type === "playlist" || Boolean(it.playlistId));
+      if (contentTypeFilter === "video") return arr.filter((it) => it.type !== "playlist" && !it.playlistId);
+      return arr;
+    };
+    savedList = filterByType(savedList);
+    liveList = filterByType(liveList);
+
+    const activeBannerHtml = (!liveSearchMode && currentFolder && !["all", "favs", "admin_hidden"].includes(activeFolderId))
+      ? '<div class="pod-active-banner">' +
+          '<div class="pod-active-banner-info">' +
+            '<span class="pod-active-ico">' + esc(currentFolder.icon || "🎙️") + '</span>' +
+            '<div style="min-width:0;flex:1;">' +
+              '<div class="pod-active-title">' + esc(currentFolder.fullName || currentFolder.name) + '</div>' +
+              '<div class="pod-active-desc">' + esc(currentFolder.desc || "") + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="pod-type-filter-bar">' +
+            '<button type="button" class="pod-tf-btn ' + (contentTypeFilter === "all" ? "active" : "") + '" data-pod-tf="all">الكل</button>' +
+            '<button type="button" class="pod-tf-btn ' + (contentTypeFilter === "playlist" ? "active" : "") + '" data-pod-tf="playlist">📋 سلاسل</button>' +
+            '<button type="button" class="pod-tf-btn ' + (contentTypeFilter === "video" ? "active" : "") + '" data-pod-tf="video">🎙️ حلقات</button>' +
+            '<button type="button" class="pod-btn" id="podRefreshLiveBtn" style="min-height:29px;padding:3px 9px;font-size:0.72rem;">↻ تحديث</button>' +
+          '</div>' +
+        '</div>'
+      : '';
+
     root.innerHTML = [
       '<div class="pod-hero">',
       '  <div class="pod-hero-top">',
       '    <div>',
       '      <h2>بودكاستات ودروس يوتيوب 🎙️</h2>',
-      '      <p>مكتبة بودكاستات وسلاسل مرئية وصوتية مباشرة من يوتيوب مقسّمة في مجلدات منظّمة، تُشغَّل داخل التطبيق درساً بدرس.</p>',
+      '      <p>أكثر من ' + folders.length + ' قسماً منظّماً لأقوى السلاسل والبودكاستات الإسلامية النافعة على منهج أهل السنة.</p>',
       '    </div>',
       (adm
         ? '<div class="pod-admin-bar">' +
-            '<button type="button" class="pod-btn gold" id="podOpenAddYtBtn">' + SVG.plus + '<span>إضافة حلقة / قائمة يوتيوب</span></button>' +
-            '<button type="button" class="pod-btn" id="podOpenFoldersBtn">' + SVG.folder + '<span>إدارة المجلدات</span></button>' +
+            '<button type="button" class="pod-btn gold" id="podOpenAddYtBtn">' + SVG.plus + '<span>إضافة يوتيوب</span></button>' +
+            '<button type="button" class="pod-btn" id="podOpenFoldersBtn">' + SVG.folder + '<span>ترتيب وإدارة الأقسام</span></button>' +
           '</div>'
         : ''),
       '  </div>',
-      '  <form id="podSearchForm" style="display:flex;gap:7px;flex-wrap:wrap;">',
-      '    <input type="search" id="podSearchInp" class="input-search" style="flex:1;min-width:200px;" value="' + esc(searchFilter) + '" placeholder="ابحث داخل البودكاست أو اكتب للبحث مباشرة في يوتيوب..." autocomplete="off" />',
-      '    <button type="submit" class="pod-btn gold">' + SVG.search + '<span>بحث في يوتيوب</span></button>',
-      (liveSearchMode ? '<button type="button" class="pod-btn" id="podExitLiveSearchBtn">العودة للمجلدات</button>' : ''),
+
+      '  <form id="podSearchForm" style="display:flex;gap:6px;flex-wrap:wrap;">',
+      '    <input type="search" id="podSearchInp" class="input-search" style="flex:1;min-width:190px;" value="' + esc(searchFilter) + '" placeholder="ابحث عن بودكاست، شيخ، أو الصق رابط يوتيوب..." autocomplete="off" />',
+      '    <button type="submit" class="pod-btn gold">' + SVG.search + '<span>بحث</span></button>',
+      (liveSearchMode ? '<button type="button" class="pod-btn" id="podExitLiveSearchBtn">العودة للأقسام</button>' : ''),
       '  </form>',
-      '  <div style="display:flex;gap:6px;flex-wrap:wrap;">',
-      '    <button type="button" class="pill ' + (!liveSearchMode && activeFolderId === "all" ? "active" : "") + '" data-pod-spec="all">مختارات المشرف (' + allSavedItems.length + ')</button>',
-      '    <button type="button" class="pill ' + (!liveSearchMode && activeFolderId === "favs" ? "active" : "") + '" data-pod-spec="favs">المفضلة (' + favItems.length + ') ♥</button>',
-      (adm ? '<button type="button" class="pill ' + (!liveSearchMode && activeFolderId === "admin_hidden" ? "active" : "") + '" data-pod-spec="admin_hidden" style="border-color:rgba(239,68,68,0.45);color:#fca5a5;">🚫 المخفي للمشرف (' + hiddenKeysList.length + ')</button>' : ''),
-      '  </div>',
-      '  <div class="pod-folders-row">' +
-          folders.map((fl) => {
-            const cnt = allSavedItems.filter((x) => x.folderId === fl.id).length;
-            const isAct = !liveSearchMode && activeFolderId === fl.id;
-            return '<button type="button" class="pod-folder-card ' + (isAct ? "active" : "") + '" data-pod-fld="' + esc(fl.id) + '">' +
-              '<div class="pod-folder-top"><span class="pod-folder-ico">' + esc(fl.icon || "📁") + '</span><span class="pod-folder-cnt">' + (cnt > 0 ? (cnt + " مضاف") : "يوتيوب حي") + '</span></div>' +
-              '<div class="pod-folder-name">' + esc(fl.name) + '</div>' +
-              '<div class="pod-folder-desc">' + esc(fl.desc || "") + '</div>' +
-            '</button>';
+
+      /* المسارات الرئيسية + المختارات والمفضلة */
+      '  <div class="pod-groups-bar">' +
+          FOLDER_GROUPS.map((g) => {
+            const gCnt = g.id === "all_tracks" ? folders.length : folders.filter((f) => (f.group || "podcasts_life") === g.id).length;
+            const act = !liveSearchMode && !["all", "favs", "admin_hidden"].includes(activeFolderId) && activeGroupId === g.id;
+            return '<button type="button" class="pod-grp-pill ' + (act ? "active" : "") + '" data-pod-grp="' + esc(g.id) + '">' + esc(g.icon + " " + g.label) + ' (' + gCnt + ')</button>';
           }).join("") +
+          '<button type="button" class="pod-grp-pill ' + (!liveSearchMode && activeFolderId === "all" ? "active" : "") + '" data-pod-spec="all">⭐ مختارات المشرف (' + allSavedItems.length + ')</button>' +
+          '<button type="button" class="pod-grp-pill ' + (!liveSearchMode && activeFolderId === "favs" ? "active" : "") + '" data-pod-spec="favs">♥ المفضلة (' + favItems.length + ')</button>' +
+          (adm ? '<button type="button" class="pod-grp-pill ' + (!liveSearchMode && activeFolderId === "admin_hidden" ? "active" : "") + '" data-pod-spec="admin_hidden" style="border-color:rgba(239,68,68,0.45);color:#fca5a5;">🚫 المخفي (' + hiddenKeysList.length + ')</button>' : '') +
+      '  </div>',
+
+      /* شريط التبويبات الأفقي المنظّم (أو شبكة مصغّرة عند الضغط على عرض الكل) */
+      '  <div class="pod-tabs-wrap">',
+      '    <div class="pod-tabs-rail ' + (expandAllFoldersGrid ? "is-grid" : "") + '" id="podTabsRail">' +
+            visibleFolders.map((fl) => {
+              const cnt = allSavedItems.filter((x) => x.folderId === fl.id).length;
+              const isAct = !liveSearchMode && activeFolderId === fl.id;
+              return '<button type="button" class="pod-tab-chip ' + (isAct ? "active" : "") + '" data-pod-fld="' + esc(fl.id) + '">' +
+                '<span>' + esc(fl.icon || "📁") + '</span>' +
+                '<span>' + esc(fl.name) + '</span>' +
+                (cnt > 0 ? '<span class="pod-tab-dot">' + cnt + '</span>' : '') +
+              '</button>';
+            }).join("") +
+      '    </div>',
+      '    <button type="button" class="pod-btn" id="podToggleGridBtn" style="min-height:36px;padding:6px 10px;flex-shrink:0;font-size:0.75rem;" title="عرض جميع الأقسام معاً">' + (expandAllFoldersGrid ? "▴ طيّ" : "⊞ الكل") + '</button>',
       '  </div>',
       '</div>',
 
       playerHtml,
+      activeBannerHtml,
       adminHiddenSectionHtml,
 
       (!liveSearchMode && activeFolderId !== "admin_hidden" && savedList.length
@@ -1107,15 +1292,12 @@
         : (activeFolderId === "favs" ? '<div style="text-align:center;padding:24px;color:var(--muted);font-size:0.86rem;">اضغط على ♥ في أي حلقة أو سلسلة لحفظها هنا.</div>' : '')),
 
       (liveSearchMode || (activeFolderId !== "admin_hidden" && currentFolder && currentFolder.query)
-        ? '<div class="pod-sec-hd">' +
-            '<h3>' + (liveSearchMode ? ('🔍 نتائج يوتيوب المباشرة عن «' + esc(searchFilter) + '»') : ('📺 مقترحات يوتيوب المباشرة • ' + esc(currentFolder.name))) + '</h3>' +
-            (!liveSearchMode && currentFolder ? '<button type="button" class="pod-btn" id="podRefreshLiveBtn" style="min-height:31px;padding:3px 10px;font-size:0.74rem;">↻ تحديث من يوتيوب</button>' : '') +
-          '</div>' +
+        ? (liveSearchMode ? '<div class="pod-sec-hd"><h3>🔍 نتائج يوتيوب المباشرة عن «' + esc(searchFilter) + '»</h3></div>' : '') +
           ((liveSearchLoading || discoverLoadingFolder === currentFolder?.id)
-            ? '<div style="text-align:center;padding:26px;color:var(--gold);font-weight:700;font-size:0.88rem;">⏳ جاري جلب أحدث الدروس وقوائم التشغيل الخاصة بـ «' + esc(liveSearchMode ? searchFilter : (currentFolder?.name || "")) + '»...</div>'
+            ? '<div style="text-align:center;padding:26px;color:var(--gold);font-weight:700;font-size:0.88rem;">⏳ جاري جلب أحدث البودكاستات والسلاسل الخاصة بـ «' + esc(liveSearchMode ? searchFilter : (currentFolder?.fullName || currentFolder?.name || "")) + '»...</div>'
             : (liveList.length
                 ? '<div class="pod-grid">' + liveList.map((it, i) => renderCardHtml(it, i, true, adm)).join("") + '</div>'
-                : '<div style="text-align:center;padding:22px;color:var(--muted);font-size:0.84rem;">اضغط «↻ تحديث من يوتيوب» لجلب السلاسل والدروس لهذا المجلد.</div>'))
+                : '<div style="text-align:center;padding:22px;color:var(--muted);font-size:0.84rem;">لا توجد نتائج مطابقة لهذا الفلتر — اضغط «الكل» أو «↻ تحديث» لجلب الدروس.</div>'))
         : '')
     ].join("\n");
 
@@ -1124,6 +1306,28 @@
     document.getElementById("podOpenFoldersBtn")?.addEventListener("click", openAdminFoldersModal);
     document.getElementById("podExitLiveSearchBtn")?.addEventListener("click", () => { liveSearchMode = false; searchFilter = ""; renderPodcastsView(); });
     document.getElementById("podRefreshLiveBtn")?.addEventListener("click", () => { if (currentFolder) ensureDiscoverForFolder(currentFolder, true); });
+    document.getElementById("podToggleGridBtn")?.addEventListener("click", () => { expandAllFoldersGrid = !expandAllFoldersGrid; renderPodcastsView(); });
+
+    root.querySelectorAll("[data-pod-grp]").forEach((btn) => {
+      btn.onclick = () => {
+        liveSearchMode = false;
+        activeGroupId = btn.dataset.podGrp;
+        const grpFlds = activeGroupId === "all_tracks" ? folders : folders.filter((f) => (f.group || "podcasts_life") === activeGroupId);
+        if (grpFlds.length && !grpFlds.some((f) => f.id === activeFolderId)) {
+          activeFolderId = grpFlds[0].id;
+        }
+        renderPodcastsView();
+        const fl = folders.find((x) => x.id === activeFolderId);
+        if (fl) ensureDiscoverForFolder(fl, false);
+      };
+    });
+
+    root.querySelectorAll("[data-pod-tf]").forEach((btn) => {
+      btn.onclick = () => {
+        contentTypeFilter = btn.dataset.podTf || "all";
+        renderPodcastsView();
+      };
+    });
 
     document.getElementById("podSearchForm")?.addEventListener("submit", (e) => {
       e.preventDefault();
@@ -1156,6 +1360,7 @@
       btn.onclick = () => {
         liveSearchMode = false;
         activeFolderId = btn.dataset.podFld;
+        contentTypeFilter = "all";
         renderPodcastsView();
         const fl = folders.find((x) => x.id === activeFolderId);
         if (fl) ensureDiscoverForFolder(fl, false);
@@ -1169,7 +1374,7 @@
       };
     });
 
-    // أحداث البطاقات
+        // أحداث البطاقات
     root.querySelectorAll("[data-pod-play]").forEach((el) => {
       el.onclick = () => {
         const [kind, idxStr] = el.dataset.podPlay.split(":");
