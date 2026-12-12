@@ -343,6 +343,125 @@ jobs:
 
               public class TilawatDirectSaveBridge {
                   @JavascriptInterface
+                  public String fetchYouTubeDirect(String videoId) {
+                      try {
+                          String vid = String.valueOf(videoId == null ? "" : videoId).replaceAll("[^a-zA-Z0-9_-]", "");
+                          if (vid.length() != 11) return "{\"ok\":false}";
+                          String[][] clients = new String[][] {
+                              { "ANDROID_VR", "1.60.19", "28", "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip" },
+                              { "IOS", "20.10.4", "5", "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)" },
+                              { "ANDROID", "19.44.38", "3", "com.google.android.youtube/19.44.38 (Linux; U; Android 14) gzip" }
+                          };
+                          for (String[] cl : clients) {
+                              try {
+                                  java.net.URL u = new java.net.URL("https://www.youtube.com/youtubei/v1/player?prettyPrint=false");
+                                  java.net.HttpURLConnection conn = (java.net.HttpURLConnection) u.openConnection();
+                                  conn.setRequestMethod("POST");
+                                  conn.setConnectTimeout(7000);
+                                  conn.setReadTimeout(9000);
+                                  conn.setDoOutput(true);
+                                  conn.setRequestProperty("Content-Type", "application/json");
+                                  conn.setRequestProperty("User-Agent", cl[3]);
+                                  conn.setRequestProperty("X-YouTube-Client-Name", cl[2]);
+                                  conn.setRequestProperty("X-YouTube-Client-Version", cl[1]);
+                                  String payload = "{\"videoId\":\"" + vid + "\",\"context\":{\"client\":{\"clientName\":\"" + cl[0] + "\",\"clientVersion\":\"" + cl[1] + "\",\"hl\":\"ar\",\"gl\":\"EG\"}},\"contentCheckOk\":true,\"racyCheckOk\":true}";
+                                  try (OutputStream os = conn.getOutputStream()) {
+                                      os.write(payload.getBytes(StandardCharsets.UTF_8));
+                                  }
+                                  if (conn.getResponseCode() != 200) { conn.disconnect(); continue; }
+                                  String raw = readStreamToUtf8(conn.getInputStream());
+                                  conn.disconnect();
+                                  JSONObject root = new JSONObject(raw);
+                                  JSONObject sd = root.optJSONObject("streamingData");
+                                  if (sd == null) continue;
+                                  JSONObject vd = root.optJSONObject("videoDetails");
+                                  String ttl = vd != null ? vd.optString("title", "فيديو يوتيوب") : "فيديو يوتيوب";
+                                  String auth = vd != null ? vd.optString("author", "YouTube") : "YouTube";
+                                  long durSec = vd != null ? vd.optLong("lengthSeconds", 0L) : 0L;
+
+                                  org.json.JSONArray vOpts = new org.json.JSONArray();
+                                  org.json.JSONArray aOpts = new org.json.JSONArray();
+                                  org.json.JSONArray fmts = sd.optJSONArray("formats");
+                                  if (fmts != null) {
+                                      for (int i = 0; i < fmts.length(); i++) {
+                                          JSONObject f = fmts.optJSONObject(i);
+                                          if (f == null || !f.has("url")) continue;
+                                          String fUrl = f.optString("url", "");
+                                          if (fUrl.isEmpty()) continue;
+                                          String mime = f.optString("mimeType", "video/mp4").split(";")[0];
+                                          String ext = mime.contains("webm") ? "webm" : "mp4";
+                                          int h = f.optInt("height", 360);
+                                          String ql = f.optString("qualityLabel", h + "p");
+                                          long br = f.optLong("bitrate", f.optLong("averageBitrate", 0L));
+                                          long sz = f.optLong("contentLength", 0L);
+                                          boolean est = false;
+                                          if (sz <= 0 && br > 0 && durSec > 0) { sz = (br * durSec) / 8L; est = true; }
+                                          JSONObject o = new JSONObject();
+                                          o.put("id", "apk_yt_v_" + f.optInt("itag", i));
+                                          o.put("kind", "video");
+                                          o.put("label", ql + (h >= 720 ? " HD" : ""));
+                                          o.put("sub", ext.toUpperCase() + " • مباشر من هاتفك (سريع)");
+                                          o.put("ext", ext);
+                                          o.put("mime", mime);
+                                          o.put("height", h);
+                                          o.put("sizeBytes", sz);
+                                          o.put("sizeLabel", sz > 0 ? ((est ? "~" : "") + String.format(java.util.Locale.US, "%.1f MB", sz / 1048576.0)) : "حجم مباشر");
+                                          o.put("url", fUrl);
+                                          vOpts.put(o);
+                                      }
+                                  }
+                                  org.json.JSONArray afmts = sd.optJSONArray("adaptiveFormats");
+                                  if (afmts != null) {
+                                      for (int i = 0; i < afmts.length() && aOpts.length() < 4; i++) {
+                                          JSONObject f = afmts.optJSONObject(i);
+                                          if (f == null || !f.has("url")) continue;
+                                          String mime = f.optString("mimeType", "").split(";")[0];
+                                          if (!mime.startsWith("audio/")) continue;
+                                          String fUrl = f.optString("url", "");
+                                          if (fUrl.isEmpty()) continue;
+                                          String ext = mime.contains("mp4") ? "m4a" : "webm";
+                                          long br = f.optLong("averageBitrate", f.optLong("bitrate", 128000L));
+                                          int kbps = (int) Math.max(32, Math.round(br / 1000.0));
+                                          long sz = f.optLong("contentLength", 0L);
+                                          boolean est = false;
+                                          if (sz <= 0 && br > 0 && durSec > 0) { sz = (br * durSec) / 8L; est = true; }
+                                          JSONObject o = new JSONObject();
+                                          o.put("id", "apk_yt_a_" + f.optInt("itag", i));
+                                          o.put("kind", "audio");
+                                          o.put("label", (kbps >= 140 ? "صوت نقي عالي" : "صوت متوازن") + " (" + kbps + " kbps)");
+                                          o.put("sub", ext.toUpperCase() + " • صوت صافي مباشر من هاتفك");
+                                          o.put("ext", ext);
+                                          o.put("mime", mime);
+                                          o.put("kbps", kbps);
+                                          o.put("sizeBytes", sz);
+                                          o.put("sizeLabel", sz > 0 ? ((est ? "~" : "") + String.format(java.util.Locale.US, "%.1f MB", sz / 1048576.0)) : "حجم خفيف");
+                                          o.put("url", fUrl);
+                                          aOpts.put(o);
+                                      }
+                                  }
+                                  if (vOpts.length() > 0 || aOpts.length() > 0) {
+                                      JSONObject out = new JSONObject();
+                                      out.put("ok", true);
+                                      out.put("platform", "youtube");
+                                      out.put("mediaKind", "video");
+                                      out.put("winLayer", "APK_PHONE_IP_" + cl[0]);
+                                      out.put("title", ttl);
+                                      out.put("author", auth);
+                                      out.put("thumbnail", "https://i.ytimg.com/vi/" + vid + "/hqdefault.jpg");
+                                      out.put("durationSec", durSec);
+                                      out.put("videoOptions", vOpts);
+                                      out.put("audioOptions", aOpts);
+                                      return out.toString();
+                                  }
+                              } catch (Exception ignored) {}
+                          }
+                          return "{\"ok\":false}";
+                      } catch (Exception e) {
+                          return "{\"ok\":false}";
+                      }
+                  }
+
+                  @JavascriptInterface
                   public String isAvailable() {
                       return "1";
                   }

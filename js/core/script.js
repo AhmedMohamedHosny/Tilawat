@@ -60,6 +60,9 @@ getUserProfileData,
   fetchCloudAdhanConfig,
   saveCloudAdhanConfig,
   subscribeCloudAdhanConfig
+,
+  saveYouTubeAdminCookies,
+  fetchYouTubeAdminCookiesStatus
 } from "./firebase.js";
 import { initDashboard } from "./dashboard.js";
 
@@ -9032,6 +9035,7 @@ window.__TILAWAT_PLAY_KHASHIA_ITEM__ = (k) => {
   };
   playQueue([track], 0);
 };
+window.__TILAWAT_YT_COOKIES_BRIDGE__ = { save: (c) => saveYouTubeAdminCookies(c), status: () => fetchYouTubeAdminCookiesStatus() };
 window.__TILAWAT_UMMAH_BRIDGE__ = {
   subscribeUmmahPulse,
   incrementUmmahPulse,

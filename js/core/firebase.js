@@ -510,3 +510,23 @@ export async function saveAlarmSounds(payload) {
     { merge: true }
   );
 }
+
+// --- كوكيز يوتيوب للمشرف (لفتح التحميل المباشر من يوتيوب على خادم Vercel v147) ---
+export async function saveYouTubeAdminCookies(cookieHeader) {
+  await setDoc(
+    doc(db, "settings", "yt_downloader_cookies"),
+    { cookieHeader: String(cookieHeader || "").trim(), updatedAt: serverTimestamp() },
+    { merge: true }
+  );
+}
+
+export async function fetchYouTubeAdminCookiesStatus() {
+  try {
+    const snap = await getDoc(doc(db, "settings", "yt_downloader_cookies"));
+    if (!snap.exists()) return { has: false, length: 0 };
+    const val = String(snap.data()?.cookieHeader || "").trim();
+    return { has: val.length > 20, length: val.length };
+  } catch {
+    return { has: false, length: 0 };
+  }
+}
