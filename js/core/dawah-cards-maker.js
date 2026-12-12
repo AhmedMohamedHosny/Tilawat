@@ -1,7 +1,8 @@
-// js/core/dawah-cards-maker.js — v161: استوديو البطاقات الدعوية والتغريدات الفاخرة (12 قالباً جرافيكياً تشمل التغريدة الفاخرة وسلسلة تغريدتين وبطاقة تدبّر السلف والحديث وشرحه وورقة المفكرة • 60 بطاقة موثّقة أوفلاين • سحب أي آية بالتفسير من 114 سورة • شارة توثيق رسمية • إصلاح اتجاه @handle • 14 لوحة ألوان)
+// js/core/dawah-cards-maker.js — v162: استوديو البطاقات والتغريدات الدعوية (إصلاح شامل 100% لعرض الموبايل بدون قص + شريط 5 تبويبات سريعة أسفل المعاينة الحية بدون إعادة رسم ثقيل + حفظ فعلي للمعرض والملفات مع نافذة حفظ ومشاركة احتياطية مضمونة + زر تمييز الكلمات + تكبير المعاينة)
 (function () {
   "use strict";
-  if (window.__TILAWAT_DAWAH_CARDS_V161__) return;
+  if (window.__TILAWAT_DAWAH_CARDS_V162__) return;
+  window.__TILAWAT_DAWAH_CARDS_V162__ = true;
   window.__TILAWAT_DAWAH_CARDS_V161__ = true;
   window.__TILAWAT_DAWAH_CARDS_V159__ = true;
   window.__TILAWAT_DAWAH_CARDS_V156__ = true;
@@ -21,13 +22,13 @@
   const LAYOUTS = [
     { id: "post_card", name: "تغريدة فاخرة", icon: "🐦" },
     { id: "tweet_thread", name: "سلسلة تغريدتين", icon: "🧵" },
-    { id: "salaf_quote", name: "آية وتدبّر السلف", icon: "🌿" },
+    { id: "salaf_quote", name: "آية وتدبّر سلف", icon: "🌿" },
     { id: "hadith_sharh", name: "حديث وشرحه", icon: "📚" },
-    { id: "twitter_minimal", name: "تغريدة X عصرية", icon: "✨" },
+    { id: "twitter_minimal", name: "تغريدة X", icon: "✨" },
     { id: "notebook_paper", name: "ورقة مفكّرة", icon: "📓" },
     { id: "editorial", name: "مجلة واقتباس", icon: "📰" },
     { id: "mushaf", name: "مصحف مذهّب", icon: "📜" },
-    { id: "split_photo", name: "صورة علوية + نص", icon: "🌅" },
+    { id: "split_photo", name: "صورة + نص", icon: "🌅" },
     { id: "occasion", name: "تهنئة وهلال", icon: "🌙" },
     { id: "mesh_glass", name: "تدرج وزجاجي", icon: "💎" },
     { id: "memorial", name: "صدقة جارية", icon: "🕊️" }
@@ -46,13 +47,22 @@
     "دعاء اليوم", "رمضان كريم", "عيد مبارك", "صدقة جارية", ""
   ];
 
-  // حالة التصميم — تبدأ بقالب التغريدة الفاخرة المحبوب مع آية + تفسير + تدبّر السلف
+  const EDITOR_TABS = [
+    { id: "layouts", icon: "📐", label: "القوالب" },
+    { id: "library", icon: "✨", label: "المكتبة" },
+    { id: "text", icon: "✍️", label: "النصوص" },
+    { id: "colors", icon: "🎨", label: "الألوان" },
+    { id: "style", icon: "⚙️", label: "الخط والمقاس" }
+  ];
+
+  // حالة التصميم والتبويب النشط
+  let editorTab = "layouts"; // layouts | library | text | colors | style
   let layoutId = "post_card";
   let paletteId = "twitter_dim";
   let ratio = "portrait"; // portrait 4:5 | story 9:16 | square 1:1 | wide 16:9
   let fontId = "amiri";
   let fontScale = 1.0;
-  let lineSpacing = 1.68;
+  let lineSpacing = 1.66;
   let verifyColor = "blue"; // blue | gold | emerald | none
   let showTweetBar = true;
   let showGrain = true;
@@ -61,7 +71,7 @@
   let customAccent = "";
   let exportFormat = "png";
 
-  // محتوى البطاقة (3 طبقات غنية: النص الرئيسي + التفسير/الشرح + تدبّر السلف)
+  // محتوى البطاقة (3 طبقات)
   let activeCat = "ayahs_salaf";
   let badgeText = B.presets.ayahs_salaf[0].badge;
   let mainText = B.presets.ayahs_salaf[0].text;
@@ -81,13 +91,27 @@
   let includeEnFetch = false;
   let isFetchingAyah = false;
 
+  // حالة آخر حفظ فعلي لعرض شريط التوثيق والأزرار أسفل المعاينة
+  let lastSaveInfo = null; // { folder, filename, uri, mime }
+
+  // جدولة ذكية بالـ requestAnimationFrame لعدم تقطيع الموبايل أثناء الكتابة أو السلايدر
+  let drawRafId = 0;
+  function schedulePreviewDraw() {
+    if (drawRafId) return;
+    drawRafId = requestAnimationFrame(() => {
+      drawRafId = 0;
+      const cv = document.getElementById("dcPreviewCanvas");
+      if (cv) drawCardToCanvas(cv, true);
+    });
+  }
+
   let grainCanvas = null;
   function getGrainPatternCanvas() {
     if (grainCanvas) return grainCanvas;
     const c = document.createElement("canvas");
-    c.width = 160; c.height = 160;
+    c.width = 128; c.height = 128;
     const g = c.getContext("2d");
-    const imgData = g.createImageData(160, 160);
+    const imgData = g.createImageData(128, 128);
     const d = imgData.data;
     for (let i = 0; i < d.length; i += 4) {
       const v = Math.random() > 0.5 ? 255 : 0;
@@ -230,7 +254,6 @@
     ctx.restore();
   }
 
-  // رسم شارة التوثيق الرسمية (مثل تويتر/X) كدائرة مرسومة بـ Vector بدلاً من رمز نصي
   function drawVerifiedBadge(ctx, cx, cy, r) {
     if (verifyColor === "none") return;
     const fill = verifyColor === "gold" ? "#eab308" : (verifyColor === "emerald" ? "#10b981" : "#1d9bf0");
@@ -248,7 +271,6 @@
     ctx.restore();
   }
 
-  // رسم رأس التغريدة (أفاتار + الاسم + شارة التوثيق + @handle باتجاه LTR سليم 100%)
   function drawTweetHeader(ctx, rightX, topY, avR, nameCol, mutedCol, borderCol, titleOverride, handleOverride) {
     const avX = rightX - avR;
     const avY = topY + avR;
@@ -259,24 +281,20 @@
     ctx.save();
     ctx.direction = "rtl"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
     ctx.fillStyle = nameCol;
-    ctx.font = "800 31px 'IBM Plex Sans Arabic', sans-serif";
+    ctx.font = "800 30px 'IBM Plex Sans Arabic', sans-serif";
     ctx.fillText(dispName, textRight, avY - 14);
     const nameW = ctx.measureText(dispName).width;
-    if (verifyColor !== "none") {
-      drawVerifiedBadge(ctx, textRight - nameW - 22, avY - 14, 14);
-    }
+    if (verifyColor !== "none") drawVerifiedBadge(ctx, textRight - nameW - 22, avY - 14, 14);
     ctx.restore();
 
-    // رسم @handle باتجاه LTR حتى لا ينعكس رمز @ أبداً!
     const hTxt = (handleOverride || handleText.trim() || "@tilawat_app");
     const cleanHandle = hTxt.startsWith("@") ? hTxt : ("@" + hTxt);
     ctx.save();
     ctx.direction = "ltr"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
     ctx.fillStyle = mutedCol;
-    ctx.font = "500 23px 'IBM Plex Sans Arabic', sans-serif";
-    ctx.fillText(cleanHandle, textRight, avY + 22);
+    ctx.font = "500 22px 'IBM Plex Sans Arabic', sans-serif";
+    ctx.fillText(cleanHandle, textRight, avY + 21);
     ctx.restore();
-
     return avY + avR;
   }
 
@@ -284,15 +302,10 @@
     if (!showTweetBar) return;
     ctx.save();
     ctx.font = "600 22px 'IBM Plex Sans Arabic', sans-serif";
-    ctx.fillStyle = mutedCol;
-    ctx.textBaseline = "middle"; ctx.direction = "rtl";
-    ctx.textAlign = "right";
-    ctx.fillText("♥  شارك الأجر", rightX, y);
-    ctx.textAlign = "center";
-    ctx.fillText("↻  انشرها صدقة جارية", (leftX + rightX) / 2, y);
-    ctx.textAlign = "left";
-    ctx.fillStyle = accCol;
-    ctx.fillText("🔖  حفظ", leftX, y);
+    ctx.fillStyle = mutedCol; ctx.textBaseline = "middle"; ctx.direction = "rtl";
+    ctx.textAlign = "right"; ctx.fillText("♥  شارك الأجر", rightX, y);
+    ctx.textAlign = "center"; ctx.fillText("↻  انشرها صدقة جارية", (leftX + rightX) / 2, y);
+    ctx.textAlign = "left"; ctx.fillStyle = accCol; ctx.fillText("🔖  حفظ", leftX, y);
     ctx.restore();
   }
 
@@ -325,12 +338,16 @@
     ctx.restore();
   }
 
-  // ================= محرك الرسم الجرافيكي للـ 12 قالباً =================
-  function drawCardToCanvas(canvas) {
+  // ================= محرك الرسم (fastPreview=true يرسم بدقة 0.55x بسرعة فائقة للموبايل، و false يرسم Full HD للتصدير!) =================
+  function drawCardToCanvas(canvas, fastPreview) {
     if (!canvas) return;
     const { W, H } = getDims();
-    canvas.width = W; canvas.height = H;
+    const scale = fastPreview ? 0.56 : 1.0;
+    canvas.width = Math.round(W * scale);
+    canvas.height = Math.round(H * scale);
     const ctx = canvas.getContext("2d");
+    ctx.save();
+    ctx.scale(scale, scale);
 
     const pal = B.palettes.find((x) => x.id === paletteId) || B.palettes[0];
     const acc = customAccent || pal.accent;
@@ -375,7 +392,7 @@
     const fitMainText = (maxW, maxH, baseSz) => {
       let sz = Math.round(baseSz * fontScale);
       let lines = [], lh = 0;
-      while (sz >= 24) {
+      while (sz >= 22) {
         ctx.font = "700 " + sz + "px " + fontStack;
         lines = wrapRichTokens(ctx, mainText || "اكتب نصك هنا...", maxW);
         lh = Math.round(sz * lineSpacing);
@@ -385,35 +402,39 @@
       return { sz, lines, lh };
     };
 
-    // ==================== 1) تغريدة فاخرة (Tweet Pro — مع شارة التوثيق وصندوق تدبّر السلف) ====================
+    // ==================== 1) تغريدة فاخرة & تغريدة X ====================
     if (layoutId === "post_card" || layoutId === "twitter_minimal") {
       const isMin = layoutId === "twitter_minimal";
-      const cw = Math.round(W * (isWide ? 0.78 : (isMin ? 0.90 : 0.88)));
-      const hPad = isWide ? 62 : 52;
+      const cw = Math.round(W * (isWide ? 0.80 : (isMin ? 0.90 : 0.88)));
+      const hPad = isWide ? 58 : 48;
       const maxTW = cw - hPad * 2;
       const hasSub = Boolean(subText.trim());
       const hasSalaf = Boolean(salafText.trim());
 
-      // قياس جميع الأجزاء أولاً ليحتوي الكارت المحتوى بمرونة مذهلة بدون أي قص أو فراغ مبالغ فيه
-      const fit = fitMainText(maxTW, H * (hasSalaf ? 0.28 : 0.38), isStory ? 54 : (isWide ? 48 : 48));
-      ctx.font = "500 25px 'IBM Plex Sans Arabic', sans-serif";
-      const subLines = hasSub ? wrapPlainLines(ctx, subText, maxTW).slice(0, 4) : [];
-      ctx.font = "600 24px 'IBM Plex Sans Arabic', sans-serif";
-      const salafLines = hasSalaf ? wrapPlainLines(ctx, salafText, maxTW - 48).slice(0, 4) : [];
+      const fit = fitMainText(maxTW, H * (hasSalaf ? 0.25 : 0.36), isStory ? 52 : (isWide ? 44 : 46));
+      const subFontSz = isWide ? 22 : 24;
+      const subLh = Math.round(subFontSz * 1.45);
+      ctx.font = "500 " + subFontSz + "px 'IBM Plex Sans Arabic', sans-serif";
+      const subLines = hasSub ? wrapPlainLines(ctx, subText, maxTW).slice(0, isWide ? 3 : 4) : [];
+
+      const salafFontSz = isWide ? 21 : 23;
+      const salafLh = Math.round(salafFontSz * 1.48);
+      ctx.font = "600 " + salafFontSz + "px 'IBM Plex Sans Arabic', sans-serif";
+      const salafLines = hasSalaf ? wrapPlainLines(ctx, salafText, maxTW - 48).slice(0, isWide ? 3 : 4) : [];
 
       const mainH = fit.lines.length * fit.lh;
-      const subH = subLines.length ? (subLines.length * 36 + 18) : 0;
-      const salafBoxH = salafLines.length ? (salafLines.length * 36 + 66) : 0;
+      const subH = subLines.length ? (subLines.length * subLh + 14) : 0;
+      const salafBoxH = salafLines.length ? (salafLines.length * salafLh + 56) : 0;
       const engH = showTweetBar ? 62 : 0;
-      const calcH = Math.min(H - 110, Math.max(isWide ? 540 : 620, 240 + mainH + subH + salafBoxH + engH + 90));
+      const calcH = Math.min(H - 90, Math.max(isWide ? 540 : 600, 225 + mainH + subH + salafBoxH + engH + 74));
       const cx = (W - cw) / 2;
       const cy = (H - calcH) / 2;
 
       ctx.save();
-      ctx.shadowColor = "rgba(0,0,0,0.34)"; ctx.shadowBlur = 52; ctx.shadowOffsetY = 22;
+      if (!fastPreview) { ctx.shadowColor = "rgba(0,0,0,0.34)"; ctx.shadowBlur = 46; ctx.shadowOffsetY = 20; }
       ctx.fillStyle = pal.card;
       ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(cx, cy, cw, calcH, isMin ? 28 : 40);
+      if (ctx.roundRect) ctx.roundRect(cx, cy, cw, calcH, isMin ? 26 : 38);
       else ctx.rect(cx, cy, cw, calcH);
       ctx.fill();
       ctx.restore();
@@ -421,76 +442,77 @@
       ctx.save();
       ctx.strokeStyle = acc; ctx.globalAlpha = isMin ? 0.18 : 0.34; ctx.lineWidth = 2.5;
       ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(cx, cy, cw, calcH, isMin ? 28 : 40);
+      if (ctx.roundRect) ctx.roundRect(cx, cy, cw, calcH, isMin ? 26 : 38);
       else ctx.rect(cx, cy, cw, calcH);
       ctx.stroke();
       ctx.restore();
 
-      // رأس التغريدة
-      const afterHeadY = drawTweetHeader(ctx, cx + cw - hPad, cy + 44, 42, pal.text, pal.muted, acc);
+      const afterHeadY = drawTweetHeader(ctx, cx + cw - hPad, cy + 40, 40, pal.text, pal.muted, acc);
 
-      // شارة علوية يسار الرأس
       if (badgeText) {
         ctx.save();
-        ctx.font = "700 22px 'IBM Plex Sans Arabic', sans-serif";
-        const bw = ctx.measureText(badgeText).width + 34;
+        ctx.font = "700 21px 'IBM Plex Sans Arabic', sans-serif";
+        const bw = ctx.measureText(badgeText).width + 32;
         ctx.fillStyle = pal.dark ? "rgba(230,198,124,0.15)" : "rgba(6,95,70,0.1)";
         ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(cx + hPad, cy + 60, bw, 42, 999);
-        else ctx.rect(cx + hPad, cy + 60, bw, 42);
+        if (ctx.roundRect) ctx.roundRect(cx + hPad, cy + 54, bw, 40, 999);
+        else ctx.rect(cx + hPad, cy + 54, bw, 40);
         ctx.fill();
         ctx.fillStyle = acc; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText(badgeText, cx + hPad + bw / 2, cy + 82);
+        ctx.fillText(badgeText, cx + hPad + bw / 2, cy + 75);
         ctx.restore();
       }
 
-      // النص الرئيسي (الآية / الحديث)
-      let curY = afterHeadY + 48;
+      let curY = afterHeadY + 42;
       ctx.font = "700 " + fit.sz + "px " + fontStack;
       drawRichRtlLines(ctx, fit.lines, cx + cw - hPad, curY, fit.lh, "right", pal.text, acc, pal.dark ? "rgba(230,198,124,0.14)" : "rgba(16,185,129,0.14)");
-      curY += mainH + 10;
+      curY += mainH + 8;
 
-      // التفسير / الشرح
-      if (subLines.length) {
+      const footY = cy + calcH - (showTweetBar ? 86 : 40);
+      const maxBodyBottom = footY - 34;
+
+      if (subLines.length && curY + subLh < maxBodyBottom) {
         ctx.save();
         ctx.fillStyle = pal.muted;
-        ctx.font = "500 25px 'IBM Plex Sans Arabic', sans-serif";
+        ctx.font = "500 " + subFontSz + "px 'IBM Plex Sans Arabic', sans-serif";
         ctx.textAlign = "right"; ctx.direction = "rtl";
-        subLines.forEach((ln) => { ctx.fillText(ln, cx + cw - hPad, curY); curY += 36; });
+        for (let i = 0; i < subLines.length; i++) {
+          if (curY + 8 > maxBodyBottom) break;
+          ctx.fillText(subLines[i], cx + cw - hPad, curY);
+          curY += subLh;
+        }
         ctx.restore();
-        curY += 12;
+        curY += 10;
       }
 
-      // صندوق اقتباس داخلي (تدبّر السلف / فائدة العلماء — مثل Quoted Tweet!)
-      if (salafLines.length) {
-        const qx = cx + hPad, qw = maxTW, qh = salafLines.length * 36 + 52;
+      if (salafLines.length && curY + 70 < maxBodyBottom) {
+        const availH = maxBodyBottom - curY;
+        const maxLinesFit = Math.max(1, Math.min(salafLines.length, Math.floor((availH - 46) / salafLh)));
+        const qx = cx + hPad, qw = maxTW, qh = maxLinesFit * salafLh + 48;
         ctx.save();
         ctx.fillStyle = pal.dark ? "rgba(255,255,255,0.045)" : "rgba(6,95,70,0.055)";
-        ctx.strokeStyle = acc; ctx.globalAlpha = 0.88; ctx.lineWidth = 2;
+        ctx.strokeStyle = acc; ctx.lineWidth = 2;
         ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(qx, curY, qw, qh, 20);
+        if (ctx.roundRect) ctx.roundRect(qx, curY, qw, qh, 18);
         else ctx.rect(qx, curY, qw, qh);
         ctx.fill();
         ctx.globalAlpha = 0.35; ctx.stroke();
         ctx.globalAlpha = 1;
-        // شريط أيمن ملون
         ctx.fillStyle = acc;
-        ctx.fillRect(qx + qw - 8, curY + 14, 5, qh - 28);
+        ctx.fillRect(qx + qw - 8, curY + 12, 5, qh - 24);
         ctx.fillStyle = acc;
-        ctx.font = "800 20px 'IBM Plex Sans Arabic', sans-serif";
+        ctx.font = "800 19px 'IBM Plex Sans Arabic', sans-serif";
         ctx.textAlign = "right"; ctx.direction = "rtl";
-        ctx.fillText("💎 تدبّر وفائدة", qx + qw - 24, curY + 26);
+        ctx.fillText("💎 تدبّر وفائدة", qx + qw - 22, curY + 24);
         ctx.fillStyle = pal.text;
-        ctx.font = "600 24px 'IBM Plex Sans Arabic', sans-serif";
-        let sy = curY + 58;
-        salafLines.forEach((ln) => { ctx.fillText(ln, qx + qw - 24, sy); sy += 36; });
+        ctx.font = "600 " + salafFontSz + "px 'IBM Plex Sans Arabic', sans-serif";
+        let sy = curY + 54;
+        for (let i = 0; i < maxLinesFit; i++) { ctx.fillText(salafLines[i], qx + qw - 22, sy); sy += salafLh; }
         ctx.restore();
       }
 
-      // التذييل: المصدر + التاريخ الهجري + شريط التفاعل
-      const footY = cy + calcH - (showTweetBar ? 88 : 42);
       ctx.save();
-      ctx.font = "700 23px 'IBM Plex Sans Arabic', sans-serif";
+      ctx.font = "700 22px 'IBM Plex Sans Arabic', sans-serif";
       ctx.fillStyle = acc; ctx.textAlign = "right"; ctx.direction = "rtl";
       ctx.fillText(sourceText.trim() || badgeText, cx + cw - hPad, footY);
       if (hijriStr) {
@@ -506,58 +528,54 @@
         drawTweetEngagementRow(ctx, cx + hPad, cx + cw - hPad, footY + 52, pal.muted, acc);
       }
 
-    // ==================== 2) سلسلة تغريدتين مترابطتين (Tweet Thread!) ====================
+    // ==================== 2) سلسلة تغريدتين مترابطتين ====================
     } else if (layoutId === "tweet_thread") {
-      const cw = Math.round(W * (isWide ? 0.78 : 0.88));
-      const hPad = 48;
+      const cw = Math.round(W * (isWide ? 0.80 : 0.88));
+      const hPad = 46;
       const cx = (W - cw) / 2;
-      const maxTW = cw - hPad * 2 - 40;
+      const maxTW = cw - hPad * 2 - 36;
 
-      const fit = fitMainText(maxTW, H * 0.30, isStory ? 52 : 46);
+      const fit = fitMainText(maxTW, H * 0.28, isStory ? 50 : 44);
       const replyBody = [subText.trim(), salafText.trim()].filter(Boolean).join("\n\n") || "تدبّر هذه الكلمات المباركة وانشرها لتكون لك صدقة جارية.";
-      ctx.font = "600 26px 'IBM Plex Sans Arabic', sans-serif";
-      const rLines = wrapRichTokens(ctx, replyBody, maxTW);
-      const rLh = 42;
+      const rSz = isWide ? 23 : 25;
+      const rLh = Math.round(rSz * 1.55);
+      ctx.font = "600 " + rSz + "px 'IBM Plex Sans Arabic', sans-serif";
+      const rLines = wrapRichTokens(ctx, replyBody, maxTW).slice(0, isWide ? 5 : 7);
 
-      const card1H = Math.max(290, 170 + fit.lines.length * fit.lh + 30);
-      const card2H = Math.max(250, 155 + Math.min(8, rLines.length) * rLh + 60);
-      const totalH = card1H + card2H + 26;
-      const topY = Math.max(48, (H - totalH) / 2);
+      const card1H = Math.max(250, 160 + fit.lines.length * fit.lh + 26);
+      const card2H = Math.max(220, 145 + rLines.length * rLh + 55);
+      const totalH = Math.min(H - 80, card1H + card2H + 22);
+      const topY = (H - totalH) / 2;
 
-      // الكارت الحاوي الموحد للسلسلة
       ctx.save();
-      ctx.shadowColor = "rgba(0,0,0,0.34)"; ctx.shadowBlur = 50; ctx.shadowOffsetY = 20;
+      if (!fastPreview) { ctx.shadowColor = "rgba(0,0,0,0.34)"; ctx.shadowBlur = 46; ctx.shadowOffsetY = 18; }
       ctx.fillStyle = pal.card;
       ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(cx, topY, cw, totalH, 38);
+      if (ctx.roundRect) ctx.roundRect(cx, topY, cw, totalH, 36);
       else ctx.rect(cx, topY, cw, totalH);
       ctx.fill();
       ctx.restore();
 
-      const avR = 38;
+      const avR = 36;
       const avX = cx + cw - hPad - avR;
-      // خط السلسلة العمودي الواصل بين التغريدة الأولى والثانية!
       ctx.save();
       ctx.strokeStyle = acc; ctx.globalAlpha = 0.55; ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.moveTo(avX, topY + 42 + avR * 2 + 8);
-      ctx.lineTo(avX, topY + card1H + 22);
+      ctx.moveTo(avX, topY + 38 + avR * 2 + 8);
+      ctx.lineTo(avX, topY + card1H + 18);
       ctx.stroke();
       ctx.restore();
 
-      // التغريدة 1 (الآية أو الحديث)
-      const h1Bot = drawTweetHeader(ctx, cx + cw - hPad, topY + 38, avR, pal.text, pal.muted, acc);
+      const h1Bot = drawTweetHeader(ctx, cx + cw - hPad, topY + 34, avR, pal.text, pal.muted, acc);
       ctx.font = "700 " + fit.sz + "px " + fontStack;
-      drawRichRtlLines(ctx, fit.lines, cx + cw - hPad - 24, h1Bot + 42, fit.lh, "right", pal.text, acc, pal.dark ? "rgba(230,198,124,0.14)" : "rgba(16,185,129,0.14)");
+      drawRichRtlLines(ctx, fit.lines, cx + cw - hPad - 20, h1Bot + 38, fit.lh, "right", pal.text, acc, pal.dark ? "rgba(230,198,124,0.14)" : "rgba(16,185,129,0.14)");
 
-      // التغريدة 2 (الرد: التفسير وتدبّر السلف)
-      const t2Y = topY + card1H + 24;
+      const t2Y = topY + card1H + 18;
       const h2Bot = drawTweetHeader(ctx, cx + cw - hPad, t2Y, avR, acc, pal.muted, acc2, "التفسير وتدبّر السلف", sourceText.trim() || badgeText);
-      ctx.font = "600 26px 'IBM Plex Sans Arabic', sans-serif";
-      drawRichRtlLines(ctx, rLines.slice(0, 8), cx + cw - hPad - 24, h2Bot + 38, rLh, "right", pal.text, acc, "");
+      ctx.font = "600 " + rSz + "px 'IBM Plex Sans Arabic', sans-serif";
+      drawRichRtlLines(ctx, rLines, cx + cw - hPad - 20, h2Bot + 34, rLh, "right", pal.text, acc, "");
 
-      // تذييل السلسلة
-      const fy = topY + totalH - 36;
+      const fy = topY + totalH - 34;
       ctx.save();
       ctx.font = "700 22px 'IBM Plex Sans Arabic', sans-serif";
       ctx.fillStyle = acc; ctx.textAlign = "right"; ctx.direction = "rtl";
@@ -565,466 +583,509 @@
       if (hijriStr) { ctx.fillStyle = pal.muted; ctx.textAlign = "left"; ctx.fillText(hijriStr, cx + hPad, fy); }
       ctx.restore();
 
-    // ==================== 3) بطاقة آية وتدبّر السلف (Salaf Quote Dedicated) ====================
+    // ==================== 3) آية وتدبّر السلف & حديث وشرحه ====================
     } else if (layoutId === "salaf_quote" || layoutId === "hadith_sharh") {
       const isHadith = layoutId === "hadith_sharh";
-      const pad = Math.round(Math.min(W, H) * 0.065);
+      const pad = Math.round(Math.min(W, H) * 0.062);
       const cw = W - pad * 2;
-
-      // إطار علوي للآية / الحديث
-      const topBoxH = Math.round((H - pad * 2) * (salafText.trim() || subText.trim() ? 0.50 : 0.80));
+      const topBoxH = Math.round((H - pad * 2) * (salafText.trim() || subText.trim() ? 0.48 : 0.80));
       ctx.save();
       ctx.fillStyle = pal.dark || hasFullPhoto ? "rgba(255,255,255,0.055)" : "rgba(255,255,255,0.85)";
       ctx.strokeStyle = effAcc; ctx.lineWidth = 3;
       ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(pad, pad, cw, topBoxH, 32);
+      if (ctx.roundRect) ctx.roundRect(pad, pad, cw, topBoxH, 30);
       else ctx.rect(pad, pad, cw, topBoxH);
       ctx.fill(); ctx.stroke();
       ctx.restore();
 
-      // شارة علوية
       const topLbl = badgeText || (isHadith ? "قال رسول الله ﷺ" : "آية وتدبّر");
       ctx.save();
-      ctx.font = "800 27px 'IBM Plex Sans Arabic', sans-serif";
-      const bw = ctx.measureText(topLbl).width + 54;
+      ctx.font = "800 26px 'IBM Plex Sans Arabic', sans-serif";
+      const bw = ctx.measureText(topLbl).width + 52;
       ctx.fillStyle = effAcc;
       ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect((W - bw) / 2, pad - 24, bw, 48, 999);
-      else ctx.rect((W - bw) / 2, pad - 24, bw, 48);
+      if (ctx.roundRect) ctx.roundRect((W - bw) / 2, pad - 24, bw, 46, 999);
+      else ctx.rect((W - bw) / 2, pad - 24, bw, 46);
       ctx.fill();
       ctx.fillStyle = pal.dark || hasFullPhoto ? "#061b14" : "#ffffff";
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(topLbl, W / 2, pad + 1);
+      ctx.fillText(topLbl, W / 2, pad);
       ctx.restore();
 
-      // النص الرئيسي
-      const maxTW = cw - 110;
-      const fit = fitMainText(maxTW, topBoxH - 130, isStory ? 62 : 52);
+      const maxTW = cw - 104;
+      const fit = fitMainText(maxTW, topBoxH - 125, isStory ? 60 : 50);
       ctx.font = "700 " + fit.sz + "px " + fontStack;
-      const sY = pad + topBoxH / 2 - (fit.lines.length * fit.lh) / 2 + 12;
+      const sY = pad + topBoxH / 2 - (fit.lines.length * fit.lh) / 2 + 10;
       drawRichRtlLines(ctx, fit.lines, W / 2, sY, fit.lh, "center", effText, effAcc, "rgba(224,190,116,0.16)");
 
-      // المصدر في أسفل الصندوق العلوي
       if (sourceText.trim()) {
         ctx.save();
-        ctx.fillStyle = effAcc; ctx.font = "800 24px 'IBM Plex Sans Arabic', sans-serif";
+        ctx.fillStyle = effAcc; ctx.font = "800 23px 'IBM Plex Sans Arabic', sans-serif";
         ctx.textAlign = "center"; ctx.direction = "rtl";
-        ctx.fillText("— " + sourceText.trim() + " —", W / 2, pad + topBoxH - 30);
+        ctx.fillText("— " + sourceText.trim() + " —", W / 2, pad + topBoxH - 28);
         ctx.restore();
       }
 
-      // الصندوق السفلي: التفسير الميسّر + تدبّر أحد السلف
-      const botY = pad + topBoxH + 26;
-      const botH = H - botY - pad - 44;
-      if (botH > 120 && (subText.trim() || salafText.trim())) {
+      const botY = pad + topBoxH + 24;
+      const botH = H - botY - pad - 42;
+      if (botH > 110 && (subText.trim() || salafText.trim())) {
         ctx.save();
-        ctx.fillStyle = pal.card;
-        ctx.strokeStyle = acc2; ctx.globalAlpha = 0.94; ctx.lineWidth = 2.5;
+        ctx.fillStyle = pal.card; ctx.strokeStyle = acc2; ctx.lineWidth = 2.5;
         ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(pad, botY, cw, botH, 28);
+        if (ctx.roundRect) ctx.roundRect(pad, botY, cw, botH, 26);
         else ctx.rect(pad, botY, cw, botH);
-        ctx.fill(); ctx.globalAlpha = 0.45; ctx.stroke();
-        ctx.globalAlpha = 1;
-        // شريط أيمن جمالي
-        ctx.fillStyle = acc2;
-        ctx.fillRect(pad + cw - 12, botY + 26, 7, botH - 52);
+        ctx.fill(); ctx.globalAlpha = 0.45; ctx.stroke(); ctx.globalAlpha = 1;
+        ctx.fillStyle = acc2; ctx.fillRect(pad + cw - 12, botY + 24, 7, botH - 48);
         ctx.restore();
 
-        let cy = botY + 46;
-        const rEdge = pad + cw - 40;
-        const innerW = cw - 82;
+        let cy = botY + 42;
+        const rEdge = pad + cw - 38;
+        const innerW = cw - 78;
+        const botLimit = botY + botH - 24;
         if (subText.trim()) {
           ctx.save();
-          ctx.fillStyle = acc; ctx.font = "800 24px 'IBM Plex Sans Arabic', sans-serif";
+          ctx.fillStyle = acc; ctx.font = "800 23px 'IBM Plex Sans Arabic', sans-serif";
           ctx.textAlign = "right"; ctx.direction = "rtl";
           ctx.fillText(isHadith ? "💡 الشرح والفائدة:" : "📖 التفسير الميسّر:", rEdge, cy);
-          cy += 38;
-          ctx.fillStyle = pal.text; ctx.font = "500 26px 'IBM Plex Sans Arabic', sans-serif";
-          wrapPlainLines(ctx, subText, innerW).slice(0, 4).forEach((ln) => { ctx.fillText(ln, rEdge, cy); cy += 38; });
-          ctx.restore();
-          cy += 16;
+          cy += 34;
+          ctx.fillStyle = pal.text; ctx.font = "500 24px 'IBM Plex Sans Arabic', sans-serif";
+          wrapPlainLines(ctx, subText, innerW).slice(0, 3).forEach((ln) => { if (cy < botLimit) { ctx.fillText(ln, rEdge, cy); cy += 35; } });
+          ctx.restore(); cy += 14;
         }
-        if (salafText.trim()) {
+        if (salafText.trim() && cy + 40 < botLimit) {
           ctx.save();
-          ctx.fillStyle = acc2; ctx.font = "800 24px 'IBM Plex Sans Arabic', sans-serif";
+          ctx.fillStyle = acc2; ctx.font = "800 23px 'IBM Plex Sans Arabic', sans-serif";
           ctx.textAlign = "right"; ctx.direction = "rtl";
           ctx.fillText(isHadith ? "✨ من فوائد العلماء:" : "💎 من تدبّر السلف:", rEdge, cy);
-          cy += 38;
-          ctx.fillStyle = pal.text; ctx.font = "700 27px 'Amiri', serif";
-          wrapPlainLines(ctx, salafText, innerW).slice(0, 4).forEach((ln) => { ctx.fillText(ln, rEdge, cy); cy += 40; });
+          cy += 34;
+          ctx.fillStyle = pal.text; ctx.font = "700 26px 'Amiri', serif";
+          wrapPlainLines(ctx, salafText, innerW).slice(0, 3).forEach((ln) => { if (cy < botLimit) { ctx.fillText(ln, rEdge, cy); cy += 37; } });
           ctx.restore();
         }
       }
-
-      // التوقيع بالأسفل
       ctx.save();
-      ctx.fillStyle = effMuted; ctx.font = "600 23px 'IBM Plex Sans Arabic', sans-serif";
+      ctx.fillStyle = effMuted; ctx.font = "600 22px 'IBM Plex Sans Arabic', sans-serif";
       ctx.textAlign = "center"; ctx.direction = "rtl";
       ctx.fillText([brandText.trim(), hijriStr].filter(Boolean).join("  •  "), W / 2, H - pad + 4);
       ctx.restore();
 
-    // ==================== 4) ورقة مفكّرة وخط يد (Aesthetic Ruled Notebook Paper) ====================
+    // ==================== 4) ورقة مفكّرة ====================
     } else if (layoutId === "notebook_paper") {
       const nBg = pal.dark ? "#1b1d22" : "#fdf9f0";
       const nLine = pal.dark ? "rgba(255,255,255,0.08)" : "rgba(180,145,95,0.22)";
       const nTxt = pal.dark ? "#f5f1e6" : "#24190e";
       const nMuted = pal.dark ? "#a8a29e" : "#6b5a48";
       ctx.fillStyle = nBg; ctx.fillRect(0, 0, W, H);
-
-      // سطور المفكرة الأفقية + خط الهامش الأحمر/الذهبي العمودي
-      const step = 64;
       ctx.strokeStyle = nLine; ctx.lineWidth = 2;
-      for (let y = 140; y < H - 80; y += step) {
-        ctx.beginPath(); ctx.moveTo(54, y); ctx.lineTo(W - 54, y); ctx.stroke();
-      }
-      ctx.strokeStyle = pal.dark ? "rgba(230,198,124,0.28)" : "rgba(217,119,6,0.32)";
-      ctx.lineWidth = 3;
+      for (let y = 140; y < H - 80; y += 64) { ctx.beginPath(); ctx.moveTo(54, y); ctx.lineTo(W - 54, y); ctx.stroke(); }
+      ctx.strokeStyle = pal.dark ? "rgba(230,198,124,0.28)" : "rgba(217,119,6,0.32)"; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(W - 110, 60); ctx.lineTo(W - 110, H - 60); ctx.stroke();
+      ctx.save(); ctx.translate(W / 2, 54); ctx.rotate(-0.03); ctx.fillStyle = acc; ctx.globalAlpha = 0.28; ctx.fillRect(-130, -24, 260, 48); ctx.restore();
 
-      // شريط لاصق علوي (Washi Tape) جمالي
-      ctx.save();
-      ctx.translate(W / 2, 54);
-      ctx.rotate(-0.03);
-      ctx.fillStyle = acc; ctx.globalAlpha = 0.28;
-      ctx.fillRect(-130, -24, 260, 48);
-      ctx.restore();
-
-      const rX = W - 145;
-      const maxTW = W - 230;
-      if (badgeText) {
-        ctx.save();
-        ctx.fillStyle = acc; ctx.font = "800 30px 'Aref Ruqaa', 'Amiri', serif";
-        ctx.textAlign = "right"; ctx.direction = "rtl";
-        ctx.fillText("✦ " + badgeText, rX, 126);
-        ctx.restore();
-      }
-      if (hijriStr) {
-        ctx.save();
-        ctx.fillStyle = nMuted; ctx.font = "600 22px 'IBM Plex Sans Arabic', sans-serif";
-        ctx.textAlign = "left";
-        ctx.fillText(hijriStr, 72, 126);
-        ctx.restore();
-      }
-
-      const fit = fitMainText(maxTW, H * 0.42, isStory ? 62 : 52);
+      const rX = W - 145, maxTW = W - 230;
+      if (badgeText) { ctx.save(); ctx.fillStyle = acc; ctx.font = "800 30px 'Aref Ruqaa', 'Amiri', serif"; ctx.textAlign = "right"; ctx.direction = "rtl"; ctx.fillText("✦ " + badgeText, rX, 126); ctx.restore(); }
+      if (hijriStr) { ctx.save(); ctx.fillStyle = nMuted; ctx.font = "600 22px 'IBM Plex Sans Arabic', sans-serif"; ctx.textAlign = "left"; ctx.fillText(hijriStr, 72, 126); ctx.restore(); }
+      const fit = fitMainText(maxTW, H * 0.40, isStory ? 60 : 50);
       ctx.font = "700 " + fit.sz + "px " + fontStack;
-      let curY = 230;
+      let curY = 225;
       drawRichRtlLines(ctx, fit.lines, rX, curY, fit.lh, "right", nTxt, acc, "rgba(234,179,8,0.18)");
-      curY += fit.lines.length * fit.lh + 28;
-
+      curY += fit.lines.length * fit.lh + 26;
       if (subText.trim()) {
-        ctx.save();
-        ctx.fillStyle = nMuted; ctx.font = "500 27px 'IBM Plex Sans Arabic', sans-serif";
-        ctx.textAlign = "right"; ctx.direction = "rtl";
-        wrapPlainLines(ctx, subText, maxTW).slice(0, 4).forEach((ln) => { ctx.fillText(ln, rX, curY); curY += 42; });
-        ctx.restore();
-        curY += 18;
+        ctx.save(); ctx.fillStyle = nMuted; ctx.font = "500 26px 'IBM Plex Sans Arabic', sans-serif"; ctx.textAlign = "right"; ctx.direction = "rtl";
+        wrapPlainLines(ctx, subText, maxTW).slice(0, 3).forEach((ln) => { if (curY < H - 150) { ctx.fillText(ln, rX, curY); curY += 40; } });
+        ctx.restore(); curY += 16;
       }
       if (salafText.trim()) {
-        ctx.save();
-        ctx.fillStyle = acc; ctx.font = "700 28px 'Amiri', serif";
-        ctx.textAlign = "right"; ctx.direction = "rtl";
-        wrapPlainLines(ctx, "« " + salafText + " »", maxTW).slice(0, 4).forEach((ln) => { ctx.fillText(ln, rX, curY); curY += 42; });
+        ctx.save(); ctx.fillStyle = acc; ctx.font = "700 27px 'Amiri', serif"; ctx.textAlign = "right"; ctx.direction = "rtl";
+        wrapPlainLines(ctx, "« " + salafText + " »", maxTW).slice(0, 3).forEach((ln) => { if (curY < H - 120) { ctx.fillText(ln, rX, curY); curY += 40; } });
         ctx.restore();
       }
+      ctx.save(); ctx.fillStyle = acc; ctx.font = "800 25px 'IBM Plex Sans Arabic', sans-serif"; ctx.textAlign = "right"; ctx.direction = "rtl"; ctx.fillText(sourceText.trim(), rX, H - 68);
+      ctx.fillStyle = nMuted; ctx.textAlign = "left"; ctx.fillText(brandText.trim(), 72, H - 68); ctx.restore();
 
-      ctx.save();
-      ctx.fillStyle = acc; ctx.font = "800 26px 'IBM Plex Sans Arabic', sans-serif";
-      ctx.textAlign = "right"; ctx.direction = "rtl";
-      ctx.fillText(sourceText.trim(), rX, H - 72);
-      ctx.fillStyle = nMuted; ctx.textAlign = "left";
-      ctx.fillText(brandText.trim(), 72, H - 72);
-      ctx.restore();
-
-    // ==================== 5) مجلة واقتباس عصري (Editorial) ====================
+    // ==================== 5) مجلة واقتباس ====================
     } else if (layoutId === "editorial") {
       const pad = Math.round(Math.min(W, H) * 0.08);
-      ctx.fillStyle = effAcc;
-      ctx.fillRect(W - pad, pad, 10, H - pad * 2);
-
-      ctx.save();
-      ctx.fillStyle = effAcc; ctx.globalAlpha = 0.12;
-      ctx.font = "700 " + (isStory ? 320 : 240) + "px 'Amiri', serif";
-      ctx.textAlign = "left";
-      ctx.fillText("“", pad, pad + (isStory ? 240 : 190));
-      ctx.restore();
-
-      const rightEdge = W - pad - 44;
+      ctx.fillStyle = effAcc; ctx.fillRect(W - pad, pad, 10, H - pad * 2);
+      ctx.save(); ctx.fillStyle = effAcc; ctx.globalAlpha = 0.12; ctx.font = "700 " + (isStory ? 310 : 230) + "px 'Amiri', serif"; ctx.textAlign = "left"; ctx.fillText("“", pad, pad + (isStory ? 230 : 185)); ctx.restore();
+      const rightEdge = W - pad - 42;
       if (badgeText) {
-        ctx.save();
-        ctx.font = "800 26px 'IBM Plex Sans Arabic', sans-serif";
-        const bw = ctx.measureText(badgeText).width + 44;
-        ctx.fillStyle = effAcc;
-        ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(rightEdge - bw, pad + 8, bw, 48, 999);
-        else ctx.rect(rightEdge - bw, pad + 8, bw, 48);
-        ctx.fill();
-        ctx.fillStyle = pal.dark || hasFullPhoto ? "#061b14" : "#ffffff";
-        ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText(badgeText, rightEdge - bw / 2, pad + 33);
-        ctx.restore();
+        ctx.save(); ctx.font = "800 26px 'IBM Plex Sans Arabic', sans-serif"; const bw = ctx.measureText(badgeText).width + 42; ctx.fillStyle = effAcc;
+        ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(rightEdge - bw, pad + 8, bw, 46, 999); else ctx.rect(rightEdge - bw, pad + 8, bw, 46); ctx.fill();
+        ctx.fillStyle = pal.dark || hasFullPhoto ? "#061b14" : "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(badgeText, rightEdge - bw / 2, pad + 32); ctx.restore();
       }
-      if (hijriStr) {
-        ctx.save(); ctx.fillStyle = effMuted; ctx.font = "600 23px 'IBM Plex Sans Arabic', sans-serif";
-        ctx.textAlign = "left"; ctx.textBaseline = "middle";
-        ctx.fillText(hijriStr, pad, pad + 33); ctx.restore();
-      }
-
-      const maxTW = W - pad * 2 - 70;
-      const fit = fitMainText(maxTW, H * 0.40, isStory ? 66 : 56);
+      if (hijriStr) { ctx.save(); ctx.fillStyle = effMuted; ctx.font = "600 22px 'IBM Plex Sans Arabic', sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(hijriStr, pad, pad + 32); ctx.restore(); }
+      const maxTW = W - pad * 2 - 68;
+      const fit = fitMainText(maxTW, H * 0.38, isStory ? 64 : 54);
       ctx.font = "700 " + fit.sz + "px " + fontStack;
-      const startY = H * 0.36 - (fit.lines.length * fit.lh) / 2;
+      const startY = H * 0.35 - (fit.lines.length * fit.lh) / 2;
       drawRichRtlLines(ctx, fit.lines, rightEdge, startY, fit.lh, "right", effText, effAcc, "rgba(224,190,116,0.18)");
-
       let curY = startY + fit.lines.length * fit.lh + 22;
       if (subText.trim()) {
-        ctx.save(); ctx.font = "500 26px 'IBM Plex Sans Arabic', sans-serif"; ctx.fillStyle = effMuted;
-        ctx.textAlign = "right"; ctx.direction = "rtl";
-        wrapPlainLines(ctx, subText, maxTW).slice(0, 3).forEach((ln) => { ctx.fillText(ln, rightEdge, curY); curY += 38; });
-        ctx.restore(); curY += 14;
+        ctx.save(); ctx.font = "500 25px 'IBM Plex Sans Arabic', sans-serif"; ctx.fillStyle = effMuted; ctx.textAlign = "right"; ctx.direction = "rtl";
+        wrapPlainLines(ctx, subText, maxTW).slice(0, 3).forEach((ln) => { if (curY < H - pad - 110) { ctx.fillText(ln, rightEdge, curY); curY += 36; } });
+        ctx.restore(); curY += 12;
       }
       if (salafText.trim()) {
-        ctx.save(); ctx.font = "700 26px 'Amiri', serif"; ctx.fillStyle = effAcc;
-        ctx.textAlign = "right"; ctx.direction = "rtl";
-        wrapPlainLines(ctx, salafText, maxTW).slice(0, 3).forEach((ln) => { ctx.fillText(ln, rightEdge, curY); curY += 38; });
+        ctx.save(); ctx.font = "700 26px 'Amiri', serif"; ctx.fillStyle = effAcc; ctx.textAlign = "right"; ctx.direction = "rtl";
+        wrapPlainLines(ctx, salafText, maxTW).slice(0, 3).forEach((ln) => { if (curY < H - pad - 96) { ctx.fillText(ln, rightEdge, curY); curY += 37; } });
         ctx.restore();
       }
+      const footY = H - pad - 40;
+      ctx.strokeStyle = effAcc; ctx.globalAlpha = 0.35; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(pad, footY - 40); ctx.lineTo(rightEdge, footY - 40); ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.save(); ctx.fillStyle = effAcc; ctx.font = "800 27px 'IBM Plex Sans Arabic', sans-serif"; ctx.textAlign = "right"; ctx.direction = "rtl"; ctx.fillText(sourceText.trim(), rightEdge, footY);
+      ctx.fillStyle = effMuted; ctx.font = "600 22px 'IBM Plex Sans Arabic', sans-serif"; ctx.textAlign = "left"; ctx.fillText(brandText.trim(), pad + (customLogoImg ? 68 : 0), footY); ctx.restore();
+      if (customLogoImg) drawCircularAvatar(ctx, customLogoImg, pad + 26, footY - 6, 25, effAcc, "ت");
 
-      const footY = H - pad - 42;
-      ctx.strokeStyle = effAcc; ctx.globalAlpha = 0.35; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(pad, footY - 42); ctx.lineTo(rightEdge, footY - 42); ctx.stroke();
-      ctx.globalAlpha = 1;
-      ctx.save(); ctx.fillStyle = effAcc; ctx.font = "800 28px 'IBM Plex Sans Arabic', sans-serif";
-      ctx.textAlign = "right"; ctx.direction = "rtl"; ctx.fillText(sourceText.trim(), rightEdge, footY);
-      ctx.fillStyle = effMuted; ctx.font = "600 23px 'IBM Plex Sans Arabic', sans-serif";
-      ctx.textAlign = "left"; ctx.fillText(brandText.trim(), pad + (customLogoImg ? 70 : 0), footY); ctx.restore();
-      if (customLogoImg) drawCircularAvatar(ctx, customLogoImg, pad + 28, footY - 6, 26, effAcc, "ت");
-
-    // ==================== 6) صفحة مصحف مذهّبة (Mushaf Folio) ====================
+    // ==================== 6) مصحف مذهّب ====================
     } else if (layoutId === "mushaf") {
       const mPad = Math.round(Math.min(W, H) * 0.055);
-      ctx.save();
-      ctx.strokeStyle = effAcc; ctx.lineWidth = 10; ctx.strokeRect(mPad, mPad, W - mPad * 2, H - mPad * 2);
+      ctx.save(); ctx.strokeStyle = effAcc; ctx.lineWidth = 10; ctx.strokeRect(mPad, mPad, W - mPad * 2, H - mPad * 2);
       ctx.lineWidth = 2.5; ctx.strokeRect(mPad + 18, mPad + 18, W - (mPad + 18) * 2, H - (mPad + 18) * 2);
-      ctx.setLineDash([8, 8]); ctx.globalAlpha = 0.65; ctx.strokeRect(mPad + 30, mPad + 30, W - (mPad + 30) * 2, H - (mPad + 30) * 2);
-      ctx.restore();
-
-      const headY = mPad + 84;
-      const cartW = Math.min(W - mPad * 2 - 120, 620);
-      ctx.save();
-      ctx.fillStyle = pal.dark || hasFullPhoto ? "rgba(230,198,124,0.16)" : "rgba(138,90,20,0.12)";
-      ctx.strokeStyle = effAcc; ctx.lineWidth = 3;
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect((W - cartW) / 2, headY - 36, cartW, 72, 36);
-      else ctx.rect((W - cartW) / 2, headY - 36, cartW, 72);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = effAcc; ctx.font = "700 34px 'Amiri', serif";
-      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.direction = "rtl";
-      ctx.fillText("✦  " + (sourceText.trim() || badgeText || "القرآن الكريم") + "  ✦", W / 2, headY + 2);
-      ctx.restore();
-
+      ctx.setLineDash([8, 8]); ctx.globalAlpha = 0.65; ctx.strokeRect(mPad + 30, mPad + 30, W - (mPad + 30) * 2, H - (mPad + 30) * 2); ctx.restore();
+      const headY = mPad + 82, cartW = Math.min(W - mPad * 2 - 120, 620);
+      ctx.save(); ctx.fillStyle = pal.dark || hasFullPhoto ? "rgba(230,198,124,0.16)" : "rgba(138,90,20,0.12)"; ctx.strokeStyle = effAcc; ctx.lineWidth = 3;
+      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect((W - cartW) / 2, headY - 35, cartW, 70, 35); else ctx.rect((W - cartW) / 2, headY - 35, cartW, 70); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = effAcc; ctx.font = "700 33px 'Amiri', serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.direction = "rtl";
+      ctx.fillText("✦  " + (sourceText.trim() || badgeText || "القرآن الكريم") + "  ✦", W / 2, headY + 2); ctx.restore();
       const maxTW = W - mPad * 2 - 140;
-      const fit = fitMainText(maxTW, H * 0.40, isStory ? 68 : 54);
-      const startY = H * 0.42 - (fit.lines.length * fit.lh) / 2;
-      ctx.save(); ctx.strokeStyle = effAcc; ctx.globalAlpha = 0.12; ctx.lineWidth = 1.5;
-      for (let i = 0; i < fit.lines.length; i++) {
-        const ly = startY + i * fit.lh + fit.lh * 0.48;
-        ctx.beginPath(); ctx.moveTo(mPad + 70, ly); ctx.lineTo(W - mPad - 70, ly); ctx.stroke();
-      }
-      ctx.restore();
+      const fit = fitMainText(maxTW, H * 0.38, isStory ? 66 : 52);
+      const startY = H * 0.40 - (fit.lines.length * fit.lh) / 2;
       ctx.font = "700 " + fit.sz + "px " + fontStack;
       drawRichRtlLines(ctx, fit.lines, W / 2, startY, fit.lh, "center", effText, effAcc, "");
-
-      let sy = startY + fit.lines.length * fit.lh + 36;
+      let sy = startY + fit.lines.length * fit.lh + 34;
       if (subText.trim()) {
-        ctx.save(); ctx.fillStyle = effMuted; ctx.font = "500 25px 'IBM Plex Sans Arabic', sans-serif";
-        ctx.textAlign = "center"; ctx.direction = "rtl";
-        wrapPlainLines(ctx, subText, maxTW).slice(0, 3).forEach((ln) => { ctx.fillText(ln, W / 2, sy); sy += 36; });
+        ctx.save(); ctx.fillStyle = effMuted; ctx.font = "500 24px 'IBM Plex Sans Arabic', sans-serif"; ctx.textAlign = "center"; ctx.direction = "rtl";
+        wrapPlainLines(ctx, subText, maxTW).slice(0, 3).forEach((ln) => { if (sy < H - mPad - 110) { ctx.fillText(ln, W / 2, sy); sy += 35; } });
         ctx.restore(); sy += 12;
       }
       if (salafText.trim()) {
-        ctx.save(); ctx.fillStyle = effAcc; ctx.font = "700 26px 'Amiri', serif";
-        ctx.textAlign = "center"; ctx.direction = "rtl";
-        wrapPlainLines(ctx, salafText, maxTW).slice(0, 3).forEach((ln) => { ctx.fillText(ln, W / 2, sy); sy += 38; });
+        ctx.save(); ctx.fillStyle = effAcc; ctx.font = "700 25px 'Amiri', serif"; ctx.textAlign = "center"; ctx.direction = "rtl";
+        wrapPlainLines(ctx, salafText, maxTW).slice(0, 3).forEach((ln) => { if (sy < H - mPad - 96) { ctx.fillText(ln, W / 2, sy); sy += 36; } });
         ctx.restore();
       }
+      ctx.save(); ctx.fillStyle = effAcc; ctx.font = "700 23px 'IBM Plex Sans Arabic', sans-serif"; ctx.textAlign = "center"; ctx.direction = "rtl";
+      ctx.fillText([brandText.trim(), hijriStr].filter(Boolean).join("  •  "), W / 2, H - mPad - 56); ctx.restore();
 
-      ctx.save(); ctx.fillStyle = effAcc; ctx.font = "700 24px 'IBM Plex Sans Arabic', sans-serif";
-      ctx.textAlign = "center"; ctx.direction = "rtl";
-      ctx.fillText([brandText.trim(), hijriStr].filter(Boolean).join("  •  "), W / 2, H - mPad - 58);
-      ctx.restore();
-
-    // ==================== 7) صورة علوية مقسومة + نص (Split Photo) ====================
+    // ==================== 7) صورة علوية + نص ====================
     } else if (layoutId === "split_photo") {
-      const splitH = Math.round(H * 0.38);
-      if (customBgImg) {
-        drawCoverImage(ctx, customBgImg, 0, 0, W, splitH + 40);
-        ctx.fillStyle = "rgba(5,18,13,0.28)"; ctx.fillRect(0, 0, W, splitH + 40);
-      } else {
-        const sky = ctx.createLinearGradient(0, 0, 0, splitH);
-        sky.addColorStop(0, pal.dark ? "#0b2e22" : pal.accent);
-        sky.addColorStop(1, pal.dark ? "#1b4332" : pal.accent2);
+      const splitH = Math.round(H * 0.37);
+      if (customBgImg) { drawCoverImage(ctx, customBgImg, 0, 0, W, splitH + 40); ctx.fillStyle = "rgba(5,18,13,0.28)"; ctx.fillRect(0, 0, W, splitH + 40); }
+      else {
+        const sky = ctx.createLinearGradient(0, 0, 0, splitH); sky.addColorStop(0, pal.dark ? "#0b2e22" : pal.accent); sky.addColorStop(1, pal.dark ? "#1b4332" : pal.accent2);
         ctx.fillStyle = sky; ctx.fillRect(0, 0, W, splitH + 40);
-        drawCrescentArt(ctx, W * 0.22, splitH * 0.36, 48, "rgba(255,244,210,0.88)");
-        drawIslamicStarGeo(ctx, W * 0.82, splitH * 0.35, 120, "#ffffff", 0.14);
+        drawCrescentArt(ctx, W * 0.22, splitH * 0.36, 46, "rgba(255,244,210,0.88)");
+        drawIslamicStarGeo(ctx, W * 0.82, splitH * 0.35, 115, "#ffffff", 0.14);
       }
-      ctx.save(); ctx.fillStyle = pal.card;
-      ctx.beginPath(); ctx.moveTo(0, splitH + 28); ctx.quadraticCurveTo(W / 2, splitH - 60, W, splitH + 28);
-      ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill(); ctx.restore();
-
+      ctx.save(); ctx.fillStyle = pal.card; ctx.beginPath(); ctx.moveTo(0, splitH + 28); ctx.quadraticCurveTo(W / 2, splitH - 58, W, splitH + 28); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill(); ctx.restore();
       if (badgeText) {
-        ctx.save(); ctx.font = "800 26px 'IBM Plex Sans Arabic', sans-serif";
-        const bw = ctx.measureText(badgeText).width + 52;
-        ctx.fillStyle = acc;
-        ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect((W - bw) / 2, splitH - 42, bw, 50, 999);
-        else ctx.rect((W - bw) / 2, splitH - 42, bw, 50);
-        ctx.fill();
-        ctx.fillStyle = pal.dark ? "#061b14" : "#ffffff";
-        ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText(badgeText, W / 2, splitH - 16); ctx.restore();
+        ctx.save(); ctx.font = "800 25px 'IBM Plex Sans Arabic', sans-serif"; const bw = ctx.measureText(badgeText).width + 50; ctx.fillStyle = acc;
+        ctx.beginPath(); if (ctx.roundRect) ctx.roundRect((W - bw) / 2, splitH - 40, bw, 48, 999); else ctx.rect((W - bw) / 2, splitH - 40, bw, 48); ctx.fill();
+        ctx.fillStyle = pal.dark ? "#061b14" : "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(badgeText, W / 2, splitH - 15); ctx.restore();
       }
-      const bodyTop = splitH + 54;
-      const maxTW = W - 140;
-      const fit = fitMainText(maxTW, (H - bodyTop) * 0.48, isStory ? 60 : 48);
+      const maxTW = W - 130;
+      const fit = fitMainText(maxTW, (H - splitH - 140) * 0.48, isStory ? 58 : 46);
       ctx.font = "700 " + fit.sz + "px " + fontStack;
-      const sY = bodyTop + 36;
+      const sY = splitH + 88;
       drawRichRtlLines(ctx, fit.lines, W / 2, sY, fit.lh, "center", pal.text, acc, "");
       let sy = sY + fit.lines.length * fit.lh + 22;
       if (subText.trim()) {
-        ctx.save(); ctx.fillStyle = pal.muted; ctx.font = "500 24px 'IBM Plex Sans Arabic', sans-serif";
-        ctx.textAlign = "center"; ctx.direction = "rtl";
-        wrapPlainLines(ctx, subText, maxTW).slice(0, 3).forEach((ln) => { ctx.fillText(ln, W / 2, sy); sy += 34; });
+        ctx.save(); ctx.fillStyle = pal.muted; ctx.font = "500 23px 'IBM Plex Sans Arabic', sans-serif"; ctx.textAlign = "center"; ctx.direction = "rtl";
+        wrapPlainLines(ctx, subText, maxTW).slice(0, 3).forEach((ln) => { if (sy < H - 110) { ctx.fillText(ln, W / 2, sy); sy += 33; } });
         ctx.restore(); sy += 10;
       }
       if (salafText.trim()) {
-        ctx.save(); ctx.fillStyle = acc; ctx.font = "700 25px 'Amiri', serif";
-        ctx.textAlign = "center"; ctx.direction = "rtl";
-        wrapPlainLines(ctx, salafText, maxTW).slice(0, 2).forEach((ln) => { ctx.fillText(ln, W / 2, sy); sy += 36; });
+        ctx.save(); ctx.fillStyle = acc; ctx.font = "700 24px 'Amiri', serif"; ctx.textAlign = "center"; ctx.direction = "rtl";
+        wrapPlainLines(ctx, salafText, maxTW).slice(0, 2).forEach((ln) => { if (sy < H - 95) { ctx.fillText(ln, W / 2, sy); sy += 35; } });
         ctx.restore();
       }
-      ctx.save(); ctx.fillStyle = acc; ctx.font = "800 26px 'IBM Plex Sans Arabic', sans-serif";
-      ctx.textAlign = "center"; ctx.direction = "rtl";
-      ctx.fillText([sourceText.trim(), brandText.trim()].filter(Boolean).join("  •  "), W / 2, H - 52); ctx.restore();
+      ctx.save(); ctx.fillStyle = acc; ctx.font = "800 25px 'IBM Plex Sans Arabic', sans-serif"; ctx.textAlign = "center"; ctx.direction = "rtl";
+      ctx.fillText([sourceText.trim(), brandText.trim()].filter(Boolean).join("  •  "), W / 2, H - 48); ctx.restore();
 
-    // ==================== 8) تهنئة ومناسبات وهلال (Occasion) ====================
+    // ==================== 8) تهنئة وهلال ====================
     } else if (layoutId === "occasion") {
-      const pad = 60;
+      const pad = 58;
       ctx.save(); ctx.strokeStyle = effAcc; ctx.lineWidth = 5; ctx.globalAlpha = 0.78;
-      const aw = W - pad * 2, ah = H - pad * 2, rTop = Math.min(aw / 2, isWide ? 240 : 420);
+      const aw = W - pad * 2, ah = H - pad * 2, rTop = Math.min(aw / 2, isWide ? 240 : 410);
       ctx.beginPath(); ctx.moveTo(pad, pad + ah); ctx.lineTo(pad, pad + rTop);
       ctx.quadraticCurveTo(pad, pad, W / 2, pad); ctx.quadraticCurveTo(pad + aw, pad, pad + aw, pad + rTop);
       ctx.lineTo(pad + aw, pad + ah); ctx.closePath(); ctx.stroke(); ctx.restore();
-      drawCrescentArt(ctx, W / 2, pad + (isStory ? 180 : 128), isStory ? 62 : 48, effAcc);
-
+      drawCrescentArt(ctx, W / 2, pad + (isStory ? 175 : 124), isStory ? 60 : 46, effAcc);
       if (badgeText) {
-        ctx.save(); ctx.fillStyle = effAcc; ctx.font = "700 " + (isStory ? 60 : 46) + "px 'Aref Ruqaa', 'Amiri', serif";
-        ctx.textAlign = "center"; ctx.direction = "rtl";
-        ctx.fillText(badgeText, W / 2, pad + (isStory ? 305 : 225)); ctx.restore();
+        ctx.save(); ctx.fillStyle = effAcc; ctx.font = "700 " + (isStory ? 58 : 44) + "px 'Aref Ruqaa', 'Amiri', serif";
+        ctx.textAlign = "center"; ctx.direction = "rtl"; ctx.fillText(badgeText, W / 2, pad + (isStory ? 295 : 218)); ctx.restore();
       }
-      const maxTW = W - pad * 2 - 120;
-      const fit = fitMainText(maxTW, H * 0.38, isStory ? 60 : 48);
+      const maxTW = W - pad * 2 - 115;
+      const fit = fitMainText(maxTW, H * 0.36, isStory ? 58 : 46);
       ctx.font = "700 " + fit.sz + "px " + fontStack;
       const startY = H * 0.52 - (fit.lines.length * fit.lh) / 2;
       drawRichRtlLines(ctx, fit.lines, W / 2, startY, fit.lh, "center", effText, effAcc, "");
       if (subText.trim()) {
-        let sy = startY + fit.lines.length * fit.lh + 26;
-        ctx.save(); ctx.fillStyle = effMuted; ctx.font = "600 26px 'IBM Plex Sans Arabic', sans-serif";
-        ctx.textAlign = "center"; ctx.direction = "rtl";
-        wrapPlainLines(ctx, subText, maxTW).slice(0, 3).forEach((ln) => { ctx.fillText(ln, W / 2, sy); sy += 38; });
+        let sy = startY + fit.lines.length * fit.lh + 24;
+        ctx.save(); ctx.fillStyle = effMuted; ctx.font = "600 25px 'IBM Plex Sans Arabic', sans-serif"; ctx.textAlign = "center"; ctx.direction = "rtl";
+        wrapPlainLines(ctx, subText, maxTW).slice(0, 3).forEach((ln) => { if (sy < H - pad - 96) { ctx.fillText(ln, W / 2, sy); sy += 36; } });
         ctx.restore();
       }
-      ctx.save(); ctx.fillStyle = effAcc; ctx.font = "800 28px 'IBM Plex Sans Arabic', sans-serif";
-      ctx.textAlign = "center"; ctx.direction = "rtl";
-      ctx.fillText([sourceText.trim(), brandText.trim()].filter(Boolean).join("  ✦  "), W / 2, H - pad - 54); ctx.restore();
+      ctx.save(); ctx.fillStyle = effAcc; ctx.font = "800 27px 'IBM Plex Sans Arabic', sans-serif"; ctx.textAlign = "center"; ctx.direction = "rtl";
+      ctx.fillText([sourceText.trim(), brandText.trim()].filter(Boolean).join("  ✦  "), W / 2, H - pad - 50); ctx.restore();
 
-    // ==================== 9) تدرج مائي + زجاجي (Mesh Glass) ====================
+    // ==================== 9) تدرج وزجاجي ====================
     } else if (layoutId === "mesh_glass") {
       const gw = Math.round(W * 0.86), gh = Math.round(H * (isStory ? 0.72 : 0.80));
       const gx = (W - gw) / 2, gy = (H - gh) / 2;
       ctx.save();
       ctx.fillStyle = (pal.dark || hasFullPhoto) ? "rgba(10, 28, 22, 0.58)" : "rgba(255, 255, 255, 0.72)";
       ctx.strokeStyle = (pal.dark || hasFullPhoto) ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.9)";
-      ctx.lineWidth = 4; ctx.shadowColor = "rgba(0,0,0,0.22)"; ctx.shadowBlur = 45;
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(gx, gy, gw, gh, 44);
-      else ctx.rect(gx, gy, gw, gh);
+      ctx.lineWidth = 4;
+      if (!fastPreview) { ctx.shadowColor = "rgba(0,0,0,0.22)"; ctx.shadowBlur = 40; }
+      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(gx, gy, gw, gh, 42); else ctx.rect(gx, gy, gw, gh);
       ctx.fill(); ctx.stroke(); ctx.restore();
-
       if (badgeText) {
-        ctx.save(); ctx.font = "800 26px 'IBM Plex Sans Arabic', sans-serif";
-        const bw = ctx.measureText(badgeText).width + 48;
-        ctx.fillStyle = effAcc;
-        ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect((W - bw) / 2, gy + 48, bw, 48, 999);
-        else ctx.rect((W - bw) / 2, gy + 48, bw, 48);
-        ctx.fill();
-        ctx.fillStyle = pal.dark || hasFullPhoto ? "#061b14" : "#ffffff";
-        ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText(badgeText, W / 2, gy + 73); ctx.restore();
+        ctx.save(); ctx.font = "800 25px 'IBM Plex Sans Arabic', sans-serif"; const bw = ctx.measureText(badgeText).width + 46; ctx.fillStyle = effAcc;
+        ctx.beginPath(); if (ctx.roundRect) ctx.roundRect((W - bw) / 2, gy + 44, bw, 46, 999); else ctx.rect((W - bw) / 2, gy + 44, bw, 46); ctx.fill();
+        ctx.fillStyle = pal.dark || hasFullPhoto ? "#061b14" : "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(badgeText, W / 2, gy + 68); ctx.restore();
       }
-      const maxTW = gw - 110;
-      const fit = fitMainText(maxTW, gh * 0.42, isStory ? 62 : 50);
+      const maxTW = gw - 105;
+      const fit = fitMainText(maxTW, gh * 0.40, isStory ? 60 : 48);
       ctx.font = "700 " + fit.sz + "px " + fontStack;
-      const startY = gy + 150;
+      const startY = gy + 146;
       drawRichRtlLines(ctx, fit.lines, W / 2, startY, fit.lh, "center", effText, effAcc, "rgba(224,190,116,0.16)");
       let sy = startY + fit.lines.length * fit.lh + 22;
       if (subText.trim()) {
-        ctx.save(); ctx.fillStyle = effMuted; ctx.font = "500 25px 'IBM Plex Sans Arabic', sans-serif";
-        ctx.textAlign = "center"; ctx.direction = "rtl";
-        wrapPlainLines(ctx, subText, maxTW).slice(0, 3).forEach((ln) => { ctx.fillText(ln, W / 2, sy); sy += 36; });
+        ctx.save(); ctx.fillStyle = effMuted; ctx.font = "500 24px 'IBM Plex Sans Arabic', sans-serif"; ctx.textAlign = "center"; ctx.direction = "rtl";
+        wrapPlainLines(ctx, subText, maxTW).slice(0, 3).forEach((ln) => { if (sy < gy + gh - 140) { ctx.fillText(ln, W / 2, sy); sy += 35; } });
         ctx.restore(); sy += 12;
       }
       if (salafText.trim()) {
-        ctx.save(); ctx.fillStyle = effAcc; ctx.font = "700 26px 'Amiri', serif";
-        ctx.textAlign = "center"; ctx.direction = "rtl";
-        wrapPlainLines(ctx, salafText, maxTW).slice(0, 3).forEach((ln) => { ctx.fillText(ln, W / 2, sy); sy += 38; });
+        ctx.save(); ctx.fillStyle = effAcc; ctx.font = "700 25px 'Amiri', serif"; ctx.textAlign = "center"; ctx.direction = "rtl";
+        wrapPlainLines(ctx, salafText, maxTW).slice(0, 3).forEach((ln) => { if (sy < gy + gh - 120) { ctx.fillText(ln, W / 2, sy); sy += 36; } });
         ctx.restore();
       }
-      ctx.save(); ctx.fillStyle = effAcc; ctx.font = "800 26px 'IBM Plex Sans Arabic', sans-serif";
-      ctx.textAlign = "center"; ctx.direction = "rtl"; ctx.fillText(sourceText.trim(), W / 2, gy + gh - 86);
-      ctx.fillStyle = effMuted; ctx.font = "600 22px 'IBM Plex Sans Arabic', sans-serif";
-      ctx.fillText([brandText.trim(), hijriStr].filter(Boolean).join("  •  "), W / 2, gy + gh - 40); ctx.restore();
+      ctx.save(); ctx.fillStyle = effAcc; ctx.font = "800 25px 'IBM Plex Sans Arabic', sans-serif"; ctx.textAlign = "center"; ctx.direction = "rtl"; ctx.fillText(sourceText.trim(), W / 2, gy + gh - 84);
+      ctx.fillStyle = effMuted; ctx.font = "600 21px 'IBM Plex Sans Arabic', sans-serif"; ctx.fillText([brandText.trim(), hijriStr].filter(Boolean).join("  •  "), W / 2, gy + gh - 38); ctx.restore();
 
-    // ==================== 10) صدقة جارية ودعاء لمتوفى (Memorial) ====================
+    // ==================== 10) صدقة جارية ====================
     } else {
-      const pad = 64;
-      ctx.save(); ctx.strokeStyle = effAcc; ctx.lineWidth = 4; ctx.globalAlpha = 0.65;
-      ctx.strokeRect(pad, pad, W - pad * 2, H - pad * 2);
-      ctx.lineWidth = 1.5; ctx.globalAlpha = 0.3; ctx.strokeRect(pad + 18, pad + 18, W - (pad + 18) * 2, H - (pad + 18) * 2);
-      ctx.restore();
-      ctx.save(); ctx.fillStyle = effAcc; ctx.font = "700 " + (isStory ? 44 : 36) + "px 'Amiri', serif";
-      ctx.textAlign = "center"; ctx.direction = "rtl";
-      ctx.fillText("🕊️  " + (badgeText || "صدقة جارية عن روح") + "  🕊️", W / 2, pad + (isStory ? 130 : 92)); ctx.restore();
-      ctx.strokeStyle = effAcc; ctx.globalAlpha = 0.5; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(W * 0.28, pad + (isStory ? 176 : 130)); ctx.lineTo(W * 0.72, pad + (isStory ? 176 : 130)); ctx.stroke();
-      ctx.globalAlpha = 1;
-
-      const maxTW = W - pad * 2 - 110;
-      const fit = fitMainText(maxTW, H * 0.44, isStory ? 62 : 50);
+      const pad = 62;
+      ctx.save(); ctx.strokeStyle = effAcc; ctx.lineWidth = 4; ctx.globalAlpha = 0.65; ctx.strokeRect(pad, pad, W - pad * 2, H - pad * 2);
+      ctx.lineWidth = 1.5; ctx.globalAlpha = 0.3; ctx.strokeRect(pad + 18, pad + 18, W - (pad + 18) * 2, H - (pad + 18) * 2); ctx.restore();
+      ctx.save(); ctx.fillStyle = effAcc; ctx.font = "700 " + (isStory ? 42 : 34) + "px 'Amiri', serif"; ctx.textAlign = "center"; ctx.direction = "rtl";
+      ctx.fillText("🕊️  " + (badgeText || "صدقة جارية عن روح") + "  🕊️", W / 2, pad + (isStory ? 124 : 90)); ctx.restore();
+      ctx.strokeStyle = effAcc; ctx.globalAlpha = 0.5; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(W * 0.28, pad + (isStory ? 170 : 126)); ctx.lineTo(W * 0.72, pad + (isStory ? 170 : 126)); ctx.stroke(); ctx.globalAlpha = 1;
+      const maxTW = W - pad * 2 - 105;
+      const fit = fitMainText(maxTW, H * 0.42, isStory ? 60 : 48);
       ctx.font = "700 " + fit.sz + "px " + fontStack;
       const startY = H * 0.46 - (fit.lines.length * fit.lh) / 2;
       drawRichRtlLines(ctx, fit.lines, W / 2, startY, fit.lh, "center", effText, effAcc, "");
       if (subText.trim()) {
-        let sy = startY + fit.lines.length * fit.lh + 30;
-        ctx.save(); ctx.fillStyle = effMuted; ctx.font = "600 26px 'IBM Plex Sans Arabic', sans-serif";
-        ctx.textAlign = "center"; ctx.direction = "rtl";
-        wrapPlainLines(ctx, subText, maxTW).slice(0, 3).forEach((ln) => { ctx.fillText(ln, W / 2, sy); sy += 38; });
+        let sy = startY + fit.lines.length * fit.lh + 28;
+        ctx.save(); ctx.fillStyle = effMuted; ctx.font = "600 25px 'IBM Plex Sans Arabic', sans-serif"; ctx.textAlign = "center"; ctx.direction = "rtl";
+        wrapPlainLines(ctx, subText, maxTW).slice(0, 3).forEach((ln) => { if (sy < H - pad - 125) { ctx.fillText(ln, W / 2, sy); sy += 36; } });
         ctx.restore();
       }
-      ctx.save(); ctx.fillStyle = effAcc; ctx.font = "700 26px 'IBM Plex Sans Arabic', sans-serif";
-      ctx.textAlign = "center"; ctx.direction = "rtl";
-      ctx.fillText(sourceText.trim() || "لا تنسوه من صالح دعائكم", W / 2, H - pad - 92);
-      ctx.fillStyle = effMuted; ctx.font = "600 22px 'IBM Plex Sans Arabic', sans-serif";
-      ctx.fillText([brandText.trim(), hijriStr].filter(Boolean).join("  •  "), W / 2, H - pad - 46); ctx.restore();
+      ctx.save(); ctx.fillStyle = effAcc; ctx.font = "700 25px 'IBM Plex Sans Arabic', sans-serif"; ctx.textAlign = "center"; ctx.direction = "rtl"; ctx.fillText(sourceText.trim() || "لا تنسوه من صالح دعائكم", W / 2, H - pad - 90);
+      ctx.fillStyle = effMuted; ctx.font = "600 21px 'IBM Plex Sans Arabic', sans-serif"; ctx.fillText([brandText.trim(), hijriStr].filter(Boolean).join("  •  "), W / 2, H - pad - 44); ctx.restore();
     }
 
-    if (showGrain) {
+    if (showGrain && !fastPreview) {
       ctx.save();
       const pat = ctx.createPattern(getGrainPatternCanvas(), "repeat");
       if (pat) { ctx.fillStyle = pat; ctx.fillRect(0, 0, W, H); }
       ctx.restore();
     }
+    ctx.restore();
+  }
+
+  // ==================== توليد صورة Full HD مضمونة 100% + حفظ فعلي للمعرض والملفات ====================
+  function renderFullHdCanvas() {
+    const hd = document.createElement("canvas");
+    drawCardToCanvas(hd, false);
+    return hd;
+  }
+
+  function dataUrlToBlob(dataUrl, fallbackMime) {
+    const parts = String(dataUrl || "").split(",");
+    const mimeMatch = parts[0].match(/:(.*?);/);
+    const mime = (mimeMatch && mimeMatch[1]) || fallbackMime || "image/png";
+    const bin = atob(parts[1] || "");
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: mime });
+  }
+
+  async function canvasToSafeBlobAndUrl(cv, mime) {
+    let dataUrl = "";
+    try { dataUrl = cv.toDataURL(mime, 0.95); } catch {}
+    let blob = await new Promise((res) => {
+      try { cv.toBlob((b) => res(b), mime, 0.95); } catch { res(null); }
+    });
+    if ((!blob || blob.size < 100) && dataUrl) {
+      try { blob = dataUrlToBlob(dataUrl, mime); } catch {}
+    }
+    if (!dataUrl && blob) {
+      dataUrl = await new Promise((res) => {
+        const fr = new FileReader();
+        fr.onload = () => res(String(fr.result || ""));
+        fr.onerror = () => res("");
+        fr.readAsDataURL(blob);
+      });
+    }
+    return { blob, dataUrl };
+  }
+
+  function openSavePreviewModal(dataUrl, blob, fname, mime, hintText) {
+    let bg = document.getElementById("dcSaveModalBg");
+    if (!bg) {
+      document.body.insertAdjacentHTML("beforeend", '<div class="dc-modal-bg hidden" id="dcSaveModalBg"><div class="dc-modal" id="dcSaveModalSheet"></div></div>');
+      bg = document.getElementById("dcSaveModalBg");
+      bg.addEventListener("click", (e) => { if (e.target === bg) bg.classList.add("hidden"); });
+    }
+    const sheet = document.getElementById("dcSaveModalSheet");
+    sheet.innerHTML = [
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">',
+      '  <strong style="color:var(--gold);font-size:0.95rem;">🖼️ بطاقتك جاهزة بدقة Full HD</strong>',
+      '  <button type="button" class="dc-btn danger" id="dcModalCloseBtn" style="padding:5px 10px;">✕</button>',
+      '</div>',
+      '<div style="background:#000;border-radius:14px;overflow:hidden;display:flex;justify-content:center;max-height:58vh;">',
+      '  <img src="' + dataUrl + '" alt="بطاقة دعوية" style="max-width:100%;max-height:58vh;object-fit:contain;display:block;" />',
+      '</div>',
+      (hintText ? '<div style="font-size:0.78rem;color:#fde68a;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);padding:9px 11px;border-radius:12px;line-height:1.6;">' + esc(hintText) + '</div>' : ''),
+      '<div style="display:flex;gap:7px;flex-wrap:wrap;">',
+      '  <button type="button" class="dc-btn emerald" id="dcModalShareBtn" style="flex:1;padding:10px;">📤 مشاركة / حفظ في المعرض</button>',
+      '  <button type="button" class="dc-btn gold" id="dcModalDlBtn" style="flex:1;padding:10px;">⬇️ تنزيل للملفات</button>',
+      '</div>'
+    ].join("\n");
+
+    document.getElementById("dcModalCloseBtn").onclick = () => bg.classList.add("hidden");
+    document.getElementById("dcModalShareBtn").onclick = async () => {
+      try {
+        const f = new File([blob], fname, { type: mime });
+        if (navigator.canShare && navigator.canShare({ files: [f] })) {
+          await navigator.share({ files: [f], title: "بطاقة دعوية • منصة تلاوات" });
+          return;
+        }
+      } catch {}
+      toast("اضغط مطولاً على الصورة بالأعلى واختر «حفظ الصورة» في معرض الهاتف.");
+    };
+    document.getElementById("dcModalDlBtn").onclick = () => {
+      const a = document.createElement("a");
+      const u = URL.createObjectURL(blob);
+      a.href = u; a.download = fname;
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { a.remove(); URL.revokeObjectURL(u); }, 5000);
+    };
+    bg.classList.remove("hidden");
+  }
+
+  async function exportCard(mode) {
+    const dlBtn = document.getElementById("dcDownloadBtn");
+    if (dlBtn && mode === "download") { dlBtn.disabled = true; dlBtn.textContent = "⏳ جاري التصدير..."; }
+
+    try {
+      const hdCanvas = renderFullHdCanvas();
+      const mime = exportFormat === "jpg" ? "image/jpeg" : "image/png";
+      const ext = exportFormat === "jpg" ? "jpg" : "png";
+      const { blob, dataUrl } = await canvasToSafeBlobAndUrl(hdCanvas, mime);
+      if (!blob || blob.size < 100) {
+        return toast("❌ تعذر توليد الصورة — جرّب تغيير الصيغة إلى JPG والمحاولة مجدداً.");
+      }
+      const fname = "tilawat_card_" + layoutId + "_" + Date.now().toString(36).slice(-4) + "." + ext;
+
+      if (mode === "zoom") {
+        openSavePreviewModal(dataUrl, blob, fname, mime, "💡 يمكنك الضغط مطولاً على الصورة لحفظها، أو استخدام زر «مشاركة / حفظ» بالأسفل.");
+        return;
+      }
+
+      if (mode === "copy") {
+        try {
+          const pngRes = ext === "png" ? { blob } : await canvasToSafeBlobAndUrl(hdCanvas, "image/png");
+          if (navigator.clipboard && window.ClipboardItem && pngRes.blob) {
+            await navigator.clipboard.write([new ClipboardItem({ "image/png": pngRes.blob })]);
+            toast("📋 تم نسخ البطاقة كصورة — الصقها مباشرةً في واتساب ✓");
+            return;
+          }
+        } catch {}
+        openSavePreviewModal(dataUrl, blob, fname, mime, "جهازك لا يدعم نسخ الصور مباشرة للحافظة — استخدم «مشاركة» أو اضغط مطولاً على الصورة.");
+        return;
+      }
+
+      if (mode === "share") {
+        try {
+          const f = new File([blob], fname, { type: mime });
+          if (navigator.canShare && navigator.canShare({ files: [f] })) {
+            await navigator.share({ files: [f], title: "بطاقة دعوية • منصة تلاوات" });
+            return;
+          }
+        } catch {}
+        openSavePreviewModal(dataUrl, blob, fname, mime, "اضغط مطولاً على الصورة لحفظها أو مشاركتها مباشرةً.");
+        return;
+      }
+
+      // === وضع الحفظ (download): حفظ فعلي للمعرض/الملفات بدون أي رسالة نجاح وهمية! ===
+      const isAndroidWv = /Android/i.test(navigator.userAgent || "") && (location.hostname === "localhost" || (navigator.userAgent || "").includes("; wv)") || Boolean(window.Capacitor));
+
+      if (typeof window.tilawatSaveBlobNative === "function") {
+        const r = await window.tilawatSaveBlobNative(blob, fname, mime);
+        if (r && r.ok) {
+          lastSaveInfo = { folder: r.folder || "Pictures/Tilawat", filename: r.filename || fname, uri: r.uri || "", mime };
+          updateSaveBannerOnly();
+          toast("✅ تم الحفظ فعلياً في المعرض: " + lastSaveInfo.folder + " ✓");
+          return;
+        }
+        // لو داخل APK وفشل الجسر الأصلي (أو نسخة APK قديمة قبل v136): لا نكذب أبداً ونفتح نافذة الحفظ والمشاركة!
+        if (r && r.needsApkUpdate || isAndroidWv) {
+          try {
+            const f = new File([blob], fname, { type: mime });
+            if (navigator.canShare && navigator.canShare({ files: [f] })) {
+              await navigator.share({ files: [f], title: "حفظ البطاقة • منصة تلاوات" });
+              return;
+            }
+          } catch {}
+          openSavePreviewModal(
+            dataUrl, blob, fname, mime,
+            "📌 لحفظ الصورة مباشرةً في المعرض والملفات: اضغط «مشاركة / حفظ» بالأسفل أو اضغط مطولاً على الصورة (ولتفعيل الحفظ المباشر بضغطة واحدة ثبّت آخر APK من صفحة التحميل)."
+          );
+          return;
+        }
+      }
+
+      if (isAndroidWv) {
+        openSavePreviewModal(dataUrl, blob, fname, mime, "اضغط مطولاً على الصورة لحفظها في معرض الهاتف أو اضغط «مشاركة / حفظ».");
+        return;
+      }
+
+      // متصفح عادي (كمبيوتر / كروم موبايل): تنزيل مباشر حقيقي
+      const a = document.createElement("a");
+      const u = URL.createObjectURL(blob);
+      a.href = u; a.download = fname;
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { a.remove(); URL.revokeObjectURL(u); }, 5000);
+      lastSaveInfo = { folder: "التنزيلات (Downloads)", filename: fname, uri: "", mime };
+      updateSaveBannerOnly();
+      toast("✅ بدأ تنزيل البطاقة إلى مجلد التنزيلات (" + ext.toUpperCase() + ") ✓");
+    } finally {
+      if (dlBtn && mode === "download") { dlBtn.disabled = false; dlBtn.textContent = "⬇️ حفظ (" + exportFormat.toUpperCase() + ")"; }
+    }
+  }
+
+  function updateSaveBannerOnly() {
+    const slot = document.getElementById("dcLastSaveSlot");
+    if (!slot) return;
+    if (!lastSaveInfo) { slot.innerHTML = ""; return; }
+    slot.innerHTML =
+      '<div style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:8px 10px;border-radius:12px;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.45);font-size:0.75rem;">' +
+        '<span style="color:#6ee7b7;font-weight:800;">✅ محفوظة في: ' + esc(lastSaveInfo.folder) + '</span>' +
+        '<div style="display:flex;gap:5px;">' +
+          (lastSaveInfo.uri && window.TilawatNativeSave?.openUri ? '<button type="button" class="dc-btn emerald" id="dcOpenSavedUriBtn" style="padding:4px 9px;font-size:0.72rem;">🖼️ فتح</button>' : '') +
+          (lastSaveInfo.uri && window.TilawatNativeSave?.shareUri ? '<button type="button" class="dc-btn gold" id="dcShareSavedUriBtn" style="padding:4px 9px;font-size:0.72rem;">📤 مشاركة</button>' : '') +
+        '</div>' +
+      '</div>';
+    document.getElementById("dcOpenSavedUriBtn")?.addEventListener("click", () => {
+      try { window.TilawatNativeSave?.openUri(lastSaveInfo.uri, lastSaveInfo.mime); } catch {}
+    });
+    document.getElementById("dcShareSavedUriBtn")?.addEventListener("click", () => {
+      try { window.TilawatNativeSave?.shareUri(lastSaveInfo.uri, lastSaveInfo.mime, "بطاقة دعوية • منصة تلاوات"); } catch {}
+    });
   }
 
   async function fetchQuranAyahForCard() {
@@ -1035,7 +1096,7 @@
     pickerAyah = aNum;
     isFetchingAyah = true;
     const btn = document.getElementById("dcFetchAyahBtn");
-    if (btn) { btn.disabled = true; btn.textContent = "⏳ جاري جلب الآية..."; }
+    if (btn) { btn.disabled = true; btn.textContent = "⏳ جاري الجلب..."; }
     try {
       const editions = ["quran-uthmani"];
       if (includeTafsirFetch) editions.push("ar.muyassar");
@@ -1055,14 +1116,14 @@
       if (eng?.text) subs.push(String(eng.text).trim());
       subText = subs.join(" — ");
       sourceText = "سورة " + sObj[1] + " • آية " + aNum;
-      toast("✅ تم جلب الآية " + aNum + " من سورة " + sObj[1] + " مع التفسير الميسّر ✓");
-      render();
+      toast("✅ تم جلب الآية " + aNum + " من سورة " + sObj[1] + " ✓");
+      schedulePreviewDraw();
     } catch {
       toast("❌ تعذر جلب الآية — تأكد من الإنترنت أو اختر من المكتبة الأوفلاين.");
     } finally {
       isFetchingAyah = false;
       const b2 = document.getElementById("dcFetchAyahBtn");
-      if (b2) { b2.disabled = false; b2.textContent = "📥 جلب الآية للبطاقة"; }
+      if (b2) { b2.disabled = false; b2.textContent = "📥 جلب الآية"; }
     }
   }
 
@@ -1080,90 +1141,58 @@
     });
     try { localStorage.setItem(SAVED_PRESETS_KEY, JSON.stringify(arr.slice(0, 8))); } catch {}
     toast("💾 تم حفظ القالب «" + nm.trim() + "» ✓");
-    render();
-  }
-
-  async function exportCard(mode) {
-    const cv = document.getElementById("dcPreviewCanvas");
-    if (!cv) return;
-    drawCardToCanvas(cv);
-    const mime = exportFormat === "jpg" ? "image/jpeg" : "image/png";
-    const ext = exportFormat === "jpg" ? "jpg" : "png";
-    const blob = await new Promise((res) => cv.toBlob(res, mime, 0.95));
-    if (!blob) return toast("تعذر توليد الصورة — جرّب مرة أخرى.");
-    const fname = "tilawat_card_" + layoutId + "_" + Date.now().toString(36).slice(-4) + "." + ext;
-
-    if (mode === "copy") {
-      try {
-        const pngBlob = ext === "png" ? blob : await new Promise((res) => cv.toBlob(res, "image/png"));
-        if (navigator.clipboard && window.ClipboardItem) {
-          await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob })]);
-          toast("📋 تم نسخ البطاقة كصورة — الصقها مباشرةً في واتساب أو تيليجرام ✓");
-          return;
-        }
-      } catch {}
-      return toast("متصفحك لا يدعم نسخ الصور مباشرة — استخدم زر «حفظ البطاقة».");
-    }
-
-    if (mode === "share") {
-      try {
-        const f = new File([blob], fname, { type: mime });
-        if (navigator.canShare && navigator.canShare({ files: [f] })) {
-          await navigator.share({ files: [f], title: "بطاقة دعوية • منصة تلاوات" });
-          return;
-        }
-      } catch {}
-    }
-
-    if (typeof window.tilawatSaveBlobNative === "function") {
-      const r = await window.tilawatSaveBlobNative(blob, fname, mime);
-      if (r && r.ok) return toast("✅ تم حفظ البطاقة في المعرض (" + (r.folder || "Pictures/Tilawat") + ") ✓");
-    }
-
-    const a = document.createElement("a");
-    const u = URL.createObjectURL(blob);
-    a.href = u; a.download = fname;
-    document.body.appendChild(a); a.click();
-    setTimeout(() => { a.remove(); URL.revokeObjectURL(u); }, 4500);
-    toast("✅ تم تحميل البطاقة بجودة عالية (" + ext.toUpperCase() + ") ✓");
+    renderEditorPanelOnly();
   }
 
   function injectStyles() {
     const old = document.getElementById("tilawatDawahCardsCss");
     if (old) old.remove();
     const css = [
-      ".dc-shell { display: flex; flex-direction: column; gap: 14px; direction: rtl; padding-bottom: 60px; max-width: 1100px; margin: 0 auto; }",
-      ".dc-hero { padding: 18px; border-radius: 22px; background: radial-gradient(circle at top left, rgba(224,190,116,0.24), transparent 56%), linear-gradient(155deg, color-mix(in srgb, var(--surface) 88%, #072017), var(--surface)); border: 1.5px solid color-mix(in srgb, var(--gold, #d4af64) 48%, var(--border)); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }",
-      ".dc-hero h2 { margin: 0; font-family: 'Amiri', serif; font-size: clamp(1.5rem, 3.8vw, 2.02rem); color: var(--gold, #e0be74); }",
-      ".dc-hero p { margin: 2px 0 0; font-size: 0.81rem; color: var(--muted); line-height: 1.6; }",
-      ".dc-layout { display: grid; grid-template-columns: minmax(300px, 410px) 1fr; gap: 14px; align-items: start; }",
-      "@media (max-width: 880px) { .dc-layout { grid-template-columns: 1fr; } .dc-preview-box { position: static !important; } }",
-      ".dc-card { padding: 15px; border-radius: 20px; background: var(--surface); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 11px; }",
-      ".dc-preview-box { display: flex; flex-direction: column; align-items: center; gap: 10px; position: sticky; top: 14px; }",
-      ".dc-canvas-stage { width: 100%; border-radius: 18px; overflow: hidden; background: repeating-conic-gradient(rgba(128,128,128,0.08) 0% 25%, transparent 0% 50%) 50% / 18px 18px; border: 1.5px solid color-mix(in srgb, var(--gold, #d4af64) 48%, var(--border)); display: flex; align-items: center; justify-content: center; padding: 10px; }",
-      "#dcPreviewCanvas { max-width: 100%; max-height: 520px; width: auto; height: auto; border-radius: 12px; display: block; box-shadow: 0 16px 40px rgba(0,0,0,0.42); }",
-      ".dc-btn { padding: 8px 12px; border-radius: 11px; border: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 56%, var(--surface)); color: var(--text); font-family: inherit; font-size: 0.78rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; transition: transform 0.12s ease; white-space: nowrap; }",
-      ".dc-btn:active { transform: scale(0.96); }",
+      ".dc-shell, .dc-shell * { box-sizing: border-box; }",
+      ".dc-shell { width: 100%; max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 11px; direction: rtl; padding-bottom: 84px; overflow-x: clip; }",
+      ".dc-hero { width: 100%; padding: 14px 15px; border-radius: 18px; background: radial-gradient(circle at top left, rgba(224,190,116,0.22), transparent 56%), linear-gradient(155deg, color-mix(in srgb, var(--surface) 88%, #072017), var(--surface)); border: 1px solid color-mix(in srgb, var(--gold, #d4af64) 44%, var(--border)); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }",
+      ".dc-hero h2 { margin: 0; font-family: 'Amiri', serif; font-size: clamp(1.32rem, 4.4vw, 1.9rem); color: var(--gold, #e0be74); }",
+      ".dc-hero p { margin: 2px 0 0; font-size: 0.77rem; color: var(--muted); line-height: 1.5; }",
+      /* شبكة الاستوديو — min-width: 0 على جميع الأبناء لمنع تمدد الصفحة على الموبايل نهائياً! */
+      ".dc-layout { width: 100%; display: grid; grid-template-columns: minmax(0, 410px) minmax(0, 1fr); gap: 12px; align-items: start; }",
+      ".dc-layout > * { min-width: 0 !important; max-width: 100% !important; }",
+      "@media (max-width: 880px) { .dc-layout { grid-template-columns: minmax(0, 1fr); gap: 10px; } .dc-preview-box { position: static !important; } }",
+      ".dc-card { width: 100%; min-width: 0; max-width: 100%; padding: 12px; border-radius: 18px; background: var(--surface); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; overflow: hidden; }",
+      ".dc-preview-box { display: flex; flex-direction: column; align-items: center; gap: 9px; position: sticky; top: 12px; }",
+      ".dc-canvas-stage { width: 100%; min-width: 0; border-radius: 15px; overflow: hidden; background: repeating-conic-gradient(rgba(128,128,128,0.08) 0% 25%, transparent 0% 50%) 50% / 16px 16px; border: 1.5px solid color-mix(in srgb, var(--gold, #d4af64) 45%, var(--border)); display: flex; align-items: center; justify-content: center; padding: 8px; }",
+      "#dcPreviewCanvas { max-width: 100%; max-height: 460px; width: auto; height: auto; border-radius: 10px; display: block; box-shadow: 0 12px 30px rgba(0,0,0,0.36); cursor: zoom-in; }",
+      "@media (max-width: 880px) { #dcPreviewCanvas { max-height: 39vh; } .dc-hero p { display: none; } }",
+      /* شريط تبويبات المحرّر السريعة الـ 5 (تجربة ناعمة مثل Canva على الموبايل) */
+      ".dc-ed-tabs { width: 100%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; background: color-mix(in srgb, var(--bg) 58%, var(--surface)); border: 1px solid var(--border); }",
+      ".dc-ed-tab { min-width: 0; padding: 7px 3px; border-radius: 10px; border: none; background: transparent; color: var(--muted); font-family: inherit; font-size: 0.72rem; font-weight: 800; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; transition: all 0.14s ease; }",
+      ".dc-ed-tab span:first-child { font-size: 16px; line-height: 1.1; }",
+      ".dc-ed-tab.active { background: linear-gradient(135deg, #eccd82, #b88b3a); color: #061b14; box-shadow: 0 3px 10px rgba(212,175,100,0.28); }",
+      ".dc-btn { padding: 8px 11px; border-radius: 11px; border: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 56%, var(--surface)); color: var(--text); font-family: inherit; font-size: 0.77rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; transition: transform 0.1s ease; white-space: nowrap; }",
+      ".dc-btn:active { transform: scale(0.95); }",
       ".dc-btn.gold { background: linear-gradient(135deg, #eccd82, #b88b3a); color: #061b14; border-color: transparent; }",
       ".dc-btn.emerald { background: linear-gradient(135deg, #10b981, #047857); color: #fff; border-color: transparent; }",
       ".dc-btn.danger { background: rgba(239,68,68,0.14); border-color: rgba(239,68,68,0.42); color: #fca5a5; }",
       ".dc-btn.active { border-color: #10b981; background: rgba(16,185,129,0.18); color: #6ee7b7; }",
-      ".dc-layouts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(115px, 1fr)); gap: 7px; }",
-      ".dc-layout-tile { padding: 9px 7px; border-radius: 13px; border: 1.5px solid var(--border); background: color-mix(in srgb, var(--bg) 56%, var(--surface)); color: var(--text); font-family: inherit; font-size: 0.74rem; font-weight: 800; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; }",
+      ".dc-layouts-grid { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }",
+      "@media (min-width: 600px) { .dc-layouts-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }",
+      ".dc-layout-tile { min-width: 0; padding: 9px 4px; border-radius: 12px; border: 1.5px solid var(--border); background: color-mix(in srgb, var(--bg) 56%, var(--surface)); color: var(--text); font-family: inherit; font-size: 0.72rem; font-weight: 800; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; }",
       ".dc-layout-tile.active { border-color: var(--gold, #e0be74); background: rgba(224,190,116,0.2); color: var(--gold, #e0be74); }",
-      ".dc-themes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }",
-      ".dc-theme-chip { padding: 8px 6px; border-radius: 11px; cursor: pointer; font-family: inherit; font-size: 0.71rem; font-weight: 800; text-align: center; border: 2px solid transparent; transition: transform 0.14s ease; }",
-      ".dc-theme-chip.active { border-color: #10b981; transform: scale(1.03); box-shadow: 0 0 0 2px rgba(16,185,129,0.3); }",
-      ".dc-inp, .dc-textarea, .dc-sel { width: 100%; padding: 9px 11px; border-radius: 11px; border: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 62%, var(--surface)); color: var(--text); font-family: inherit; font-size: 0.84rem; outline: none; }",
-      ".dc-presets-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }",
-      ".dc-preset-item { padding: 9px 11px; border-radius: 12px; border: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 52%, var(--surface)); color: var(--text); text-align: right; font-family: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 3px; }",
-      ".dc-preset-item:hover { border-color: var(--gold, #e0be74); }",
-      ".dc-preset-item strong { font-family: 'Amiri', serif; font-size: 0.96rem; line-height: 1.5; }",
-      ".dc-preset-item small { font-size: 0.71rem; color: var(--muted); }",
-      ".dc-sec-hd { font-size: 0.9rem; font-weight: 900; color: var(--gold, #e0be74); display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }",
-      ".dc-chips-scroll { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }",
+      ".dc-themes-grid { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }",
+      "@media (min-width: 560px) { .dc-themes-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }",
+      ".dc-theme-chip { min-width: 0; padding: 9px 4px; border-radius: 11px; cursor: pointer; font-family: inherit; font-size: 0.7rem; font-weight: 800; text-align: center; border: 2px solid transparent; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }",
+      ".dc-theme-chip.active { border-color: #10b981; box-shadow: 0 0 0 2px rgba(16,185,129,0.3); }",
+      ".dc-inp, .dc-textarea, .dc-sel { width: 100%; max-width: 100%; min-width: 0; padding: 9px 11px; border-radius: 11px; border: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 62%, var(--surface)); color: var(--text); font-family: inherit; font-size: 0.84rem; outline: none; }",
+      ".dc-presets-list { width: 100%; display: flex; flex-direction: column; gap: 6px; max-height: 280px; overflow-y: auto; }",
+      ".dc-preset-item { width: 100%; min-width: 0; padding: 9px 11px; border-radius: 12px; border: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 52%, var(--surface)); color: var(--text); text-align: right; font-family: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 3px; }",
+      ".dc-preset-item strong { font-family: 'Amiri', serif; font-size: 0.94rem; line-height: 1.5; }",
+      ".dc-preset-item small { font-size: 0.7rem; color: var(--muted); }",
+      ".dc-chips-scroll { width: 100%; max-width: 100%; min-width: 0; display: flex; gap: 6px; overflow-x: auto; padding-bottom: 3px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }",
       ".dc-chips-scroll::-webkit-scrollbar { display: none; }",
-      ".dc-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 0.77rem; color: var(--text); cursor: pointer; font-weight: 700; }"
+      ".dc-chips-scroll > * { flex-shrink: 0; }",
+      ".dc-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 0.77rem; color: var(--text); cursor: pointer; font-weight: 700; }",
+      ".dc-modal-bg { position: fixed; inset: 0; z-index: 99998; background: rgba(2,10,8,0.86); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; padding: 14px; direction: rtl; }",
+      ".dc-modal-bg.hidden { display: none !important; }",
+      ".dc-modal { width: min(500px, 100%); max-height: 92vh; overflow-y: auto; padding: 15px; border-radius: 20px; background: var(--surface, #0c1f19); border: 1.5px solid color-mix(in srgb, var(--gold, #d4af64) 55%, var(--border)); display: flex; flex-direction: column; gap: 10px; color: var(--text); }"
     ].join("\n");
     const st = document.createElement("style");
     st.id = "tilawatDawahCardsCss";
@@ -1171,244 +1200,342 @@
     document.head.appendChild(st);
   }
 
-  function render() {
-    const root = document.getElementById("dawahCardsRoot");
-    if (!root) return;
+  // رسم محتوى لوحة المحرّر النشطة فقط (بدون تدمير الكانفاس أو إعادة بنائه بالكامل!)
+  function renderEditorPanelOnly() {
+    const host = document.getElementById("dcEditorPanelHost");
+    if (!host) return;
+
+    document.querySelectorAll("[data-dc-edtab]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.dcEdtab === editorTab);
+    });
 
     const presets = B.presets[activeCat] || B.presets.ayahs_salaf;
     const savedPresets = loadSavedPresets();
     const curSurahObj = B.surahs.find((x) => x[0] === pickerSurah) || B.surahs[0];
     const isTweetLayout = ["post_card", "tweet_thread", "twitter_minimal"].includes(layoutId);
 
+    if (editorTab === "layouts") {
+      host.innerHTML = [
+        '<div style="font-size:0.84rem;font-weight:900;color:var(--gold);">📐 اختر شكل البطاقة (12 قالباً جرافيكياً):</div>',
+        '<div class="dc-layouts-grid">' +
+          LAYOUTS.map((l) =>
+            '<button type="button" class="dc-layout-tile ' + (l.id === layoutId ? "active" : "") + '" data-dc-layout="' + l.id + '">' +
+              '<span style="font-size:19px;">' + l.icon + '</span><span>' + l.name + '</span>' +
+            '</button>'
+          ).join("") +
+        '</div>',
+        '<div style="font-size:0.76rem;color:var(--muted);line-height:1.5;">💡 جرّب <strong>«🐦 تغريدة فاخرة»</strong> و<strong>«🧵 سلسلة تغريدتين»</strong> و<strong>«🌿 آية وتدبّر سلف»</strong> و<strong>«📓 ورقة مفكّرة»</strong>.</div>'
+      ].join("\n");
+
+      host.querySelectorAll("[data-dc-layout]").forEach((b) => {
+        b.onclick = () => {
+          layoutId = b.dataset.dcLayout;
+          host.querySelectorAll("[data-dc-layout]").forEach((x) => x.classList.toggle("active", x === b));
+          schedulePreviewDraw();
+        };
+      });
+      return;
+    }
+
+    if (editorTab === "library") {
+      host.innerHTML = [
+        '<div style="font-size:0.84rem;font-weight:900;color:var(--gold);">✨ مكتبة جاهزة أوفلاين (آيات بالتفسير وتدبّر السلف + أحاديث وشرحها):</div>',
+        '<div class="dc-chips-scroll">' +
+          [
+            ["ayahs_salaf", "📖 آيات + سلف (18)"],
+            ["hadiths_sharh", "📚 أحاديث + شرح (16)"],
+            ["salaf", "💎 درر السلف (10)"],
+            ["friday", "🕌 جمعة (4)"],
+            ["duas", "🤲 أدعية (6)"],
+            ["occasions", "🌙 تهاني (4)"],
+            ["memorial", "🕊️ صدقة جارية (2)"]
+          ].map(([cid, clbl]) =>
+            '<button type="button" class="dc-btn ' + (activeCat === cid ? "active" : "") + '" data-dc-pcat="' + cid + '" style="padding:6px 10px;font-size:0.74rem;">' + clbl + '</button>'
+          ).join("") +
+        '</div>',
+        '<div class="dc-presets-list">' +
+          presets.map((p, idx) =>
+            '<button type="button" class="dc-preset-item" data-dc-pick="' + idx + '">' +
+              '<strong>' + esc(p.text.replace(/\*/g, "").slice(0, 94)) + (p.text.length > 94 ? "..." : "") + '</strong>' +
+              '<small>' + esc(p.src) + (p.salaf ? (" • 💎 " + esc(p.salaf.slice(0, 44)) + "...") : "") + '</small>' +
+            '</button>'
+          ).join("") +
+        '</div>',
+        '<div style="border-top:1px dashed var(--border);padding-top:10px;display:flex;flex-direction:column;gap:7px;">',
+        '  <div style="font-size:0.8rem;font-weight:800;color:var(--gold);">📖 أو اسحب أي آية من المصحف (114 سورة):</div>',
+        '  <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">',
+        '    <select id="dcSurahSel" class="dc-sel" style="flex:1;min-width:130px;">' +
+              B.surahs.map((s) => '<option value="' + s[0] + '"' + (s[0] === pickerSurah ? " selected" : "") + '>' + s[0] + '. ' + esc(s[1]) + ' (' + s[2] + ')</option>').join("") +
+        '    </select>',
+        '    <input type="number" id="dcAyahNumInp" class="dc-inp" min="1" max="' + curSurahObj[2] + '" value="' + pickerAyah + '" style="width:74px;" />',
+        '    <button type="button" class="dc-btn gold" id="dcFetchAyahBtn">📥 جلب الآية</button>',
+        '  </div>',
+        '  <div style="display:flex;gap:12px;flex-wrap:wrap;">',
+        '    <label class="dc-toggle"><input type="checkbox" id="dcChkTafsir"' + (includeTafsirFetch ? " checked" : "") + ' style="accent-color:#10b981;" /><span>التفسير الميسّر</span></label>',
+        '    <label class="dc-toggle"><input type="checkbox" id="dcChkEn"' + (includeEnFetch ? " checked" : "") + ' style="accent-color:#10b981;" /><span>الترجمة الإنجليزية</span></label>',
+        '  </div>',
+        '</div>'
+      ].join("\n");
+
+      host.querySelectorAll("[data-dc-pcat]").forEach((b) => {
+        b.onclick = () => { activeCat = b.dataset.dcPcat; renderEditorPanelOnly(); };
+      });
+      host.querySelectorAll("[data-dc-pick]").forEach((b) => {
+        b.onclick = () => {
+          const p = presets[Number(b.dataset.dcPick)];
+          if (!p) return;
+          badgeText = p.badge || "";
+          mainText = p.text;
+          subText = p.sub || "";
+          salafText = p.salaf || "";
+          sourceText = p.src || "";
+          if (activeCat === "occasions" || activeCat === "friday") layoutId = "occasion";
+          else if (activeCat === "memorial") layoutId = "memorial";
+          schedulePreviewDraw();
+          toast("✅ تم تطبيق النص على البطاقة بالأعلى ✓");
+        };
+      });
+      document.getElementById("dcSurahSel")?.addEventListener("change", (e) => {
+        pickerSurah = Number(e.target.value) || 1; pickerAyah = 1; renderEditorPanelOnly();
+      });
+      document.getElementById("dcAyahNumInp")?.addEventListener("input", (e) => { pickerAyah = Number(e.target.value) || 1; });
+      document.getElementById("dcChkTafsir")?.addEventListener("change", (e) => { includeTafsirFetch = e.target.checked; });
+      document.getElementById("dcChkEn")?.addEventListener("change", (e) => { includeEnFetch = e.target.checked; });
+      document.getElementById("dcFetchAyahBtn")?.addEventListener("click", fetchQuranAyahForCard);
+      return;
+    }
+
+    if (editorTab === "text") {
+      host.innerHTML = [
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">',
+        '  <span style="font-size:0.84rem;font-weight:900;color:var(--gold);">✍️ تحرير النص والتفسير وتدبّر السلف:</span>',
+        '  <button type="button" class="dc-btn" id="dcWrapStarBtn" style="padding:4px 9px;font-size:0.72rem;color:#6ee7b7;">✨ تلوين الكلمة المحددة (*)</button>',
+        '</div>',
+        '<div class="dc-chips-scroll">' +
+          BADGE_CHIPS.map((b) =>
+            '<button type="button" class="dc-btn ' + (badgeText === b ? "active" : "") + '" data-dc-badge="' + esc(b) + '" style="padding:5px 9px;font-size:0.71rem;">' + (b ? esc(b) : "بدون شارة") + '</button>'
+          ).join("") +
+        '</div>',
+        '<textarea id="dcTextInp" class="dc-textarea" rows="3" placeholder="النص الرئيسي (آية / حديث / دعاء)...">' + esc(mainText) + '</textarea>',
+        '<textarea id="dcSubInp" class="dc-textarea" rows="2" placeholder="📖 التفسير الميسّر أو شرح الحديث (اختياري)...">' + esc(subText) + '</textarea>',
+        '<textarea id="dcSalafInp" class="dc-textarea" rows="2" placeholder="💎 تدبّر أحد السلف أو فائدة العلماء (اختياري)...">' + esc(salafText) + '</textarea>',
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:6px;">',
+        '  <input type="text" id="dcSrcInp" class="dc-inp" value="' + esc(sourceText) + '" placeholder="المصدر / التخريج" />',
+        '  <input type="text" id="dcBrandInp" class="dc-inp" value="' + esc(brandText) + '" placeholder="اسم الحساب / التوقيع" />',
+        (isTweetLayout ? '  <input type="text" id="dcHandleInp" class="dc-inp" dir="ltr" value="' + esc(handleText) + '" placeholder="@tilawat_app" />' : ''),
+        '</div>'
+      ].join("\n");
+
+      host.querySelectorAll("[data-dc-badge]").forEach((b) => {
+        b.onclick = () => {
+          badgeText = b.dataset.dcBadge;
+          host.querySelectorAll("[data-dc-badge]").forEach((x) => x.classList.toggle("active", x === b));
+          schedulePreviewDraw();
+        };
+      });
+      document.getElementById("dcWrapStarBtn")?.addEventListener("click", () => {
+        const ta = document.getElementById("dcTextInp");
+        if (!ta) return;
+        const s = ta.selectionStart || 0, e = ta.selectionEnd || 0;
+        if (e > s) {
+          ta.value = ta.value.slice(0, s) + "*" + ta.value.slice(s, e) + "*" + ta.value.slice(e);
+          mainText = ta.value;
+          schedulePreviewDraw();
+          toast("✨ تم تلوين الكلمة المحددة بنجاح ✓");
+        } else {
+          toast("حدّد أي كلمة في مربع النص أولاً ثم اضغط هنا لتلوينها.");
+        }
+      });
+      document.getElementById("dcTextInp")?.addEventListener("input", (e) => { mainText = e.target.value; schedulePreviewDraw(); });
+      document.getElementById("dcSubInp")?.addEventListener("input", (e) => { subText = e.target.value; schedulePreviewDraw(); });
+      document.getElementById("dcSalafInp")?.addEventListener("input", (e) => { salafText = e.target.value; schedulePreviewDraw(); });
+      document.getElementById("dcSrcInp")?.addEventListener("input", (e) => { sourceText = e.target.value; schedulePreviewDraw(); });
+      document.getElementById("dcBrandInp")?.addEventListener("input", (e) => { brandText = e.target.value; schedulePreviewDraw(); });
+      document.getElementById("dcHandleInp")?.addEventListener("input", (e) => { handleText = e.target.value; schedulePreviewDraw(); });
+      return;
+    }
+
+    if (editorTab === "colors") {
+      host.innerHTML = [
+        '<div style="font-size:0.84rem;font-weight:900;color:var(--gold);">🎨 لوحة الألوان (14 ثيماً فاتحاً وداكناً):</div>',
+        '<div class="dc-themes-grid">' +
+          B.palettes.map((p) =>
+            '<button type="button" class="dc-theme-chip ' + (p.id === paletteId ? "active" : "") + '" data-dc-pal="' + p.id + '" style="background:linear-gradient(135deg,' + p.bg1 + ',' + p.bg2 + ');color:' + p.accent + ';border-color:' + (p.id === paletteId ? "#10b981" : "rgba(128,128,128,0.22)") + ';">' + esc(p.name) + '</button>'
+          ).join("") +
+        '</div>',
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">',
+        '  <input type="file" id="dcBgFileInp" accept="image/*" class="hidden" />',
+        '  <button type="button" class="dc-btn" id="dcPickBgBtn" style="flex:1;">🖼️ صورة خلفية</button>',
+        (customBgImg ? '<button type="button" class="dc-btn danger" id="dcClearBgBtn">✕</button>' : ''),
+        '  <input type="file" id="dcLogoFileInp" accept="image/*" class="hidden" />',
+        '  <button type="button" class="dc-btn" id="dcPickLogoBtn" style="flex:1;">🏷️ صورتك / شعارك</button>',
+        (customLogoImg ? '<button type="button" class="dc-btn danger" id="dcClearLogoBtn">✕</button>' : ''),
+        '</div>',
+        (customBgImg && layoutId !== "split_photo"
+          ? '<label style="display:flex;align-items:center;gap:8px;font-size:0.76rem;color:var(--muted);"><span>تغميق الخلفية:</span><input type="range" id="dcDimSlider" min="0.1" max="0.82" step="0.05" value="' + bgDimmer + '" style="flex:1;accent-color:var(--gold);" /></label>'
+          : ''),
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">',
+        '  <label class="dc-toggle"><span>لون التمييز الحر:</span><input type="color" id="dcAccentPicker" value="' + esc(customAccent || (B.palettes.find((x) => x.id === paletteId)?.accent || "#e8c876")) + '" style="width:30px;height:26px;border:none;background:none;cursor:pointer;" />' + (customAccent ? '<button type="button" id="dcRstAccentBtn" class="dc-btn danger" style="padding:2px 7px;font-size:0.7rem;">↺</button>' : '') + '</label>',
+        '</div>'
+      ].join("\n");
+
+      host.querySelectorAll("[data-dc-pal]").forEach((b) => {
+        b.onclick = () => {
+          paletteId = b.dataset.dcPal; customAccent = "";
+          host.querySelectorAll("[data-dc-pal]").forEach((x) => x.classList.toggle("active", x === b));
+          schedulePreviewDraw();
+        };
+      });
+      document.getElementById("dcPickBgBtn")?.addEventListener("click", () => document.getElementById("dcBgFileInp")?.click());
+      document.getElementById("dcBgFileInp")?.addEventListener("change", (e) => {
+        const f = e.target.files?.[0]; if (!f) return;
+        const rd = new FileReader();
+        rd.onload = () => { const im = new Image(); im.onload = () => { customBgImg = im; renderEditorPanelOnly(); schedulePreviewDraw(); toast("🖼️ تم تطبيق صورة الخلفية ✓"); }; im.src = rd.result; };
+        rd.readAsDataURL(f);
+      });
+      document.getElementById("dcClearBgBtn")?.addEventListener("click", () => { customBgImg = null; renderEditorPanelOnly(); schedulePreviewDraw(); });
+      document.getElementById("dcDimSlider")?.addEventListener("input", (e) => { bgDimmer = Number(e.target.value); schedulePreviewDraw(); });
+      document.getElementById("dcPickLogoBtn")?.addEventListener("click", () => document.getElementById("dcLogoFileInp")?.click());
+      document.getElementById("dcLogoFileInp")?.addEventListener("change", (e) => {
+        const f = e.target.files?.[0]; if (!f) return;
+        const rd = new FileReader();
+        rd.onload = () => { const im = new Image(); im.onload = () => { customLogoImg = im; renderEditorPanelOnly(); schedulePreviewDraw(); toast("🏷️ تم إضافة صورتك / شعارك ✓"); }; im.src = rd.result; };
+        rd.readAsDataURL(f);
+      });
+      document.getElementById("dcClearLogoBtn")?.addEventListener("click", () => { customLogoImg = null; renderEditorPanelOnly(); schedulePreviewDraw(); });
+      document.getElementById("dcAccentPicker")?.addEventListener("input", (e) => { customAccent = e.target.value; schedulePreviewDraw(); });
+      document.getElementById("dcRstAccentBtn")?.addEventListener("click", () => { customAccent = ""; renderEditorPanelOnly(); schedulePreviewDraw(); });
+      return;
+    }
+
+    // editorTab === "style"
+    host.innerHTML = [
+      '<div style="font-size:0.84rem;font-weight:900;color:var(--gold);">⚙️ المقاس والخطوط والتوثيق وقوالبي:</div>',
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;">',
+      '  <select id="dcRatioSel" class="dc-sel">',
+      '    <option value="portrait"' + (ratio === "portrait" ? " selected" : "") + '>📸 إنستجرام (4:5)</option>',
+      '    <option value="story"' + (ratio === "story" ? " selected" : "") + '>📱 ستوري واتساب (9:16)</option>',
+      '    <option value="square"' + (ratio === "square" ? " selected" : "") + '>🟦 مربع (1:1)</option>',
+      '    <option value="wide"' + (ratio === "wide" ? " selected" : "") + '>🖥️ عريض (16:9)</option>',
+      '  </select>',
+      '  <select id="dcFontSel" class="dc-sel">' +
+          FONTS.map((f) => '<option value="' + f.id + '"' + (f.id === fontId ? " selected" : "") + '>' + f.label + '</option>').join("") +
+      '  </select>',
+      '  <select id="dcVerifySel" class="dc-sel">',
+      '    <option value="blue"' + (verifyColor === "blue" ? " selected" : "") + '>☑️ توثيق أزرق (X)</option>',
+      '    <option value="gold"' + (verifyColor === "gold" ? " selected" : "") + '>☑️ توثيق ذهبي</option>',
+      '    <option value="emerald"' + (verifyColor === "emerald" ? " selected" : "") + '>☑️ توثيق زمردي</option>',
+      '    <option value="none"' + (verifyColor === "none" ? " selected" : "") + '>بدون توثيق</option>',
+      '  </select>',
+      '  <select id="dcFmtSel" class="dc-sel">',
+      '    <option value="png"' + (exportFormat === "png" ? " selected" : "") + '>🖼️ PNG (أنقى جودة)</option>',
+      '    <option value="jpg"' + (exportFormat === "jpg" ? " selected" : "") + '>⚡ JPG (أخف حجماً)</option>',
+      '  </select>',
+      '</div>',
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">',
+      '  <label style="display:flex;align-items:center;gap:6px;font-size:0.75rem;color:var(--muted);"><span>حجم الخط:</span><input type="range" id="dcFontScaleSlider" min="0.72" max="1.32" step="0.04" value="' + fontScale + '" style="flex:1;accent-color:var(--gold);" /></label>',
+      '  <label style="display:flex;align-items:center;gap:6px;font-size:0.75rem;color:var(--muted);"><span>السطور:</span><input type="range" id="dcLineSpSlider" min="1.35" max="2.1" step="0.05" value="' + lineSpacing + '" style="flex:1;accent-color:var(--gold);" /></label>',
+      '</div>',
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;">',
+      '  <label class="dc-toggle"><input type="checkbox" id="dcChkTweetBar"' + (showTweetBar ? " checked" : "") + ' style="accent-color:#10b981;" /><span>شريط تفاعل</span></label>',
+      '  <label class="dc-toggle"><input type="checkbox" id="dcChkHijri"' + (showHijri ? " checked" : "") + ' style="accent-color:#10b981;" /><span>التاريخ الهجري</span></label>',
+      '  <label class="dc-toggle"><input type="checkbox" id="dcChkPattern"' + (showPattern ? " checked" : "") + ' style="accent-color:#10b981;" /><span>زخرفة إسلامية</span></label>',
+      '  <label class="dc-toggle"><input type="checkbox" id="dcChkGrain"' + (showGrain ? " checked" : "") + ' style="accent-color:#10b981;" /><span>ملمس ورقي</span></label>',
+      '</div>',
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;border-top:1px dashed var(--border);padding-top:9px;">',
+      '  <button type="button" class="dc-btn gold" id="dcSavePresetBtn">💾 احفظ هذا التصميم كقالب</button>',
+      savedPresets.map((sp, i) =>
+        '<span style="display:inline-flex;align-items:center;gap:2px;">' +
+          '<button type="button" class="dc-btn" data-dc-apply-sp="' + i + '" style="padding:5px 8px;font-size:0.72rem;color:var(--gold);">⭐ ' + esc(sp.name) + '</button>' +
+          '<button type="button" data-dc-del-sp="' + i + '" style="background:none;border:none;color:#fca5a5;cursor:pointer;font-size:14px;">×</button>' +
+        '</span>'
+      ).join(""),
+      '</div>'
+    ].join("\n");
+
+    document.getElementById("dcRatioSel")?.addEventListener("change", (e) => { ratio = e.target.value; schedulePreviewDraw(); });
+    document.getElementById("dcFontSel")?.addEventListener("change", (e) => { fontId = e.target.value; schedulePreviewDraw(); });
+    document.getElementById("dcVerifySel")?.addEventListener("change", (e) => { verifyColor = e.target.value; schedulePreviewDraw(); });
+    document.getElementById("dcFmtSel")?.addEventListener("change", (e) => {
+      exportFormat = e.target.value;
+      const dl = document.getElementById("dcDownloadBtn");
+      if (dl) dl.textContent = "⬇️ حفظ (" + exportFormat.toUpperCase() + ")";
+    });
+    document.getElementById("dcFontScaleSlider")?.addEventListener("input", (e) => { fontScale = Number(e.target.value); schedulePreviewDraw(); });
+    document.getElementById("dcLineSpSlider")?.addEventListener("input", (e) => { lineSpacing = Number(e.target.value); schedulePreviewDraw(); });
+    document.getElementById("dcChkTweetBar")?.addEventListener("change", (e) => { showTweetBar = e.target.checked; schedulePreviewDraw(); });
+    document.getElementById("dcChkHijri")?.addEventListener("change", (e) => { showHijri = e.target.checked; schedulePreviewDraw(); });
+    document.getElementById("dcChkPattern")?.addEventListener("change", (e) => { showPattern = e.target.checked; schedulePreviewDraw(); });
+    document.getElementById("dcChkGrain")?.addEventListener("change", (e) => { showGrain = e.target.checked; schedulePreviewDraw(); });
+    document.getElementById("dcSavePresetBtn")?.addEventListener("click", saveCurrentAsPreset);
+    host.querySelectorAll("[data-dc-apply-sp]").forEach((b) => {
+      b.onclick = () => {
+        const sp = loadSavedPresets()[Number(b.dataset.dcApplySp)];
+        if (!sp) return;
+        layoutId = sp.layoutId || layoutId; paletteId = sp.paletteId || paletteId;
+        ratio = sp.ratio || ratio; fontId = sp.fontId || fontId;
+        fontScale = sp.fontScale || 1; lineSpacing = sp.lineSpacing || 1.66;
+        verifyColor = sp.verifyColor || "blue"; showTweetBar = sp.showTweetBar !== false;
+        showGrain = Boolean(sp.showGrain); showPattern = Boolean(sp.showPattern); showHijri = Boolean(sp.showHijri);
+        customAccent = sp.customAccent || ""; brandText = sp.brandText || brandText; handleText = sp.handleText || handleText;
+        renderEditorPanelOnly(); schedulePreviewDraw();
+        toast("⭐ تم تطبيق قالب «" + sp.name + "» ✓");
+      };
+    });
+    host.querySelectorAll("[data-dc-del-sp]").forEach((b) => {
+      b.onclick = () => {
+        const arr = loadSavedPresets(); arr.splice(Number(b.dataset.dcDelSp), 1);
+        try { localStorage.setItem(SAVED_PRESETS_KEY, JSON.stringify(arr)); } catch {}
+        renderEditorPanelOnly();
+      };
+    });
+  }
+
+  function render() {
+    const root = document.getElementById("dawahCardsRoot");
+    if (!root) return;
+
     root.innerHTML = [
       '<div class="dc-hero">',
       '  <div>',
       '    <h2>استوديو البطاقات والتغريدات الدعوية 🎨</h2>',
-      '    <p><strong>12 قالباً جرافيكياً عصرياً</strong> (التغريدة الفاخرة • سلسلة تغريدتين • آية وتدبّر السلف • حديث وشرحه • ورقة مفكرة • مصحف مذهب...) + <strong>60 بطاقة موثّقة بالتفسير وأقوال السلف أوفلاين</strong>.</p>',
+      '    <p>12 قالباً جرافيكياً عصرياً + 60 بطاقة موثّقة بالتفسير وتدبّر السلف وشرح الأحاديث أوفلاين 100%.</p>',
       '  </div>',
-      '  <div style="display:flex;gap:6px;flex-wrap:wrap;">',
-      '    <button type="button" class="dc-btn gold" id="dcRandomDesignBtn">🎲 تصميم عشوائي</button>',
-      '    <button type="button" class="dc-btn" id="dcSavePresetBtn">💾 احفظ قالبي</button>',
+      '  <div style="display:flex;gap:6px;">',
+      '    <button type="button" class="dc-btn gold" id="dcRandomDesignBtn">🎲 عشوائي</button>',
+      '    <button type="button" class="dc-btn" id="dcZoomPreviewBtn" title="تكبير ومعاينة بدقة كاملة">🔍 تكبير</button>',
       '  </div>',
       '</div>',
 
       '<div class="dc-layout">',
+      '  <!-- 1) المعاينة الحية + أزرار الحفظ والمشاركة -->',
       '  <div class="dc-card dc-preview-box">',
-      '    <div class="dc-canvas-stage"><canvas id="dcPreviewCanvas"></canvas></div>',
+      '    <div class="dc-canvas-stage"><canvas id="dcPreviewCanvas" title="اضغط للتكبير"></canvas></div>',
       '    <div style="display:flex;gap:6px;width:100%;">',
-      '      <button type="button" class="dc-btn emerald" id="dcDownloadBtn" style="flex:1;padding:11px;font-size:0.88rem;">⬇️ حفظ البطاقة (' + exportFormat.toUpperCase() + ')</button>',
-      '      <button type="button" class="dc-btn gold" id="dcCopyImgBtn" style="padding:11px 12px;">📋 نسخ</button>',
-      '      <button type="button" class="dc-btn" id="dcShareBtn" style="padding:11px 12px;">📤</button>',
+      '      <button type="button" class="dc-btn emerald" id="dcDownloadBtn" style="flex:1.4;padding:10px;font-size:0.86rem;">⬇️ حفظ (' + exportFormat.toUpperCase() + ')</button>',
+      '      <button type="button" class="dc-btn gold" id="dcShareBtn" style="flex:1;padding:10px;font-size:0.84rem;">📤 مشاركة</button>',
+      '      <button type="button" class="dc-btn" id="dcCopyImgBtn" style="padding:10px 11px;" title="نسخ الصورة">📋</button>',
       '    </div>',
-      (savedPresets.length
-        ? '<div style="width:100%;display:flex;gap:5px;flex-wrap:wrap;align-items:center;">' +
-            '<span style="font-size:0.72rem;color:var(--muted);">قوالبي:</span>' +
-            savedPresets.map((sp, i) =>
-              '<span style="display:inline-flex;align-items:center;gap:2px;">' +
-                '<button type="button" class="dc-btn" data-dc-apply-sp="' + i + '" style="padding:4px 8px;font-size:0.71rem;color:var(--gold);">⭐ ' + esc(sp.name) + '</button>' +
-                '<button type="button" data-dc-del-sp="' + i + '" style="background:none;border:none;color:#fca5a5;cursor:pointer;font-size:13px;">×</button>' +
-              '</span>'
-            ).join("") +
-          '</div>'
-        : ''),
+      '    <div id="dcLastSaveSlot" style="width:100%;"></div>',
       '  </div>',
 
-      '  <div style="display:flex;flex-direction:column;gap:12px;">',
-      '    <!-- 1) اختيار قالب التصميم (12 قالباً) -->',
-      '    <div class="dc-card">',
-      '      <div class="dc-sec-hd"><span>📐 1. اختر شكل التصميم (12 قالباً جرافيكياً):</span></div>',
-      '      <div class="dc-layouts-grid">' +
-              LAYOUTS.map((l) =>
-                '<button type="button" class="dc-layout-tile ' + (l.id === layoutId ? "active" : "") + '" data-dc-layout="' + l.id + '">' +
-                  '<span style="font-size:19px;">' + l.icon + '</span><span>' + l.name + '</span>' +
-                '</button>'
-              ).join("") +
-      '      </div>',
+      '  <!-- 2) المحرّر السريع ذو الـ 5 تبويبات (يبقى ملاصقاً للمعاينة على الموبايل!) -->',
+      '  <div class="dc-card" style="gap:10px;">',
+      '    <div class="dc-ed-tabs">' +
+            EDITOR_TABS.map((t) =>
+              '<button type="button" class="dc-ed-tab ' + (t.id === editorTab ? "active" : "") + '" data-dc-edtab="' + t.id + '">' +
+                '<span>' + t.icon + '</span><span>' + t.label + '</span>' +
+              '</button>'
+            ).join("") +
       '    </div>',
-
-      '    <!-- 2) مكتبة البطاقات الموثّقة أوفلاين (آيات بالتفسير وتدبر السلف + أحاديث بشرحها + درر السلف...) -->',
-      '    <div class="dc-card">',
-      '      <div class="dc-sec-hd"><span>✨ 2. مكتبة المحتوى الجاهز (آيات بالتفسير وتدبّر السلف + أحاديث وشرحها — أوفلاين):</span></div>',
-      '      <div class="dc-chips-scroll">' +
-              [
-                ["ayahs_salaf", "📖 آيات + تفسير + سلف (18)"],
-                ["hadiths_sharh", "📚 أحاديث + شرحها (16)"],
-                ["salaf", "💎 درر السلف (10)"],
-                ["friday", "🕌 جمعة (4)"],
-                ["duas", "🤲 أدعية (6)"],
-                ["occasions", "🌙 تهاني (4)"],
-                ["memorial", "🕊️ صدقة جارية (2)"]
-              ].map(([cid, clbl]) =>
-                '<button type="button" class="dc-btn ' + (activeCat === cid ? "active" : "") + '" data-dc-pcat="' + cid + '">' + clbl + '</button>'
-              ).join("") +
-      '      </div>',
-      '      <div class="dc-presets-list">' +
-              presets.map((p, idx) =>
-                '<button type="button" class="dc-preset-item" data-dc-pick="' + idx + '">' +
-                  '<strong>' + esc(p.text.replace(/\*/g, "").slice(0, 96)) + (p.text.length > 96 ? "..." : "") + '</strong>' +
-                  '<small>' + esc(p.src) + (p.salaf ? (" • 💎 " + esc(p.salaf.slice(0, 52)) + "...") : "") + '</small>' +
-                '</button>'
-              ).join("") +
-      '      </div>',
-      '    </div>',
-
-      '    <!-- 3) سحب أي آية من الـ 114 سورة بالتفسير -->',
-      '    <div class="dc-card">',
-      '      <div class="dc-sec-hd"><span>📖 3. أو اسحب أي آية من المصحف مباشرةً (114 سورة):</span></div>',
-      '      <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">',
-      '        <select id="dcSurahSel" class="dc-sel" style="flex:1;min-width:150px;">' +
-                B.surahs.map((s) => '<option value="' + s[0] + '"' + (s[0] === pickerSurah ? " selected" : "") + '>' + s[0] + '. سورة ' + esc(s[1]) + ' (' + s[2] + ')</option>').join("") +
-      '        </select>',
-      '        <input type="number" id="dcAyahNumInp" class="dc-inp" min="1" max="' + curSurahObj[2] + '" value="' + pickerAyah + '" style="width:88px;" />',
-      '        <button type="button" class="dc-btn gold" id="dcFetchAyahBtn">📥 جلب الآية للبطاقة</button>',
-      '      </div>',
-      '      <div style="display:flex;gap:14px;flex-wrap:wrap;">',
-      '        <label class="dc-toggle"><input type="checkbox" id="dcChkTafsir"' + (includeTafsirFetch ? " checked" : "") + ' style="accent-color:#10b981;" /><span>مع التفسير الميسّر</span></label>',
-      '        <label class="dc-toggle"><input type="checkbox" id="dcChkEn"' + (includeEnFetch ? " checked" : "") + ' style="accent-color:#10b981;" /><span>مع الترجمة الإنجليزية</span></label>',
-      '      </div>',
-      '    </div>',
-
-      '    <!-- 4) تحرير النصوص الـ 3: النص + التفسير/الشرح + تدبّر السلف -->',
-      '    <div class="dc-card">',
-      '      <div class="dc-sec-hd"><span>✍️ 4. تحرير النص والتفسير وتدبّر السلف:</span><small style="font-size:0.71rem;color:#6ee7b7;">💡 ضع *نجمتين* حول أي كلمة لتلوينها!</small></div>',
-      '      <div class="dc-chips-scroll">' +
-              BADGE_CHIPS.map((b) =>
-                '<button type="button" class="dc-btn ' + (badgeText === b ? "active" : "") + '" data-dc-badge="' + esc(b) + '" style="padding:5px 10px;font-size:0.72rem;">' + (b ? esc(b) : "بدون شارة") + '</button>'
-              ).join("") +
-      '      </div>',
-      '      <textarea id="dcTextInp" class="dc-textarea" rows="3" placeholder="النص الرئيسي (آية / حديث / دعاء)...">' + esc(mainText) + '</textarea>',
-      '      <textarea id="dcSubInp" class="dc-textarea" rows="2" placeholder="📖 التفسير الميسّر أو شرح الحديث (اختياري)...">' + esc(subText) + '</textarea>',
-      '      <textarea id="dcSalafInp" class="dc-textarea" rows="2" placeholder="💎 تدبّر أحد السلف أو فائدة العلماء (يظهر بصندوق مستقل وأنيق — اختياري)...">' + esc(salafText) + '</textarea>',
-      '      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px;">',
-      '        <input type="text" id="dcSrcInp" class="dc-inp" value="' + esc(sourceText) + '" placeholder="المصدر / التخريج" />',
-      '        <input type="text" id="dcBrandInp" class="dc-inp" value="' + esc(brandText) + '" placeholder="اسم الحساب / التوقيع" />',
-      (isTweetLayout ? '<input type="text" id="dcHandleInp" class="dc-inp" dir="ltr" value="' + esc(handleText) + '" placeholder="@tilawat_app" />' : ''),
-      '      </div>',
-      '    </div>',
-
-      '    <!-- 5) الألوان (14 لوحة) + الخطوط + المقاس + إعدادات التغريدة -->',
-      '    <div class="dc-card">',
-      '      <div class="dc-sec-hd"><span>🎨 5. الألوان والخطوط والمقاس وإعدادات التغريدة:</span></div>',
-      '      <div class="dc-themes-grid">' +
-              B.palettes.map((p) =>
-                '<button type="button" class="dc-theme-chip ' + (p.id === paletteId ? "active" : "") + '" data-dc-pal="' + p.id + '" style="background:linear-gradient(135deg,' + p.bg1 + ',' + p.bg2 + ');color:' + p.accent + ';border-color:' + (p.id === paletteId ? "#10b981" : "rgba(128,128,128,0.22)") + ';">' + esc(p.name) + '</button>'
-              ).join("") +
-      '      </div>',
-      '      <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">',
-      '        <input type="file" id="dcBgFileInp" accept="image/*" class="hidden" />',
-      '        <button type="button" class="dc-btn" id="dcPickBgBtn" style="flex:1;">🖼️ رفع صورة خلفية</button>',
-      (customBgImg ? '<button type="button" class="dc-btn danger" id="dcClearBgBtn">✕</button>' : ''),
-      '        <input type="file" id="dcLogoFileInp" accept="image/*" class="hidden" />',
-      '        <button type="button" class="dc-btn" id="dcPickLogoBtn" style="flex:1;">🏷️ رفع صورتك / شعار الحساب</button>',
-      (customLogoImg ? '<button type="button" class="dc-btn danger" id="dcClearLogoBtn">✕</button>' : ''),
-      '      </div>',
-      (customBgImg && layoutId !== "split_photo"
-        ? '<label style="display:flex;align-items:center;gap:8px;font-size:0.77rem;color:var(--muted);"><span>تغميق الخلفية:</span><input type="range" id="dcDimSlider" min="0.1" max="0.82" step="0.05" value="' + bgDimmer + '" style="flex:1;accent-color:var(--gold);" /></label>'
-        : ''),
-      '      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:7px;">',
-      '        <select id="dcRatioSel" class="dc-sel">',
-      '          <option value="portrait"' + (ratio === "portrait" ? " selected" : "") + '>📸 إنستجرام وفيسبوك (4:5)</option>',
-      '          <option value="story"' + (ratio === "story" ? " selected" : "") + '>📱 ستوري واتساب (9:16)</option>',
-      '          <option value="square"' + (ratio === "square" ? " selected" : "") + '>🟦 مربع (1:1)</option>',
-      '          <option value="wide"' + (ratio === "wide" ? " selected" : "") + '>🖥️ عريض (16:9)</option>',
-      '        </select>',
-      '        <select id="dcFontSel" class="dc-sel">' +
-                FONTS.map((f) => '<option value="' + f.id + '"' + (f.id === fontId ? " selected" : "") + '>' + f.label + '</option>').join("") +
-      '        </select>',
-      (isTweetLayout
-        ? '<select id="dcVerifySel" class="dc-sel">' +
-            '<option value="blue"' + (verifyColor === "blue" ? " selected" : "") + '>☑️ توثيق أزرق (X)</option>' +
-            '<option value="gold"' + (verifyColor === "gold" ? " selected" : "") + '>☑️ توثيق ذهبي ملكي</option>' +
-            '<option value="emerald"' + (verifyColor === "emerald" ? " selected" : "") + '>☑️ توثيق زمردي</option>' +
-            '<option value="none"' + (verifyColor === "none" ? " selected" : "") + '>بدون شارة توثيق</option>' +
-          '</select>'
-        : '<select id="dcFmtSel" class="dc-sel"><option value="png"' + (exportFormat === "png" ? " selected" : "") + '>🖼️ PNG (أنقى جودة)</option><option value="jpg"' + (exportFormat === "jpg" ? " selected" : "") + '>⚡ JPG (أخف حجماً)</option></select>'),
-      '      </div>',
-      '      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">',
-      '        <label style="display:flex;align-items:center;gap:6px;font-size:0.76rem;color:var(--muted);"><span>حجم الخط:</span><input type="range" id="dcFontScaleSlider" min="0.7" max="1.35" step="0.05" value="' + fontScale + '" style="flex:1;accent-color:var(--gold);" /></label>',
-      '        <label style="display:flex;align-items:center;gap:6px;font-size:0.76rem;color:var(--muted);"><span>تباعد السطور:</span><input type="range" id="dcLineSpSlider" min="1.35" max="2.15" step="0.05" value="' + lineSpacing + '" style="flex:1;accent-color:var(--gold);" /></label>',
-      '      </div>',
-      '      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">',
-      (isTweetLayout ? '<label class="dc-toggle"><input type="checkbox" id="dcChkTweetBar"' + (showTweetBar ? " checked" : "") + ' style="accent-color:#10b981;" /><span>شريط تفاعل دعوي</span></label>' : ''),
-      '        <label class="dc-toggle"><input type="checkbox" id="dcChkGrain"' + (showGrain ? " checked" : "") + ' style="accent-color:#10b981;" /><span>ملمس ورقي</span></label>',
-      '        <label class="dc-toggle"><input type="checkbox" id="dcChkPattern"' + (showPattern ? " checked" : "") + ' style="accent-color:#10b981;" /><span>زخرفة إسلامية</span></label>',
-      '        <label class="dc-toggle"><input type="checkbox" id="dcChkHijri"' + (showHijri ? " checked" : "") + ' style="accent-color:#10b981;" /><span>التاريخ الهجري</span></label>',
-      '        <label class="dc-toggle"><span>لون التمييز:</span><input type="color" id="dcAccentPicker" value="' + esc(customAccent || (B.palettes.find((x) => x.id === paletteId)?.accent || "#e8c876")) + '" style="width:28px;height:24px;border:none;background:none;cursor:pointer;" />' + (customAccent ? '<button type="button" id="dcRstAccentBtn" style="background:none;border:none;color:#fca5a5;cursor:pointer;font-size:12px;">↺</button>' : '') + '</label>',
-      '      </div>',
-      '    </div>',
+      '    <div id="dcEditorPanelHost" style="display:flex;flex-direction:column;gap:10px;min-width:0;"></div>',
       '  </div>',
       '</div>'
     ].join("\n");
 
-    const cv = document.getElementById("dcPreviewCanvas");
-    drawCardToCanvas(cv);
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => drawCardToCanvas(document.getElementById("dcPreviewCanvas"))).catch(() => {});
-    }
-
-    root.querySelectorAll("[data-dc-layout]").forEach((b) => { b.onclick = () => { layoutId = b.dataset.dcLayout; render(); }; });
-    root.querySelectorAll("[data-dc-pal]").forEach((b) => { b.onclick = () => { paletteId = b.dataset.dcPal; customAccent = ""; render(); }; });
-    root.querySelectorAll("[data-dc-pcat]").forEach((b) => { b.onclick = () => { activeCat = b.dataset.dcPcat; render(); }; });
-    root.querySelectorAll("[data-dc-pick]").forEach((b) => {
-      b.onclick = () => {
-        const p = presets[Number(b.dataset.dcPick)];
-        if (!p) return;
-        badgeText = p.badge || "";
-        mainText = p.text;
-        subText = p.sub || "";
-        salafText = p.salaf || "";
-        sourceText = p.src || "";
-        if (activeCat === "occasions" || activeCat === "friday") layoutId = "occasion";
-        else if (activeCat === "memorial") layoutId = "memorial";
-        render();
-      };
+    root.querySelectorAll("[data-dc-edtab]").forEach((b) => {
+      b.onclick = () => { editorTab = b.dataset.dcEdtab; renderEditorPanelOnly(); };
     });
-    root.querySelectorAll("[data-dc-badge]").forEach((b) => { b.onclick = () => { badgeText = b.dataset.dcBadge; render(); }; });
-
-    document.getElementById("dcSurahSel")?.addEventListener("change", (e) => { pickerSurah = Number(e.target.value) || 1; pickerAyah = 1; render(); });
-    document.getElementById("dcAyahNumInp")?.addEventListener("input", (e) => { pickerAyah = Number(e.target.value) || 1; });
-    document.getElementById("dcChkTafsir")?.addEventListener("change", (e) => { includeTafsirFetch = e.target.checked; });
-    document.getElementById("dcChkEn")?.addEventListener("change", (e) => { includeEnFetch = e.target.checked; });
-    document.getElementById("dcFetchAyahBtn")?.addEventListener("click", fetchQuranAyahForCard);
-
-    document.getElementById("dcTextInp")?.addEventListener("input", (e) => { mainText = e.target.value; drawCardToCanvas(cv); });
-    document.getElementById("dcSubInp")?.addEventListener("input", (e) => { subText = e.target.value; drawCardToCanvas(cv); });
-    document.getElementById("dcSalafInp")?.addEventListener("input", (e) => { salafText = e.target.value; drawCardToCanvas(cv); });
-    document.getElementById("dcSrcInp")?.addEventListener("input", (e) => { sourceText = e.target.value; drawCardToCanvas(cv); });
-    document.getElementById("dcBrandInp")?.addEventListener("input", (e) => { brandText = e.target.value; drawCardToCanvas(cv); });
-    document.getElementById("dcHandleInp")?.addEventListener("input", (e) => { handleText = e.target.value; drawCardToCanvas(cv); });
-
-    document.getElementById("dcPickBgBtn")?.addEventListener("click", () => document.getElementById("dcBgFileInp")?.click());
-    document.getElementById("dcBgFileInp")?.addEventListener("change", (e) => {
-      const f = e.target.files?.[0]; if (!f) return;
-      const rd = new FileReader();
-      rd.onload = () => { const im = new Image(); im.onload = () => { customBgImg = im; render(); toast("🖼️ تم تطبيق صورة الخلفية ✓"); }; im.src = rd.result; };
-      rd.readAsDataURL(f);
-    });
-    document.getElementById("dcClearBgBtn")?.addEventListener("click", () => { customBgImg = null; render(); });
-    document.getElementById("dcDimSlider")?.addEventListener("input", (e) => { bgDimmer = Number(e.target.value); drawCardToCanvas(cv); });
-
-    document.getElementById("dcPickLogoBtn")?.addEventListener("click", () => document.getElementById("dcLogoFileInp")?.click());
-    document.getElementById("dcLogoFileInp")?.addEventListener("change", (e) => {
-      const f = e.target.files?.[0]; if (!f) return;
-      const rd = new FileReader();
-      rd.onload = () => { const im = new Image(); im.onload = () => { customLogoImg = im; render(); toast("🏷️ تم إضافة الشعار / صورتك ✓"); }; im.src = rd.result; };
-      rd.readAsDataURL(f);
-    });
-    document.getElementById("dcClearLogoBtn")?.addEventListener("click", () => { customLogoImg = null; render(); });
-
-    document.getElementById("dcRatioSel")?.addEventListener("change", (e) => { ratio = e.target.value; drawCardToCanvas(cv); });
-    document.getElementById("dcFontSel")?.addEventListener("change", (e) => { fontId = e.target.value; drawCardToCanvas(cv); });
-    document.getElementById("dcVerifySel")?.addEventListener("change", (e) => { verifyColor = e.target.value; drawCardToCanvas(cv); });
-    document.getElementById("dcFmtSel")?.addEventListener("change", (e) => { exportFormat = e.target.value; render(); });
-    document.getElementById("dcFontScaleSlider")?.addEventListener("input", (e) => { fontScale = Number(e.target.value); drawCardToCanvas(cv); });
-    document.getElementById("dcLineSpSlider")?.addEventListener("input", (e) => { lineSpacing = Number(e.target.value); drawCardToCanvas(cv); });
-    document.getElementById("dcChkTweetBar")?.addEventListener("change", (e) => { showTweetBar = e.target.checked; drawCardToCanvas(cv); });
-    document.getElementById("dcChkGrain")?.addEventListener("change", (e) => { showGrain = e.target.checked; drawCardToCanvas(cv); });
-    document.getElementById("dcChkPattern")?.addEventListener("change", (e) => { showPattern = e.target.checked; drawCardToCanvas(cv); });
-    document.getElementById("dcChkHijri")?.addEventListener("change", (e) => { showHijri = e.target.checked; drawCardToCanvas(cv); });
-    document.getElementById("dcAccentPicker")?.addEventListener("input", (e) => { customAccent = e.target.value; drawCardToCanvas(cv); });
-    document.getElementById("dcRstAccentBtn")?.addEventListener("click", () => { customAccent = ""; render(); });
 
     document.getElementById("dcRandomDesignBtn")?.addEventListener("click", () => {
       const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -1416,33 +1543,21 @@
       paletteId = pick(B.palettes).id;
       fontId = pick(FONTS).id;
       customAccent = "";
-      render();
+      renderEditorPanelOnly();
+      schedulePreviewDraw();
     });
-    document.getElementById("dcSavePresetBtn")?.addEventListener("click", saveCurrentAsPreset);
-    root.querySelectorAll("[data-dc-apply-sp]").forEach((b) => {
-      b.onclick = () => {
-        const sp = loadSavedPresets()[Number(b.dataset.dcApplySp)];
-        if (!sp) return;
-        layoutId = sp.layoutId || layoutId; paletteId = sp.paletteId || paletteId;
-        ratio = sp.ratio || ratio; fontId = sp.fontId || fontId;
-        fontScale = sp.fontScale || 1; lineSpacing = sp.lineSpacing || 1.68;
-        verifyColor = sp.verifyColor || "blue"; showTweetBar = sp.showTweetBar !== false;
-        showGrain = Boolean(sp.showGrain); showPattern = Boolean(sp.showPattern); showHijri = Boolean(sp.showHijri);
-        customAccent = sp.customAccent || ""; brandText = sp.brandText || brandText; handleText = sp.handleText || handleText;
-        render(); toast("⭐ تم تطبيق قالب «" + sp.name + "» ✓");
-      };
-    });
-    root.querySelectorAll("[data-dc-del-sp]").forEach((b) => {
-      b.onclick = () => {
-        const arr = loadSavedPresets(); arr.splice(Number(b.dataset.dcDelSp), 1);
-        try { localStorage.setItem(SAVED_PRESETS_KEY, JSON.stringify(arr)); } catch {}
-        render();
-      };
-    });
-
+    document.getElementById("dcZoomPreviewBtn")?.addEventListener("click", () => exportCard("zoom"));
+    document.getElementById("dcPreviewCanvas")?.addEventListener("click", () => exportCard("zoom"));
     document.getElementById("dcDownloadBtn")?.addEventListener("click", () => exportCard("download"));
-    document.getElementById("dcCopyImgBtn")?.addEventListener("click", () => exportCard("copy"));
     document.getElementById("dcShareBtn")?.addEventListener("click", () => exportCard("share"));
+    document.getElementById("dcCopyImgBtn")?.addEventListener("click", () => exportCard("copy"));
+
+    renderEditorPanelOnly();
+    updateSaveBannerOnly();
+    schedulePreviewDraw();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => schedulePreviewDraw()).catch(() => {});
+    }
   }
 
   function mount() {
@@ -1459,9 +1574,6 @@
       hub.querySelector('[data-qh-cards="1"]').onclick = () => {
         document.querySelector('.nav-btn[data-tab="cards"]')?.click();
       };
-    } else if (hub) {
-      const sub = hub.querySelector('[data-qh-cards="1"] small');
-      if (sub) sub.textContent = "12 قالباً + تدبّر السلف";
     }
     render();
   }

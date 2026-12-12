@@ -541,7 +541,7 @@
     if (!bar) {
       bar = document.createElement("div");
       bar.id = "tilApkUniversalSavedBar";
-      bar.style.cssText = "position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:99999;display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:16px;background:rgba(7,26,19,0.97);border:1.5px solid #e0be74;color:#f7f3e8;box-shadow:0 16px 40px rgba(0,0,0,0.62);direction:rtl;max-width:94vw;font-family:'IBM Plex Sans Arabic',sans-serif;";
+      bar.style.cssText = "position:fixed;bottom:92px;left:50%;transform:translateX(-50%);z-index:99999;display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:16px;background:rgba(7,26,19,0.97);border:1.5px solid #e0be74;color:#f7f3e8;box-shadow:0 16px 40px rgba(0,0,0,0.62);direction:rtl;max-width:94vw;font-family:'IBM Plex Sans Arabic',sans-serif;";
       document.body.appendChild(bar);
     }
     const isVid = cleanMime.startsWith("video/");
@@ -631,7 +631,7 @@
 
     // المسار 2: بلجن Capacitor الأصلي TilawatOta (احتياطي متوافق مع v134)
     const ota = window.Capacitor?.Plugins?.TilawatOta || null;
-    if (ota && typeof ota.beginVideoSave === "function") {
+    if (ota && typeof ota.beginVideoSave === "function" && cleanMime.startsWith("video/")) {
       try {
         const st = await ota.beginVideoSave({ filename: safeName, mimeType: cleanMime });
         const sid = st?.sessionId;
