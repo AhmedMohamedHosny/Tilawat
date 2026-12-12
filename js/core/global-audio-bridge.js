@@ -600,8 +600,10 @@
   window.tilawatSaveBlobNative = async function (blob, filename, rawMimeType, onProgress) {
     const cleanMime = String(rawMimeType || blob?.type || "").split(";")[0].trim() || "application/octet-stream";
     const safeName = String(filename || ("tilawat_" + Date.now() + ".mp4")).trim();
-    const CHUNK = 384 * 1024;
+    // 64 KB خام = 87 KB base64 (~174 KB UTF-16) — آمن تماماً ضد حد Binder IPC (1MB) في جميع أجهزة أندرويد!
+    const CHUNK = 64 * 1024;
     const total = Math.max(1, blob?.size || 1);
+    let lastErrMsg = "";
 
     // المسار 1 (الأقوى والأضمن): الجسر الأصلي المباشر TilawatNativeSave (@JavascriptInterface — يعمل دائماً حتى بعد OTA!)
     const direct = window.TilawatNativeSave;
@@ -625,7 +627,8 @@
         }
         throw new Error(parsed?.error || "finish_failed");
       } catch (e) {
-        console.warn("TilawatNativeSave error:", e);
+        lastErrMsg = String(e?.message || e || "direct_error");
+        console.warn("TilawatNativeSave error:", lastErrMsg);
       }
     }
 
@@ -654,9 +657,22 @@
 
     // لو المستخدم داخل APK قديم قبل v136 وما زال بلا جسر حفظ أصلي
     if (isAndroidApkEnv()) {
-      return { ok: false, needsApkUpdate: true };
+      return { ok: false, needsApkUpdate: !(direct && typeof direct.beginSave === "function"), error: lastErrMsg || "no_native_bridge" };
     }
-    return { ok: false, needsApkUpdate: false };
+    return { ok: false, needsApkUpdate: false, error: lastErrMsg };
+  };
+
+  // مشاركة أصلية مباشرة داخل APK عبر حفظ الملف ثم فتح قائمة مشاركة أندرويد (واتساب / تيليجرام / إنستجرام)
+  window.tilawatShareBlobNative = async function (blob, filename, rawMimeType, title) {
+    const cleanMime = String(rawMimeType || blob?.type || "image/png").split(";")[0].trim() || "image/png";
+    const r = await window.tilawatSaveBlobNative(blob, filename, cleanMime);
+    if (r && r.ok && r.uri && window.TilawatNativeSave && typeof window.TilawatNativeSave.shareUri === "function") {
+      try {
+        window.TilawatNativeSave.shareUri(r.uri, cleanMime, title || "مشاركة من منصة تلاوات");
+      } catch {}
+      return { ok: true, ...r };
+    }
+    return r || { ok: false };
   };
 
   // اعتراض تلقائي ذكي لأي زر تحميل (<a download href="blob:..."> أو data:) داخل الـ APK لحفظ البطاقات والشهادات والنسخ الاحتياطية في المعرض/التنزيلات تلقائياً!

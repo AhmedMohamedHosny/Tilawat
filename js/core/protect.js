@@ -26,6 +26,7 @@
 
   // 1) منع الكليك يمين والقائمة المختصرة
   document.addEventListener("contextmenu", (e) => {
+    if (e.target && e.target.closest && e.target.closest(".dc-allow-save-img")) return;
     if (!isEditable(e.target)) e.preventDefault();
   }, { capture: true });
 
