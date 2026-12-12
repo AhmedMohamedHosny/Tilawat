@@ -1,4 +1,4 @@
-const APP_CACHE = "tilawat-app-shell-v148";
+const APP_CACHE = "tilawat-app-shell-v149";
 const FONTS_CACHE = "tilawat-mushaf-fonts-v1";
 const HADITH_CACHE = "tilawat-hadith-books-v1";
 const OTA_CACHE = "tilawat-ota-live-v1";
@@ -13,6 +13,7 @@ const CORE_ASSETS = [
   './hadith.html',
   './hifz-test.html',
   './index.html',
+  './sadaqah.html',
   './js/channel/channel-audio-boost.js',
   './js/channel/channel-broadcast-pro.js',
   './js/channel/channel-core.js',
@@ -41,6 +42,7 @@ const CORE_ASSETS = [
   './js/core/memorials-rahiloon.js',
   './js/core/admin-super-control.js',
   './js/core/tilawat-world-suite.js',
+  './js/core/sadaqah-portal.js',
   './js/core/fatwa-bank-100.js',
   './js/core/fatwa-bank-extra.js',
   './js/core/ai-fatwa-pro.js',

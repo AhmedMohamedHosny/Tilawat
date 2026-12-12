@@ -776,7 +776,10 @@
         '</div>',
         '<div class="tws-memorial-strip">',
         '  <div><strong>صدقة جارية عن متوفى (ذكر • صلاة على النبي • قرآن)</strong><span>أنشئ رابطاً فورياً باسم المرحوم لتشارك العائلة في الذكر أو الختمة</span></div>',
-        '  <button type="button" class="tws-mini-btn active" id="twsOpenMemorialBtn">' + SVG.heart + '<span>إنشاء رابط صدقة جارية</span></button>',
+        '  <div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+            '<a class="tws-mini-btn active" href="./sadaqah.html" target="_blank" rel="noopener" style="text-decoration:none;">' + SVG.heart + '<span>بوابة الصدقة الجارية ↗</span></a>' +
+            '<button type="button" class="tws-mini-btn" id="twsOpenMemorialBtn">إنشاء سريع</button>' +
+          '</div>',
         '</div>',
         '<div class="tws-recent-campaigns" id="twsRecentSadaqahBox"></div>'
       ].join("\n");
@@ -902,14 +905,14 @@
         }
 
         if (isQuran && cloudId) {
-          shareUrl = baseOrigin + "/?gkhatmah=" + encodeURIComponent(cloudId);
+          shareUrl = baseOrigin + "/sadaqah?id=" + encodeURIComponent(cloudId);
           campaignObj = { id: cloudId, cloudId, kind: "quran", deceasedName: name, typeLabel: def.titlePrefix, dhikrText: def.dhikr, dua, target: 30, shareUrl };
         } else {
           // للذكر (أو احتياطي مضمون 100% لو تعذر الحفظ السحابي)
           const encoded = encodeCompactPayload({ n: name, t: def.titlePrefix, d: dhikrText, u: dua, g: isQuran ? 10000 : selectedSadaqahTarget });
           shareUrl = cloudId
-            ? (baseOrigin + "/?sadaqah=" + encodeURIComponent(cloudId))
-            : (baseOrigin + "/?sadaqah_d=" + encoded);
+            ? (baseOrigin + "/sadaqah?id=" + encodeURIComponent(cloudId))
+            : (baseOrigin + "/sadaqah?d=" + encoded);
           campaignObj = {
             id: cloudId || ("loc_" + encoded.slice(0, 12)),
             cloudId: cloudId || "",
@@ -951,7 +954,7 @@
         };
         document.getElementById("twsMemCardPngBtn").onclick = () => exportSadaqahCardPng(campaignObj);
         document.getElementById("twsMemOpenNowBtn").onclick = () => {
-          if (campaignObj.kind === "quran" && campaignObj.cloudId) openQuranKhatmahRoomSafe(campaignObj.cloudId);
+          if (campaignObj.cloudId) window.open("./sadaqah.html?id=" + encodeURIComponent(campaignObj.cloudId), "_blank", "noopener");
           else openDhikrSadaqahRoom(campaignObj);
         };
 

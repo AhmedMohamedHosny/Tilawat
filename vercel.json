@@ -24,5 +24,18 @@
     "api/*.js": {
       "maxDuration": 30
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/sadaqah",
+      "destination": "/sadaqah.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/sadaqah/:id",
+      "destination": "/sadaqah?id=:id",
+      "permanent": false
+    }
+  ]
 }
