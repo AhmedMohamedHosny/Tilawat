@@ -1885,8 +1885,24 @@ async function loadDynamicContent() {
     } catch (e) {
       console.warn("Custom reciters load warning:", e);
     }
-    window.__TILAWAT_KHASHIA_LIST__ = khashiaList;
-    window.dispatchEvent(new CustomEvent("tilawat-khashia-ready", { detail: { list: khashiaList } }));
+    window.__TILAWAT_SYNC_KHASHIA_POOL__ = function syncGlobalKhashiaPool(notifyEvent = true) {
+      const arcAll = window.TilawatKhashiaArchive?.getAllLoadedItems?.(RECITERS) || [];
+      const seen = new Set();
+      const merged = [];
+      (khashiaList || []).forEach((k) => {
+        if (k && k.audioUrl && !seen.has(k.audioUrl)) { seen.add(k.audioUrl); merged.push(k); }
+      });
+      arcAll.forEach((k) => {
+        if (k && k.audioUrl && !seen.has(k.audioUrl)) { seen.add(k.audioUrl); merged.push(k); }
+      });
+      window.__TILAWAT_KHASHIA_LIST__ = merged;
+      if (notifyEvent) {
+        window.dispatchEvent(new CustomEvent("tilawat-khashia-ready", { detail: { list: merged } }));
+      }
+      return merged;
+    };
+    window.__TILAWAT_SYNC_KHASHIA_POOL__(true);
+    setTimeout(() => { window.TilawatKhashiaArchive?.preloadAllInBackground?.(RECITERS); }, 450);
     renderKhashia();
     renderReels();
     renderHomePage();
@@ -2113,8 +2129,9 @@ function renderKhashia() {
 
 window.addEventListener("tilawat-khashia-archive-ready", (ev) => {
   const rid = ev?.detail?.reciterId;
-  try { if (isKhashiaMode && (!rid || selectedReciterId === rid)) renderKhashia(); } catch {}
-  try { if (rid && typeof activeProfileReciterId !== "undefined" && activeProfileReciterId === rid) openReciterProfile(activeProfileReciterId, false); } catch {}
+  try { if (typeof window.__TILAWAT_SYNC_KHASHIA_POOL__ === "function") window.__TILAWAT_SYNC_KHASHIA_POOL__(true); } catch {}
+  try { if (isKhashiaMode && (!rid || rid === "*" || selectedReciterId === rid)) renderKhashia(); } catch {}
+  try { if (rid && typeof activeProfileReciterId !== "undefined" && (rid === "*" || activeProfileReciterId === rid)) openReciterProfile(activeProfileReciterId, false); } catch {}
   try { renderRecitersDirectory(); } catch {}
 });
 

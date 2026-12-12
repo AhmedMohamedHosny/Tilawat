@@ -6,7 +6,8 @@
 
   const LIVE_PUBLIC_ORIGIN = "https://tilawat-quran-eight.vercel.app";
   const PULSE_LOCAL_KEY = "tilawat_ummah_pulse_local_v1";
-  const KHASHIA_PICK_KEY = "tilawat_daily_khashia_pick_v1";
+  const KHASHIA_PICK_KEY = "tilawat_daily_khashia_pick_v2";
+  try { localStorage.removeItem("tilawat_daily_khashia_pick_v1"); } catch {}
   const SADAQAH_RECENT_KEY = "tilawat_sadaqah_campaigns_v1";
   const DAY_MS = 86400000;
 
@@ -312,9 +313,23 @@
   // ================= 2. مختارات الخشوع اليومية (تلاوتان عشوائيتان يومياً أعلى الرئيسية) =================
   let currentKhashiaPair = [];
 
+  function getKhashiaReciterKey(k) {
+    return String(k?.reciterId || k?.reciter || k?.subtitle || "unknown").trim();
+  }
+
   function pickTwoDistinctKhashia(list, forceRandom = false) {
     if (!Array.isArray(list) || !list.length) return [];
     if (list.length === 1) return [list[0]];
+
+    // تجميع التلاوات حسب القارئ لضمان تنوّع عادل بين الشيخ محمد عبادة وبقية القراء الـ 24!
+    const byReciter = new Map();
+    list.forEach((k) => {
+      if (!k || !k.audioUrl) return;
+      const rk = getKhashiaReciterKey(k);
+      if (!byReciter.has(rk)) byReciter.set(rk, []);
+      byReciter.get(rk).push(k);
+    });
+    const recKeys = Array.from(byReciter.keys());
 
     const today = getTodayKey();
     if (!forceRandom) {
@@ -322,22 +337,44 @@
         const cached = JSON.parse(localStorage.getItem(KHASHIA_PICK_KEY) || "null");
         if (cached && cached.date === today && Array.isArray(cached.ids) && cached.ids.length >= 2) {
           const restored = cached.ids.map((id) => list.find((k) => String(k.id) === String(id))).filter(Boolean);
-          if (restored.length >= 2) return restored.slice(0, 2);
+          if (restored.length >= 2) {
+            const sameRec = getKhashiaReciterKey(restored[0]) === getKhashiaReciterKey(restored[1]);
+            // لو كانت التلاوتان القديمتان لنفس القارئ فقط بينما أصبح لدينا الآن قراء آخرون -> نجدد الاختيار تلقائياً!
+            if (!sameRec || recKeys.length < 2) return restored.slice(0, 2);
+          }
         }
       } catch {}
     }
 
-    const shuffled = [...list];
+    const prevIds = new Set(currentKhashiaPair.map((x) => String(x?.id || "")));
     const seedBase = forceRandom ? Math.floor(Math.random() * 999999) : (getDayIndex() * 2654435761);
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const rand = forceRandom ? Math.floor(Math.random() * (i + 1)) : Math.abs((seedBase + i * 1013904223) % (i + 1));
-      const tmp = shuffled[i]; shuffled[i] = shuffled[rand]; shuffled[rand] = tmp;
+    const pickIdx = (len, salt) => forceRandom ? Math.floor(Math.random() * len) : Math.abs((seedBase + salt * 1013904223) % len);
+
+    let pair = [];
+    if (recKeys.length >= 2) {
+      // خلط القراء أولاً ثم اختيار قارئين مختلفين (فتتوزع الفرص بالتساوي بين عبادة والمنشاوي والحصري وأحمد عبد الرازق نصر والبقية)
+      const shufRecs = recKeys.slice();
+      for (let i = shufRecs.length - 1; i > 0; i--) {
+        const r = pickIdx(i + 1, i + 7);
+        const tmp = shufRecs[i]; shufRecs[i] = shufRecs[r]; shufRecs[r] = tmp;
+      }
+      const r1List = byReciter.get(shufRecs[0]) || [];
+      const r2List = byReciter.get(shufRecs[1]) || [];
+      const pickFrom = (arr, salt) => {
+        const fresh = forceRandom ? arr.filter((x) => !prevIds.has(String(x.id))) : arr;
+        const pool = fresh.length ? fresh : arr;
+        return pool[pickIdx(pool.length, salt)];
+      };
+      pair = [pickFrom(r1List, 19), pickFrom(r2List, 37)].filter(Boolean);
+    } else {
+      const shuf = list.slice();
+      for (let i = shuf.length - 1; i > 0; i--) {
+        const r = pickIdx(i + 1, i + 3);
+        const tmp = shuf[i]; shuf[i] = shuf[r]; shuf[r] = tmp;
+      }
+      pair = shuf.slice(0, 2);
     }
 
-    const first = shuffled[0];
-    const firstRec = String(first.reciter || first.reciterId || "").trim();
-    const second = shuffled.find((x, idx) => idx > 0 && String(x.reciter || x.reciterId || "").trim() !== firstRec) || shuffled[1];
-    const pair = [first, second].filter(Boolean);
     try { localStorage.setItem(KHASHIA_PICK_KEY, JSON.stringify({ date: today, ids: pair.map((x) => x.id) })); } catch {}
     return pair;
   }
@@ -356,7 +393,7 @@
     box.classList.remove("hidden");
     grid.innerHTML = currentKhashiaPair.map((k, idx) =>
       '<article class="tws-kh-card" data-tws-kh-idx="' + idx + '">' +
-        '<div class="tws-kh-cover">' + (k.coverUrl ? '<img src="' + esc(k.coverUrl) + '" alt="" loading="lazy" />' : SVG.wave) + '</div>' +
+        '<div class="tws-kh-cover">' + (k.coverUrl ? '<img src="' + esc(k.coverUrl) + '" onerror="this.onerror=null;this.src=\'./assets/icon-192.png\';" alt="" loading="lazy" />' : SVG.wave) + '</div>' +
         '<div class="tws-kh-info">' +
           '<span class="tws-kh-badge">تلاوة خاشعة مختارة اليوم</span>' +
           '<strong class="tws-kh-title">' + esc(k.title || "تلاوة خاشعة") + '</strong>' +
