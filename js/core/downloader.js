@@ -208,6 +208,13 @@
   async function checkClipboardForLink(autoRunIfEmpty = false) {
     if (!navigator.clipboard || typeof navigator.clipboard.readText !== "function") return;
     try {
+      // لا نقرأ الحافظة تلقائياً إلا إذا كان الإذن ممنوحاً مسبقاً حتى لا تزعج نافذة المتصفح المستخدم!
+      if (navigator.permissions && typeof navigator.permissions.query === "function") {
+        const perm = await navigator.permissions.query({ name: "clipboard-read" }).catch(() => null);
+        if (!perm || perm.state !== "granted") return;
+      } else {
+        return;
+      }
       const txt = (await navigator.clipboard.readText() || "").trim();
       if (!isSupportedUrl(txt)) return;
       const inp = document.getElementById("dlUrlInput");

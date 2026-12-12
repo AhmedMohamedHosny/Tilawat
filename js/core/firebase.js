@@ -253,6 +253,14 @@ export async function saveCloudAdhanConfig(data) {
   await setDoc(doc(db, "settings", "adhan_muezzins"), { ...data, updatedAt: serverTimestamp() }, { merge: true });
 }
 
+export function subscribeCloudAdhanConfig(callback) {
+  return onSnapshot(
+    doc(db, "settings", "adhan_muezzins"),
+    (snap) => callback(snap.exists() ? snap.data() : null),
+    () => {}
+  );
+}
+
 // --- نبض الأمة اليومي (عداد ذِكر عالمي مشترك عبر Firestore) ---
 export function subscribeUmmahPulse(dateKey, callback) {
   return onSnapshot(

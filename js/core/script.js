@@ -56,7 +56,10 @@ getUserProfileData,
   subscribeFeaturedReciter,
   saveFeaturedReciter,
   subscribeAlarmSounds,
-  saveAlarmSounds
+  saveAlarmSounds,
+  fetchCloudAdhanConfig,
+  saveCloudAdhanConfig,
+  subscribeCloudAdhanConfig
 } from "./firebase.js";
 import { initDashboard } from "./dashboard.js";
 
@@ -8989,6 +8992,7 @@ if ("serviceWorker" in navigator) {
 window.__TILAWAT_CLOUD_ADHAN__ = {
   load: () => fetchCloudAdhanConfig(),
   save: (data) => saveCloudAdhanConfig(data),
+  subscribe: (cb) => subscribeCloudAdhanConfig(cb),
   uploadAudio: async (file, onProgress) => {
     return new Promise((resolve, reject) => {
       const fd = new FormData();

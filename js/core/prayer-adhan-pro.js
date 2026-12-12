@@ -125,22 +125,33 @@
   }
   rebuildMuezzinsList();
 
+  let cloudAdhanUnsub = null;
+  function applyCloudAdhanSnapshot(data) {
+    if (!data || typeof data !== "object") return;
+    if (data.overrides || data.extra || data.stageConfig) {
+      cloudAdhanConfig = {
+        overrides: data.overrides || {},
+        extra: Array.isArray(data.extra) ? data.extra : [],
+        stageConfig: data.stageConfig || {}
+      };
+      try { localStorage.setItem(CLOUD_ADHAN_CACHE_KEY, JSON.stringify(cloudAdhanConfig)); } catch {}
+      rebuildMuezzinsList();
+      if (typeof syncModalState === "function") syncModalState();
+      if (typeof applyHomeCardBgFromCloud === "function") applyHomeCardBgFromCloud();
+    }
+  }
   async function syncCloudAdhanFromFirestore() {
     const api = window.__TILAWAT_CLOUD_ADHAN__;
-    if (!api || typeof api.load !== "function") return;
+    if (!api) return;
+    if (typeof api.subscribe === "function" && !cloudAdhanUnsub) {
+      try {
+        cloudAdhanUnsub = api.subscribe((data) => applyCloudAdhanSnapshot(data));
+      } catch {}
+    }
+    if (typeof api.load !== "function") return;
     try {
       const data = await api.load();
-      if (data && (data.overrides || data.extra || data.stageConfig)) {
-        cloudAdhanConfig = {
-          overrides: data.overrides || {},
-          extra: Array.isArray(data.extra) ? data.extra : [],
-          stageConfig: data.stageConfig || {}
-        };
-        try { localStorage.setItem(CLOUD_ADHAN_CACHE_KEY, JSON.stringify(cloudAdhanConfig)); } catch {}
-        rebuildMuezzinsList();
-        if (typeof syncModalState === "function") syncModalState();
-        if (typeof applyHomeCardBgFromCloud === "function") applyHomeCardBgFromCloud();
-      }
+      applyCloudAdhanSnapshot(data);
     } catch {}
   }
 
