@@ -1939,28 +1939,110 @@ function setKhashiaMode(active) {
 document.getElementById("toggleKhashiaModeBtn")?.addEventListener("click", () => setKhashiaMode(true));
 document.getElementById("backToMushafBtn")?.addEventListener("click", () => setKhashiaMode(false));
 
+let khashiaArchiveSearch = "";
+let khashiaVisibleLimit = 24;
+let khashiaLastReciterId = "";
+
 function renderKhashia() {
   const grid = document.getElementById("khashiaGrid");
   if (!grid) return;
 
-const reciter = getActiveReciter();
-  const filtered = getReciterKhashia(reciter);
+  const reciter = getActiveReciter();
+  if (khashiaLastReciterId !== reciter.id) {
+    khashiaLastReciterId = reciter.id;
+    khashiaVisibleLimit = 24;
+    khashiaArchiveSearch = "";
+  }
+
+  // جلب أرشيف التلاوات الخاشعة الحقيقي لهذا القارئ من Archive.org تلقائياً عند الطلب
+  const khArc = window.TilawatKhashiaArchive;
+  const hasArc = Boolean(khArc?.hasArchive?.(reciter.id));
+  if (hasArc && !(khArc.getSync(reciter).length)) {
+    khArc.ensureLoaded(reciter).catch(() => {});
+  }
+  const loadingArc = Boolean(hasArc && khArc?.isLoading?.(reciter.id));
+
+  // شريط التبديل السريع بين قراء التلاوات الخاشعة الـ 24 + بحث فوري
+  const khView = document.getElementById("quranKhashiaView");
+  let toolbar = document.getElementById("khashiaArchiveToolbar");
+  if (khView && !toolbar) {
+    toolbar = document.createElement("div");
+    toolbar.id = "khashiaArchiveToolbar";
+    toolbar.style.cssText = "display:flex;flex-direction:column;gap:8px;margin-bottom:12px;";
+    grid.parentNode.insertBefore(toolbar, grid);
+  }
+  if (toolbar && khArc) {
+    const supIds = khArc.getSupportedReciterIds ? khArc.getSupportedReciterIds() : [];
+    const supRecs = supIds.map((id) => RECITERS.find((r) => r.id === id)).filter(Boolean);
+    toolbar.innerHTML =
+      '<div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;">' +
+        supRecs.map((r) =>
+          `<button type="button" class="chip-btn ${r.id === reciter.id ? "active" : ""}" data-kh-switch-rec="${r.id}" style="flex-shrink:0;white-space:nowrap;font-size:12px;padding:6px 11px;">🎙️ ${escapeSafe(r.short || r.name)}</button>`
+        ).join("") +
+      '</div>' +
+      '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
+        `<input type="search" id="khashiaSearchInp" class="input-search" style="flex:1;min-width:180px;" value="${escapeSafe(khashiaArchiveSearch)}" placeholder="ابحث باسم السورة أو التلاوة الخاشعة..." autocomplete="off" />` +
+        (hasArc ? '<button type="button" class="btn-outline" id="khashiaRefreshArcBtn" style="white-space:nowrap;padding:8px 12px;font-size:12px;">↻ تحديث الأرشيف</button>' : '') +
+      '</div>';
+
+    toolbar.querySelectorAll("[data-kh-switch-rec]").forEach((b) => {
+      b.onclick = () => {
+        const rid = b.dataset.khSwitchRec;
+        if (rid && rid !== selectedReciterId) {
+          selectedReciterId = rid;
+          localStorage.setItem("selected_reciter_v1", rid);
+          renderReciterChips?.();
+        }
+        renderKhashia();
+      };
+    });
+    const sInp = document.getElementById("khashiaSearchInp");
+    if (sInp) {
+      sInp.oninput = (e) => {
+        khashiaArchiveSearch = e.target.value;
+        khashiaVisibleLimit = 24;
+        const pos = sInp.selectionStart || khashiaArchiveSearch.length;
+        renderKhashia();
+        const fresh = document.getElementById("khashiaSearchInp");
+        if (fresh) { fresh.focus(); try { fresh.setSelectionRange(pos, pos); } catch {} }
+      };
+    }
+    document.getElementById("khashiaRefreshArcBtn")?.addEventListener("click", () => {
+      khArc.ensureLoaded(reciter, true).catch(() => {});
+      renderKhashia();
+    });
+  }
+
+  const allForReciter = getReciterKhashia(reciter);
+  const qL = khashiaArchiveSearch.trim().toLowerCase();
+  const filtered = qL
+    ? allForReciter.filter((k) => ((k.title || "") + " " + (k.subtitle || "")).toLowerCase().includes(qL))
+    : allForReciter;
 
   const heading = document.getElementById("khashiaReciterHeading");
   const sub = document.getElementById("khashiaReciterSub");
   if (heading) heading.textContent = `تلاوات خاشعة • ${reciter.name}`;
-  if (sub) sub.textContent = filtered.length ? `${filtered.length} تلاوة خاشعة متاحة` : "اختر قارئاً آخر من الشريط بالأعلى أو أضف تلاوات من لوحة التحكم";
+  if (sub) {
+    sub.textContent = filtered.length
+      ? `${filtered.length} تلاوة خاشعة متاحة (تشغيل مباشر + تحميل أوفلاين)`
+      : (loadingArc ? `⏳ جاري جلب التلاوات الخاشعة لـ ${reciter.name} من الأرشيف...` : "اختر قارئاً من الشريط بالأعلى أو أضف تلاوات من لوحة التحكم");
+  }
 
   if (!filtered.length) {
-    grid.innerHTML = `<p class="empty-state">لا توجد تلاوات خاشعة مضافة لـ ${reciter.name} حتى الآن.</p>`;
+    grid.innerHTML = loadingArc
+      ? `<p class="empty-state" style="color:var(--gold);">⏳ جاري تحميل التلاوات الخاشعة لـ ${escapeSafe(reciter.name)} من Archive.org...</p>`
+      : `<p class="empty-state">لا توجد تلاوات خاشعة مطابقة لـ ${escapeSafe(reciter.name)} حالياً — اختر أي قارئ من شريط «قراء التلاوات الخاشعة» بالأعلى (24 قارئاً جاهزاً).</p>`;
     return;
   }
 
-  grid.innerHTML = filtered
+  const shown = filtered.slice(0, khashiaVisibleLimit);
+  const fallbackImg = reciter.avatar || "./assets/icon-192.png";
+
+  grid.innerHTML = shown
     .map(
       (item, idx) => `
       <article class="khashia-card">
-        <img class="khashia-cover" src="${item.coverUrl}" alt="${escapeSafe(item.title)}" loading="lazy" />
+        <img class="khashia-cover" src="${escapeSafe(item.coverUrl || fallbackImg)}" onerror="this.onerror=null;this.src='./assets/icon-192.png';" alt="${escapeSafe(item.title)}" loading="lazy" />
         <div class="khashia-body">
           <div>
             <div class="surah-name">${escapeSafe(item.title)}</div>
@@ -1974,11 +2056,18 @@ const reciter = getActiveReciter();
         </div>
       </article>`
     )
-    .join("");
+    .join("") + (filtered.length > shown.length
+      ? `<div style="grid-column:1/-1;text-align:center;padding:12px 0;"><button type="button" class="btn-primary" id="btnLoadMoreKhashia" style="padding:10px 24px;">عرض المزيد من التلاوات (${shown.length} / ${filtered.length}) ↓</button></div>`
+      : "");
+
+  document.getElementById("btnLoadMoreKhashia")?.addEventListener("click", () => {
+    khashiaVisibleLimit += 30;
+    renderKhashia();
+  });
 
   grid.querySelectorAll("[data-play-khashia]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const queue = filtered.map((k) => ({
+      const queue = shown.map((k) => ({
         trackKey: `khashia-${k.id}`,
         reciterId: reciter.id,
         reciterName: reciter.name,
@@ -1993,22 +2082,22 @@ const reciter = getActiveReciter();
 
   grid.querySelectorAll("[data-dl-khashia]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const k = filtered[Number(btn.dataset.dlKhashia)];
+      const k = shown[Number(btn.dataset.dlKhashia)];
       saveTrackOffline({
-     trackKey: `khashia-${k.id}`,
-     reciterId: reciter.id,
-     reciterName: reciter.name,
-     title: k.title,
-     subtitle: k.subtitle || reciter.name,
-     audioUrl: k.audioUrl,
-     filename: `${k.title}.mp3`
-   }, btn);
+        trackKey: `khashia-${k.id}`,
+        reciterId: reciter.id,
+        reciterName: reciter.name,
+        title: k.title,
+        subtitle: k.subtitle || reciter.name,
+        audioUrl: k.audioUrl,
+        filename: `${k.title}.mp3`
+      }, btn);
     });
   });
 
   grid.querySelectorAll("[data-add-pl-khashia]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const k = filtered[Number(btn.dataset.addPlKhashia)];
+      const k = shown[Number(btn.dataset.addPlKhashia)];
       openAddToPlaylistModal({
         trackKey: `khashia-${k.id}`,
         reciterId: reciter.id,
@@ -2021,6 +2110,13 @@ const reciter = getActiveReciter();
     });
   });
 }
+
+window.addEventListener("tilawat-khashia-archive-ready", (ev) => {
+  const rid = ev?.detail?.reciterId;
+  try { if (isKhashiaMode && (!rid || selectedReciterId === rid)) renderKhashia(); } catch {}
+  try { if (rid && typeof activeProfileReciterId !== "undefined" && activeProfileReciterId === rid) openReciterProfile(activeProfileReciterId, false); } catch {}
+  try { renderRecitersDirectory(); } catch {}
+});
 
 let displayedReels = [];
 let activeViewerReelId = null;
@@ -3047,7 +3143,7 @@ function getReciterKhashia(reciter) {
   const rShort = (reciter.short || "").trim();
   const rId = reciter.id;
 
-  return khashiaList.filter((k) => {
+  const manual = khashiaList.filter((k) => {
     if (k.reciterId && k.reciterId === rId) return true;
     const kRec = (k.reciter || "").trim();
     const kSub = (k.subtitle || "").trim();
@@ -3055,6 +3151,19 @@ function getReciterKhashia(reciter) {
     if (kSub && (kSub.includes(rShort) || kSub.includes(rName))) return true;
     return false;
   });
+
+  const arcItems = window.TilawatKhashiaArchive?.getSync?.(reciter) || [];
+  if (!arcItems.length) return manual;
+
+  const seenUrls = new Set(manual.map((x) => x.audioUrl));
+  const combined = manual.slice();
+  for (let i = 0; i < arcItems.length; i++) {
+    if (!seenUrls.has(arcItems[i].audioUrl)) {
+      seenUrls.add(arcItems[i].audioUrl);
+      combined.push(arcItems[i]);
+    }
+  }
+  return combined;
 }
 
 function renderRecitersDirectory() {
@@ -3228,19 +3337,27 @@ function openReciterProfile(reciterId, updateUrl = true) {
   document.getElementById("profileAdminFeatureBtn")?.addEventListener("click", () => toggleAdminFeaturedReciter(reciter.id, false));
   document.getElementById("profileAdminPhotoBtn")?.addEventListener("click", () => triggerAdminUploadReciterPhoto(reciter.id));
 
-  // آخر تلاوات القارئ
+  // آخر تلاوات القارئ (دمج تلاوات المشرف + أرشيف Archive.org التلقائي)
   const khWrap = document.getElementById("profileKhashiaWrap");
   const khGrid = document.getElementById("profileKhashiaGrid");
-  if (!reciterKhashia.length) {
-    khGrid.innerHTML = `<p class="muted">لا توجد تلاوات خاشعة مضافة لهذا القارئ حالياً.</p>`;
+  if (window.TilawatKhashiaArchive?.hasArchive?.(reciter.id) && !reciterKhashia.length) {
+    window.TilawatKhashiaArchive.ensureLoaded(reciter).catch(() => {});
+  }
+  const profKhShown = reciterKhashia.slice(0, 12);
+  if (!profKhShown.length) {
+    const isArcLoad = Boolean(window.TilawatKhashiaArchive?.isLoading?.(reciter.id));
+    khGrid.innerHTML = isArcLoad
+      ? `<p class="muted" style="color:var(--gold);">⏳ جاري جلب التلاوات الخاشعة لـ ${escapeSafe(reciter.name)} من الأرشيف...</p>`
+      : `<p class="muted">لا توجد تلاوات خاشعة مضافة لهذا القارئ حالياً.</p>`;
   } else {
-    khGrid.innerHTML = reciterKhashia
+    const fbCov = reciter.avatar || "./assets/icon-192.png";
+    khGrid.innerHTML = profKhShown
       .map(
         (item, idx) => `
         <article class="khashia-card">
-          <img class="khashia-cover" src="${item.coverUrl}" alt="${item.title}" loading="lazy" />
+          <img class="khashia-cover" src="${escapeSafe(item.coverUrl || fbCov)}" onerror="this.onerror=null;this.src='./assets/icon-192.png';" alt="${escapeSafe(item.title)}" loading="lazy" />
           <div class="khashia-body">
-            <div class="surah-name">${item.title}</div>
+            <div class="surah-name">${escapeSafe(item.title)}</div>
             <div class="khashia-actions">
               <button class="btn-primary" data-prof-kh="${idx}">استماع ▶</button>
               <button class="btn-outline" data-prof-kh-dl="${idx}">تحميل ↓</button>
@@ -3248,7 +3365,14 @@ function openReciterProfile(reciterId, updateUrl = true) {
           </div>
         </article>`
       )
-      .join("");
+      .join("") + (reciterKhashia.length > profKhShown.length
+        ? `<div style="grid-column:1/-1;text-align:center;padding-top:8px;"><button type="button" class="btn-outline" id="btnOpenAllProfKhashia">عرض كل التلاوات الخاشعة (${reciterKhashia.length}) ←</button></div>`
+        : "");
+    document.getElementById("btnOpenAllProfKhashia")?.addEventListener("click", () => {
+      selectedReciterId = reciter.id;
+      document.querySelector('.nav-btn[data-tab="quran"]')?.click();
+      setTimeout(() => setKhashiaMode(true), 80);
+    });
 
     khGrid.querySelectorAll("[data-prof-kh]").forEach((btn) => {
       btn.addEventListener("click", () => {

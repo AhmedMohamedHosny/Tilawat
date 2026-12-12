@@ -1,4 +1,4 @@
-const APP_CACHE = "tilawat-app-shell-v152";
+const APP_CACHE = "tilawat-app-shell-v153";
 const FONTS_CACHE = "tilawat-mushaf-fonts-v1";
 const HADITH_CACHE = "tilawat-hadith-books-v1";
 const OTA_CACHE = "tilawat-ota-live-v1";
@@ -29,6 +29,7 @@ const CORE_ASSETS = [
   './js/core/protect.js',
   './js/core/schedule.js',
   './js/core/reciters-archive-pro.js',
+  './js/core/khashia-archive-pro.js',
   './js/core/script.js',
   './js/core/podcasts-youtube-hub.js',
   './js/core/feedback-voice-fab.js',
