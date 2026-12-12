@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b241c" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#061b14" />
   <title>تحميل تطبيق منصة تلاوات | القرآن الكريم</title>
-  <meta name="description" content="حمّل تطبيق منصة تلاوات الآن للاستماع للقرآن الكريم، المصحف الشريف، التسميع الصوتي الذكي، واستوديو الريلز." />
+  <meta name="description" content="حمّل تطبيق منصة تلاوات للأندرويد والآيفون — المصحف الشريف أوفلاين، التسميع الصوتي الذكي، أكثر من 100 قارئ، ومنبّه الأذان والأذكار بدون إعلانات." />
+  <meta property="og:title" content="تحميل تطبيق منصة تلاوات | القرآن الكريم" />
+  <meta property="og:description" content="تطبيق إسلامي مجاني بالكامل وبدون إعلانات — المصحف أوفلاين، التلاوات الخاشعة، التسميع الصوتي، واستوديو الريلز." />
+  <meta property="og:image" content="assets/ahm.jpg" />
   <link rel="icon" type="image/jpeg" href="assets/ahm.jpg" />
   <link rel="apple-touch-icon" href="assets/ahm.jpg" />
   <link rel="manifest" href="manifest.json" />
@@ -16,63 +17,77 @@
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg1: #06140f;
-      --bg2: #0d2a20;
-      --card: rgba(12, 34, 26, 0.86);
-      --border: rgba(224, 190, 116, 0.28);
-      --gold: #e0be74;
-      --green: #10b981;
+      --bg: #05140f;
+      --surface: #0b241b;
+      --surface-2: #103125;
+      --border: rgba(224, 190, 116, 0.24);
+      --border-strong: rgba(224, 190, 116, 0.52);
+      --gold: #e6c67c;
+      --gold-dark: #b6842f;
+      --emerald: #10b981;
+      --emerald-dark: #047857;
       --text: #f7f3e8;
       --muted: rgba(247, 243, 232, 0.72);
+      --shadow: 0 22px 58px rgba(0, 0, 0, 0.48);
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-
-    body {
-      min-height: 100vh;
-      font-family: "IBM Plex Sans Arabic", sans-serif;
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
       color: var(--text);
+      overflow-x: hidden;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
       background:
-        radial-gradient(circle at 20% 10%, rgba(224, 190, 116, 0.14), transparent 45%),
-        radial-gradient(circle at 80% 90%, rgba(16, 185, 129, 0.14), transparent 45%),
-        linear-gradient(160deg, var(--bg2) 0%, var(--bg1) 100%);
-      display: flex;
-      justify-content: center;
-      padding: 20px 14px 40px;
+        radial-gradient(circle at 20% 10%, rgba(230, 198, 124, 0.16), transparent 45%),
+        radial-gradient(circle at 82% 88%, rgba(16, 185, 129, 0.14), transparent 46%);
     }
 
-    .container {
-      width: 100%;
-      max-width: 480px;
+    .dl-container {
+      position: relative;
+      z-index: 1;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 20px 14px 52px;
       display: flex;
       flex-direction: column;
       gap: 16px;
     }
 
+    /* البطاقة الرئيسية النظيفة */
     .hero-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 26px;
-      padding: 26px 20px 22px;
+      position: relative;
+      overflow: hidden;
+      padding: 28px 20px 24px;
+      border-radius: 28px;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(230, 198, 124, 0.2), transparent 60%),
+        linear-gradient(165deg, var(--surface-2) 0%, var(--surface) 100%);
+      border: 1.5px solid var(--border-strong);
+      box-shadow: var(--shadow);
       text-align: center;
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 12px;
+      gap: 11px;
     }
-
     .app-logo-wrap {
-      width: 96px;
-      height: 96px;
+      width: 90px;
+      height: 90px;
       border-radius: 24px;
       padding: 3px;
-      background: linear-gradient(135deg, #f3d27a, #10b981);
-      box-shadow: 0 10px 28px rgba(224, 190, 116, 0.28);
+      background: linear-gradient(135deg, #f3d68b, #10b981);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
     }
-
     .app-logo-wrap img {
       width: 100%;
       height: 100%;
@@ -80,32 +95,31 @@
       border-radius: 21px;
       display: block;
     }
-
     .badge-verified {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      font-size: 11.5px;
-      font-weight: 600;
-      color: #6ee7b7;
-      background: rgba(16, 185, 129, 0.14);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      padding: 4px 12px;
+      gap: 6px;
+      padding: 5px 13px;
       border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.48);
+      color: #6ee7b7;
     }
-
     .hero-title {
-      font-family: "Amiri", serif;
-      font-size: 30px;
+      margin: 0;
+      font-family: 'Amiri', serif;
+      font-size: clamp(1.95rem, 6vw, 2.55rem);
       color: var(--gold);
-      line-height: 1.2;
+      line-height: 1.15;
     }
-
     .hero-sub {
-      font-size: 13.5px;
+      margin: 0;
+      font-size: 0.87rem;
       color: var(--muted);
       line-height: 1.7;
-      max-width: 360px;
+      max-width: 440px;
     }
 
     .features-pills {
@@ -115,292 +129,400 @@
       gap: 6px;
       margin-top: 2px;
     }
-
     .f-pill {
-      font-size: 11px;
-      color: var(--gold);
-      background: rgba(224, 190, 116, 0.1);
-      border: 1px solid rgba(224, 190, 116, 0.24);
-      padding: 4px 10px;
+      padding: 5px 10px;
       border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--text);
     }
 
+    /* أزرار التحميل الأساسية */
     .actions-stack {
       width: 100%;
       display: flex;
       flex-direction: column;
       gap: 10px;
-      margin-top: 6px;
+      margin-top: 8px;
     }
-
-    .btn-primary-install {
+    .btn-hero-apk {
       width: 100%;
       padding: 15px 18px;
+      border-radius: 17px;
       border: none;
-      border-radius: 16px;
-      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      text-decoration: none;
+      cursor: pointer;
+      background: linear-gradient(135deg, #10b981, #047857);
       color: #fff;
       font-family: inherit;
-      font-size: 16px;
-      font-weight: 700;
-      cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
-      text-decoration: none;
-      box-shadow: 0 10px 26px rgba(16, 185, 129, 0.35);
-      transition: transform 0.15s ease, filter 0.15s ease;
+      gap: 11px;
+      box-shadow: 0 12px 30px rgba(16, 185, 129, 0.34);
+      transition: transform 0.14s ease, filter 0.16s ease;
     }
-    .btn-primary-install:active { transform: scale(0.97); }
-    .btn-primary-install:hover { filter: brightness(1.06); }
+    .btn-hero-apk:hover { filter: brightness(1.07); }
+    .btn-hero-apk:active { transform: scale(0.97); }
+    .btn-hero-txt {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: right;
+      line-height: 1.3;
+    }
+    .btn-hero-txt strong { font-size: 1.02rem; font-weight: 800; }
+    .btn-hero-txt small { font-size: 0.73rem; opacity: 0.9; font-weight: 500; }
 
-    .btn-apk-gold {
+    .btn-gold-pwa {
       width: 100%;
-      padding: 14px 18px;
+      padding: 13px 16px;
+      border-radius: 15px;
       border: none;
-      border-radius: 16px;
-      background: linear-gradient(135deg, #eccd82 0%, #c19442 100%);
-      color: #081913;
-      font-family: inherit;
-      font-size: 15px;
-      font-weight: 700;
       cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      text-decoration: none;
-      box-shadow: 0 8px 22px rgba(224, 190, 116, 0.28);
-      transition: transform 0.15s ease;
-    }
-    .btn-apk-gold:active { transform: scale(0.97); }
-
-    .btn-outline {
-      width: 100%;
-      padding: 12px 16px;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--text);
+      background: linear-gradient(135deg, #f2d68d, #b88732);
+      color: #061b14;
       font-family: inherit;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 800;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
+      box-shadow: 0 8px 22px rgba(230, 198, 124, 0.25);
+      transition: transform 0.14s ease;
+    }
+    .btn-gold-pwa:active { transform: scale(0.97); }
+
+    .secondary-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .btn-outline {
+      padding: 11px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
       text-decoration: none;
-      transition: background 0.15s ease, border-color 0.15s ease;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: border-color 0.15s ease, background 0.15s ease;
     }
-    .btn-outline:hover {
-      background: rgba(224, 190, 116, 0.12);
-      border-color: var(--gold);
-      color: var(--gold);
-    }
+    .btn-outline:hover { border-color: var(--border-strong); background: rgba(255, 255, 255, 0.08); }
 
     .status-note {
-      font-size: 12px;
-      color: #fde68a;
-      background: rgba(245, 158, 11, 0.12);
-      border: 1px dashed rgba(245, 158, 11, 0.4);
-      border-radius: 12px;
-      padding: 9px 12px;
-      line-height: 1.6;
       display: none;
-      text-align: center;
+      padding: 10px 13px;
+      border-radius: 13px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      line-height: 1.6;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #a7f3d0;
     }
     .status-note.show { display: block; }
 
+    /* البطاقات الداخلية */
     .section-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 22px;
       padding: 18px 16px;
-      backdrop-filter: blur(16px);
+      border-radius: 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
-
     .section-title {
-      font-size: 15px;
-      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 1rem;
+      font-weight: 800;
       color: var(--gold);
     }
 
-    .guide-tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
+    /* بطاقة الطمأنة وتخطي تحذير أندرويد */
+    .safety-card {
+      background: linear-gradient(155deg, rgba(16, 185, 129, 0.1), var(--surface) 58%);
+      border: 1.5px solid rgba(16, 185, 129, 0.42);
+    }
+    .safety-lead {
+      margin: 0;
+      padding: 11px 12px;
+      border-radius: 13px;
+      background: rgba(5, 20, 15, 0.55);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      font-size: 0.81rem;
+      line-height: 1.75;
+      color: var(--text);
+    }
+    .safety-lead strong { color: #6ee7b7; }
+    .trust-badges {
+      display: flex;
+      flex-wrap: wrap;
       gap: 6px;
-      background: rgba(0, 0, 0, 0.28);
-      padding: 4px;
-      border-radius: 12px;
+    }
+    .trust-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      background: rgba(16, 185, 129, 0.14);
+      color: #a7f3d0;
+      border: 1px solid rgba(16, 185, 129, 0.34);
     }
 
+    /* خطوات التثبيت والتخطي */
+    .guide-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 4px;
+      border-radius: 14px;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border);
+    }
     .guide-tab {
+      padding: 9px 6px;
+      border-radius: 10px;
       border: none;
-      border-radius: 9px;
-      padding: 8px;
       background: transparent;
       color: var(--muted);
       font-family: inherit;
-      font-size: 12.5px;
-      font-weight: 700;
+      font-size: 0.78rem;
+      font-weight: 800;
       cursor: pointer;
+      transition: all 0.15s ease;
     }
     .guide-tab.active {
-      background: linear-gradient(135deg, #eccd82, #c19442);
-      color: #081913;
+      background: linear-gradient(135deg, #f2d68d, #b88732);
+      color: #061b14;
     }
 
     .steps-list {
       list-style: none;
+      margin: 0;
+      padding: 0;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 9px;
     }
-
     .steps-list li {
       display: flex;
       align-items: flex-start;
       gap: 10px;
-      font-size: 13px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 0.82rem;
       line-height: 1.65;
       color: var(--text);
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.06);
-      padding: 9px 11px;
-      border-radius: 12px;
     }
-
     .step-num {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: rgba(224, 190, 116, 0.2);
+      width: 25px;
+      height: 25px;
+      border-radius: 8px;
+      flex-shrink: 0;
+      background: rgba(230, 198, 124, 0.18);
+      border: 1px solid rgba(230, 198, 124, 0.45);
       color: var(--gold);
-      font-size: 12px;
-      font-weight: 700;
+      font-size: 0.78rem;
+      font-weight: 900;
       display: grid;
       place-items: center;
-      flex-shrink: 0;
       margin-top: 1px;
     }
-
-    .social-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
+    .step-num.ok {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #6ee7b7;
+    }
+    .hint-box {
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: rgba(230, 198, 124, 0.1);
+      border: 1px dashed rgba(230, 198, 124, 0.42);
+      font-size: 0.77rem;
+      line-height: 1.65;
+      color: var(--gold);
     }
 
+    /* منصات التواصل بالأسفل */
+    .social-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 9px;
+    }
     .social-btn {
-      display: flex;
-      align-items: center;
-      gap: 10px;
       padding: 12px 13px;
       border-radius: 15px;
       text-decoration: none;
-      color: #fff;
-      font-size: 13.5px;
-      font-weight: 700;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      transition: transform 0.15s ease, filter 0.15s ease;
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      transition: transform 0.14s ease, border-color 0.15s ease, background 0.15s ease;
     }
-    .social-btn:active { transform: scale(0.96); }
-    .social-btn:hover { filter: brightness(1.1); }
-    .social-btn svg { width: 22px; height: 22px; flex-shrink: 0; }
-
-    .social-btn.yt { background: linear-gradient(135deg, #dc2626, #991b1b); }
-    .social-btn.ig { background: linear-gradient(135deg, #e1306c, #833ab4); }
-    .social-btn.tt { background: linear-gradient(135deg, #18181b, #000000); border-color: rgba(255, 255, 255, 0.22); }
-    .social-btn.fb { background: linear-gradient(135deg, #1877f2, #1d4ed8); }
+    .social-btn:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+    .social-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
+    .social-btn.yt svg { color: #ff3b3b; }
+    .social-btn.ig svg { color: #f472b6; }
+    .social-btn.tt svg { color: #25f4ee; }
+    .social-btn.fb svg { color: #3b82f6; }
 
     .footer-note {
       text-align: center;
-      font-size: 12px;
+      font-size: 0.76rem;
       color: var(--muted);
-      margin-top: 4px;
+      margin: 4px 0 0;
     }
-
     .hidden { display: none !important; }
   </style>
   <script src="js/core/protect.js"></script>
 </head>
 <body>
-  <main class="container">
-    <!-- الكارت الرئيسي للتطبيق -->
+  <main class="dl-container">
+    <!-- 1) الكارت الرئيسي للتحميل النظيف -->
     <section class="hero-card">
       <div class="app-logo-wrap">
         <img src="assets/ahm.jpg" alt="شعار منصة تلاوات" />
       </div>
 
-      <span class="badge-verified">✓ تطبيق مجاني بالكامل • يعمل بدون إعلانات</span>
+      <span class="badge-verified">✓ مجاني 100% • آمن تماماً • بدون إعلانات</span>
       <h1 class="hero-title">منصة تلاوات</h1>
       <p class="hero-sub">
-        المصحف الشريف، التلاوات الخاشعة، التسميع الصوتي الذكي، الأحاديث النبوية، واستوديو صناعة الريلز القرآنية في تطبيق واحد.
+        المصحف الشريف كاملاً أوفلاين، أكثر من 100 قارئ، التلاوات الخاشعة، التسميع الصوتي الذكي، مواقيت الصلاة والمنبّه، وقصص الأنبياء في تطبيق واحد.
       </p>
 
       <div class="features-pills">
-        <span class="f-pill">📖 المصحف كامل أوفلاين</span>
+        <span class="f-pill">📖 المصحف أوفلاين</span>
+        <span class="f-pill">🎧 +100 قارئ</span>
         <span class="f-pill">🎙️ تسميع بالصوت</span>
+        <span class="f-pill">🕌 أذان ومنبّه</span>
         <span class="f-pill">🎬 استوديو ريلز</span>
-        <span class="f-pill">🎧 98 قارئاً</span>
       </div>
 
       <div class="actions-stack">
-        <!-- 1) زر التثبيت المباشر (يفتح نافذة تثبيت التطبيق الرسمية) -->
-        <button type="button" class="btn-primary-install" id="directInstallBtn">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span id="directInstallLabel">اضغط هنا لتثبيت التطبيق الآن</span>
-        </button>
-
-        <!-- 2) زر تحميل APK مباشر للأندرويد (يظهر تلقائياً بمجرد إضافة رابط APK في الأسفل) -->
-        <a href="#" class="btn-apk-gold hidden" id="apkDownloadBtn" download>
-          <svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.46 11.46 0 0 0-8.94 0L5.65 5.67c-.19-.28-.54-.37-.83-.22-.3.16-.42.54-.26.85L6.4 9.48C3.3 11.25 1.28 14.44 1 18h22c-.28-3.56-2.3-6.75-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg>
-          <span>تحميل ملف التطبيق لأندرويد (APK)</span>
+        <!-- زر التحميل الرئيسي لأندرويد APK (يظهر للأندرويد والكمبيوتر ويختفي تلقائياً على الآيفون) -->
+        <a href="#" class="btn-hero-apk hidden" id="apkDownloadBtn" download>
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span class="btn-hero-txt">
+            <strong id="apkMainTitle">انقر هنا للتحميل (أندرويد APK)</strong>
+            <small id="apkMainSub">نسخة أندرويد الكاملة • تعمل بدون إنترنت مع المنبّه</small>
+          </span>
         </a>
 
-        <!-- 3) الدخول للموقع مباشرة -->
-        <a href="index.html" class="btn-outline">
-          <span>🌐 الدخول إلى الموقع مباشرة</span>
-        </a>
-
-        <!-- 4) مشاركة صفحة التحميل -->
-        <button type="button" class="btn-outline" id="sharePageBtn">
-          <span>📤 شارك رابط التحميل مع أصدقائك</span>
+        <!-- زر التثبيت كموقع وتطبيق خفيف (PWA — أساسي للآيفون وبديل سريع للأندرويد) -->
+        <button type="button" class="btn-gold-pwa" id="directInstallBtn">
+          <span id="directInstallLabel">📲 تثبيت كتطبيق خفيف من المتصفح (PWA)</span>
         </button>
+
+        <div class="secondary-row">
+          <a href="index.html" class="btn-outline">🌐 افتح الموقع مباشرة</a>
+          <button type="button" class="btn-outline" id="sharePageBtn">📤 شارك رابط التحميل</button>
+        </div>
 
         <div class="status-note" id="installStatusNote"></div>
       </div>
     </section>
 
-    <!-- دليل التثبيت خطوة بخطوة -->
-    <section class="section-card" id="manualInstallGuide">
-      <div class="section-title">📲 طريقة التثبيت على هاتفك (في 10 ثوانٍ)</div>
-
-      <div class="guide-tabs">
-        <button type="button" class="guide-tab active" data-os="android">🤖 أندرويد (Chrome)</button>
-        <button type="button" class="guide-tab" data-os="ios">🍎 آيفون (Safari)</button>
+    <!-- 2) بطاقة الطمأنة وشرح تخطي تحذير أندرويد خطوة بخطوة -->
+    <section class="section-card safety-card" id="androidSafetySection">
+      <div class="section-title">
+        <span>🛡️ لا تقلق! طريقة تخطي تحذير التثبيت بأمان</span>
       </div>
 
-      <ol class="steps-list" id="stepsAndroid">
-        <li><span class="step-num">1</span><span>افتح هذه الصفحة في متصفح <strong>Google Chrome</strong>.</span></li>
-        <li><span class="step-num">2</span><span>اضغط على زر <strong>«اضغط هنا لتثبيت التطبيق الآن»</strong> بالأعلى، أو اضغط على الـ 3 نقاط <strong>(⋮)</strong> أعلى المتصفح.</span></li>
-        <li><span class="step-num">3</span><span>اختر <strong>«تثبيت التطبيق»</strong> (Install App) ثم اضغط <strong>تثبيت</strong>؛ سيظهر التطبيق على شاشتك الرئيسية كأي تطبيق عادي.</span></li>
-      </ol>
+      <p class="safety-lead">
+        <strong>التطبيق آمن 100% ومجاني تماماً وخالٍ من أي إعلانات أو ملفات ضارة.</strong><br />
+        يُظهر نظام أندرويد رسالة تحذير روتينية تلقائياً لأي تطبيق يتم تحميله مباشرةً من الموقع <strong>خارج متجر Google Play</strong> — اتّبع هذه الخطوات البسيطة لتثبيته في ثوانٍ:
+      </p>
 
-      <ol class="steps-list hidden" id="stepsIos">
-        <li><span class="step-num">1</span><span>افتح هذه الصفحة في متصفح <strong>Safari</strong> على الآيفون.</span></li>
-        <li><span class="step-num">2</span><span>اضغط على زر <strong>المشاركة</strong> (المربع الذي يخرج منه سهم لأعلى ⬆️) أسفل الشاشة.</span></li>
-        <li><span class="step-num">3</span><span>انزل للأسفل واختر <strong>«إضافة إلى الشاشة الرئيسية»</strong> (Add to Home Screen) ثم اضغط <strong>إضافة</strong>.</span></li>
+      <div class="trust-badges">
+        <span class="trust-chip">✓ بدون إعلانات</span>
+        <span class="trust-chip">✓ لا يسحب أي بيانات خاصة</span>
+        <span class="trust-chip">✓ تحديثات تلقائية من داخل التطبيق</span>
+      </div>
+
+      <ol class="steps-list">
+        <li>
+          <span class="step-num ok">1</span>
+          <span>لو ظهر تنبيه المتصفح <strong>«قد يكون الملف ضاراً»</strong> — هذا طبيعي تماماً لملفات APK؛ اضغط <strong>«التنزيل على أي حال» (Download anyway)</strong>.</span>
+        </li>
+        <li>
+          <span class="step-num ok">2</span>
+          <span>بعد انتهاء التحميل اضغط على الملف لفتحه. لو طلب إذن <strong>«التثبيت من مصادر غير معروفة»</strong> اضغط <strong>«الإعدادات»</strong> ← فعّل خيار <strong>«السماح من هذا المصدر»</strong> ← ارجع للخلف واضغط <strong>«تثبيت»</strong>.</span>
+        </li>
+        <li>
+          <span class="step-num ok">3</span>
+          <span>لو ظهرت شاشة <strong>Google Play Protect</strong> («تم حظر تطبيق غير آمن») — اضغط على <strong>«مزيد من التفاصيل» (More details)</strong> بالأسفل، ثم اختر <strong>«التثبيت على أي حال» (Install anyway)</strong> وسيعمل التطبيق معك فوراً ✓.</span>
+        </li>
       </ol>
     </section>
 
-    <!-- روابط قنوات ومنصات التواصل -->
+    <!-- 3) دليل التثبيت كموقع وكتطبيق لكل المنصات (أندرويد • آيفون • كمبيوتر) -->
+    <section class="section-card" id="manualInstallGuide">
+      <div class="section-title">
+        <span>📲 طريقة التثبيت كموقع وكتطبيق (حسب جهازك)</span>
+      </div>
+
+      <div class="guide-tabs">
+        <button type="button" class="guide-tab active" data-os="android">🤖 أندرويد</button>
+        <button type="button" class="guide-tab" data-os="ios">🍎 آيفون</button>
+        <button type="button" class="guide-tab" data-os="desktop">💻 كمبيوتر</button>
+      </div>
+
+      <!-- أندرويد -->
+      <div id="guidePaneAndroid" style="display:flex;flex-direction:column;gap:9px;">
+        <ol class="steps-list">
+          <li><span class="step-num">1</span><span><strong>كتطبيق كامل أوفلاين (الأفضل لأندرويد):</strong> اضغط زر <strong>«انقر هنا للتحميل (أندرويد APK)»</strong> بالأعلى ثم ثبّت الملف كما في خطوات الأمان أعلاه.</span></li>
+          <li><span class="step-num">2</span><span><strong>أو كتطبيق ويب خفيف بدون ملف APK:</strong> افتح هذه الصفحة في متصفح <strong>Google Chrome</strong> واضغط الـ 3 نقاط <strong>(⋮)</strong> أعلى الشاشة.</span></li>
+          <li><span class="step-num">3</span><span>اختر <strong>«تثبيت التطبيق»</strong> أو <strong>«إضافة إلى الشاشة الرئيسية»</strong> ثم اضغط <strong>تثبيت</strong> ليظهر بأيقونته على شاشتك الرئيسية.</span></li>
+        </ol>
+        <div class="hint-box">💡 لو فتحت الرابط من داخل <strong>فيسبوك أو تيك توك أو إنستجرام</strong> ولم يبدأ التحميل، اضغط الـ 3 نقاط أعلى الشاشة واختر <strong>«فتح في Chrome»</strong>.</div>
+      </div>
+
+      <!-- آيفون -->
+      <div id="guidePaneIos" class="hidden" style="display:flex;flex-direction:column;gap:9px;">
+        <ol class="steps-list">
+          <li><span class="step-num">1</span><span>افتح رابط الموقع في متصفح <strong>Safari</strong> الرسمي على الآيفون أو الآيباد (مهم: Safari وليس متصفح فيسبوك/واتساب).</span></li>
+          <li><span class="step-num">2</span><span>اضغط على أيقونة <strong>المشاركة</strong> (المربع الذي يخرج منه سهم لأعلى <strong>⬆️</strong>) في الشريط السفلي للشاشة.</span></li>
+          <li><span class="step-num">3</span><span>انزل للأسفل واختر <strong>«إضافة إلى الشاشة الرئيسية» (Add to Home Screen)</strong> ثم اضغط <strong>«إضافة» (Add)</strong> — سيعمل التطبيق بملء الشاشة كأي تطبيق رسمي بدون App Store ✓.</span></li>
+        </ol>
+      </div>
+
+      <!-- كمبيوتر -->
+      <div id="guidePaneDesktop" class="hidden" style="display:flex;flex-direction:column;gap:9px;">
+        <ol class="steps-list">
+          <li><span class="step-num">1</span><span>اضغط <strong>«افتح الموقع مباشرة»</strong> بالأعلى لتصفح المصحف الشريف وكامل المنصة فوراً من المتصفح.</span></li>
+          <li><span class="step-num">2</span><span>لتثبيته كبرنامج مستقل على سطح المكتب (Windows / Mac): اضغط أيقونة <strong>التثبيت (⊕)</strong> في طرف شريط العنوان داخل Chrome أو Edge واختر <strong>Install</strong>.</span></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 4) المنصات وروابط التواصل بالأسفل -->
     <section class="section-card">
-      <div class="section-title">🌟 تابعنا على منصات التواصل</div>
+      <div class="section-title">
+        <span>🌟 تابع منصة تلاوات على المنصات</span>
+      </div>
 
       <div class="social-grid">
         <a href="#" target="_blank" rel="noopener noreferrer" class="social-btn yt" id="linkYoutube">
@@ -429,10 +551,8 @@
   </main>
 
   <script>
-    // ================= عدّل روابطك هنا فقط =================
     const APP_LINKS = {
-      // ضع هنا رابط ملف الـ APK بعد رفعه على GitHub Releases (أو اتركه "" لاستخدام التثبيت المباشر PWA فقط)
-apkUrl: "https://github.com/AhmedMohamedHosny/Tilawat/releases/latest/download/tilawat-offline.apk",
+      apkUrl: "https://github.com/AhmedMohamedHosny/Tilawat/releases/latest/download/tilawat-offline.apk",
       youtube: "https://youtube.com/@telawat.khasheaa-1?si=nE43XHZYIFCvkD7c",
       instagram: "https://www.instagram.com/telawat_khasheaa?evlk=eDRkN3RndHozNmp3",
       tiktok: "https://tiktok.com/@telawat_khasheaa",
@@ -450,14 +570,35 @@ apkUrl: "https://github.com/AhmedMohamedHosny/Tilawat/releases/latest/download/t
       if (el) el.href = url || "#";
     });
 
-    // إظهار زر تحميل APK تلقائياً بمجرد إضافة رابط APK (ومخفي على الآيفون)
+    const ua = navigator.userAgent || "";
+    const isIOS = /iPhone|iPad|iPod/i.test(ua);
+    const isAndroid = /Android/i.test(ua);
+
     const apkBtn = document.getElementById("apkDownloadBtn");
-    const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const apkTitle = document.getElementById("apkMainTitle");
+    const apkSub = document.getElementById("apkMainSub");
+    const safetySec = document.getElementById("androidSafetySection");
+    const installBtn = document.getElementById("directInstallBtn");
+    const installLabel = document.getElementById("directInstallLabel");
+    const statusNote = document.getElementById("installStatusNote");
+
+    function showStatus(msg) {
+      if (!statusNote) return;
+      statusNote.textContent = msg;
+      statusNote.classList.add("show");
+    }
+
+    // إظهار زر تحميل الـ APK للأندرويد (والكمبيوتر لمن يريد نقله لهاتفه)، وإخفاؤه تلقائياً على الآيفون
     if (APP_LINKS.apkUrl && !isIOS) {
-      const baseApkUrl = APP_LINKS.apkUrl;
-      apkBtn.href = baseApkUrl + "?t=" + Date.now();
+      apkBtn.href = APP_LINKS.apkUrl + "?t=" + Date.now();
       apkBtn.classList.remove("hidden");
-      // جلب الرابط المباشر لأحدث Release على GitHub (بعنوان فريد يمنع أي كاش أو تحويلة قديمة)
+      if (!isAndroid && apkSub) {
+        apkSub.textContent = "ملف تطبيق أندرويد (APK) • يعمل أوفلاين بالكامل";
+      }
+      apkBtn.addEventListener("click", () => {
+        showStatus("⬇️ بدأ تحميل التطبيق — لو ظهر تحذير «قد يكون الملف ضاراً» اضغط «التنزيل على أي حال»، فالتطبيق آمن 100% وموضّح بالأسفل.");
+      });
+
       fetch("https://api.github.com/repos/AhmedMohamedHosny/Tilawat/releases/latest", { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
         .then((rel) => {
@@ -468,27 +609,33 @@ apkUrl: "https://github.com/AhmedMohamedHosny/Tilawat/releases/latest/download/t
             apkBtn.href = asset.browser_download_url;
             apkBtn.setAttribute("download", "tilawat-" + tag + ".apk");
             APP_LINKS.apkUrl = asset.browser_download_url;
-            const sp = apkBtn.querySelector("span");
-            if (sp) sp.textContent = "تحميل تطبيق أندرويد APK (" + tag + mb + ")";
+            if (apkTitle) apkTitle.textContent = "انقر هنا للتحميل — أندرويد (" + tag + ")";
+            if (apkSub) apkSub.textContent = "نسخة أندرويد الكاملة أوفلاين" + mb;
           }
         })
         .catch(() => {});
+    } else if (isIOS) {
+      if (safetySec) safetySec.classList.add("hidden");
+      if (installLabel) installLabel.textContent = "🍎 أضف منصة تلاوات كتطبيق على الآيفون";
     }
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
     }
 
-    let deferredPrompt = null;
-    const installBtn = document.getElementById("directInstallBtn");
-    const installLabel = document.getElementById("directInstallLabel");
-    const statusNote = document.getElementById("installStatusNote");
-
-    function showStatus(msg) {
-      statusNote.textContent = msg;
-      statusNote.classList.add("show");
+    function switchGuideTab(os) {
+      document.querySelectorAll(".guide-tab").forEach((t) => t.classList.toggle("active", t.dataset.os === os));
+      document.getElementById("guidePaneAndroid")?.classList.toggle("hidden", os !== "android");
+      document.getElementById("guidePaneIos")?.classList.toggle("hidden", os !== "ios");
+      document.getElementById("guidePaneDesktop")?.classList.toggle("hidden", os !== "desktop");
     }
+    document.querySelectorAll(".guide-tab").forEach((btn) => {
+      btn.addEventListener("click", () => switchGuideTab(btn.dataset.os));
+    });
+    if (isIOS) switchGuideTab("ios");
+    else if (!isAndroid) switchGuideTab("desktop");
 
+    let deferredPrompt = null;
     const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
     if (isStandalone) {
       installLabel.textContent = "✓ التطبيق مثبّت بالفعل — اضغط للفتح";
@@ -497,58 +644,39 @@ apkUrl: "https://github.com/AhmedMohamedHosny/Tilawat/releases/latest/download/t
       window.addEventListener("beforeinstallprompt", (e) => {
         e.preventDefault();
         deferredPrompt = e;
-        installLabel.textContent = "اضغط هنا لتثبيت التطبيق الآن ✓";
+        if (!isIOS) installLabel.textContent = "📲 تثبيت كموقع وتطبيق خفيف الآن ✓";
       });
-
       window.addEventListener("appinstalled", () => {
         deferredPrompt = null;
-        installLabel.textContent = "✓ تم تثبيت التطبيق بنجاح!";
-        showStatus("تم تثبيت تطبيق منصة تلاوات على هاتفك بنجاح — ستجده على الشاشة الرئيسية الآن.");
+        installLabel.textContent = "✓ تم تثبيت التطبيق على شاشتك الرئيسية!";
+        showStatus("تم تثبيت منصة تلاوات بنجاح — ستجد الأيقونة على شاشتك الرئيسية الآن.");
       });
-
       installBtn.addEventListener("click", async () => {
         if (deferredPrompt) {
           deferredPrompt.prompt();
           const choice = await deferredPrompt.userChoice;
-          if (choice.outcome === "accepted") {
-            showStatus("جاري تثبيت التطبيق على جهازك...");
-          }
+          if (choice.outcome === "accepted") showStatus("جاري تثبيت التطبيق الخفيف على جهازك...");
           deferredPrompt = null;
           return;
         }
-
-        if (APP_LINKS.apkUrl && !isIOS) {
-          window.location.href = APP_LINKS.apkUrl;
-          showStatus("بدأ تحميل ملف التطبيق (APK) — بعد التحميل اضغط عليه ثم اختر تثبيت.");
-          return;
-        }
-
         if (isIOS) {
           switchGuideTab("ios");
-          showStatus("على الآيفون: اضغط زر المشاركة (⬆️) بالأسفل ثم «إضافة إلى الشاشة الرئيسية».");
-        } else {
+          showStatus("على الآيفون: افتح الصفحة في Safari ← اضغط زر المشاركة (⬆️) بالأسفل ← «إضافة إلى الشاشة الرئيسية».");
+        } else if (isAndroid) {
           switchGuideTab("android");
-          showStatus("لو فتحت الرابط من داخل فيسبوك أو تيك توك، اضغط الـ 3 نقاط واختر «فتح في Chrome» ثم اضغط تثبيت.");
+          showStatus("لتثبيته كموقع/تطبيق خفيف: اضغط الـ 3 نقاط (⋮) في Chrome ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».");
+        } else {
+          switchGuideTab("desktop");
+          showStatus("اضغط أيقونة التثبيت (⊕) في شريط العنوان أو اضغط «افتح الموقع مباشرة».");
         }
         document.getElementById("manualInstallGuide")?.scrollIntoView({ behavior: "smooth" });
       });
     }
 
-    function switchGuideTab(os) {
-      document.querySelectorAll(".guide-tab").forEach((t) => t.classList.toggle("active", t.dataset.os === os));
-      document.getElementById("stepsAndroid").classList.toggle("hidden", os !== "android");
-      document.getElementById("stepsIos").classList.toggle("hidden", os !== "ios");
-    }
-
-    document.querySelectorAll(".guide-tab").forEach((btn) => {
-      btn.addEventListener("click", () => switchGuideTab(btn.dataset.os));
-    });
-    if (isIOS) switchGuideTab("ios");
-
     document.getElementById("sharePageBtn")?.addEventListener("click", async () => {
       const shareData = {
         title: "تطبيق منصة تلاوات",
-        text: "حمّل تطبيق منصة تلاوات — المصحف الشريف والتلاوات الخاشعة والتسميع الصوتي مجاناً:",
+        text: "حمّل تطبيق منصة تلاوات — المصحف الشريف أوفلاين والتلاوات الخاشعة والتسميع الصوتي مجاناً:",
         url: window.location.href
       };
       if (navigator.share) {
@@ -556,7 +684,7 @@ apkUrl: "https://github.com/AhmedMohamedHosny/Tilawat/releases/latest/download/t
       } else {
         try {
           await navigator.clipboard.writeText(window.location.href);
-          showStatus("تم نسخ رابط صفحة التحميل بنجاح ✓");
+          showStatus("✅ تم نسخ رابط صفحة التحميل بنجاح ✓");
         } catch {
           showStatus("انسخ الرابط من شريط العنوان لمشاركته.");
         }

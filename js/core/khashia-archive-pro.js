@@ -160,6 +160,36 @@
       archiveIds: ["20240120_20240120_2207"],
       maxItems: 65,
       exclude: ["الياس", "حجري"]
+    },
+    omar_diaa: {
+      label: "تلاوات شبابية خاشعة • عمر بن ضياء الدين",
+      archiveIds: ["20240229_20240229_1756"],
+      maxItems: 70,
+      exclude: []
+    },
+    omar_hisham: {
+      label: "تلاوات هادئة ومريحة للقلب • عمر هشام العربي",
+      archiveIds: ["20231111_20231111_1927", "Omar-Hisham"],
+      maxItems: 80,
+      exclude: []
+    },
+    ahmed_khedr: {
+      label: "تلاوات شبابية ندية • أحمد خضر",
+      archiveIds: ["20230814_20230814_0227"],
+      maxItems: 70,
+      exclude: ["شريف مصطفى", "اسلام صبحي", "محمد هشام", "عبدالرحمن مسعد", "عبد الرحمن مسعد"]
+    },
+    yasser_sharqawi: {
+      label: "تلاوات مصرية خاشعة • ياسر الشرقاوي",
+      archiveIds: ["20231010_20231010_1605"],
+      maxItems: 70,
+      exclude: []
+    },
+    mahmoud_qazzaz: {
+      label: "تلاوات مصرية شجية • محمود القزاز",
+      archiveIds: ["way_Mah5"],
+      maxItems: 70,
+      exclude: []
     }
   };
 
@@ -167,6 +197,7 @@
     "minsh", "ahmed_abdelrazek_nasr", "basit", "husr", "mustafa", "bna",
     "yasser", "qtm", "jleel", "islam", "afs", "luhaidan",
     "abdulrahman_mossad", "sherif", "mahmoud_shahat", "anwar_shahat",
+    "omar_diaa", "omar_hisham", "ahmed_khedr", "yasser_sharqawi", "mahmoud_qazzaz",
     "hamdi_zamel", "bahtimi", "shuaisha", "ghalwash", "laithi", "mamdouh_amer", "naif", "mohamed_hisham"
   ];
 

@@ -448,7 +448,12 @@ server: "",
   {"id":"mohamed_tarek","name":"القارئ محمد طارق","short":"محمد طارق","style":"تلاوة شبابية خاشعة","school":"مصرية","country":"مصر","isYouth":true,"avatar":"","initials":"مط","bio":"قارئ مصري شاب بنبرة ناعمة هادئة ومؤثرة محبوبة جداً بين الشباب.","server":"","apiMatch":["محمد طارق"],"archiveQuery":"القارئ محمد طارق قرآن"},
   {"id":"mohamed_hisham","name":"القارئ محمد هشام","short":"محمد هشام","style":"تلاوة شبابية ندية","school":"مصرية","country":"مصر","isYouth":true,"avatar":"","initials":"مه","bio":"صوت مصري شاب نقي وخاشع من الكنوز الشبابية الهادئة التي تريح القلوب.","server":"","apiMatch":["محمد هشام"],"archiveQuery":"القارئ محمد هشام قرآن"},
   {"id":"mamdouh_amer","name":"القارئ ممدوح عامر","short":"ممدوح عامر","style":"تلاوة مصرية شجية","school":"مصرية","country":"مصر","isYouth":true,"avatar":"","initials":"مع","bio":"صوت مصري شجي جداً ومتمكن من النغمة المصرية الأصيلة والأداء الخاشع.","server":"","apiMatch":["ممدوح عامر"],"archiveQuery":"الشيخ ممدوح عامر قرآن"},
-  {"id":"ahmed_abdelrazek_nasr","name":"الشيخ أحمد عبد الرازق نصر","short":"أحمد عبد الرازق نصر","style":"المصحف المرتل","school":"مصرية","country":"مصر","isYouth":true,"avatar":"","initials":"أن","bio":"قارئ مصري متقن وصاحب صوت خاشع عذب، إمام مسجد النور بالشارقة، يتميز بأداء روحاني مؤثر برواية حفص عن عاصم.","server":"","apiMatch":["أحمد عبد الرازق نصر","احمد عبدالرازق نصر","أحمد عبدالرازق نصر","أحمد نصر"]}
+  {"id":"ahmed_abdelrazek_nasr","name":"الشيخ أحمد عبد الرازق نصر","short":"أحمد عبد الرازق نصر","style":"المصحف المرتل","school":"مصرية","country":"مصر","isYouth":true,"avatar":"","initials":"أن","bio":"قارئ مصري متقن وصاحب صوت خاشع عذب، إمام مسجد النور بالشارقة، يتميز بأداء روحاني مؤثر برواية حفص عن عاصم.","server":"","apiMatch":["أحمد عبد الرازق نصر","احمد عبدالرازق نصر","أحمد عبدالرازق نصر","أحمد نصر"]},
+  {"id":"omar_diaa","name":"القارئ عمر بن ضياء الدين","short":"عمر بن ضياء الدين","style":"تلاوة شبابية خاشعة","school":"مصرية","country":"مصر","isYouth":true,"avatar":"","initials":"عض","bio":"قارئ مصري شاب اشتهر بصوته النديّ العذب وأدائه الخاشع الهادئ الذي يلامس القلوب.","server":""},
+  {"id":"omar_hisham","name":"القارئ عمر هشام العربي","short":"عمر هشام العربي","style":"تلاوة شبابية هادئة","school":"مصرية","country":"مصر","isYouth":true,"avatar":"","initials":"عه","bio":"قارئ مصري شاب ذو شهرة واسعة بتلاواته الهادئة المريحة للقلب وصوته الصافي في السور والتلاوات الخاشعة.","server":""},
+  {"id":"ahmed_khedr","name":"القارئ أحمد خضر","short":"أحمد خضر","style":"تلاوة شبابية ندية","school":"مصرية","country":"مصر","isYouth":true,"avatar":"","initials":"أخ","bio":"قارئ مصري شاب يتميز بنبرة هادئة شجية وتلاوات مؤثرة محبوبة بين الشباب.","server":""},
+  {"id":"yasser_sharqawi","name":"الشيخ ياسر الشرقاوي","short":"ياسر الشرقاوي","style":"تلاوة مصرية إذاعية","school":"مصرية","country":"مصر","isYouth":true,"avatar":"","initials":"يش","bio":"أصغر قارئ مصري اعتُمد في تاريخ إذاعة القرآن الكريم بمصر، يجمع بين إتقان المقامات المصرية الأصيلة وجمال الصوت.","server":""},
+  {"id":"mahmoud_qazzaz","name":"الشيخ محمود القزاز","short":"محمود القزاز","style":"تلاوة مصرية شجية","school":"مصرية","country":"مصر","isYouth":true,"avatar":"","initials":"مق","bio":"قارئ مصري شاب بارز في المحافل والإذاعة، يتميز بحنجرة قوية وأداء خاشع متمكن.","server":""}
 ];
 
 let DEFAULT_RECITERS_COUNT = RECITERS.length;
@@ -459,6 +464,7 @@ const SCHOOL_FIX_V108 = {
   mahmoud_shahat: "مصرية", anwar_shahat: "مصرية", shabib: "مصرية",
   mohamed_tarek: "مصرية", mohamed_hisham: "مصرية", mamdouh_amer: "مصرية",
   hamdi_zamel: "مصرية", bahtimi: "مصرية", ghalwash: "مصرية", laithi: "مصرية", shuaisha: "مصرية",
+  omar_diaa: "مصرية", omar_hisham: "مصرية", ahmed_khedr: "مصرية", yasser_sharqawi: "مصرية", mahmoud_qazzaz: "مصرية",
   kamel: "مصرية",
   naif: "حجازية", yousef_abkr: "حجازية", haitham: "حجازية", nufais: "حجازية",
   wadee: "حجازية", badr: "حجازية", omar_d: "حجازية", qarafi: "حجازية",
@@ -471,7 +477,8 @@ const SCHOOL_FIX_V108 = {
 const ARCHIVE_PRO_IDS_V108 = new Set([
   "sherif", "abdulrahman_mossad", "naif", "kalo", "yousef_abkr",
   "mahmoud_shahat", "anwar_shahat", "shabib", "mohamed_hisham", "mamdouh_amer",
-  "hamdi_zamel", "bahtimi", "ghalwash", "laithi", "shuaisha"
+  "hamdi_zamel", "bahtimi", "ghalwash", "laithi", "shuaisha",
+  "omar_diaa", "omar_hisham", "ahmed_khedr", "yasser_sharqawi", "mahmoud_qazzaz"
 ]);
 RECITERS.forEach((r) => {
   if (SCHOOL_FIX_V108[r.id]) r.school = SCHOOL_FIX_V108[r.id];

@@ -79,6 +79,26 @@
         "1": "https://archive.org/download/Tasjilat-Mojawada_Kharijia_Abou_Il_Ainin_Chichaa/001-.mp3"
       },
       exclude: ["الشعشاعي", "شعشاعي"]
+    },
+    omar_diaa: {
+      archiveIds: ["20240229_20240229_1756"],
+      exclude: []
+    },
+    omar_hisham: {
+      archiveIds: ["20231111_20231111_1927", "Omar-Hisham"],
+      exclude: []
+    },
+    ahmed_khedr: {
+      archiveIds: ["20230814_20230814_0227"],
+      exclude: ["شريف مصطفى", "اسلام صبحي", "محمد هشام", "عبدالرحمن مسعد", "عبد الرحمن مسعد"]
+    },
+    yasser_sharqawi: {
+      archiveIds: ["20231010_20231010_1605"],
+      exclude: []
+    },
+    mahmoud_qazzaz: {
+      archiveIds: ["way_Mah5"],
+      exclude: []
     }
   };
 
