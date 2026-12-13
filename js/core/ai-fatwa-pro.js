@@ -401,7 +401,7 @@
     return String(w || "").replace(/^(وال|بال|كال|فال|لل|ال)/, "");
   }
 
-  const EGY_SYN = { "بصلي":"صلاه","اصلي":"صلاه","صليت":"صلاه","مبيصليش":"تارك الصلاه","بيصليش":"تارك الصلاه","اتوضيت":"وضوء","بتوضي":"وضوء","صايم":"صيام","فطرت":"افطار صيام","نسيت":"سهو نسيان","سرحت":"خشوع سهو","فلوس":"مال","قرض":"قرض ربا","فايده":"ربا فوائد","فوايد":"ربا فوائد","شهاده":"شهادات بنوك","شهادات":"شهادات بنوك","بنك":"بنوك ربا","اغاني":"غناء موسيقي","موسيقي":"غناء موسيقي","اتجوز":"زواج نكاح","جواز":"زواج نكاح","عرفي":"الزواج العرفي","خطيبتي":"الخطيبه","دوره":"حيض","بريود":"حيض","جنابه":"غسل جنابه","حلفت":"يمين كفاره","سجاير":"تدخين","دخان":"تدخين","فيب":"الفيب تدخين","قطيعه":"صله رحم","الوالدين":"بر والدين","شتم":"سب","تريقه":"الاستهزاء","عاده":"العاده السريه","انتحر":"الانتحار","ينتحر":"الانتحار","كابوس":"تفسير الاحلام","حلمت":"تفسير الاحلام","ماتش":"المباريات","الكوره":"التعصب الكروي","واسطه":"الواسطه" };
+  const EGY_SYN = { "بصلي":"صلاه","اصلي":"صلاه","صليت":"صلاه","مبيصليش":"تارك الصلاه","بيصليش":"تارك الصلاه","اتوضيت":"وضوء","بتوضي":"وضوء","صايم":"صيام","فطرت":"افطار صيام","نسيت":"سهو نسيان","سرحت":"خشوع سهو","فلوس":"مال","قرض":"قرض ربا","فايده":"ربا فوائد","فوايد":"ربا فوائد","شهاده":"شهادات بنوك","شهادات":"شهادات بنوك","بنك":"بنوك ربا","اغاني":"غناء موسيقي","موسيقي":"غناء موسيقي","اتجوز":"زواج نكاح","جواز":"زواج نكاح","عرفي":"الزواج العرفي","خطيبتي":"الخطيبه","دوره":"حيض","بريود":"حيض","جنابه":"غسل جنابه","حلفت":"حلف يمين كفاره","حلف":"حلف يمين كفاره","احلف":"حلف يمين","القسم":"حلف يمين","انجيل":"انجيل توراه كتاب حلف","توراه":"توراه انجيل حلف","كنيسه":"كنيسه نصاري","كريسماس":"كريسماس اعياد تهنئه","قرين":"قرين جن","سجاير":"تدخين","دخان":"تدخين","فيب":"الفيب تدخين","قطيعه":"صله رحم قطيعه","الوالدين":"بر والدين","شتم":"سب","تريقه":"الاستهزاء","عاده":"العاده السريه","انتحر":"الانتحار","ينتحر":"الانتحار","كابوس":"تفسير الاحلام","حلمت":"تفسير الاحلام","ماتش":"المباريات","الكوره":"التعصب الكروي","واسطه":"الواسطه","شراب":"شراب جوارب مسح","جبس":"جبيره وضوء","مناكير":"مناكير طلاء اظافر وضوء","جيم":"جيم نادي رياضه","جمعيه":"جمعيه جمعيات شهريه","كاش باك":"كاش باك بطاقه","تمويل":"تمويل عقاري قسط","جزمه":"حذاء نعل صلاه","عدسات":"عدسات لاصقه","تقويم":"تقويم اسنان","ليزر":"ليزر شعر عوره","برفان":"عطر برفان","تشهير":"تشهير فضح ستر","نميمه":"نميمه نقل كلام" };
   function extractCoreTokens(normStr) {
     const out = new Set();
     const exp = [];
@@ -563,6 +563,8 @@
       return true;
     };
 
+    window.__TILAWAT_FAQIH_LAST_DIAG__ = "";
+
     try {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), wantDeepExpand ? 28000 : 22000);
@@ -581,14 +583,16 @@
       if (res.ok) {
         const j = await res.json().catch(() => null);
         if (j && j.needsApiKey) window.__TILAWAT_FAQIH_NEEDS_KEY__ = true;
+        if (j && Array.isArray(j.diag) && j.diag.length) window.__TILAWAT_FAQIH_LAST_DIAG__ = j.diag.join(" | ");
         if (j && j.ok && isValid(j.reply)) {
-          window.__TILAWAT_FAQIH_NEEDS_KEY__ = false;
+          window.__TILAWAT_FAQIH_NEEDS_KEY__ = !j.aiReady;
+          window.__TILAWAT_FAQIH_LAST_SOURCE__ = j.source || "ai";
+          window.__TILAWAT_FAQIH_LAST_URL__ = j.directUrl || "";
           return j.reply.trim();
         }
       }
     } catch {}
 
-    // احتياطي GET (يدعم expand=1 أيضاً لتفادي أي تعثر في POST على WebView)
     try {
       const ctrl2 = new AbortController();
       const t2 = setTimeout(() => ctrl2.abort(), wantDeepExpand ? 24000 : 16000);
@@ -598,8 +602,11 @@
       if (res2.ok) {
         const j2 = await res2.json().catch(() => null);
         if (j2 && j2.needsApiKey) window.__TILAWAT_FAQIH_NEEDS_KEY__ = true;
+        if (j2 && Array.isArray(j2.diag) && j2.diag.length) window.__TILAWAT_FAQIH_LAST_DIAG__ = j2.diag.join(" | ");
         if (j2 && j2.ok && isValid(j2.reply)) {
-          window.__TILAWAT_FAQIH_NEEDS_KEY__ = false;
+          window.__TILAWAT_FAQIH_NEEDS_KEY__ = !j2.aiReady;
+          window.__TILAWAT_FAQIH_LAST_SOURCE__ = j2.source || "ai";
+          window.__TILAWAT_FAQIH_LAST_URL__ = j2.directUrl || "";
           return j2.reply.trim();
         }
       }
@@ -618,8 +625,7 @@
     if (!qToks.length) return false;
     let hit = 0;
     qToks.forEach((tk) => { if (tToks.has(tk)) hit++; });
-    // لا يُعدّ تطابقاً تاماً إلا إذا غطّى عنوان الفتوى كل كلمات السؤال الأساسية (مثل «ترك» + «قيام» + «ليل»)
-    return qToks.length >= 2 && hit === qToks.length && Math.abs(tToks.size - qToks.length) <= 3;
+    return qToks.length >= 2 && hit === qToks.length && Math.abs(tToks.size - qToks.length) <= 4;
   }
 
   async function resolveUserQuestion(question) {
@@ -627,59 +633,66 @@
     const top = ranked[0] || null;
     const exactTitleHit = Boolean(top && isStrongExactTitleMatch(question, top.item));
 
-    // 1) لو المستخدم ضغط على سؤال مطابق حرفياً لفتوى موثّقة في الموسوعة -> رد فوري موثّق (0ms)
     if (exactTitleHit) {
       return {
         text: formatItemAsText(top.item),
         badge: "موسوعة الفتاوى الموثّقة ✓",
         matchedItem: top.item,
-        related: ranked.slice(1, 3).map((x) => x.item.q)
+        related: ranked.slice(1, 4).map((x) => x.item.q)
       };
     }
 
-    // 2) عند توفر الإنترنت: نرسل كل سؤال أو هزار أو فضفضة مباشرةً لخادم الفقيه الذكي (Groq Llama 3.3 70B)
-    //    حتى يفهم سؤالك الدقيق بالظبط (مثل: «حكم ترك قيام الليل») ولا يرمي فتوى مختلفة بسبب كلمة مشتركة!
+    const quickChat = tryLocalSmartChat(question);
+    if (quickChat) return { text: quickChat, badge: "تفاعل ذكي 💬", related: [] };
+
     if (navigator.onLine) {
-      // نمرّر فتوى الموسوعة كمرجع فقط إذا كانت تغطي معظم كلمات السؤال فعلاً
       const qToks = Array.from(extractCoreTokens(normAr(question)));
       let refItem = null;
-      if (top && top.score >= 58 && qToks.length > 0) {
+      if (top && top.score >= 50 && qToks.length > 0) {
         const tToks = extractCoreTokens(normAr(top.item.q));
         const covered = qToks.filter((tk) => tToks.has(tk)).length;
-        if (covered / qToks.length >= 0.75) refItem = top.item;
+        if (covered / qToks.length >= 0.65) refItem = top.item;
       }
 
+      window.__TILAWAT_FAQIH_LAST_SOURCE__ = "";
+      window.__TILAWAT_FAQIH_LAST_URL__ = "";
       const live = await tryLiveSmartAnswer(question, refItem, false);
       if (live) {
         const isFatwa = /\[\[(الحكم|الدليل|التفصيل)\]\]/.test(live);
+        const srcTag = window.__TILAWAT_FAQIH_LAST_SOURCE__ || "";
+        const badgeLbl = srcTag === "binbaz-live" ? "فتاوى ابن باز (بث حي) ✓"
+          : (srcTag === "islamqa-live" ? "الإسلام سؤال وجواب (حي) ✓"
+          : (srcTag === "sunni-live-search" ? "المصادر السنية الموثّقة (حي) ✓"
+          : (isFatwa ? "الفقيه الذكي ✨" : "محادثة ذكية 💬")));
         return {
           text: live,
-          badge: isFatwa ? "الفقيه الذكي ✨" : "محادثة ذكية 💬",
-          related: isFatwa ? ranked.filter((x) => x.score >= 38).slice(0, 2).map((x) => x.item.q) : []
+          badge: badgeLbl,
+          directUrl: window.__TILAWAT_FAQIH_LAST_URL__ || "",
+          related: isFatwa ? ranked.filter((x) => x.score >= 28).slice(0, 3).map((x) => x.item.q) : []
         };
       }
     }
 
-    // 3) في حالة عدم وجود إنترنت أو تعثر السيرفر مؤقتاً: نستخدم الرد التفاعلي المحلي + موسوعة الـ 535 فتوى
-    const localChat = tryLocalSmartChat(question);
-    if (localChat) return { text: localChat, badge: "تفاعل ذكي 💬", related: [] };
-
-    if (top && top.score >= 42) {
+    if (top && top.score >= 26) {
       return {
         text: formatItemAsText(top.item),
-        badge: "أقرب فتوى موثّقة (أوفلاين)",
+        badge: "أقرب فتوى موثّقة في الموسوعة ✓",
         matchedItem: top.item,
-        related: ranked.slice(1, 3).map((x) => x.item.q)
+        related: ranked.slice(1, 4).map((x) => x.item.q)
       };
     }
 
-    const admNote = (window.__TILAWAT_IS_ADMIN__ && window.__TILAWAT_FAQIH_NEEDS_KEY__)
-      ? "\n\n⚙️ **ملاحظة للمشرف فقط:** تأكد من إضافة متغيّر **GROQ_API_KEY** على Vercel وعمل Redeploy."
-      : "";
+    const diagInfo = (window.__TILAWAT_IS_ADMIN__ && window.__TILAWAT_FAQIH_LAST_DIAG__)
+      ? ("\n\n⚙️ **تشخيص المشرف:** " + window.__TILAWAT_FAQIH_LAST_DIAG__ + " — تأكد من إضافة GROQ_API_KEY أو GEMINI_API_KEY في إعدادات Vercel ثم Redeploy.")
+      : (window.__TILAWAT_IS_ADMIN__ && window.__TILAWAT_FAQIH_NEEDS_KEY__
+        ? "\n\n⚙️ **ملاحظة للمشرف:** أضف GROQ_API_KEY (مجاني تماماً من console.groq.com) في Environment Variables على Vercel ثم اضغط Redeploy."
+        : "");
+
     return {
-      text: "أهلاً بك يا غالي 🌿 يبدو أن الاتصال بالإنترنت منقطع أو السيرفر مزدحم لحظة الآن.\n\nجرّب إرسال سؤالك تاني خلال ثواني، أو اختر من أقرب الفتاوى الموثّقة بالأسفل 🤍" + admNote,
-      badge: "حاول مجدداً 🌿",
-      related: ranked.slice(0, 3).map((x) => x.item.q)
+      text: "[[الحكم]]\nلم تتوفر إجابة فورية كاملة لهذه المسألة الدقيقة الآن، لكن يمكنك فتح الفتوى مباشرةً من المصادر السنية الموثوقة بالأسفل أو اختيار أقرب مسألة من الموسوعة (التي تعمل أوفلاين 100%)." + diagInfo + "\n[[المصادر]]\nإسلام ويب • الإسلام سؤال وجواب • فتاوى ابن باز وابن عثيمين • الدرر السنية",
+      badge: "بحث مباشر في المصادر 🔎",
+      retryQuery: question,
+      related: ranked.slice(0, 4).map((x) => x.item.q)
     };
   }
 
@@ -746,6 +759,7 @@
           '<a class="fpro-vlink" href="https://www.google.com/search?q=site:islamweb.net+' + qEnc + '" target="_blank" rel="noopener"><span>إسلام ويب</span>' + SVG.ext + '</a>' +
           '<a class="fpro-vlink" href="https://www.google.com/search?q=site:islamqa.info+' + qEnc + '" target="_blank" rel="noopener"><span>الإسلام سؤال وجواب</span>' + SVG.ext + '</a>' +
           '<a class="fpro-vlink" href="https://www.google.com/search?q=site:binbaz.org.sa+OR+site:binothaimeen.net+' + qEnc + '" target="_blank" rel="noopener"><span>ابن باز وابن عثيمين</span>' + SVG.ext + '</a>' +
+          '<a class="fpro-vlink" href="https://www.google.com/search?q=site:dorar.net+' + qEnc + '" target="_blank" rel="noopener"><span>الدرر السنية</span>' + SVG.ext + '</a>' +
         '</div>'
       : "";
 
@@ -823,10 +837,20 @@
       ctx.font = "700 25px Cairo, sans-serif";
       ctx.fillText("المصادر: إسلام ويب • الإسلام سؤال وجواب • فتاوى ابن باز وابن عثيمين", 540, 1264);
 
+      const dataUrl = canvas.toDataURL("image/png");
+      const fname = "tilawat_fatwa_" + Date.now().toString(36).slice(-4) + ".png";
+      if (typeof window.tilawatSaveBlobNative === "function" && window.TilawatNativeSave && typeof window.TilawatNativeSave.beginSave === "function") {
+        fetch(dataUrl).then((r) => r.blob()).then((b) => window.tilawatSaveBlobNative(b, fname, "image/png"))
+          .then((res) => { if (res && res.ok) notify("✅ تم حفظ بطاقة الفتوى في المعرض (" + (res.folder || "Pictures/Tilawat") + ") ✓"); })
+          .catch(() => {});
+        return;
+      }
       const a = document.createElement("a");
-      a.download = "tilawat-fatwa-" + Date.now() + ".png";
-      a.href = canvas.toDataURL("image/png");
+      a.download = fname;
+      a.href = dataUrl;
+      document.body.appendChild(a);
       a.click();
+      setTimeout(() => a.remove(), 2500);
       notify("تم حفظ بطاقة الفتوى كصورة ✓");
     } catch {
       notify("تعذر تصدير الصورة على هذا المتصفح.");
@@ -1378,11 +1402,25 @@
 
     // 3) وضع «اسأل سؤالك» الحر
     if (!chatHistory.length) {
+      const cntNow = getBank().length;
+      const starters = [
+        "ما حكم الحلف بالإنجيل أو التوراة أو الكتب السماوية السابقة؟",
+        "ما حكم التوبة من الذنب الذي أكرّره كل مرة وأضعف أمامه؟",
+        "ما حكم القراءة من المصحف أو الهاتف أثناء صلاة الفرض والنافلة؟",
+        "ما حكم البيع بالتقسيط بسعر أعلى من سعر الكاش؟",
+        "ما حكم صيام الست من شوال قبل قضاء الأيام التي أفطرتها في رمضان؟",
+        "ما حكم زكاة الراتب الشهري والمال المدخر الذي يتزايد كل شهر؟"
+      ];
       body.innerHTML =
         '<div class="fpro-msg bot">' +
           '<div class="fpro-sec-hd">' + SVG.starSeal + '<span>اسأل أي سؤال شرعي بالكتابة أو بصوتك</span></div>' +
-          '<div class="fpro-sec-tx">اكتب سؤالك بأسلوبك (بالعامية أو الفصحى) وسأبحث لك في موسوعة الـ <strong>505+ فتوى</strong> وفي المصادر السنية الموثوقة (<strong>إسلام ويب، الإسلام سؤال وجواب، ابن باز، ابن عثيمين، واللجنة الدائمة</strong>) مرتبة في 14 قسماً فقهياً مع الحكم والدليل والتفصيل.</div>' +
+          '<div class="fpro-sec-tx">اكتب سؤالك بأسلوبك (بالعامية أو الفصحى) وسأجيبك فوراً من موسوعة الـ <strong>' + cntNow + ' فتوى موثّقة</strong> ومن المحرك الحي المتصل بـ <strong>إسلام ويب، الإسلام سؤال وجواب، ابن باز، ابن عثيمين، والدرر السنية</strong> مع الحكم والدليل والتفصيل.</div>' +
+          '<div style="font-size:0.74rem;font-weight:800;color:var(--gold);margin-top:8px;">✨ جرّب سؤالاً سريعاً بضغطة واحدة:</div>' +
+          '<div class="fpro-related-wrap">' +
+            starters.map((sq) => '<button type="button" class="fpro-rel-chip" data-c-rel="' + esc(sq) + '">' + esc(sq) + '</button>').join("") +
+          '</div>' +
         '</div>';
+      body.querySelectorAll("[data-c-rel]").forEach((b) => { b.onclick = () => askCustomQuestion(b.dataset.cRel); });
       return;
     }
 
@@ -1394,7 +1432,11 @@
         '<div class="fpro-actions">' +
           '<span style="font-size:0.7rem;color:var(--muted);">' + esc(m.badge || "اسأل فقيهاً") + '</span>' +
           '<div class="fpro-act-group">' +
-            (/\[\[(الحكم|الدليل|التفصيل)\]\]/.test(m.text) ? ('<button type="button" class="fpro-mini" data-c-expand="' + idx + '">' + SVG.spark + '<span>تفصيل موسّع</span></button>') : '') +
+            (m.retryQuery ? ('<button type="button" class="fpro-mini" data-c-retry="' + idx + '" style="color:var(--gold);border-color:rgba(224,190,116,0.5);"><span>↻ إعادة المحاولة</span></button>') : '') +
+            (m.directUrl ? ('<a class="fpro-mini" href="' + esc(m.directUrl) + '" target="_blank" rel="noopener" style="text-decoration:none;color:#6ee7b7;border-color:rgba(16,185,129,0.45);">' + SVG.ext + '<span>المصدر الأصلي</span></a>') : '') +
+            (/\[\[(الحكم|الدليل|التفصيل)\]\]/.test(m.text) && !m.retryQuery ? ('<button type="button" class="fpro-mini" data-c-expand="' + idx + '">' + SVG.spark + '<span>تفصيل موسّع</span></button>') : '') +
+            '<button type="button" class="fpro-mini" data-c-tts="' + idx + '">' + SVG.volume + '<span>استماع</span></button>' +
+            '<button type="button" class="fpro-mini" data-c-share="' + idx + '">' + SVG.share + '<span>مشاركة</span></button>' +
             '<button type="button" class="fpro-mini" data-c-save="' + idx + '">' + SVG.bookmark + '<span>حفظ</span></button>' +
             '<button type="button" class="fpro-mini" data-c-img="' + idx + '">' + SVG.image + '<span>صورة</span></button>' +
             '<button type="button" class="fpro-mini" data-c-copy="' + idx + '">' + SVG.copy + '<span>نسخ</span></button>' +
@@ -1472,6 +1514,29 @@
         try { await navigator.clipboard.writeText((q ? (q + "\n\n") : "") + cleanPlain(it.text) + "\n— تطبيق تلاوات"); notify("تم النسخ ✓"); } catch {}
       };
     });
+    body.querySelectorAll("[data-c-tts]").forEach((b) => {
+      b.onclick = () => {
+        const it = chatHistory[Number(b.dataset.cTts)];
+        if (it && typeof speakNaturalVoice === "function") speakNaturalVoice(cleanPlain(it.text), "قراءة الفتوى");
+      };
+    });
+    body.querySelectorAll("[data-c-share]").forEach((b) => {
+      b.onclick = async () => {
+        const idx = Number(b.dataset.cShare);
+        const it = chatHistory[idx];
+        const q = (idx > 0 && chatHistory[idx - 1].role === "user") ? chatHistory[idx - 1].text : "";
+        if (!it) return;
+        const shareTxt = (q ? ("❓ *" + q + "*\n\n") : "") + cleanPlain(it.text) + "\n\n— تطبيق منصة تلاوات";
+        if (navigator.share) { try { await navigator.share({ title: q || "فتوى شرعية • منصة تلاوات", text: shareTxt }); return; } catch {} }
+        try { await navigator.clipboard.writeText(shareTxt); notify("✅ تم نسخ الفتوى للمشاركة ✓"); } catch {}
+      };
+    });
+    body.querySelectorAll("[data-c-retry]").forEach((b) => {
+      b.onclick = () => {
+        const it = chatHistory[Number(b.dataset.cRetry)];
+        if (it && it.retryQuery) askCustomQuestion(it.retryQuery);
+      };
+    });
     body.querySelectorAll("[data-c-rel]").forEach((b) => { b.onclick = () => askCustomQuestion(b.dataset.cRel); });
     body.scrollTop = body.scrollHeight;
   }
@@ -1509,7 +1574,7 @@
     try {
       const res = await resolveUserQuestion(q);
       typing.remove();
-      chatHistory.push({ role: "bot", text: res.text, badge: res.badge, related: res.related || [], ts: Date.now() });
+      chatHistory.push({ role: "bot", text: res.text, badge: res.badge, directUrl: res.directUrl || "", retryQuery: res.retryQuery || "", related: res.related || [], ts: Date.now() });
       saveHistory();
       renderDrawerContent();
     } catch {
@@ -1602,6 +1667,8 @@
       '          </div>',
       '        </div>',
       '        <div class="fpro-head-btns">',
+      '          <button type="button" class="fpro-icbtn" id="fproClearChatBtn" title="محادثة جديدة (مسح السجل)">' + SVG.trash + '</button>',
+      '          <button type="button" class="fpro-icbtn" id="fproHealthBtn" title="فحص اتصال المحرك الحي">' + SVG.spark + '</button>',
       '          <button type="button" class="fpro-icbtn" id="fproCloseBtn" title="إغلاق">' + SVG.close + '</button>',
       '        </div>',
       '      </div>',
@@ -1619,7 +1686,7 @@
       '      <div class="fpro-ctrl-row">',
       '        <div class="fpro-search-box">',
       SVG.search,
-      '          <input type="search" id="fproBankSearchInp" placeholder="ابحث في 505+ فتوى (السهو، الحائض، فاليو، الميراث، الليزر...)" autocomplete="off" />',
+      '          <input type="search" id="fproBankSearchInp" placeholder="ابحث في ' + totalCount + ' فتوى موثّقة (الحلف، السهو، التقسيط، الصيام، الميراث...)" autocomplete="off" />',
       '          <button type="button" class="fpro-search-clear hidden" id="fproSearchClearBtn" title="مسح البحث">✕</button>',
       '        </div>',
       '        <button type="button" class="fpro-tool-btn" id="fproToggleCatGridBtn" title="دليل الأقسام الـ 14">' + SVG.grid + '<span>الأقسام</span></button>',
@@ -1707,6 +1774,32 @@
 
     document.getElementById("fproTtsStopBtn").onclick = stopNaturalVoice;
     document.getElementById("fproCloseBtn").onclick = closeDrawer;
+    document.getElementById("fproClearChatBtn")?.addEventListener("click", () => {
+      if (!chatHistory.length) return notify("المحادثة فارغة وجاهزة لسؤالك الأول 🌿");
+      if (!confirm("بدء محادثة جديدة ومسح سجل المحادثة الحالية؟")) return;
+      chatHistory = [];
+      saveHistory();
+      activeMode = "ask";
+      syncModeTabsUI();
+      renderDrawerContent();
+      notify("✨ تم بدء محادثة جديدة بنجاح ✓");
+    });
+    document.getElementById("fproHealthBtn")?.addEventListener("click", async () => {
+      notify("⏳ جاري فحص حالة محرك الفقيه الذكي...");
+      try {
+        const r = await fetch(FAQIH_API_URL + "?health=1", { cache: "no-store" });
+        if (!r.ok) throw new Error("http_" + r.status);
+        const h = await r.json();
+        const activeKeys = Object.entries(h.keys || {}).filter(([, v]) => v).map(([k]) => k.toUpperCase());
+        if (activeKeys.length) {
+          notify("✅ المحرك الحي متصل! المفاتيح المفعّلة: " + activeKeys.join(" + ") + " + البحث الحي ✓");
+        } else {
+          notify("🌿 البحث الحي في ابن باز وإسلام ويب يعمل (لتفعيل الذكاء الاصطناعي الحر أضف GROQ_API_KEY على Vercel)");
+        }
+      } catch {
+        notify("⚠️ تعذر الوصول للخادم — موسوعة الـ " + getBank().length + " فتوى تعمل أوفلاين 100%");
+      }
+    });
     document.getElementById("fproBackdrop").addEventListener("click", (e) => {
       if (e.target.id === "fproBackdrop") closeDrawer();
     });
