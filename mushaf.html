@@ -5046,8 +5046,9 @@ if (wbwAudioMode && word && word.dataset.wend !== "1") {
       const v = versesByKey.get(activeActionKey);
       if (!v) return;
       // الاعتماد على استوديو الريلز الحر والافتراضي الشيخ محمد صديق المنشاوي (minsh) دائماً!
-      const supportedReelsRecs = ["minsh", "minsh_m", "husary", "basit", "dosr", "afs", "maher", "qatami", "sudais", "frs_a", "obada", "kaseb", "mandour", "jleel", "abkr", "islam", "hazza", "qarafi", "nufais", "raad", "badr", "wadee"];
-      const mapped = currentReciter === "minsh_mujawwad" ? "minsh_m" : currentReciter;
+      const supportedReelsRecs = ["minsh", "minsh_m", "minsh_muallim", "husary", "husary_m", "husary_muallim", "basit", "basit_m", "banna", "mustafa", "tablawi", "neana", "dosr", "afs", "maher", "qatami", "sudais", "shrim", "frs_a", "shatri", "hudhaify", "jibreel", "ali_jaber", "hani", "ajm", "ayyub", "ghamdi", "tunaiji", "bukhatir", "juhany", "qasim", "ayman_sowaid", "basfar", "obada", "kaseb", "mandour", "jleel", "abkr", "islam", "hazza", "qarafi", "nufais", "raad", "badr", "wadee"];
+      const recMap = { minsh_mujawwad: "minsh_m", husary_mujawwad: "husary_m", basit_mujawwad: "basit_m" };
+      const mapped = recMap[currentReciter] || currentReciter;
       const chosenRec = supportedReelsRecs.includes(mapped) ? mapped : "minsh";
       window.location.href = `reels-pro-studio.html?surah=${v.surah}&start=${v.ayah}&end=${v.ayah}&reciter=${chosenRec}`;
     });

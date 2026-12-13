@@ -1,29 +1,42 @@
-// api/faqih-ai.js — v164: الفقيه الذكي الفائق (7 طبقات مضمونة 100%: Groq + Gemini 2.5 بدون thinkingBudget + OpenRouter + Mistral/Cerebras/SambaNova + بحث حي مباشر في موقع الإمام ابن باز والدرر السنية وإسلام ويب والإسلام سؤال وجواب بدون الحاجة لأي مفتاح + فحص حالة المحرك ?health=1)
+// api/faqih-ai.js — v171: الفقيه الذكي المستند للمصادر الموثّقة (Google AI Studio Gemini 2.5 Flash كمحرك أساسي + بحث حي فوري في إسلام ويب، الإسلام سؤال وجواب، فتاوى ابن باز، والدرر السنية + Google Search Grounding المقيد بالمصادر السنية المعتبرة + إعادة الروابط الحقيقية للمصادر + احتياطي Groq/OpenRouter/بحث حي مباشر)
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
+const TRUSTED_SUNNI_DOMAINS = [
+  "islamweb.net",
+  "islamqa.info",
+  "binbaz.org.sa",
+  "dorar.net",
+  "alifta.gov.sa",
+  "binothaimeen.net",
+  "ibnothaimeen.net",
+  "islamway.net",
+  "alukah.net",
+  "saaid.org"
+];
+
 const SMART_SYSTEM_PROMPT = [
-  "أنت «الفقيه الذكي» ورفيق العلم الطيب داخل تطبيق «منصة تلاوات» على منهج أهل السنة والجماعة.",
-  "أنت شديد الذكاء، تفهم قصد السائل الدقيق بالعامية المصرية والخليجية والفصحى، وتلتزم بقواعد ذهبية صارمة:",
+  "أنت «الفقيه الذكي» في تطبيق «منصة تلاوات» على منهج أهل السنة والجماعة.",
+  "قواعد صارمة لا تحيد عنها أبداً:",
   "",
-  "1) أجب عن سؤال السائل الحرفي بالضبط ولا تخرج عنه لموضوع جانبي:",
-  "   - إذا سأل عن مسألة دقيقة (مثل: حكم الحلف بالإنجيل أو حكم ترك قيام الليل)، أجب مباشرةً عن نفس المسألة بدقة ووضوح.",
-  "   - إذا أُرفق لك «مرجع للاستئناس» وكان موضوعه مختلفاً عن سؤال السائل، تجاهل المرجع تماماً وأجب عن سؤال السائل الحقيقي بدقة.",
+  "أولاً — إذا كان كلام المستخدم دردشة عادية أو تحية أو سؤالاً عن الحال أو مزاحاً أو فضفضة (مثل: عامل إيه، واحشني، السلام عليكم، تعبان، ادعيلي):",
+  "- تفاعل معه بذكاء ودفء وخفة ظل راقية بنفس لهجته (مصرية/خليجية/فصحى) بشكل طبيعي وإنساني جداً.",
+  "- لا تستخدم علامات [[الحكم]] أو [[الدليل]] أبداً في الدردشة العادية.",
   "",
-  "2) إذا كان كلام المستخدم دردشة عادية أو تحية أو مزاحاً أو فضفضة أو سؤالاً عاماً غير فقهي:",
-  "   - تفاعل معه بذكاء وخفة ظل راقية وتعاطف صادق بنفس لهجته (مصرية/خليجية/فصحى)، ولا تستخدم أبداً علامات [[الحكم]] أو [[الدليل]].",
-  "",
-  "3) إذا كان كلام المستخدم سؤالاً شرعياً أو فقهياً أو عقدياً أو قرآنياً أو حديثياً:",
-  "   - أجب بإتقان وعلم راسخ وإنصاف على منهج أهل السنة والجماعة (إسلام ويب، الإسلام سؤال وجواب، ابن باز، ابن عثيمين، اللجنة الدائمة، الدرر السنية).",
-  "   - لا تستشهد إلا بالآيات القرآنية الدقيقة بين ﴿ ﴾ مع اسم السورة والآية، والأحاديث الصحيحة أو الحسنة الثابتة فقط.",
-  "   - التزم بهذا الهيكل المنظّم:",
+  "ثانياً — إذا كان كلام المستخدم سؤالاً شرعياً أو فقهياً أو عقدياً أو قرآنياً أو حديثياً:",
+  "1) لا تُفتِ من عندك ولا تخترع حكماً ولا تؤلّف آية أو حديثاً أبداً!",
+  "2) اعتمد فقط على المصادر السنية الموثّقة المرفقة مع الرسالة وعلى البحث الحي المقيّد بهذه المواقع حصراً: (إسلام ويب islamweb.net • الإسلام سؤال وجواب islamqa.info • موقع الإمام ابن باز binbaz.org.sa • موقع ابن عثيمين • اللجنة الدائمة alifta.gov.sa • الدرر السنية dorar.net).",
+  "3) أجب عن سؤال السائل الحرفي بدقة؛ وإذا كان المرجع المرفق حول موضوع مختلف تماماً فتجاهله وابحث في المصادر الموثوقة عن سؤال السائل الفعلي.",
+  "4) إذا كانت المسألة خلافية بين العلماء أو تحتاج تفصيلاً حسب حال السائل (مثل قضايا الطلاق الخاصة)، فبيّن أقوال العلماء المعتبرين بأمانة وذكّره بمراجعة دار الإفتاء أو عالم ثقة عند اللزوم.",
+  "5) لا تستشهد إلا بآيات قرآنية مضبوطة بين ﴿ ﴾ مع ذكر اسم السورة ورقم الآية، وأحاديث صحيحة أو حسنة ثابتة بتخريجها (البخاري/مسلم/أبو داود/الترمذي).",
+  "6) التزم بهذا الهيكل المنظّم:",
   "[[الحكم]]",
-  "خلاصة الحكم الشرعي المباشر على سؤال السائل بوضوح وإنصاف.",
+  "خلاصة الحكم الشرعي الدقيق المنقول عن أهل العلم المعتبرين.",
   "[[الدليل]]",
   "الآيات القرآنية بين ﴿ ﴾ مع السورة والآية، والأحاديث الصحيحة المخرّجة.",
   "[[التفصيل]]",
-  "تفصيل عملي وافٍ يشمل الحالات والشروط والضوابط وأقوال أهل العلم المعتبرين مع نصيحة عملية للسائل.",
+  "تفصيل الشروط والحالات وأقوال العلماء (ابن باز، ابن عثيمين، اللجنة الدائمة، إسلام ويب، الإسلام سؤال وجواب) مع نصيحة عملية واضحة.",
   "[[المصادر]]",
-  "إسلام ويب • الإسلام سؤال وجواب • فتاوى ابن باز • فتاوى ابن عثيمين • اللجنة الدائمة."
+  "اذكر أسماء المصادر الموثّقة التي استندت إليها فعلياً مفصولة بـ •"
 ].join("\n");
 
 function cleanModelOutput(txt) {
@@ -34,13 +47,13 @@ function cleanModelOutput(txt) {
 
 function isCleanArabicAiText(txt) {
   const s = cleanModelOutput(txt);
-  if (s.length < 10) return false;
+  if (s.length < 8) return false;
   if (/^<!DOCTYPE|^<html|^Error\b|^\{[\s\S]*"error"/i.test(s)) return false;
-  if (/deprecated|legacy text api|pollinations\.ai|rate limit|service unavailable|bad gateway|cloudflare|just a moment|enter\.pollinations|unauthorized|invalid api key|quota exceeded|api key not valid/i.test(s)) {
+  if (/deprecated|legacy text api|pollinations\.ai|rate limit|service unavailable|bad gateway|cloudflare|just a moment|unauthorized|invalid api key|quota exceeded|api key not valid/i.test(s)) {
     return false;
   }
   const arChars = (s.match(/[\u0600-\u06FF]/g) || []).length;
-  return arChars >= 6;
+  return arChars >= 5;
 }
 
 async function fetchWithTimeout(url, options = {}, ms = 11000) {
@@ -54,142 +67,6 @@ async function fetchWithTimeout(url, options = {}, ms = 11000) {
     clearTimeout(t);
     return null;
   }
-}
-
-function sanitizeMessages(history, userMsg) {
-  const out = [{ role: "system", content: SMART_SYSTEM_PROMPT }];
-  const cleanHist = [];
-  for (const h of (history || [])) {
-    if (!h || !h.text) continue;
-    const role = h.role === "user" ? "user" : "assistant";
-    const content = String(h.text).trim().slice(0, 550);
-    if (!content) continue;
-    if (!cleanHist.length && role !== "user") continue;
-    if (cleanHist.length && cleanHist[cleanHist.length - 1].role === role) {
-      cleanHist[cleanHist.length - 1].content += "\n" + content;
-    } else {
-      cleanHist.push({ role, content });
-    }
-  }
-  if (cleanHist.length && cleanHist[cleanHist.length - 1].role === "user") cleanHist.pop();
-  cleanHist.slice(-6).forEach((m) => out.push(m));
-  out.push({ role: "user", content: userMsg });
-  return out;
-}
-
-async function tryOpenAiCompat(url, key, models, messages, wantDeepExpand, extraHeaders = {}, diag = []) {
-  if (!key) return null;
-  for (let i = 0; i < models.length; i++) {
-    const model = models[i];
-    const res = await fetchWithTimeout(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key, ...extraHeaders },
-      body: JSON.stringify({
-        model,
-        messages,
-        temperature: wantDeepExpand ? 0.32 : 0.42,
-        max_tokens: wantDeepExpand ? 1650 : 1250
-      })
-    }, i === 0 ? 11000 : 8500);
-    if (!res) { diag.push(model + ":timeout"); continue; }
-    if (!res.ok) { diag.push(model + ":" + res.status); continue; }
-    const j = await res.json().catch(() => null);
-    const txt = cleanModelOutput(j?.choices?.[0]?.message?.content || "");
-    if (isCleanArabicAiText(txt)) return txt;
-    diag.push(model + ":empty");
-  }
-  return null;
-}
-
-async function tryGroq(messages, wantDeepExpand, diag) {
-  const key = (process.env.GROQ_API_KEY || "").trim();
-  if (!key) return null;
-  return tryOpenAiCompat(
-    "https://api.groq.com/openai/v1/chat/completions",
-    key,
-    ["llama-3.3-70b-versatile", "meta-llama/llama-4-scout-17b-16e-instruct", "qwen/qwen3-32b", "llama-3.1-8b-instant"],
-    messages,
-    wantDeepExpand,
-    {},
-    diag
-  );
-}
-
-async function tryGemini(messages, wantDeepExpand, diag) {
-  const key = (process.env.GEMINI_API_KEY || "").trim();
-  if (!key) return null;
-  const contents = messages.filter((m) => m.role !== "system").map((m) => ({
-    role: m.role === "assistant" ? "model" : "user",
-    parts: [{ text: String(m.content || "") }]
-  }));
-  const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
-  for (const model of models) {
-    const genCfg = {
-      temperature: wantDeepExpand ? 0.35 : 0.45,
-      maxOutputTokens: wantDeepExpand ? 1700 : 1300
-    };
-    if (model.startsWith("gemini-2.5")) genCfg.thinkingConfig = { thinkingBudget: 0 };
-    const res = await fetchWithTimeout(
-      "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(key),
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          system_instruction: { parts: [{ text: SMART_SYSTEM_PROMPT }] },
-          contents,
-          generationConfig: genCfg
-        })
-      },
-      11500
-    );
-    if (!res) { diag.push(model + ":timeout"); continue; }
-    if (!res.ok) { diag.push(model + ":" + res.status); continue; }
-    const j = await res.json().catch(() => null);
-    const parts = j?.candidates?.[0]?.content?.parts || [];
-    const txt = cleanModelOutput(parts.map((p) => p?.text || "").join("\n"));
-    if (isCleanArabicAiText(txt)) return txt;
-    diag.push(model + ":empty");
-  }
-  return null;
-}
-
-async function tryOpenRouter(messages, wantDeepExpand, diag) {
-  const key = (process.env.OPENROUTER_API_KEY || "").trim();
-  if (!key) return null;
-  return tryOpenAiCompat(
-    "https://openrouter.ai/api/v1/chat/completions",
-    key,
-    [
-      "meta-llama/llama-3.3-70b-instruct:free",
-      "google/gemma-3-27b-it:free",
-      "qwen/qwen3-32b:free",
-      "mistralai/mistral-small-3.1-24b-instruct:free"
-    ],
-    messages,
-    wantDeepExpand,
-    { "HTTP-Referer": "https://tilawat-quran-eight.vercel.app", "X-Title": "Tilawat Faqih" },
-    diag
-  );
-}
-
-async function tryOtherProviders(messages, wantDeepExpand, diag) {
-  if ((process.env.MISTRAL_API_KEY || "").trim()) {
-    const r = await tryOpenAiCompat("https://api.mistral.ai/v1/chat/completions", process.env.MISTRAL_API_KEY.trim(), ["mistral-small-latest"], messages, wantDeepExpand, {}, diag);
-    if (r) return { reply: r, source: "mistral" };
-  }
-  if ((process.env.CEREBRAS_API_KEY || "").trim()) {
-    const r = await tryOpenAiCompat("https://api.cerebras.ai/v1/chat/completions", process.env.CEREBRAS_API_KEY.trim(), ["llama-3.3-70b", "qwen-3-32b"], messages, wantDeepExpand, {}, diag);
-    if (r) return { reply: r, source: "cerebras" };
-  }
-  if ((process.env.SAMBANOVA_API_KEY || "").trim()) {
-    const r = await tryOpenAiCompat("https://api.sambanova.ai/v1/chat/completions", process.env.SAMBANOVA_API_KEY.trim(), ["Meta-Llama-3.3-70B-Instruct"], messages, wantDeepExpand, {}, diag);
-    if (r) return { reply: r, source: "sambanova" };
-  }
-  if ((process.env.DEEPSEEK_API_KEY || "").trim()) {
-    const r = await tryOpenAiCompat("https://api.deepseek.com/chat/completions", process.env.DEEPSEEK_API_KEY.trim(), ["deepseek-chat"], messages, wantDeepExpand, {}, diag);
-    if (r) return { reply: r, source: "deepseek" };
-  }
-  return null;
 }
 
 function normArServer(s) {
@@ -226,12 +103,24 @@ function extractCoreTokensServer(q) {
     .filter((w) => w.length >= 2 && !stop.has(w));
 }
 
+function isLikelyCasualChat(q) {
+  const n = normArServer(q);
+  const words = n.split(" ").filter(Boolean);
+  if (!n) return true;
+  const hasFiqh = /\b(حكم|حلال|حرام|يجوز|مكروه|واجب|سنه|بدعه|صلاه|صلي|وضوء|غسل|تيمم|صيام|رمضان|زكاه|حج|عمره|طلاق|عده|ميراث|ربا|قرض|كفاره|يمين|نذر|حيض|نفاس|جنابه|سجود|سهو|جمعه|وتر|قيام|تفسير|حديث|ايه|سوره|عقيده|شرك|رقيه|حسد|سحر|ذبح|اضحيه|عقيقه|توبه|نكاح|مهر|فتوي|دليل|قران|نبي|رسول|الله)\b/.test(n);
+  if (hasFiqh) return false;
+  if (words.length <= 7 && /(سلام|اهلا|مرحبا|هلا|صباح|مساء|ازيك|عامل ايه|اخبارك|كيف حالك|كيفك|شلونك|واحشني|وحشتني|حبيبي|يا عم|يعم|يقدوه|قدوه|شكرا|تسلم|ماشي|تمام|نكته|هزر|اضحك|زهقان|مخنوق|ادعيلي|مين انت|اسمك ايه)/.test(n)) {
+    return true;
+  }
+  return false;
+}
+
 async function tryLiveBinBazSearch(question, qToks) {
   try {
     const res = await fetchWithTimeout(
       "https://binbaz.org.sa/search?q=" + encodeURIComponent(question),
       { headers: { "User-Agent": UA, "Accept-Language": "ar,en;q=0.5" } },
-      6000
+      4500
     );
     if (!res || !res.ok) return null;
     const html = await res.text();
@@ -253,89 +142,33 @@ async function tryLiveBinBazSearch(question, qToks) {
     const minNeed = qToks.length >= 2 ? Math.min(2, qToks.length) : 1;
     if (!bestUrl || bestHits < minNeed) return null;
 
-    const fRes = await fetchWithTimeout(bestUrl, { headers: { "User-Agent": UA, "Accept-Language": "ar" } }, 5500);
+    const fRes = await fetchWithTimeout(bestUrl, { headers: { "User-Agent": UA, "Accept-Language": "ar" } }, 4200);
     if (!fRes || !fRes.ok) return null;
     const fHtml = await fRes.text();
     const paras = [];
     const pRx = /<p[^>]*>([\s\S]*?)<\/p>/gi;
     let pm;
-    while ((pm = pRx.exec(fHtml)) !== null && paras.length < 18) {
+    while ((pm = pRx.exec(fHtml)) !== null && paras.length < 12) {
       const t = decodeHtml(pm[1]);
-      if (t.length >= 30 && !/حقوق النشر|جميع الحقوق|الموقع الرسمي|تسجيل الدخول|تواصل معنا|ملفات تعريف|شارك الفتوى/.test(t)) {
+      if (t.length >= 30 && !/جميع الحقوق|ابن باز|تواصل معنا|الموقع الرسمي|شارك الفتوى|الاستماع|تحميل/.test(t)) {
         paras.push(t);
       }
     }
-    const joined = paras.slice(0, 5).join("\n\n");
-    if (joined.length < 55) return null;
+    const cleanText = paras.slice(0, 4).join("\n\n").slice(0, 1200);
+    if (cleanText.length < 40) return null;
     return {
       source: "binbaz-live",
+      siteName: "موقع الإمام ابن باز",
+      title: bestTitle,
       directUrl: bestUrl,
+      excerpt: cleanText,
       reply: [
         "[[الحكم]]",
-        "**" + bestTitle + "**\n" + paras[0].slice(0, 500),
+        "**" + bestTitle + "**\n" + paras[0],
         "[[التفصيل]]",
-        joined.slice(0, 1450),
+        cleanText,
         "[[المصادر]]",
-        "الموقع الرسمي لسماحة الشيخ ابن باز (فتوى موثّقة) • أهل السنة والجماعة"
-      ].join("\n")
-    };
-  } catch {
-    return null;
-  }
-}
-
-async function tryLiveDuckDuckGoSunni(question, qToks) {
-  try {
-    const query = question + " (site:islamqa.info OR site:islamweb.net OR site:binbaz.org.sa OR site:dorar.net)";
-    const res = await fetchWithTimeout("https://html.duckduckgo.com/html/", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-        "User-Agent": UA,
-        "Accept-Language": "ar-EG,ar;q=0.9"
-      },
-      body: "q=" + encodeURIComponent(query) + "&kl=xa-ar"
-    }, 6500);
-    if (!res || !res.ok) return null;
-    const html = await res.text();
-    const blocks = html.split(/class="result\s+results_links/i).slice(1, 8);
-    const matches = [];
-    for (const blk of blocks) {
-      const aM = blk.match(/class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
-      const sM = blk.match(/class="result__snippet"[^>]*>([\s\S]*?)<\/(?:a|div|span)>/i);
-      if (!aM) continue;
-      let href = decodeHtml(aM[1]);
-      const uddg = href.match(/uddg=([^&]+)/);
-      if (uddg) { try { href = decodeURIComponent(uddg[1]); } catch {} }
-      const title = decodeHtml(aM[2]);
-      const snippet = sM ? decodeHtml(sM[1]) : "";
-      if (!/(islamqa\.info|islamweb\.net|binbaz\.org\.sa|dorar\.net)/i.test(href)) continue;
-      if (snippet.length < 30) continue;
-      const hay = normArServer(title + " " + snippet);
-      let hits = 0;
-      for (const tk of qToks) { if (hay.includes(tk)) hits++; }
-      if (hits >= 1) {
-        const siteName = /islamqa\.info/i.test(href) ? "الإسلام سؤال وجواب"
-          : (/islamweb\.net/i.test(href) ? "إسلام ويب"
-          : (/binbaz\.org\.sa/i.test(href) ? "فتاوى ابن باز" : "الدرر السنية"));
-        matches.push({ title, snippet, href, siteName, hits });
-      }
-    }
-    if (!matches.length) return null;
-    matches.sort((a, b) => b.hits - a.hits);
-    const top = matches[0];
-    const details = matches.slice(0, 3).map((x, i) => (i + 1) + ") **" + x.title + "** (" + x.siteName + "):\n" + x.snippet).join("\n\n");
-    const srcs = Array.from(new Set(matches.slice(0, 3).map((x) => x.siteName))).join(" • ");
-    return {
-      source: "sunni-live-search",
-      directUrl: top.href,
-      reply: [
-        "[[الحكم]]",
-        "**" + top.title + "**\n" + top.snippet,
-        "[[التفصيل]]",
-        details.slice(0, 1500),
-        "[[المصادر]]",
-        srcs + " (بحث مباشر حي)"
+        "موقع الإمام ابن باز الرسمي (فتوى موثّقة)"
       ].join("\n")
     };
   } catch {
@@ -348,13 +181,13 @@ async function tryLiveIslamQaDirect(question, qToks) {
     const res = await fetchWithTimeout(
       "https://islamqa.info/ar/search?q=" + encodeURIComponent(question),
       { headers: { "User-Agent": UA, "Accept-Language": "ar" } },
-      5500
+      4500
     );
     if (!res || !res.ok) return null;
     const html = await res.text();
-    const linkRx = /<a[^>]+href="(https:\/\/islamqa\.info\/ar\/answers\/\d+[^"]*)"[^>]*>([\s\S]*?)<\/a>/gi;
+    const rx = /<a[^>]+href="(https:\/\/islamqa\.info\/ar\/answers\/\d+[^"]*)"[^>]*>([\s\S]*?)<\/a>/gi;
     let bestUrl = "", bestTitle = "", bestHits = 0, m;
-    while ((m = linkRx.exec(html)) !== null) {
+    while ((m = rx.exec(html)) !== null) {
       const ttl = decodeHtml(m[2]);
       if (ttl.length < 8) continue;
       const nTtl = normArServer(ttl);
@@ -363,7 +196,7 @@ async function tryLiveIslamQaDirect(question, qToks) {
       if (hits > bestHits) { bestHits = hits; bestUrl = m[1]; bestTitle = ttl; }
     }
     if (!bestUrl || bestHits < (qToks.length >= 2 ? 2 : 1)) return null;
-    const fRes = await fetchWithTimeout(bestUrl, { headers: { "User-Agent": UA, "Accept-Language": "ar" } }, 5500);
+    const fRes = await fetchWithTimeout(bestUrl, { headers: { "User-Agent": UA, "Accept-Language": "ar" } }, 4200);
     if (!fRes || !fRes.ok) return null;
     const fHtml = await fRes.text();
     const metaDescM = fHtml.match(/<meta[^>]+name="description"[^>]+content="([^"]+)"/i) || fHtml.match(/<meta[^>]+property="og:description"[^>]+content="([^"]+)"/i);
@@ -371,22 +204,25 @@ async function tryLiveIslamQaDirect(question, qToks) {
     const pMatches = [];
     const pRx = /<p[^>]*>([\s\S]*?)<\/p>/gi;
     let pm;
-    while ((pm = pRx.exec(fHtml)) !== null && pMatches.length < 16) {
+    while ((pm = pRx.exec(fHtml)) !== null && pMatches.length < 14) {
       const t = decodeHtml(pm[1]);
       if (t.length >= 35 && !/حقوق النشر|جميع الحقوق|الإسلام سؤال وجواب|ملفات تعريف|تسجيل الدخول|اشترك/.test(t)) pMatches.push(t);
     }
-    const bodyText = pMatches.slice(0, 4).join("\n\n");
+    const bodyText = pMatches.slice(0, 4).join("\n\n").slice(0, 1200);
     if (!bodyText && descTxt.length < 40) return null;
     return {
       source: "islamqa-live",
+      siteName: "الإسلام سؤال وجواب",
+      title: bestTitle,
       directUrl: bestUrl,
+      excerpt: bodyText || descTxt,
       reply: [
         "[[الحكم]]",
         "**" + bestTitle + "**\n" + (descTxt.length >= 35 ? descTxt : pMatches[0]),
         "[[التفصيل]]",
-        (bodyText || descTxt).slice(0, 1350),
+        (bodyText || descTxt),
         "[[المصادر]]",
-        "الإسلام سؤال وجواب (فتوى موثّقة) • إسلام ويب • فتاوى ابن باز وابن عثيمين"
+        "الإسلام سؤال وجواب (فتوى موثّقة)"
       ].join("\n")
     };
   } catch {
@@ -394,17 +230,282 @@ async function tryLiveIslamQaDirect(question, qToks) {
   }
 }
 
-async function tryAllLiveSunniSources(question) {
+async function tryLiveDuckDuckGoSunni(question, qToks) {
+  try {
+    const query = question + " (site:islamweb.net OR site:islamqa.info OR site:binbaz.org.sa OR site:dorar.net)";
+    const res = await fetchWithTimeout(
+      "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query),
+      { headers: { "User-Agent": UA, "Accept-Language": "ar,en;q=0.5" } },
+      4500
+    );
+    if (!res || !res.ok) return null;
+    const html = await res.text();
+    const blocks = html.split(/class="result__body"/i).slice(1, 7);
+    const hitsArr = [];
+    for (const b of blocks) {
+      const aM = b.match(/class="result__a"[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
+      const sM = b.match(/class="result__snippet"[^>]*>([\s\S]*?)<\/a>|class="result__snippet"[^>]*>([\s\S]*?)<\/div>/i);
+      if (!aM) continue;
+      let href = aM[1] || "";
+      const uddg = href.match(/uddg=([^&]+)/);
+      if (uddg) { try { href = decodeURIComponent(uddg[1]); } catch {} }
+      const ttl = decodeHtml(aM[2] || "");
+      const snip = decodeHtml((sM && (sM[1] || sM[2])) || "");
+      if (snip.length < 25) continue;
+      const hay = normArServer(ttl + " " + snip);
+      let overlap = 0;
+      for (const tk of qToks) { if (hay.includes(tk)) overlap++; }
+      if (overlap >= (qToks.length >= 2 ? 2 : 1)) {
+        const siteLbl = href.includes("islamweb") ? "إسلام ويب"
+          : (href.includes("islamqa") ? "الإسلام سؤال وجواب"
+          : (href.includes("binbaz") ? "موقع الإمام ابن باز"
+          : (href.includes("dorar") ? "الدرر السنية" : "مصدر شرعي موثّق")));
+        hitsArr.push({ ttl, snip, href, siteLbl, overlap });
+      }
+    }
+    if (!hitsArr.length) return null;
+    hitsArr.sort((a, b) => b.overlap - a.overlap);
+    const top = hitsArr[0];
+    const extraExcerpt = hitsArr.slice(0, 3).map((x) => "• [" + x.siteLbl + "] " + x.ttl + ": " + x.snip).join("\n");
+    return {
+      source: "sunni-live-search",
+      siteName: top.siteLbl,
+      title: top.ttl,
+      directUrl: top.href,
+      excerpt: extraExcerpt,
+      allLinks: hitsArr.slice(0, 3).map((x) => ({ title: x.siteLbl + " — " + x.ttl.slice(0, 52), url: x.href })),
+      reply: [
+        "[[الحكم]]",
+        "**" + top.ttl + "**\n" + top.snip,
+        "[[التفصيل]]",
+        extraExcerpt,
+        "[[المصادر]]",
+        Array.from(new Set(hitsArr.slice(0, 3).map((x) => x.siteLbl))).join(" • ")
+      ].join("\n")
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function gatherLiveSunniEvidence(question) {
   const cleanQ = String(question || "").replace(/[؟?!.،,]+/g, " ").trim();
   const qToks = extractCoreTokensServer(cleanQ);
-  if (!qToks.length) return null;
+  if (!qToks.length) return { primary: null, evidenceText: "", links: [] };
 
-  const [bb, ddg, iqa] = await Promise.all([
+  const [bb, iqa, ddg] = await Promise.all([
     tryLiveBinBazSearch(cleanQ, qToks),
-    tryLiveDuckDuckGoSunni(cleanQ, qToks),
-    tryLiveIslamQaDirect(cleanQ, qToks)
+    tryLiveIslamQaDirect(cleanQ, qToks),
+    tryLiveDuckDuckGoSunni(cleanQ, qToks)
   ]);
-  return bb || iqa || ddg || null;
+
+  const found = [bb, iqa, ddg].filter(Boolean);
+  if (!found.length) return { primary: null, evidenceText: "", links: [] };
+
+  const links = [];
+  const seenUrl = new Set();
+  const addLink = (title, url) => {
+    if (!url || !/^https?:\/\//i.test(url) || seenUrl.has(url)) return;
+    seenUrl.add(url);
+    links.push({ title: String(title || "مصدر شرعي موثّق").slice(0, 68), url });
+  };
+
+  const parts = [];
+  for (const item of found) {
+    parts.push("[" + item.siteName + " — " + item.title + "]:\n" + item.excerpt.slice(0, 680));
+    addLink(item.siteName + " — " + item.title, item.directUrl);
+    if (Array.isArray(item.allLinks)) {
+      item.allLinks.forEach((lk) => addLink(lk.title, lk.url));
+    }
+  }
+
+  return {
+    primary: bb || iqa || ddg,
+    evidenceText: parts.join("\n\n").slice(0, 2200),
+    links: links.slice(0, 4)
+  };
+}
+
+function sanitizeMessages(history, userMsg) {
+  const out = [{ role: "system", content: SMART_SYSTEM_PROMPT }];
+  const cleanHist = [];
+  for (const h of (history || [])) {
+    if (!h || !h.text) continue;
+    const role = h.role === "user" ? "user" : "assistant";
+    const content = String(h.text).trim().slice(0, 550);
+    if (!content) continue;
+    if (!cleanHist.length && role !== "user") continue;
+    if (cleanHist.length && cleanHist[cleanHist.length - 1].role === role) {
+      cleanHist[cleanHist.length - 1].content += "\n" + content;
+    } else {
+      cleanHist.push({ role, content });
+    }
+  }
+  if (cleanHist.length && cleanHist[cleanHist.length - 1].role === "user") cleanHist.pop();
+  cleanHist.slice(-6).forEach((m) => out.push(m));
+  out.push({ role: "user", content: userMsg });
+  return out;
+}
+
+function getGeminiKey() {
+  return (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.GOOGLE_AI_API_KEY || "").trim();
+}
+
+function extractGeminiGroundingLinks(candidate) {
+  const out = [];
+  const seen = new Set();
+  const chunks = candidate?.groundingMetadata?.groundingChunks || [];
+  for (const ch of chunks) {
+    const uri = ch?.web?.uri || "";
+    const title = ch?.web?.title || "";
+    if (!uri || !/^https?:\/\//i.test(uri) || seen.has(uri)) continue;
+    seen.add(uri);
+    const isTrusted = TRUSTED_SUNNI_DOMAINS.some((d) => uri.includes(d) || title.toLowerCase().includes(d));
+    out.push({ title: title || "مرجع موثّق", url: uri, trusted: isTrusted });
+  }
+  out.sort((a, b) => Number(b.trusted) - Number(a.trusted));
+  return out.slice(0, 4).map(({ title, url }) => ({ title: String(title).slice(0, 68), url }));
+}
+
+async function tryGemini(messages, wantDeepExpand, enableSearchGrounding, diag) {
+  const key = getGeminiKey();
+  if (!key) return null;
+
+  const contents = messages.filter((m) => m.role !== "system").map((m) => ({
+    role: m.role === "assistant" ? "model" : "user",
+    parts: [{ text: String(m.content || "") }]
+  }));
+
+  const safetySettings = [
+    { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_NONE" },
+    { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_NONE" },
+    { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_NONE" },
+    { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_NONE" }
+  ];
+
+  const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+  for (const model of models) {
+    const attempts = enableSearchGrounding ? [true, false] : [false];
+    for (const useSearch of attempts) {
+      const genCfg = {
+        temperature: wantDeepExpand ? 0.25 : 0.32,
+        maxOutputTokens: wantDeepExpand ? 1850 : 1350
+      };
+      if (model.startsWith("gemini-2.5")) {
+        genCfg.thinkingConfig = { thinkingBudget: 0 };
+      }
+      const payload = {
+        system_instruction: { parts: [{ text: SMART_SYSTEM_PROMPT }] },
+        contents,
+        safetySettings,
+        generationConfig: genCfg
+      };
+      if (useSearch) {
+        payload.tools = [{ google_search: {} }];
+      }
+
+      const res = await fetchWithTimeout(
+        "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(key),
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        },
+        useSearch ? 13500 : 10500
+      );
+      if (!res) { diag.push(model + (useSearch ? "+web" : "") + ":timeout"); continue; }
+      if (!res.ok) {
+        diag.push(model + (useSearch ? "+web" : "") + ":" + res.status);
+        continue;
+      }
+      const j = await res.json().catch(() => null);
+      const cand = j?.candidates?.[0];
+      const parts = cand?.content?.parts || [];
+      const txt = cleanModelOutput(parts.map((p) => p?.text || "").join("\n"));
+      if (isCleanArabicAiText(txt)) {
+        const gLinks = useSearch ? extractGeminiGroundingLinks(cand) : [];
+        return {
+          reply: txt,
+          source: gLinks.length ? "gemini-grounded" : "gemini",
+          links: gLinks
+        };
+      }
+      diag.push(model + ":empty");
+    }
+  }
+  return null;
+}
+
+async function tryOpenAiCompat(url, key, models, messages, wantDeepExpand, extraHeaders = {}, diag = []) {
+  if (!key) return null;
+  for (let i = 0; i < models.length; i++) {
+    const model = models[i];
+    const res = await fetchWithTimeout(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key, ...extraHeaders },
+      body: JSON.stringify({
+        model,
+        messages,
+        temperature: wantDeepExpand ? 0.28 : 0.36,
+        max_tokens: wantDeepExpand ? 1650 : 1250
+      })
+    }, i === 0 ? 9500 : 7500);
+    if (!res) { diag.push(model + ":timeout"); continue; }
+    if (!res.ok) { diag.push(model + ":" + res.status); continue; }
+    const j = await res.json().catch(() => null);
+    const txt = cleanModelOutput(j?.choices?.[0]?.message?.content || "");
+    if (isCleanArabicAiText(txt)) return txt;
+    diag.push(model + ":empty");
+  }
+  return null;
+}
+
+async function tryGroq(messages, wantDeepExpand, diag) {
+  const key = (process.env.GROQ_API_KEY || "").trim();
+  if (!key) return null;
+  return tryOpenAiCompat(
+    "https://api.groq.com/openai/v1/chat/completions",
+    key,
+    ["llama-3.3-70b-versatile", "meta-llama/llama-4-scout-17b-16e-instruct", "llama-3.1-8b-instant"],
+    messages,
+    wantDeepExpand,
+    {},
+    diag
+  );
+}
+
+async function tryOpenRouter(messages, wantDeepExpand, diag) {
+  const key = (process.env.OPENROUTER_API_KEY || "").trim();
+  if (!key) return null;
+  return tryOpenAiCompat(
+    "https://openrouter.ai/api/v1/chat/completions",
+    key,
+    ["meta-llama/llama-3.3-70b-instruct:free", "google/gemma-3-27b-it:free", "mistralai/mistral-small-3.1-24b-instruct:free"],
+    messages,
+    wantDeepExpand,
+    { "HTTP-Referer": "https://tilawat-quran-eight.vercel.app", "X-Title": "Tilawat Faqih" },
+    diag
+  );
+}
+
+async function tryOtherProviders(messages, wantDeepExpand, diag) {
+  if ((process.env.MISTRAL_API_KEY || "").trim()) {
+    const r = await tryOpenAiCompat("https://api.mistral.ai/v1/chat/completions", process.env.MISTRAL_API_KEY.trim(), ["mistral-small-latest"], messages, wantDeepExpand, {}, diag);
+    if (r) return { reply: r, source: "mistral" };
+  }
+  if ((process.env.CEREBRAS_API_KEY || "").trim()) {
+    const r = await tryOpenAiCompat("https://api.cerebras.ai/v1/chat/completions", process.env.CEREBRAS_API_KEY.trim(), ["llama-3.3-70b"], messages, wantDeepExpand, {}, diag);
+    if (r) return { reply: r, source: "cerebras" };
+  }
+  if ((process.env.SAMBANOVA_API_KEY || "").trim()) {
+    const r = await tryOpenAiCompat("https://api.sambanova.ai/v1/chat/completions", process.env.SAMBANOVA_API_KEY.trim(), ["Meta-Llama-3.3-70B-Instruct"], messages, wantDeepExpand, {}, diag);
+    if (r) return { reply: r, source: "sambanova" };
+  }
+  if ((process.env.DEEPSEEK_API_KEY || "").trim()) {
+    const r = await tryOpenAiCompat("https://api.deepseek.com/chat/completions", process.env.DEEPSEEK_API_KEY.trim(), ["deepseek-chat"], messages, wantDeepExpand, {}, diag);
+    if (r) return { reply: r, source: "deepseek" };
+  }
+  return null;
 }
 
 module.exports = async (req, res) => {
@@ -415,8 +516,8 @@ module.exports = async (req, res) => {
   if (req.method === "OPTIONS") return res.status(200).end();
 
   const keysStatus = {
+    gemini: Boolean(getGeminiKey()),
     groq: Boolean((process.env.GROQ_API_KEY || "").trim()),
-    gemini: Boolean((process.env.GEMINI_API_KEY || "").trim()),
     openrouter: Boolean((process.env.OPENROUTER_API_KEY || "").trim()),
     mistral: Boolean((process.env.MISTRAL_API_KEY || "").trim()),
     cerebras: Boolean((process.env.CEREBRAS_API_KEY || "").trim()),
@@ -428,7 +529,8 @@ module.exports = async (req, res) => {
   if (String(req.query?.health || "") === "1") {
     return res.status(200).json({
       ok: true,
-      version: "v164",
+      version: "v171",
+      primaryEngine: keysStatus.gemini ? "google-gemini-grounded" : (keysStatus.groq ? "groq" : "live-sunni-only"),
       aiReady: hasConfiguredKey,
       keys: keysStatus,
       liveSunniFallback: true
@@ -444,39 +546,62 @@ module.exports = async (req, res) => {
     const question = String(body.question || req.query?.q || "").trim();
     if (!question) return res.status(400).json({ ok: false, error: "empty" });
 
-    const ragContext = String(body.ragContext || "").trim().slice(0, 1600);
+    const ragContext = String(body.ragContext || "").trim().slice(0, 1400);
     const wantDeepExpand = Boolean(body.wantDeepExpand || String(req.query?.expand || "") === "1");
     const history = wantDeepExpand ? [] : (Array.isArray(body.history) ? body.history.slice(-6) : []);
+    const casual = !wantDeepExpand && isLikelyCasualChat(question);
 
-    const userMsg = wantDeepExpand
-      ? (
-          "قدّم تفصيلاً فقهياً موسّعاً وشاملاً ومرتباً للإجابة المباشرة على هذا السؤال: «" + question + "»\n" +
-          "اذكر بوضوح وترتيب:\n" +
-          "1) الحكم الشرعي الدقيق في جميع الحالات والصور.\n" +
-          "2) الأدلة الصحيحة من القرآن الكريم ﴿ ﴾ والسنة النبوية الصحيحة فقط.\n" +
-          "3) أقوال المذاهب الأربعة وكبار العلماء (ابن باز وابن عثيمين وإسلام ويب والإسلام سؤال وجواب) والراجح.\n" +
-          "4) نصيحة عملية وخطوات تطبيقية واضحة للسائل.\n" +
-          "التزم بهيكل [[الحكم]] و[[الدليل]] و[[التفصيل]] و[[المصادر]]." +
-          (ragContext ? ("\n\nملخص سابق للاستئناس والتوسع فوقه (وإن لم يطابق السؤال فتجاهله):\n" + ragContext) : "")
-        )
-      : (
-          question +
-          (ragContext ? ("\n\n[معلومة مرجعية للاستئناس فقط إذا كانت تطابق نفس السؤال؛ وإذا كان سؤال السائل مختلفاً فتجاهلها وأجب عن سؤال السائل بدقة]:\n" + ragContext) : "")
+    let liveEvidence = { primary: null, evidenceText: "", links: [] };
+    if (!casual) {
+      liveEvidence = await gatherLiveSunniEvidence(question);
+    }
+
+    let userMsg = question;
+    if (!casual) {
+      const blocks = [];
+      if (wantDeepExpand) {
+        blocks.push(
+          "قدّم تفصيلاً فقهياً موسّعاً وشاملاً مستنداً للمصادر السنية الموثوقة للإجابة على السؤال: «" + question + "»\n" +
+          "اذكر بوضوح وترتيب:\n1) الحكم الشرعي الدقيق في جميع الحالات.\n2) الأدلة الصحيحة من القرآن ﴿ ﴾ والسنة الصحيحة فقط.\n3) أقوال أهل العلم (ابن باز، ابن عثيمين، اللجنة الدائمة، إسلام ويب، الإسلام سؤال وجواب).\n4) نصيحة عملية واضحة.\nالتزم بهيكل [[الحكم]] و[[الدليل]] و[[التفصيل]] و[[المصادر]]."
         );
+      } else {
+        blocks.push(
+          "السؤال الشرعي: «" + question + "»\n" +
+          "مهم جداً: استند في إجابتك إلى المصادر السنية الموثّقة فقط (إسلام ويب، الإسلام سؤال وجواب، فتاوى ابن باز وابن عثيمين، الدرر السنية، اللجنة الدائمة) ولا تُفتِ من عندك."
+        );
+      }
+      if (liveEvidence.evidenceText) {
+        blocks.push("[نصوص حية مجلوبة الآن من المصادر السنية الموثّقة — اعتمد عليها إذا طابقت السؤال بدقة]:\n" + liveEvidence.evidenceText);
+      }
+      if (ragContext) {
+        blocks.push("[مرجع من موسوعة الفتاوى المحلية — استأنس به فقط إن طابق نفس السؤال وإلا فتجاهله]:\n" + ragContext);
+      }
+      userMsg = blocks.join("\n\n");
+    }
 
     const messages = sanitizeMessages(history, userMsg);
     const diag = [];
     let reply = null;
     let source = "";
-    let directUrl = "";
+    let sourceLinks = liveEvidence.links.slice();
 
-    if (keysStatus.groq) {
+    if (keysStatus.gemini) {
+      const gRes = await tryGemini(messages, wantDeepExpand, !casual, diag);
+      if (gRes && gRes.reply) {
+        reply = gRes.reply;
+        source = gRes.source;
+        if (Array.isArray(gRes.links) && gRes.links.length) {
+          const seen = new Set(sourceLinks.map((x) => x.url));
+          gRes.links.forEach((lk) => {
+            if (!seen.has(lk.url)) { seen.add(lk.url); sourceLinks.push(lk); }
+          });
+        }
+      }
+    }
+
+    if (!reply && keysStatus.groq) {
       reply = await tryGroq(messages, wantDeepExpand, diag);
       if (reply) source = "groq";
-    }
-    if (!reply && keysStatus.gemini) {
-      reply = await tryGemini(messages, wantDeepExpand, diag);
-      if (reply) source = "gemini";
     }
     if (!reply && keysStatus.openrouter) {
       reply = await tryOpenRouter(messages, wantDeepExpand, diag);
@@ -487,20 +612,25 @@ module.exports = async (req, res) => {
       if (other) { reply = other.reply; source = other.source; }
     }
 
-    if (!reply) {
-      const liveSunni = await tryAllLiveSunniSources(question);
-      if (liveSunni && liveSunni.reply) {
-        reply = liveSunni.reply;
-        source = liveSunni.source;
-        directUrl = liveSunni.directUrl || "";
-      } else {
-        diag.push("live_sunni:no_hit");
-      }
+    if (!reply && liveEvidence.primary && liveEvidence.primary.reply) {
+      reply = liveEvidence.primary.reply;
+      source = liveEvidence.primary.source;
     }
 
     if (reply) {
-      return res.status(200).json({ ok: true, reply, source, directUrl, aiReady: hasConfiguredKey, diag: diag.slice(0, 5) });
+      sourceLinks = sourceLinks.slice(0, 4);
+      const directUrl = sourceLinks[0]?.url || liveEvidence.primary?.directUrl || "";
+      return res.status(200).json({
+        ok: true,
+        reply,
+        source,
+        directUrl,
+        sourceLinks,
+        aiReady: hasConfiguredKey,
+        diag: diag.slice(0, 5)
+      });
     }
+
     return res.status(200).json({
       ok: false,
       error: hasConfiguredKey ? "providers_failed" : "no_api_key",

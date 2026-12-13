@@ -569,11 +569,13 @@
       sp.textContent = "اختبار حفظ";
     }
 
-    // تثبيت زر «المزيد» دائماً كآخر تبويب خالص في الشريط (أقصى اليسار طبيعياً)
+    // تثبيت زر «المزيد» دائماً كآخر تبويب خالص في الشريط بدون إعادة نقل تقتل حدث النقر (v171)
     const moreBtnLast = document.getElementById("proMoreMenuBtn");
     if (moreBtnLast && moreBtnLast.parentElement === strip) {
-      moreBtnLast.style.order = "999";
-      strip.appendChild(moreBtnLast);
+      if (moreBtnLast.style.order !== "999") moreBtnLast.style.order = "999";
+      if (moreBtnLast !== strip.lastElementChild) {
+        strip.appendChild(moreBtnLast);
+      }
     }
   }
 
@@ -739,15 +741,21 @@
     // إزالة أي بقايا لأزرار المزايا المحذوفة لو أُضيفت متأخرة
     const strip = document.querySelector(".header-tools-strip");
     if (strip) {
+      let tbDebounce = null;
       new MutationObserver(() => {
-        setTimeout(ensureClearLabelsOnToolbar, 40);
+        if (tbDebounce) clearTimeout(tbDebounce);
+        tbDebounce = setTimeout(ensureClearLabelsOnToolbar, 120);
       }).observe(strip, { childList: true });
     }
 
-    // تسجيل فتح درج الأدوات لتحديث الأرقام والورد والمؤقت
-    document.getElementById("proMoreMenuBtn")?.addEventListener("click", () => {
+    // ضمان فتح نافذة «المزيد» فوراً من أول ضغطة (حماية مزدوجة عبر Event Delegation v171)
+    document.addEventListener("click", (e) => {
+      const moreBtn = e.target.closest("#proMoreMenuBtn");
+      if (!moreBtn) return;
       enhanceProToolsDrawer();
       refreshDrawerUpgradesUI();
+      const drawer = document.getElementById("proToolsDrawerModal");
+      if (drawer) drawer.classList.remove("hidden");
     });
 
     // تزيين صفحات المصحف + التقاط لمس علامات الوقف

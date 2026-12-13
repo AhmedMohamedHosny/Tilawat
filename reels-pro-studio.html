@@ -741,6 +741,13 @@
         <div class="preview-stage">
           <canvas id="previewCanvas"></canvas>
         </div>
+        <!-- قوالب تصميم سريعة بضغطة واحدة لتسهيل الاستخدام على الجميع (v171) -->
+        <div id="studioQuickMoodBar" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;">
+          <button type="button" class="btn gold" data-qmood="pure" style="padding:6px 4px;font-size:10.5px;">🕊️ هادئ نقي</button>
+          <button type="button" class="btn" data-qmood="tafsir" style="padding:6px 4px;font-size:10.5px;">📖 بالتفسير</button>
+          <button type="button" class="btn" data-qmood="tiktok" style="padding:6px 4px;font-size:10.5px;">🎬 تيك توك</button>
+          <button type="button" class="btn" data-qmood="royal" style="padding:6px 4px;font-size:10.5px;">🕌 محراب فخم</button>
+        </div>
 
 <div class="preview-actions" style="flex-wrap:wrap;">
           <button type="button" class="btn gold" id="btnLivePreviewPlay" style="flex:1;">▶ معاينة بالصوت والكلمات</button>
@@ -818,19 +825,45 @@
         <div class="acc-body">
           <div class="grid-2">
             <div class="field">
-              <label>مصدر التلاوة:</label>
-<select id="audioSourceSelect" class="sel">
-                <optgroup label="⚡ قراء فوريون (الآية والصوت في ثانية بدون انتظار)">
-                  <option value="minsh" selected>⚡ الشيخ محمد صديق المنشاوي (فوري آية بآية)</option>
-                  <option value="minsh_m">⚡ الشيخ المنشاوي — المجود (فوري آية بآية)</option>
-                  <option value="husary">⚡ الشيخ محمود خليل الحصري (فوري آية بآية)</option>
-                  <option value="basit">⚡ الشيخ عبد الباسط عبد الصمد (فوري آية بآية)</option>
-                  <option value="dosr">⚡ الشيخ ياسر الدوسري (فوري آية بآية)</option>
-                  <option value="afs">⚡ الشيخ مشاري راشد العفاسي (فوري آية بآية)</option>
-                  <option value="maher">⚡ الشيخ ماهر المعيقلي (فوري آية بآية)</option>
-                  <option value="qatami">⚡ الشيخ ناصر القطامي (فوري آية بآية)</option>
-                  <option value="sudais">⚡ الشيخ عبد الرحمن السديس (فوري آية بآية)</option>
-                  <option value="frs_a">⚡ الشيخ فارس عباد (فوري آية بآية)</option>
+              <label style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                <span>مصدر التلاوة (46 قارئاً):</span>
+                <input type="search" id="reciterQuickSearchInp" placeholder="🔎 ابحث باسم الشيخ..." autocomplete="off" style="width:135px;padding:3px 7px;border-radius:8px;border:1px solid rgba(224,190,116,0.34);background:rgba(0,0,0,0.32);color:var(--text);font-family:inherit;font-size:10.5px;outline:none;" />
+              </label>
+              <select id="audioSourceSelect" class="sel">
+                <optgroup label="⚡ قراء فوريون آية بآية (33 شيخاً — صوت فوري بدون انتظار)">
+                  <option value="minsh" selected>⚡ الشيخ محمد صديق المنشاوي — المرتّل (افتراضي)</option>
+                  <option value="minsh_m">⚡ الشيخ محمد صديق المنشاوي — المجوّد</option>
+                  <option value="minsh_muallim">⚡ الشيخ المنشاوي — المصحف المعلّم</option>
+                  <option value="husary">⚡ الشيخ محمود خليل الحصري — المرتّل</option>
+                  <option value="husary_m">⚡ الشيخ محمود خليل الحصري — المجوّد</option>
+                  <option value="husary_muallim">⚡ الشيخ الحصري — المصحف المعلّم</option>
+                  <option value="basit">⚡ الشيخ عبد الباسط عبد الصمد — المرتّل</option>
+                  <option value="basit_m">⚡ الشيخ عبد الباسط عبد الصمد — المجوّد</option>
+                  <option value="banna">⚡ الشيخ محمود علي البنا</option>
+                  <option value="mustafa">⚡ الشيخ مصطفى إسماعيل</option>
+                  <option value="tablawi">⚡ الشيخ محمد الطبلاوي</option>
+                  <option value="neana">⚡ الشيخ أحمد نعينع</option>
+                  <option value="dosr">⚡ الشيخ ياسر الدوسري</option>
+                  <option value="afs">⚡ الشيخ مشاري راشد العفاسي</option>
+                  <option value="maher">⚡ الشيخ ماهر المعيقلي</option>
+                  <option value="qatami">⚡ الشيخ ناصر القطامي</option>
+                  <option value="sudais">⚡ الشيخ عبد الرحمن السديس</option>
+                  <option value="shrim">⚡ الشيخ سعود الشريم</option>
+                  <option value="frs_a">⚡ الشيخ فارس عباد</option>
+                  <option value="shatri">⚡ الشيخ أبو بكر الشاطري</option>
+                  <option value="hudhaify">⚡ الشيخ علي الحذيفي</option>
+                  <option value="jibreel">⚡ الشيخ محمد جبريل</option>
+                  <option value="ali_jaber">⚡ الشيخ علي جابر</option>
+                  <option value="hani">⚡ الشيخ هاني الرفاعي</option>
+                  <option value="ajm">⚡ الشيخ أحمد بن علي العجمي</option>
+                  <option value="ayyub">⚡ الشيخ محمد أيوب</option>
+                  <option value="ghamdi">⚡ الشيخ سعد الغامدي</option>
+                  <option value="tunaiji">⚡ الشيخ خليفة الطنيجي</option>
+                  <option value="bukhatir">⚡ الشيخ صلاح بو خاطر</option>
+                  <option value="juhany">⚡ الشيخ عبد الله عواد الجهني</option>
+                  <option value="qasim">⚡ الشيخ عبد المحسن القاسم</option>
+                  <option value="ayman_sowaid">⚡ الشيخ د. أيمن رشدي سويد</option>
+                  <option value="basfar">⚡ الشيخ عبد الله بصفر</option>
                 </optgroup>
                 <optgroup label="📥 قراء السور الكاملة (تحميل اختياري مع دايرة نسبة)">
                   <option value="obada">📥 الشيخ محمد عبادة (سورة كاملة)</option>
@@ -1347,7 +1380,7 @@
         </summary>
         <div class="acc-body">
           <div class="grid-2">
-            <label class="toggle-row"><span>📖 إظهار التفسير أسفل الآية</span><input type="checkbox" id="optTafsir" checked /></label>
+            <label class="toggle-row"><span>📖 إظهار التفسير أسفل الآية</span><input type="checkbox" id="optTafsir" /></label>
             <label class="toggle-row"><span>🌍 ترجمة إنجليزية (English)</span><input type="checkbox" id="optEnTrans" /></label>
           </div>
 
@@ -1406,7 +1439,7 @@
         </summary>
         <div class="acc-body">
           <!-- تحكم صورة الشيخ -->
-          <label class="toggle-row"><span>👤 إظهار صورة الشيخ / صورتك</span><input type="checkbox" id="optAvatar" checked /></label>
+          <label class="toggle-row"><span>👤 إظهار صورة الشيخ / صورتك</span><input type="checkbox" id="optAvatar" /></label>
           <div class="grid-2">
             <div class="field">
               <label>شكل الصورة:</label>
@@ -1486,11 +1519,11 @@
             <div class="field">
               <label>إضاءة الكلمة المنطوقة:</label>
               <select id="karaokeStyleSelect" class="sel">
-                <option value="glow_zoom" selected>✨ توهّج وتكبير الكلمة</option>
+                <option value="off" selected>🤍 نص أبيض صافٍ (بدون تلوين كلمات)</option>
+                <option value="glow_zoom">✨ توهّج وتكبير الكلمة</option>
                 <option value="pill">🏷️ خلفية مضيئة (تيك توك)</option>
                 <option value="progressive">🔦 تلوين تدريجي</option>
                 <option value="underline">➖ خط نوراني تحت الكلمة</option>
-                <option value="off">بدون تتبع كلمات</option>
               </select>
             </div>
             <div class="field" style="grid-column: 1 / -1; padding:8px 10px; border-radius:11px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.28);">
@@ -1508,11 +1541,11 @@
             <div class="field">
               <label>قالب الإطار:</label>
               <select id="layoutStyleSelect" class="sel">
-                <option value="royal_arch" selected>🕌 المحراب الذهبي</option>
+                <option value="cinema" selected>🎬 سينمائي حر بدون إطار (افتراضي هادئ)</option>
+                <option value="royal_arch">🕌 المحراب الذهبي</option>
                 <option value="glass">🪟 كارت زجاجي</option>
                 <option value="neon">⚡ إطار نيون</option>
                 <option value="classic">📜 مصحف مذهّب</option>
-                <option value="cinema">🎬 سينمائي حر بدون إطار</option>
               </select>
             </div>
           </div>
@@ -1521,21 +1554,21 @@
             <div class="field">
               <label>المؤثر الحركي:</label>
               <select id="motionFxSelect" class="sel">
-                <option value="fireflies" selected>✨ شرر ويراع ذهبي</option>
+                <option value="none" selected>🕊️ بدون مؤثرات أو زينة (هادئ)</option>
+                <option value="fireflies">✨ شرر ويراع ذهبي</option>
                 <option value="mandala">☸️ زخرفة إسلامية دوّارة</option>
                 <option value="rain_glow">🌧️ مطر نوراني</option>
                 <option value="shooting_stars">☄️ شهب خاطفة</option>
-                <option value="none">بدون مؤثر</option>
               </select>
             </div>
             <div class="field">
               <label>الموجات الصوتية:</label>
               <select id="eqStyleSelect" class="sel">
-                <option value="mirror" selected>✨ موجة متناظرة</option>
+                <option value="none" selected>🔇 إخفاء الموجات (هادئ)</option>
+                <option value="mirror">✨ موجة متناظرة</option>
                 <option value="wave">〰️ خط موجي متوهج</option>
                 <option value="halo">⭕ هالة حول الصورة</option>
                 <option value="dots">✦ نقاط نورانية</option>
-                <option value="none">إخفاء الموجات</option>
               </select>
             </div>
           </div>
@@ -1558,7 +1591,7 @@
             <label class="toggle-row"><span>🎬 غلاف افتتاحي (Intro)</span><input type="checkbox" id="optCinemaIntro" /></label>
             <label class="toggle-row"><span>🎞️ تظليل حواف (Vignette)</span><input type="checkbox" id="optVignette" checked /></label>
             <label class="toggle-row"><span>🎞️ حركة للصور (Ken Burns)</span><input type="checkbox" id="optKenBurns" checked /></label>
-            <label class="toggle-row"><span>📊 شريط التقدم بالأسفل</span><input type="checkbox" id="optProgress" checked /></label>
+            <label class="toggle-row"><span>📊 شريط التقدم بالأسفل</span><input type="checkbox" id="optProgress" /></label>
           </div>
         </div>
       </details>
@@ -1645,17 +1678,40 @@
     ].map(([n, name, ayat]) => ({ n, name, ayat }));
 
 const FULL_RECITERS = {
-      // ===== 1. قراء فوريون (آية بآية — كل آية في نص ثانية!) =====
-      minsh:  { name: "الشيخ محمد صديق المنشاوي", initials: "مم", avatar: "https://tse4.mm.bing.net/th/id/OIP.Iu6LMMs4batNfDLmigF0JQHaFj?r=0&pid=Api&h=220&P=0", everyAyah: "Minshawy_Murattal_128kbps" },
-      minsh_m:{ name: "الشيخ المنشاوي (المجود)", initials: "مم", avatar: "https://tse4.mm.bing.net/th/id/OIP.Iu6LMMs4batNfDLmigF0JQHaFj?r=0&pid=Api&h=220&P=0", everyAyah: "Minshawy_Mujawwad_192kbps" },
-      husary: { name: "الشيخ محمود خليل الحصري", initials: "مح", avatar: "https://tse4.mm.bing.net/th/id/OIP.oud0gZ0LluLq32YlAN8vMwHaE7?r=0&pid=Api&h=220&P=0", everyAyah: "Husary_128kbps" },
-      basit:  { name: "الشيخ عبد الباسط عبد الصمد", initials: "عب", avatar: "https://mediaaws-live.almasryalyoum.com/AMAYLivePictures/portalimages/news/original/2021/05/06/1529648_0.jpeg", everyAyah: "Abdul_Basit_Murattal_192kbps" },
-      dosr:   { name: "الشيخ ياسر الدوسري", initials: "يد", avatar: "https://tse3.mm.bing.net/th/id/OIP.hsjmlz7iiMdSEgTmKeyVRwHaHa?r=0&pid=Api&h=220&P=0", everyAyah: "Yasser_Ad-Dussary_128kbps" },
-      afs:    { name: "الشيخ مشاري راشد العفاسي", initials: "مع", avatar: "https://up.yimg.com/ib/th/id/OIP.mVWphpdzpULtkIidYC2wsQHaEK?pid=Api&rs=1&c=1&qlt=95&w=194&h=109", everyAyah: "Alafasy_128kbps" },
-      maher:  { name: "الشيخ ماهر المعيقلي", initials: "مم", avatar: "https://tse4.mm.bing.net/th/id/OIP.jvX_YFM8GE02C3arfM_1OgHaHa?r=0&pid=Api&h=220&P=0", everyAyah: "MaherAlMuaiqly128kbps" },
-      qatami: { name: "الشيخ ناصر القطامي", initials: "نق", avatar: "https://up.yimg.com/ib/th/id/OIP.rO3sFC5t5isXYK9oEpt_FgHaHa?pid=Api&rs=1&c=1&qlt=95&w=108&h=108", everyAyah: "Nasser_Alqatami_128kbps" },
-      sudais: { name: "الشيخ عبد الرحمن السديس", initials: "عس", avatar: "https://tse4.mm.bing.net/th/id/OIP.L-9JvDzIP9wsMbzccOflwwHaIM?r=0&pid=Api&h=220&P=0", everyAyah: "Abdurrahmaan_As-Sudais_192kbps" },
-      frs_a:  { name: "الشيخ فارس عباد", initials: "فع", avatar: "https://tse2.mm.bing.net/th/id/OIP.XdZVl_m3CSBuqhDsQn62PwHaH4?r=0&pid=Api&h=220&P=0", everyAyah: "Fares_Abbad_64kbps" },
+      // ===== 1. قراء فوريون (33 شيخاً — آية بآية في لحظة بدون انتظار!) =====
+      minsh:         { name: "الشيخ محمد صديق المنشاوي", initials: "مم", avatar: "https://tse4.mm.bing.net/th/id/OIP.Iu6LMMs4batNfDLmigF0JQHaFj?r=0&pid=Api&h=220&P=0", everyAyah: "Minshawy_Murattal_128kbps" },
+      minsh_m:       { name: "الشيخ المنشاوي (المجود)", initials: "مم", avatar: "https://tse4.mm.bing.net/th/id/OIP.Iu6LMMs4batNfDLmigF0JQHaFj?r=0&pid=Api&h=220&P=0", everyAyah: "Minshawy_Mujawwad_192kbps" },
+      minsh_muallim: { name: "الشيخ المنشاوي (المصحف المعلم)", initials: "مع", avatar: "https://tse4.mm.bing.net/th/id/OIP.Iu6LMMs4batNfDLmigF0JQHaFj?r=0&pid=Api&h=220&P=0", everyAyah: "Minshawy_Teacher_128kbps" },
+      husary:        { name: "الشيخ محمود خليل الحصري", initials: "مح", avatar: "https://tse4.mm.bing.net/th/id/OIP.oud0gZ0LluLq32YlAN8vMwHaE7?r=0&pid=Api&h=220&P=0", everyAyah: "Husary_128kbps" },
+      husary_m:      { name: "الشيخ محمود خليل الحصري (المجود)", initials: "مح", avatar: "https://tse4.mm.bing.net/th/id/OIP.oud0gZ0LluLq32YlAN8vMwHaE7?r=0&pid=Api&h=220&P=0", everyAyah: "Husary_128kbps_Mujawwad" },
+      husary_muallim:{ name: "الشيخ الحصري (المصحف المعلم)", initials: "حم", avatar: "https://tse4.mm.bing.net/th/id/OIP.oud0gZ0LluLq32YlAN8vMwHaE7?r=0&pid=Api&h=220&P=0", everyAyah: "Husary_Muallim_128kbps" },
+      basit:         { name: "الشيخ عبد الباسط عبد الصمد", initials: "عب", avatar: "https://mediaaws-live.almasryalyoum.com/AMAYLivePictures/portalimages/news/original/2021/05/06/1529648_0.jpeg", everyAyah: "Abdul_Basit_Murattal_192kbps" },
+      basit_m:       { name: "الشيخ عبد الباسط عبد الصمد (المجود)", initials: "عب", avatar: "https://mediaaws-live.almasryalyoum.com/AMAYLivePictures/portalimages/news/original/2021/05/06/1529648_0.jpeg", everyAyah: "Abdul_Basit_Mujawwad_128kbps" },
+      banna:         { name: "الشيخ محمود علي البنا", initials: "مب", avatar: "https://gate.ahram.org.eg/Media/News/2023/6/29/2023-638236529594353916-435.jpg", everyAyah: "mahmoud_ali_al_banna_32kbps" },
+      mustafa:       { name: "الشيخ مصطفى إسماعيل", initials: "مإ", avatar: "https://amrkhaled.net/uploads/04-2022/ee72d2f4959d94df2ab67bcf78f6fbc20bed4ef4.jpg", everyAyah: "Mustafa_Ismail_48kbps" },
+      tablawi:       { name: "الشيخ محمد الطبلاوي", initials: "مط", avatar: "", everyAyah: "Mohammad_al_Tablaway_128kbps" },
+      neana:         { name: "الشيخ أحمد نعينع", initials: "أن", avatar: "", everyAyah: "Ahmed_Neana_128kbps" },
+      dosr:          { name: "الشيخ ياسر الدوسري", initials: "يد", avatar: "https://tse3.mm.bing.net/th/id/OIP.hsjmlz7iiMdSEgTmKeyVRwHaHa?r=0&pid=Api&h=220&P=0", everyAyah: "Yasser_Ad-Dussary_128kbps" },
+      afs:           { name: "الشيخ مشاري راشد العفاسي", initials: "مع", avatar: "https://up.yimg.com/ib/th/id/OIP.mVWphpdzpULtkIidYC2wsQHaEK?pid=Api&rs=1&c=1&qlt=95&w=194&h=109", everyAyah: "Alafasy_128kbps" },
+      maher:         { name: "الشيخ ماهر المعيقلي", initials: "مم", avatar: "https://tse4.mm.bing.net/th/id/OIP.jvX_YFM8GE02C3arfM_1OgHaHa?r=0&pid=Api&h=220&P=0", everyAyah: "MaherAlMuaiqly128kbps" },
+      qatami:        { name: "الشيخ ناصر القطامي", initials: "نق", avatar: "https://up.yimg.com/ib/th/id/OIP.rO3sFC5t5isXYK9oEpt_FgHaHa?pid=Api&rs=1&c=1&qlt=95&w=108&h=108", everyAyah: "Nasser_Alqatami_128kbps" },
+      sudais:        { name: "الشيخ عبد الرحمن السديس", initials: "عس", avatar: "https://tse4.mm.bing.net/th/id/OIP.L-9JvDzIP9wsMbzccOflwwHaIM?r=0&pid=Api&h=220&P=0", everyAyah: "Abdurrahmaan_As-Sudais_192kbps" },
+      shrim:         { name: "الشيخ سعود الشريم", initials: "سش", avatar: "https://up.yimg.com/ib/th/id/OIP.PrHosYDsgWugcIZ8wVDZ8QHaHa?pid=Api&rs=1&c=1&qlt=95&w=114&h=114", everyAyah: "Saood_ash-Shuraym_128kbps" },
+      frs_a:         { name: "الشيخ فارس عباد", initials: "فع", avatar: "https://tse2.mm.bing.net/th/id/OIP.XdZVl_m3CSBuqhDsQn62PwHaH4?r=0&pid=Api&h=220&P=0", everyAyah: "Fares_Abbad_64kbps" },
+      shatri:        { name: "الشيخ أبو بكر الشاطري", initials: "أش", avatar: "", everyAyah: "Abu_Bakr_Ash-Shaatree_128kbps" },
+      hudhaify:      { name: "الشيخ علي الحذيفي", initials: "عح", avatar: "", everyAyah: "Hudhaify_128kbps" },
+      jibreel:       { name: "الشيخ محمد جبريل", initials: "مج", avatar: "", everyAyah: "Muhammad_Jibreel_128kbps" },
+      ali_jaber:     { name: "الشيخ علي جابر", initials: "عج", avatar: "", everyAyah: "Ali_Jaber_64kbps" },
+      hani:          { name: "الشيخ هاني الرفاعي", initials: "هر", avatar: "", everyAyah: "Hani_Rifai_192kbps" },
+      ajm:           { name: "الشيخ أحمد بن علي العجمي", initials: "أع", avatar: "https://tse3.mm.bing.net/th/id/OIP.q8WVleqH0e9EyJLLWGnanQHaHa?r=0&pid=Api&h=220&P=0", everyAyah: "ahmed_ibn_ali_al_ajamy_128kbps" },
+      ayyub:         { name: "الشيخ محمد أيوب", initials: "مأ", avatar: "https://up.yimg.com/ib/th/id/OIP.d5M4s3lT1hLFPpXG5CTi3wHaHa?pid=Api&rs=1&c=1&qlt=95&w=111&h=111", everyAyah: "Muhammad_Ayyoub_128kbps" },
+      ghamdi:        { name: "الشيخ سعد الغامدي", initials: "سغ", avatar: "https://tse3.mm.bing.net/th/id/OIP.eyW64RVz9DrxEF5gln82IAHaI5?r=0&pid=Api&h=220&P=0", everyAyah: "Ghamadi_40kbps" },
+      tunaiji:       { name: "الشيخ خليفة الطنيجي", initials: "خط", avatar: "", everyAyah: "khalefa_al_tunaiji_64kbps" },
+      bukhatir:      { name: "الشيخ صلاح بو خاطر", initials: "صب", avatar: "", everyAyah: "Salaah_AbdulRahman_Bukhatir_128kbps" },
+      juhany:        { name: "الشيخ عبد الله عواد الجهني", initials: "عج", avatar: "", everyAyah: "Abdullaah_3awwaad_Al-Juhaynee_128kbps" },
+      qasim:         { name: "الشيخ عبد المحسن القاسم", initials: "عق", avatar: "", everyAyah: "Muhsin_Al_Qasim_192kbps" },
+      ayman_sowaid:  { name: "الشيخ د. أيمن رشدي سويد", initials: "أس", avatar: "", everyAyah: "Ayman_Sowaid_64kbps" },
+      basfar:        { name: "الشيخ عبد الله بصفر", initials: "عب", avatar: "", everyAyah: "Abdullah_Basfar_192kbps" },
 
       // ===== 2. قراء السور الكاملة =====
       obada:  { name: "الشيخ محمد عبادة", initials: "مع", avatar: "https://tse2.mm.bing.net/th/id/OIP.-xjNBJnR2TWA9GJej91FhwHaHa?r=0&pid=Api&h=220&P=0", getUrl: (s) => getObadaSurahUrl(s) },
@@ -6393,6 +6449,77 @@ document.getElementById("btnWaveSlowToggle")?.addEventListener("click", (e) => {
           b.addEventListener("click", () => activateStudioTab(b.dataset.studioTab));
         });
         activateStudioTab("audio");
+
+        // 1) بحث فوري داخل قائمة القراء الـ 46
+        const rSearch = document.getElementById("reciterQuickSearchInp");
+        const rSel = document.getElementById("audioSourceSelect");
+        if (rSearch && rSel) {
+          const allOpts = Array.from(rSel.querySelectorAll("option")).map((o) => ({
+            el: o,
+            txt: (o.textContent || "").toLowerCase().replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+          }));
+          rSearch.addEventListener("input", () => {
+            const q = (rSearch.value || "").trim().toLowerCase().replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
+            let firstHit = null;
+            allOpts.forEach((item) => {
+              const ok = !q || item.txt.includes(q);
+              item.el.hidden = !ok;
+              if (ok && !firstHit) firstHit = item.el;
+            });
+            if (q && firstHit && rSel.selectedOptions[0]?.hidden) {
+              rSel.value = firstHit.value;
+              rSel.dispatchEvent(new Event("change"));
+            }
+          });
+        }
+
+        // 2) قوالب التصميم السريعة بضغطة واحدة (هادئ نقي / بالتفسير / تيك توك / محراب فخم)
+        const moodBar = document.getElementById("studioQuickMoodBar");
+        if (moodBar) {
+          const setVal = (id, v) => { const el = document.getElementById(id); if (el) { el.value = v; el.dispatchEvent(new Event("change")); } };
+          const setChk = (id, v) => { const el = document.getElementById(id); if (el) { el.checked = Boolean(v); el.dispatchEvent(new Event("change")); } };
+          moodBar.querySelectorAll("[data-qmood]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const m = btn.dataset.qmood;
+              moodBar.querySelectorAll("[data-qmood]").forEach((x) => x.classList.toggle("gold", x === btn));
+              if (m === "pure") {
+                setVal("karaokeStyleSelect", "off");
+                setVal("layoutStyleSelect", "cinema");
+                setVal("motionFxSelect", "none");
+                setVal("eqStyleSelect", "none");
+                setChk("optAvatar", false);
+                setChk("optTafsir", false);
+                setChk("optProgress", false);
+                setChk("optVignette", true);
+              } else if (m === "tafsir") {
+                setVal("karaokeStyleSelect", "off");
+                setVal("layoutStyleSelect", "cinema");
+                setVal("motionFxSelect", "none");
+                setVal("eqStyleSelect", "none");
+                setChk("optAvatar", false);
+                setChk("optTafsir", true);
+                setChk("optProgress", false);
+              } else if (m === "tiktok") {
+                setVal("karaokeStyleSelect", "glow_zoom");
+                setVal("layoutStyleSelect", "cinema");
+                setVal("motionFxSelect", "none");
+                setVal("eqStyleSelect", "mirror");
+                setChk("optAvatar", true);
+                setChk("optTafsir", false);
+                setChk("optProgress", true);
+              } else if (m === "royal") {
+                setVal("karaokeStyleSelect", "glow_zoom");
+                setVal("layoutStyleSelect", "royal_arch");
+                setVal("motionFxSelect", "fireflies");
+                setVal("eqStyleSelect", "mirror");
+                setChk("optAvatar", true);
+                setChk("optTafsir", true);
+                setChk("optProgress", true);
+              }
+              if (typeof showToast === "function") showToast("✨ تم تطبيق قالب «" + btn.textContent.trim() + "» ✓");
+            });
+          });
+        }
       }
       if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initStudioTabs);
       else initStudioTabs();

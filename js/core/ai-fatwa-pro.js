@@ -512,7 +512,8 @@
     const hasFiqh = /\b(حكم|حلال|حرام|يجوز|مكروه|واجب|سنه|بدعه|صلاه|صلي|وضوء|غسل|تيمم|صيام|رمضان|زكاه|حج|عمره|طلاق|عده|ميراث|ربا|قرض|كفاره|يمين|نذر|حيض|نفاس|جنابه|سجود|سهو|جمعه|وتر|قيام|تفسير|حديث|ايه|سوره|عقيده|شرك|رقيه|حسد|سحر|ذبح|اضحيه|عقيقه|توبه|نكاح|مهر)\b/.test(n);
     if (hasFiqh && words.length >= 3) return null;
 
-    if (/^(السلام عليكم|سلام عليكم|سلام|اهلا|اهلين|مرحبا|هلا|هاي|الو|صباح الخير|صباح النور|مساء الخير|مساء النور|يا هلا|ازيك|ازيكم|عامل ايه|اخبارك|كيف حالك|كيفك|شلونك)(\s|$)/.test(n) && words.length <= 6) {
+    if (/(السلام عليكم|سلام عليكم|^سلام(\s|$)|اهلا|اهلين|مرحبا|^هلا|هاي|صباح الخير|صباح النور|مساء الخير|مساء النور|يا هلا|ازيك|ازيكم|عامل ايه|اخبارك|كيف حالك|كيفك|شلونك|واحشني|وحشتني|وحشني)/.test(n) && words.length <= 8) {
+      if (/(واحشني|وحشتني|وحشني)/.test(n)) return pickRand(["يا حبيبي وأنت أكتر والله! 🤍🌿 منور منصة تلاوات دايماً — طمّني عليك وقولي نبدأ بأي سؤال أو فائدة النهارده؟ 😊", "الله يسعد قلبك يا غالي، القلوب عند بعضها 🤍✨ قولي عامل إيه وشاغل بالك إيه النهارده؟"]);
       if (n.includes("سلام")) return pickRand(["وعليكم السلام ورحمة الله وبركاته يا غالي 🌿✨\nأهلاً بك في **«اسأل فقيهاً»**! قولي شاغل بالك إيه النهارده — سؤال شرعي، استشارة، ولا حابب ندردش شوية؟ 😊", "وعليكم السلام ورحمة الله وبركاته وأهلاً وسهلاً بك 🤍\nتحت أمرك في أي وقت؛ اسأل في أي مسألة دينية أو حياتية أو حتى لو عايز نصيحة خفيفة!"]);
       if (n.includes("صباح")) return "صباح النور والبركة والرزق الواسع ☀️🌿\nأصبحنا وأصبح الملك لله! قولي نبدأ يومنا بأي سؤال أو فائدة؟";
       if (n.includes("مساء")) return "مساء السكينة والطمأنينة يا طيب 🌙✨\nأمسينا وأمسى الملك لله — عامل إيه النهارده؟ اسألني في اللي تحبه وأنا معاك!";
@@ -588,6 +589,7 @@
           window.__TILAWAT_FAQIH_NEEDS_KEY__ = !j.aiReady;
           window.__TILAWAT_FAQIH_LAST_SOURCE__ = j.source || "ai";
           window.__TILAWAT_FAQIH_LAST_URL__ = j.directUrl || "";
+          window.__TILAWAT_FAQIH_LAST_LINKS__ = Array.isArray(j.sourceLinks) ? j.sourceLinks : [];
           return j.reply.trim();
         }
       }
@@ -607,6 +609,7 @@
           window.__TILAWAT_FAQIH_NEEDS_KEY__ = !j2.aiReady;
           window.__TILAWAT_FAQIH_LAST_SOURCE__ = j2.source || "ai";
           window.__TILAWAT_FAQIH_LAST_URL__ = j2.directUrl || "";
+          window.__TILAWAT_FAQIH_LAST_LINKS__ = Array.isArray(j2.sourceLinks) ? j2.sourceLinks : [];
           return j2.reply.trim();
         }
       }
@@ -642,9 +645,6 @@
       };
     }
 
-    const quickChat = tryLocalSmartChat(question);
-    if (quickChat) return { text: quickChat, badge: "تفاعل ذكي 💬", related: [] };
-
     if (navigator.onLine) {
       const qToks = Array.from(extractCoreTokens(normAr(question)));
       let refItem = null;
@@ -656,22 +656,28 @@
 
       window.__TILAWAT_FAQIH_LAST_SOURCE__ = "";
       window.__TILAWAT_FAQIH_LAST_URL__ = "";
+      window.__TILAWAT_FAQIH_LAST_LINKS__ = [];
       const live = await tryLiveSmartAnswer(question, refItem, false);
       if (live) {
         const isFatwa = /\[\[(الحكم|الدليل|التفصيل)\]\]/.test(live);
         const srcTag = window.__TILAWAT_FAQIH_LAST_SOURCE__ || "";
-        const badgeLbl = srcTag === "binbaz-live" ? "فتاوى ابن باز (بث حي) ✓"
+        const badgeLbl = srcTag === "gemini-grounded" ? "مستند لمصادر موثّقة (بحث حي) ✓"
+          : (srcTag === "binbaz-live" ? "فتاوى ابن باز (بث حي) ✓"
           : (srcTag === "islamqa-live" ? "الإسلام سؤال وجواب (حي) ✓"
           : (srcTag === "sunni-live-search" ? "المصادر السنية الموثّقة (حي) ✓"
-          : (isFatwa ? "الفقيه الذكي ✨" : "محادثة ذكية 💬")));
+          : (isFatwa ? "الفقيه الذكي • مصادر موثّقة ✓" : "محادثة ذكية 💬"))));
         return {
           text: live,
           badge: badgeLbl,
           directUrl: window.__TILAWAT_FAQIH_LAST_URL__ || "",
+          sourceLinks: Array.isArray(window.__TILAWAT_FAQIH_LAST_LINKS__) ? window.__TILAWAT_FAQIH_LAST_LINKS__.slice(0, 4) : [],
           related: isFatwa ? ranked.filter((x) => x.score >= 28).slice(0, 3).map((x) => x.item.q) : []
         };
       }
     }
+
+    const quickChat = tryLocalSmartChat(question);
+    if (quickChat) return { text: quickChat, badge: "تفاعل ذكي 💬", related: [] };
 
     if (top && top.score >= 26) {
       return {
@@ -1427,8 +1433,17 @@
     body.innerHTML = chatHistory.map((m, idx) => {
       if (m.role === "user") return '<div class="fpro-msg user">' + esc(m.text) + '</div>';
       const prevQ = (idx > 0 && chatHistory[idx - 1].role === "user") ? chatHistory[idx - 1].text : "";
+      const verifiedLinksHtml = (Array.isArray(m.sourceLinks) && m.sourceLinks.length)
+        ? ('<div style="display:flex;flex-direction:column;gap:5px;padding:8px 10px;border-radius:12px;background:rgba(16,185,129,0.09);border:1px solid rgba(16,185,129,0.32);">' +
+            '<span style="font-size:0.72rem;font-weight:800;color:#6ee7b7;">🔗 المصادر الموثّقة المستند إليها:</span>' +
+            '<div class="fpro-verify-bar">' +
+              m.sourceLinks.map((lk) => '<a class="fpro-vlink" href="' + esc(lk.url) + '" target="_blank" rel="noopener">' + SVG.ext + '<span>' + esc(lk.title) + '</span></a>').join("") +
+            '</div>' +
+          '</div>')
+        : '';
       return '<div class="fpro-msg bot">' +
         renderStructuredHtml(m.text, prevQ) +
+        verifiedLinksHtml +
         '<div class="fpro-actions">' +
           '<span style="font-size:0.7rem;color:var(--muted);">' + esc(m.badge || "اسأل فقيهاً") + '</span>' +
           '<div class="fpro-act-group">' +
@@ -1474,7 +1489,7 @@
           const deepTxt = await tryLiveSmartAnswer(q, curBotMsg ? curBotMsg.text : "", true);
           typing.remove();
           if (deepTxt) {
-            chatHistory.push({ role: "bot", text: deepTxt, badge: "تفصيل فقهي موسّع ✨", related: [], ts: Date.now() });
+            chatHistory.push({ role: "bot", text: deepTxt, badge: "تفصيل فقهي موسّع (مصادر موثّقة) ✓", directUrl: window.__TILAWAT_FAQIH_LAST_URL__ || "", sourceLinks: Array.isArray(window.__TILAWAT_FAQIH_LAST_LINKS__) ? window.__TILAWAT_FAQIH_LAST_LINKS__.slice(0, 4) : [], related: [], ts: Date.now() });
             saveHistory();
             renderDrawerContent();
           } else {
@@ -1574,7 +1589,7 @@
     try {
       const res = await resolveUserQuestion(q);
       typing.remove();
-      chatHistory.push({ role: "bot", text: res.text, badge: res.badge, directUrl: res.directUrl || "", retryQuery: res.retryQuery || "", related: res.related || [], ts: Date.now() });
+      chatHistory.push({ role: "bot", text: res.text, badge: res.badge, directUrl: res.directUrl || "", sourceLinks: res.sourceLinks || [], retryQuery: res.retryQuery || "", related: res.related || [], ts: Date.now() });
       saveHistory();
       renderDrawerContent();
     } catch {
