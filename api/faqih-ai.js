@@ -1,4 +1,4 @@
-// api/faqih-ai.js — v171: الفقيه الذكي المستند للمصادر الموثّقة (Google AI Studio Gemini 2.5 Flash كمحرك أساسي + بحث حي فوري في إسلام ويب، الإسلام سؤال وجواب، فتاوى ابن باز، والدرر السنية + Google Search Grounding المقيد بالمصادر السنية المعتبرة + إعادة الروابط الحقيقية للمصادر + احتياطي Groq/OpenRouter/بحث حي مباشر)
+// api/faqih-ai.js — v172: الفقيه الذكي ذاتي الاكتشاف للموديلات الحية (يكتشف تلقائياً أحدث موديلات Google AI Studio وGroq الفعّالة على مفتاحك بدون أي خطأ 404 + جلب حي من المصادر السنية الموثّقة: ابن باز، الإسلام سؤال وجواب، إسلام ويب، والدرر السنية + Google Search Grounding + إعادة روابط المصادر)
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
 const TRUSTED_SUNNI_DOMAINS = [
@@ -18,7 +18,7 @@ const SMART_SYSTEM_PROMPT = [
   "أنت «الفقيه الذكي» في تطبيق «منصة تلاوات» على منهج أهل السنة والجماعة.",
   "قواعد صارمة لا تحيد عنها أبداً:",
   "",
-  "أولاً — إذا كان كلام المستخدم دردشة عادية أو تحية أو سؤالاً عن الحال أو مزاحاً أو فضفضة (مثل: عامل إيه، واحشني، السلام عليكم، تعبان، ادعيلي):",
+  "أولاً — إذا كان كلام المستخدم دردشة عادية أو تحية أو سؤالاً عن الحال أو مزاحاً أو فضفضة (مثل: مرحبا، عامل إيه، واحشني، تقدر تجاوبني على أي سؤال، السلام عليكم، تعبان، ادعيلي):",
   "- تفاعل معه بذكاء ودفء وخفة ظل راقية بنفس لهجته (مصرية/خليجية/فصحى) بشكل طبيعي وإنساني جداً.",
   "- لا تستخدم علامات [[الحكم]] أو [[الدليل]] أبداً في الدردشة العادية.",
   "",
@@ -39,10 +39,12 @@ const SMART_SYSTEM_PROMPT = [
   "اذكر أسماء المصادر الموثّقة التي استندت إليها فعلياً مفصولة بـ •"
 ].join("\n");
 
+// كاش في الذاكرة للموديلات المكتشفة حياً (30 دقيقة) لتفادي أي بطء
+let cachedGeminiModels = { ts: 0, keyHash: "", list: [] };
+let cachedGroqModels = { ts: 0, keyHash: "", list: [] };
+
 function cleanModelOutput(txt) {
-  return String(txt || "")
-    .replace(/<think>[\s\S]*?<\/think>/gi, "")
-    .trim();
+  return String(txt || "").replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
 }
 
 function isCleanArabicAiText(txt) {
@@ -66,6 +68,21 @@ async function fetchWithTimeout(url, options = {}, ms = 11000) {
   } catch {
     clearTimeout(t);
     return null;
+  }
+}
+
+async function readShortErr(res) {
+  try {
+    const raw = await res.text();
+    try {
+      const j = JSON.parse(raw);
+      const msg = j?.error?.message || j?.message || raw;
+      return String(msg).replace(/\s+/g, " ").trim().slice(0, 85);
+    } catch {
+      return String(raw).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 85);
+    }
+  } catch {
+    return "";
   }
 }
 
@@ -109,18 +126,19 @@ function isLikelyCasualChat(q) {
   if (!n) return true;
   const hasFiqh = /\b(حكم|حلال|حرام|يجوز|مكروه|واجب|سنه|بدعه|صلاه|صلي|وضوء|غسل|تيمم|صيام|رمضان|زكاه|حج|عمره|طلاق|عده|ميراث|ربا|قرض|كفاره|يمين|نذر|حيض|نفاس|جنابه|سجود|سهو|جمعه|وتر|قيام|تفسير|حديث|ايه|سوره|عقيده|شرك|رقيه|حسد|سحر|ذبح|اضحيه|عقيقه|توبه|نكاح|مهر|فتوي|دليل|قران|نبي|رسول|الله)\b/.test(n);
   if (hasFiqh) return false;
-  if (words.length <= 7 && /(سلام|اهلا|مرحبا|هلا|صباح|مساء|ازيك|عامل ايه|اخبارك|كيف حالك|كيفك|شلونك|واحشني|وحشتني|حبيبي|يا عم|يعم|يقدوه|قدوه|شكرا|تسلم|ماشي|تمام|نكته|هزر|اضحك|زهقان|مخنوق|ادعيلي|مين انت|اسمك ايه)/.test(n)) {
+  if (words.length <= 8 && /(سلام|اهلا|اهلين|مرحبا|هلا|صباح|مساء|ازيك|عامل ايه|اخبارك|كيف حالك|كيفك|شلونك|واحشني|وحشتني|حبيبي|يا عم|يعم|يقدوه|قدوه|شكرا|تسلم|ماشي|تمام|نكته|هزر|اضحك|زهقان|مخنوق|ادعيلي|مين انت|اسمك ايه|تقدر تجاوب|بتفهم|بتعرف)/.test(n)) {
     return true;
   }
   return false;
 }
 
+// ==================== 1. البحث الحي في المصادر السنية الموثّقة ====================
 async function tryLiveBinBazSearch(question, qToks) {
   try {
     const res = await fetchWithTimeout(
       "https://binbaz.org.sa/search?q=" + encodeURIComponent(question),
       { headers: { "User-Agent": UA, "Accept-Language": "ar,en;q=0.5" } },
-      4500
+      4200
     );
     if (!res || !res.ok) return null;
     const html = await res.text();
@@ -142,7 +160,7 @@ async function tryLiveBinBazSearch(question, qToks) {
     const minNeed = qToks.length >= 2 ? Math.min(2, qToks.length) : 1;
     if (!bestUrl || bestHits < minNeed) return null;
 
-    const fRes = await fetchWithTimeout(bestUrl, { headers: { "User-Agent": UA, "Accept-Language": "ar" } }, 4200);
+    const fRes = await fetchWithTimeout(bestUrl, { headers: { "User-Agent": UA, "Accept-Language": "ar" } }, 4000);
     if (!fRes || !fRes.ok) return null;
     const fHtml = await fRes.text();
     const paras = [];
@@ -181,7 +199,7 @@ async function tryLiveIslamQaDirect(question, qToks) {
     const res = await fetchWithTimeout(
       "https://islamqa.info/ar/search?q=" + encodeURIComponent(question),
       { headers: { "User-Agent": UA, "Accept-Language": "ar" } },
-      4500
+      4200
     );
     if (!res || !res.ok) return null;
     const html = await res.text();
@@ -196,7 +214,7 @@ async function tryLiveIslamQaDirect(question, qToks) {
       if (hits > bestHits) { bestHits = hits; bestUrl = m[1]; bestTitle = ttl; }
     }
     if (!bestUrl || bestHits < (qToks.length >= 2 ? 2 : 1)) return null;
-    const fRes = await fetchWithTimeout(bestUrl, { headers: { "User-Agent": UA, "Accept-Language": "ar" } }, 4200);
+    const fRes = await fetchWithTimeout(bestUrl, { headers: { "User-Agent": UA, "Accept-Language": "ar" } }, 4000);
     if (!fRes || !fRes.ok) return null;
     const fHtml = await fRes.text();
     const metaDescM = fHtml.match(/<meta[^>]+name="description"[^>]+content="([^"]+)"/i) || fHtml.match(/<meta[^>]+property="og:description"[^>]+content="([^"]+)"/i);
@@ -236,7 +254,7 @@ async function tryLiveDuckDuckGoSunni(question, qToks) {
     const res = await fetchWithTimeout(
       "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query),
       { headers: { "User-Agent": UA, "Accept-Language": "ar,en;q=0.5" } },
-      4500
+      4200
     );
     if (!res || !res.ok) return null;
     const html = await res.text();
@@ -326,6 +344,139 @@ async function gatherLiveSunniEvidence(question) {
   };
 }
 
+// ==================== 2. الاكتشاف التلقائي الحي للموديلات (يمنع أخطاء 404 للأبد!) ====================
+function getGeminiKey() {
+  return (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.GOOGLE_AI_API_KEY || "").trim();
+}
+
+function scoreGeminiModel(id) {
+  const s = id.toLowerCase();
+  if (/embed|imagen|veo|tts|audio|live|aqa|robotics|computer-use|deep-research|learnlm|nano|bison/.test(s)) return -100;
+  let sc = 10;
+  if (s.includes("gemini-3.5")) sc += 95;
+  else if (s.includes("gemini-3")) sc += 90;
+  else if (s.includes("gemini-2.5")) sc += 80;
+  else if (s.includes("gemini-flash-latest")) sc += 78;
+  else if (s.includes("gemini-2.0")) sc += 65;
+  else if (s.includes("gemini-pro-latest")) sc += 60;
+  else if (s.includes("gemma-3")) sc += 40;
+  else if (s.includes("gemini")) sc += 50;
+
+  if (s.includes("flash") && !s.includes("lite")) sc += 25;
+  else if (s.includes("flash-lite")) sc += 18;
+  else if (s.includes("pro")) sc += 12;
+
+  if (s.includes("latest")) sc += 8;
+  if (s.includes("preview") || s.includes("exp")) sc -= 4;
+  if (/\d{3,4}$/.test(s) || /-\d{2}-\d{2}/.test(s)) sc -= 3;
+  return sc;
+}
+
+async function discoverGeminiModels(key, diag) {
+  const kh = key.slice(0, 8) + key.slice(-4);
+  if (cachedGeminiModels.list.length && cachedGeminiModels.keyHash === kh && (Date.now() - cachedGeminiModels.ts) < 1800000) {
+    return cachedGeminiModels.list;
+  }
+  const fallback = [
+    "gemini-flash-latest",
+    "gemini-3-flash-preview",
+    "gemini-3-flash",
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+    "gemini-pro-latest"
+  ];
+  try {
+    const res = await fetchWithTimeout(
+      "https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key=" + encodeURIComponent(key),
+      { method: "GET" },
+      6500
+    );
+    if (!res) {
+      diag.push("gemini-list:timeout");
+      return fallback;
+    }
+    if (!res.ok) {
+      const em = await readShortErr(res);
+      diag.push("gemini-list:" + res.status + (em ? ":" + em : ""));
+      return fallback;
+    }
+    const j = await res.json().catch(() => null);
+    const rawList = Array.isArray(j?.models) ? j.models : [];
+    const usable = rawList
+      .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+      .map((m) => String(m.name || "").replace(/^models\//, "").trim())
+      .filter((id) => id && scoreGeminiModel(id) > 0);
+
+    usable.sort((a, b) => scoreGeminiModel(b) - scoreGeminiModel(a));
+    const unique = Array.from(new Set(usable)).slice(0, 6);
+    if (unique.length) {
+      cachedGeminiModels = { ts: Date.now(), keyHash: kh, list: unique };
+      return unique;
+    }
+    diag.push("gemini-list:0-models");
+    return fallback;
+  } catch {
+    diag.push("gemini-list:err");
+    return fallback;
+  }
+}
+
+function scoreGroqModel(id) {
+  const s = id.toLowerCase();
+  if (/whisper|tts|playai|orpheus|guard|safeguard|embed|rerank|tool-use|allam/.test(s)) return -100;
+  let sc = 10;
+  if (s.includes("llama-3.3-70b")) sc += 90;
+  else if (s.includes("llama-4") && s.includes("maverick")) sc += 88;
+  else if (s.includes("llama-4") && s.includes("scout")) sc += 84;
+  else if (s.includes("qwen")) sc += 82;
+  else if (s.includes("gpt-oss-120b")) sc += 85;
+  else if (s.includes("gpt-oss")) sc += 80;
+  else if (s.includes("kimi")) sc += 78;
+  else if (s.includes("deepseek")) sc += 75;
+  else if (s.includes("llama-3.1-8b")) sc += 70;
+  else if (s.includes("llama")) sc += 60;
+  if (s.includes("compound")) sc -= 15;
+  return sc;
+}
+
+async function discoverGroqModels(key, diag) {
+  const kh = key.slice(0, 8) + key.slice(-4);
+  if (cachedGroqModels.list.length && cachedGroqModels.keyHash === kh && (Date.now() - cachedGroqModels.ts) < 1800000) {
+    return cachedGroqModels.list;
+  }
+  const fallback = ["llama-3.3-70b-versatile", "openai/gpt-oss-120b", "qwen/qwen3-32b", "llama-3.1-8b-instant"];
+  try {
+    const res = await fetchWithTimeout(
+      "https://api.groq.com/openai/v1/models",
+      { headers: { "Authorization": "Bearer " + key } },
+      5500
+    );
+    if (!res) { diag.push("groq-list:timeout"); return fallback; }
+    if (!res.ok) {
+      const em = await readShortErr(res);
+      diag.push("groq-list:" + res.status + (em ? ":" + em : ""));
+      return fallback;
+    }
+    const j = await res.json().catch(() => null);
+    const rawList = Array.isArray(j?.data) ? j.data : [];
+    const usable = rawList
+      .map((m) => String(m?.id || "").trim())
+      .filter((id) => id && scoreGroqModel(id) > 0);
+    usable.sort((a, b) => scoreGroqModel(b) - scoreGroqModel(a));
+    const unique = Array.from(new Set(usable)).slice(0, 4);
+    if (unique.length) {
+      cachedGroqModels = { ts: Date.now(), keyHash: kh, list: unique };
+      return unique;
+    }
+    diag.push("groq-list:0-models");
+    return fallback;
+  } catch {
+    diag.push("groq-list:err");
+    return fallback;
+  }
+}
+
+// ==================== 3. محرك Google AI Studio (Gemini + Search Grounding) ====================
 function sanitizeMessages(history, userMsg) {
   const out = [{ role: "system", content: SMART_SYSTEM_PROMPT }];
   const cleanHist = [];
@@ -345,10 +496,6 @@ function sanitizeMessages(history, userMsg) {
   cleanHist.slice(-6).forEach((m) => out.push(m));
   out.push({ role: "user", content: userMsg });
   return out;
-}
-
-function getGeminiKey() {
-  return (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.GOOGLE_AI_API_KEY || "").trim();
 }
 
 function extractGeminiGroundingLinks(candidate) {
@@ -371,11 +518,7 @@ async function tryGemini(messages, wantDeepExpand, enableSearchGrounding, diag) 
   const key = getGeminiKey();
   if (!key) return null;
 
-  const contents = messages.filter((m) => m.role !== "system").map((m) => ({
-    role: m.role === "assistant" ? "model" : "user",
-    parts: [{ text: String(m.content || "") }]
-  }));
-
+  const models = await discoverGeminiModels(key, diag);
   const safetySettings = [
     { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_NONE" },
     { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_NONE" },
@@ -383,29 +526,33 @@ async function tryGemini(messages, wantDeepExpand, enableSearchGrounding, diag) 
     { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_NONE" }
   ];
 
-  const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
-  for (const model of models) {
-    const attempts = enableSearchGrounding ? [true, false] : [false];
+  for (const model of models.slice(0, 4)) {
+    const isGemma = model.toLowerCase().startsWith("gemma");
+    const rawTurns = messages.filter((m) => m.role !== "system");
+    const contents = rawTurns.map((m, idx) => ({
+      role: m.role === "assistant" ? "model" : "user",
+      parts: [{ text: (isGemma && idx === 0) ? (SMART_SYSTEM_PROMPT + "\n\n---\n" + String(m.content || "")) : String(m.content || "") }]
+    }));
+
+    const attempts = (enableSearchGrounding && !isGemma) ? [true, false] : [false];
     for (const useSearch of attempts) {
-      const genCfg = {
-        temperature: wantDeepExpand ? 0.25 : 0.32,
-        maxOutputTokens: wantDeepExpand ? 1850 : 1350
-      };
-      if (model.startsWith("gemini-2.5")) {
-        genCfg.thinkingConfig = { thinkingBudget: 0 };
-      }
       const payload = {
-        system_instruction: { parts: [{ text: SMART_SYSTEM_PROMPT }] },
         contents,
         safetySettings,
-        generationConfig: genCfg
+        generationConfig: {
+          temperature: wantDeepExpand ? 0.25 : 0.34,
+          maxOutputTokens: wantDeepExpand ? 2048 : 1500
+        }
       };
+      if (!isGemma) {
+        payload.system_instruction = { parts: [{ text: SMART_SYSTEM_PROMPT }] };
+      }
       if (useSearch) {
         payload.tools = [{ google_search: {} }];
       }
 
       const res = await fetchWithTimeout(
-        "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(key),
+        "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key),
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -415,7 +562,8 @@ async function tryGemini(messages, wantDeepExpand, enableSearchGrounding, diag) 
       );
       if (!res) { diag.push(model + (useSearch ? "+web" : "") + ":timeout"); continue; }
       if (!res.ok) {
-        diag.push(model + (useSearch ? "+web" : "") + ":" + res.status);
+        const em = await readShortErr(res);
+        diag.push(model + (useSearch ? "+web" : "") + ":" + res.status + (em ? ":" + em : ""));
         continue;
       }
       const j = await res.json().catch(() => null);
@@ -427,6 +575,7 @@ async function tryGemini(messages, wantDeepExpand, enableSearchGrounding, diag) 
         return {
           reply: txt,
           source: gLinks.length ? "gemini-grounded" : "gemini",
+          modelUsed: model,
           links: gLinks
         };
       }
@@ -436,6 +585,7 @@ async function tryGemini(messages, wantDeepExpand, enableSearchGrounding, diag) 
   return null;
 }
 
+// ==================== 4. المزودات الاحتياطية (Groq ذاتي الاكتشاف + OpenRouter + غيرها) ====================
 async function tryOpenAiCompat(url, key, models, messages, wantDeepExpand, extraHeaders = {}, diag = []) {
   if (!key) return null;
   for (let i = 0; i < models.length; i++) {
@@ -451,7 +601,11 @@ async function tryOpenAiCompat(url, key, models, messages, wantDeepExpand, extra
       })
     }, i === 0 ? 9500 : 7500);
     if (!res) { diag.push(model + ":timeout"); continue; }
-    if (!res.ok) { diag.push(model + ":" + res.status); continue; }
+    if (!res.ok) {
+      const em = await readShortErr(res);
+      diag.push(model + ":" + res.status + (em ? ":" + em : ""));
+      continue;
+    }
     const j = await res.json().catch(() => null);
     const txt = cleanModelOutput(j?.choices?.[0]?.message?.content || "");
     if (isCleanArabicAiText(txt)) return txt;
@@ -463,10 +617,11 @@ async function tryOpenAiCompat(url, key, models, messages, wantDeepExpand, extra
 async function tryGroq(messages, wantDeepExpand, diag) {
   const key = (process.env.GROQ_API_KEY || "").trim();
   if (!key) return null;
+  const models = await discoverGroqModels(key, diag);
   return tryOpenAiCompat(
     "https://api.groq.com/openai/v1/chat/completions",
     key,
-    ["llama-3.3-70b-versatile", "meta-llama/llama-4-scout-17b-16e-instruct", "llama-3.1-8b-instant"],
+    models,
     messages,
     wantDeepExpand,
     {},
@@ -508,6 +663,7 @@ async function tryOtherProviders(messages, wantDeepExpand, diag) {
   return null;
 }
 
+// ==================== 5. نقطة النهاية الرئيسية /api/faqih-ai ====================
 module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
@@ -515,9 +671,11 @@ module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   if (req.method === "OPTIONS") return res.status(200).end();
 
+  const geminiKey = getGeminiKey();
+  const groqKey = (process.env.GROQ_API_KEY || "").trim();
   const keysStatus = {
-    gemini: Boolean(getGeminiKey()),
-    groq: Boolean((process.env.GROQ_API_KEY || "").trim()),
+    gemini: Boolean(geminiKey),
+    groq: Boolean(groqKey),
     openrouter: Boolean((process.env.OPENROUTER_API_KEY || "").trim()),
     mistral: Boolean((process.env.MISTRAL_API_KEY || "").trim()),
     cerebras: Boolean((process.env.CEREBRAS_API_KEY || "").trim()),
@@ -527,12 +685,20 @@ module.exports = async (req, res) => {
   const hasConfiguredKey = Object.values(keysStatus).some(Boolean);
 
   if (String(req.query?.health || "") === "1") {
+    const hDiag = [];
+    const [gModels, qModels] = await Promise.all([
+      geminiKey ? discoverGeminiModels(geminiKey, hDiag) : Promise.resolve([]),
+      groqKey ? discoverGroqModels(groqKey, hDiag) : Promise.resolve([])
+    ]);
     return res.status(200).json({
       ok: true,
-      version: "v171",
-      primaryEngine: keysStatus.gemini ? "google-gemini-grounded" : (keysStatus.groq ? "groq" : "live-sunni-only"),
+      version: "v172",
+      primaryEngine: keysStatus.gemini ? "google-gemini-auto-grounded" : (keysStatus.groq ? "groq-auto" : "live-sunni-only"),
       aiReady: hasConfiguredKey,
       keys: keysStatus,
+      discoveredGemini: gModels,
+      discoveredGroq: qModels,
+      diag: hDiag,
       liveSunniFallback: true
     });
   }
@@ -583,6 +749,7 @@ module.exports = async (req, res) => {
     const diag = [];
     let reply = null;
     let source = "";
+    let modelUsed = "";
     let sourceLinks = liveEvidence.links.slice();
 
     if (keysStatus.gemini) {
@@ -590,6 +757,7 @@ module.exports = async (req, res) => {
       if (gRes && gRes.reply) {
         reply = gRes.reply;
         source = gRes.source;
+        modelUsed = gRes.modelUsed || "";
         if (Array.isArray(gRes.links) && gRes.links.length) {
           const seen = new Set(sourceLinks.map((x) => x.url));
           gRes.links.forEach((lk) => {
@@ -624,6 +792,7 @@ module.exports = async (req, res) => {
         ok: true,
         reply,
         source,
+        modelUsed,
         directUrl,
         sourceLinks,
         aiReady: hasConfiguredKey,
