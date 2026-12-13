@@ -734,6 +734,10 @@ function renderCloudMediaUI() {
     if (mushLbl && ctx.mode === "mushaf") mushLbl.textContent = "🎬 " + totalVisible + " فيديو جاهز للجميع (MP4) + المعرض";
   }
 
+  if (bridge && typeof bridge.syncCloudPhotos === "function") {
+    const visiblePhotos = (photos || []).filter((p) => !hiddenSet.has("photo:" + p.url));
+    bridge.syncCloudPhotos(visiblePhotos);
+  }
   const photosWrap = document.getElementById("scmPhotosWrap");
   const photosGrid = document.getElementById("scmPhotosGrid");
   const photosCount = document.getElementById("scmPhotosCount");

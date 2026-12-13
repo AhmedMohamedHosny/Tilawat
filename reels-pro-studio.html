@@ -770,10 +770,18 @@
           <div id="myPresetsList" style="display:flex; gap:5px; align-items:center;"></div>
         </div>
 
-        <!-- وضع الجودة وحماية الهاتف -->
+        <!-- التنقل السريع بين مشاهد الآيات على المعاينة الحية (v168) -->
+        <div id="previewAyahNavBar" style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;border-radius:11px;background:rgba(224,190,116,0.08);border:1px solid rgba(224,190,116,0.28);">
+          <button type="button" class="btn" id="btnPrevPreviewAyah" style="padding:4px 10px;font-size:11px;">► السابقة</button>
+          <span id="previewSceneRoleBadge" style="font-size:11px;color:var(--gold);font-weight:800;text-align:center;flex:1;">معاينة المشهد الحالي</span>
+          <button type="button" class="btn" id="btnNextPreviewAyah" style="padding:4px 10px;font-size:11px;">التالية ◄</button>
+        </div>
+
+        <!-- وضع الجودة وسرعة التصدير الذكي (v168) -->
         <select id="qualityModeSelect" class="sel" style="font-size:12px; padding:7px 9px;">
-          <option value="eco">📱 جودة آمنة وخفيفة للهاتف (544p • سريع ولا يهنّج)</option>
-          <option value="hd">🖥️ جودة عالية HD (720p • للأجهزة القوية)</option>
+          <option value="turbo">⚡ تصدير صاروخي فائق السرعة (480p • ناعم بلا تقطيع)</option>
+          <option value="eco" selected>📱 جودة متوازنة للريلز (544p • الأفضل والأسرع)</option>
+          <option value="hd">🖥️ جودة عالية HD (720p • فائق النقاء)</option>
         </select>
 
         <div id="exportProgWrap" class="hidden" style="display:flex; flex-direction:column; gap:5px;">
@@ -1100,20 +1108,24 @@
             <div class="field">
               <label>نظام توزيع الفيديوهات والصور على الآيات:</label>
               <select id="mediaSequenceSelect" class="sel">
-                <option value="single" selected>خلفية / فيديو واحد لجميع الآيات</option>
-                <option value="mixed_auto">🎬🖼️ دمج تلقائي بين كل الصور والفيديوهات المرفوعة</option>
-                <option value="per_ayah_custom">🎯 مخصص لكل آية (اختر صورة أو فيديو وانتقال لكل آية)</option>
-                <option value="auto_videos">🎬 فيديو مختلف تلقائياً لكل آية (من الجاهز أو المعرض)</option>
-                <option value="img_then_vids">🖼️←🎬 أول آية صورة (غلاف) والباقي فيديوهات</option>
+                <option value="single" selected>🎬 خلفية / فيديو واحد لجميع الآيات</option>
+                <option value="img_then_vids">🖼️ ← 🎬 أول آية صورة (غلاف) والباقي فيديوهات</option>
+                <option value="auto_videos">🎬 فيديو مختلف لكل آية (اختيار لكل آية أو تلقائي)</option>
+                <option value="mixed_auto">🖼️ ⇄ 🎬 تبديل ذكي (آية صورة ← آية فيديو)</option>
+                <option value="per_ayah_images">🖼️ صورة مختلفة لكل آية (مع حركة Ken Burns)</option>
+                <option value="per_ayah_custom">🎯 تحكم حر مخصص لكل آية (صورة أو فيديو + انتقال)</option>
               </select>
             </div>
-            <div id="perAyahDirectorBox" style="margin-top:6px;padding:10px;border-radius:13px;background:rgba(224,190,116,0.07);border:1px solid rgba(224,190,116,0.32);display:flex;flex-direction:column;gap:8px;">
+            <div id="perAyahDirectorBox" style="margin-top:6px;padding:11px;border-radius:14px;background:rgba(224,190,116,0.07);border:1px solid rgba(224,190,116,0.34);display:flex;flex-direction:column;gap:9px;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
-                <strong style="font-size:12px;color:var(--gold);">🎞️ مخرج مشاهد كل آية (صورة / فيديو + انتقال مخصص)</strong>
-                <button type="button" class="btn red hidden" id="btnClearPerAyahMedia" style="padding:3px 8px;font-size:10.5px;">مسح التخصيص</button>
+                <strong id="perAyahDirectorTitle" style="font-size:12.2px;color:var(--gold);">🎞️ مخرج مشاهد الآيات الذكي (يتكيّف تلقائياً مع نظام التوزيع)</strong>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                  <button type="button" class="btn green hidden" id="btnAutoFillDirector" style="padding:4px 9px;font-size:10.5px;">🎲 توزيع تلقائي ذكي</button>
+                  <button type="button" class="btn red hidden" id="btnClearPerAyahMedia" style="padding:4px 8px;font-size:10.5px;">مسح التخصيص</button>
+                </div>
               </div>
-              <small style="font-size:10.5px;color:var(--muted);">يمكنك تعيين صورة أو فيديو مختلف لأي آية، ودمج الصور مع الفيديوهات، وتحديد شكل الانتقال الخاص بكل آية.</small>
-              <div id="perAyahDirectorList" style="display:flex;flex-direction:column;gap:7px;max-height:280px;overflow-y:auto;"></div>
+              <small id="perAyahDirectorHint" style="font-size:11px;color:var(--muted);line-height:1.55;">اختر نظام التوزيع بالأعلى وسيتجهّز المخرج تلقائياً بأزرار الصور والفيديوهات المناسبة لكل آية.</small>
+              <div id="perAyahDirectorList" style="display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;"></div>
             </div>
           </div>
 
@@ -2647,19 +2659,105 @@ const READY_VIDEOS = [
             url: v.url
           });
         });
+        if (typeof renderPerAyahDirector === "function") setTimeout(renderPerAyahDirector, 0);
+      },
+      syncCloudPhotos: (cloudPhotos) => {
+        window.__TILAWAT_CLOUD_PHOTOS__ = Array.isArray(cloudPhotos) ? cloudPhotos.slice() : [];
+        if (typeof renderPerAyahDirector === "function") setTimeout(renderPerAyahDirector, 0);
       }
     };
 
-    function loadMp4Element(url) {
-      if (videoCacheMap.has(url)) return Promise.resolve(videoCacheMap.get(url));
+    const localBlobUrlCache = new Map();
+    const imgObjCache = new Map();
+
+    function loadImageElement(url) {
+      if (imgObjCache.has(url)) return Promise.resolve(imgObjCache.get(url));
+      return new Promise((resolve, reject) => {
+        const im = new Image();
+        im.crossOrigin = "anonymous";
+        im.onload = () => { imgObjCache.set(url, im); resolve(im); };
+        im.onerror = () => reject(new Error("img_err"));
+        im.src = url;
+      });
+    }
+
+    // تحميل الفيديو داخل الذاكرة (Local RAM Blob) لضمان معاينة وتصدير ناعم 100% بدون أي تقطيع أو رعشة!
+    async function fetchVideoAsLocalBlobUrl(url) {
+      if (!url || url.startsWith("blob:") || url.startsWith("data:")) return url;
+      if (localBlobUrlCache.has(url)) return localBlobUrlCache.get(url);
+      try {
+        const resp = await fetch(url, { mode: "cors", credentials: "omit" });
+        if (!resp.ok) return url;
+        const blob = await resp.blob();
+        if (!blob || blob.size < 4096) return url;
+        const bUrl = URL.createObjectURL(blob);
+        localBlobUrlCache.set(url, bUrl);
+        return bUrl;
+      } catch {
+        return url;
+      }
+    }
+
+    async function loadMp4Element(url) {
+      if (videoCacheMap.has(url)) {
+        const cached = videoCacheMap.get(url);
+        if (cached && cached.readyState >= 2) return cached;
+      }
+      const playSrc = await fetchVideoAsLocalBlobUrl(url);
       return new Promise((resolve, reject) => {
         const v = document.createElement("video");
         v.crossOrigin = "anonymous"; v.muted = true; v.loop = true; v.playsInline = true; v.preload = "auto";
-        const tm = setTimeout(() => reject(new Error("timeout")), 25000);
-        v.onloadeddata = () => { clearTimeout(tm); videoCacheMap.set(url, v); resolve(v); };
-        v.onerror = () => { clearTimeout(tm); reject(new Error("err")); };
-        v.src = url; v.load();
+        v.dataset.origUrl = url;
+        v.dataset.isLocalBlob = playSrc.startsWith("blob:") ? "1" : "0";
+        const tm = setTimeout(() => reject(new Error("timeout")), 28000);
+        const done = () => {
+          clearTimeout(tm);
+          videoCacheMap.set(url, v);
+          resolve(v);
+        };
+        v.onloadeddata = done;
+        v.oncanplay = () => { if (v.readyState >= 2) done(); };
+        v.onerror = () => {
+          if (playSrc !== url) {
+            v.dataset.isLocalBlob = "0";
+            v.src = url;
+            v.load();
+          } else {
+            clearTimeout(tm);
+            reject(new Error("err"));
+          }
+        };
+        v.src = playSrc;
+        v.load();
       });
+    }
+
+    async function ensureVideoReadyInRamForExport(vidEl) {
+      if (!vidEl) return;
+      const origUrl = vidEl.dataset?.origUrl || vidEl.currentSrc || vidEl.src || "";
+      if (origUrl && !origUrl.startsWith("blob:") && vidEl.dataset?.isLocalBlob !== "1") {
+        const bUrl = await fetchVideoAsLocalBlobUrl(origUrl);
+        if (bUrl && bUrl.startsWith("blob:")) {
+          await new Promise((resolve) => {
+            let done = false;
+            const fin = () => { if (done) return; done = true; clearTimeout(tm); resolve(); };
+            const tm = setTimeout(fin, 12000);
+            vidEl.addEventListener("loadeddata", fin, { once: true });
+            vidEl.addEventListener("canplay", fin, { once: true });
+            vidEl.dataset.isLocalBlob = "1";
+            vidEl.src = bUrl;
+            vidEl.load();
+          });
+        }
+      }
+      if (vidEl.readyState < 2) {
+        await new Promise((resolve) => {
+          const tm = setTimeout(resolve, 4000);
+          vidEl.addEventListener("canplay", () => { clearTimeout(tm); resolve(); }, { once: true });
+        });
+      }
+      await seekBgVideoForExport(vidEl, 0.05);
+      captureLastGoodVideoFrame(vidEl);
     }
 
     function createAmbientNatureBuffer(context, type, durationSec, sampleRate = 44100) {
@@ -3668,12 +3766,13 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
 
     function getCanvasDims() {
       const q = document.getElementById("qualityModeSelect")?.value || "eco";
-      const isEco = q === "eco";
+      const isTurbo = q === "turbo";
+      const isEco = q === "eco" || isTurbo;
       const logicalW = ratio === "wide" ? 1920 : 1080;
       const logicalH = ratio === "story" ? 1920 : 1080;
-      const W = ratio === "wide" ? (isEco ? 960 : 1280) : (isEco ? 544 : 720);
-      const H = ratio === "story" ? (isEco ? 960 : 1280) : (isEco ? 544 : 720);
-      return { logicalW, logicalH, W, H, scaleX: W / logicalW, scaleY: H / logicalH, isEco };
+      const W = ratio === "wide" ? (isTurbo ? 854 : (isEco ? 960 : 1280)) : (isTurbo ? 480 : (isEco ? 544 : 720));
+      const H = ratio === "story" ? (isTurbo ? 854 : (isEco ? 960 : 1280)) : (isTurbo ? 480 : (isEco ? 544 : 720));
+      return { logicalW, logicalH, W, H, scaleX: W / logicalW, scaleY: H / logicalH, isEco, isTurbo };
     }
 
     function wrapWordsIntoLines(ctx, words, maxWidth) {
@@ -3711,23 +3810,71 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
       return out;
     }
 
+    function getExpectedRoleForAyah(ayahIdx, mediaSeq) {
+      if (mediaSeq === "img_then_vids") return ayahIdx === 0 ? "image" : "video";
+      if (mediaSeq === "auto_videos") return "video";
+      if (mediaSeq === "per_ayah_images") return "image";
+      if (mediaSeq === "mixed_auto") return (ayahIdx % 2 === 0) ? "image" : "video";
+      if (mediaSeq === "per_ayah_custom") return "any";
+      return "single";
+    }
+
     function getActiveBgForAyahIdx(ayahIdx, opts) {
-      if (perAyahMedia[ayahIdx] && perAyahMedia[ayahIdx].el) {
-        return perAyahMedia[ayahIdx];
+      const seq = opts.mediaSeq || "single";
+      const vids = mediaPool.filter((m) => m.type === "video");
+      const imgs = mediaPool.filter((m) => m.type === "image");
+
+      // 1) لو المستخدم خصّص مشهداً لهذه الآية في مخرج المشاهد — له الأولوية القصوى دائماً!
+      if (perAyahMedia[ayahIdx]) {
+        const pm = perAyahMedia[ayahIdx];
+        if (pm.type === "theme") return { type: "theme", themeId: pm.themeId };
+        if (pm.el) return pm;
       }
-      if (opts.mediaSeq === "mixed_auto" && mediaPool.length) {
-        return mediaPool[ayahIdx % mediaPool.length];
-      }
-      if (bgMode === "video") {
-        const vids = mediaPool.filter((m) => m.type === "video");
-        const imgs = mediaPool.filter((m) => m.type === "image");
-        if (opts.mediaSeq === "img_then_vids") {
-          if (ayahIdx === 0 && (imgs.length || customBgImg)) return { type: "image", el: imgs[0]?.el || customBgImg };
-          if (vids.length) return vids[Math.max(0, ayahIdx - 1) % vids.length];
-        } else if (opts.mediaSeq === "auto_videos" && vids.length) {
-          return vids[ayahIdx % vids.length];
+
+      // 2) وضع «أول آية صورة (غلاف) والباقي فيديوهات»
+      if (seq === "img_then_vids") {
+        if (ayahIdx === 0) {
+          if (imgs.length) return imgs[0];
+          if (perAyahImgs.length) return { type: "image", el: perAyahImgs[0] };
+          if (customBgImg) return { type: "image", el: customBgImg };
+          return null;
         }
-        if (customBgVideo && customBgVideo.readyState >= 2) return { type: "video", el: customBgVideo };
+        if (vids.length) return vids[(ayahIdx - 1) % vids.length];
+        if (customBgVideo && (customBgVideo.readyState >= 2 || customBgVideo.__lastFrameCanvas)) return { type: "video", el: customBgVideo };
+        return null;
+      }
+
+      // 3) وضع «تبديل ذكي: آية صورة ← آية فيديو»
+      if (seq === "mixed_auto") {
+        if (ayahIdx % 2 === 0) {
+          if (imgs.length) return imgs[Math.floor(ayahIdx / 2) % imgs.length];
+          if (perAyahImgs.length) return { type: "image", el: perAyahImgs[Math.floor(ayahIdx / 2) % perAyahImgs.length] };
+          if (customBgImg) return { type: "image", el: customBgImg };
+        } else {
+          if (vids.length) return vids[Math.floor(ayahIdx / 2) % vids.length];
+          if (customBgVideo && (customBgVideo.readyState >= 2 || customBgVideo.__lastFrameCanvas)) return { type: "video", el: customBgVideo };
+        }
+        if (mediaPool.length) return mediaPool[ayahIdx % mediaPool.length];
+      }
+
+      // 4) وضع «صورة مختلفة لكل آية»
+      if (seq === "per_ayah_images") {
+        const allImgs = imgs.length ? imgs : perAyahImgs.map((el) => ({ type: "image", el }));
+        if (allImgs.length) return allImgs[ayahIdx % allImgs.length];
+        if (customBgImg) return { type: "image", el: customBgImg };
+        return null;
+      }
+
+      // 5) وضع «فيديو مختلف لكل آية»
+      if (seq === "auto_videos") {
+        if (vids.length) return vids[ayahIdx % vids.length];
+        if (customBgVideo && (customBgVideo.readyState >= 2 || customBgVideo.__lastFrameCanvas)) return { type: "video", el: customBgVideo };
+      }
+
+      // 6) الوضع الافتراضي (خلفية / فيديو واحد لجميع الآيات)
+      if (bgMode === "video") {
+        if (customBgVideo && (customBgVideo.readyState >= 2 || customBgVideo.__lastFrameCanvas)) return { type: "video", el: customBgVideo };
+        if (vids.length) return vids[0];
         if (mediaPool.length) return mediaPool[0];
       }
       if (perAyahImgs.length) return { type: "image", el: perAyahImgs[ayahIdx % perAyahImgs.length] };
@@ -3908,17 +4055,67 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
       } catch {}
     }
 
+    // درع منع الرعشة واختفاء الفيديو 100%: يحفظ آخر إطار فكّ تشفيره الفيديو ويعرضه فوراً لو تأخر فك إطار لحظياً!
+    function captureLastGoodVideoFrame(vidEl) {
+      if (!vidEl || vidEl.readyState < 2 || !vidEl.videoWidth || !vidEl.videoHeight) return null;
+      const curT = Number(vidEl.currentTime || 0);
+      if (vidEl.__lastFrameCanvas && Math.abs((vidEl.__lastFrameT ?? -99) - curT) < 0.008) {
+        return vidEl.__lastFrameCanvas;
+      }
+      try {
+        const cw = Math.min(720, vidEl.videoWidth);
+        const ch = Math.max(2, Math.round((vidEl.videoHeight / vidEl.videoWidth) * cw));
+        if (!vidEl.__lastFrameCanvas) vidEl.__lastFrameCanvas = document.createElement("canvas");
+        const fc = vidEl.__lastFrameCanvas;
+        if (fc.width !== cw || fc.height !== ch) { fc.width = cw; fc.height = ch; }
+        const fctx = fc.getContext("2d", { alpha: false }) || fc.getContext("2d");
+        fctx.drawImage(vidEl, 0, 0, cw, ch);
+        vidEl.__lastFrameT = curT;
+        return fc;
+      } catch {
+        return vidEl.__lastFrameCanvas || null;
+      }
+    }
+
     function drawSingleBgMedia(ctx, W, H, bgMedia, opts, t, extraScale = 1, extraDx = 0, extraAlpha = 1) {
-      const hasVid = bgMedia?.type === "video" && bgMedia.el?.readyState >= 2;
-      const hasImg = bgMedia?.type === "image" && bgMedia.el;
+      if (!bgMedia) return false;
+      if (bgMedia.type === "theme") {
+        const th = THEMES[bgMedia.themeId] || THEMES[bgThemeId] || THEMES.kaaba;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, extraAlpha));
+        const g = ctx.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, th.bg1); g.addColorStop(1, th.bg2);
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+        return true;
+      }
+      const isVidType = bgMedia.type === "video" && bgMedia.el;
+      const vidReadyNow = isVidType && bgMedia.el.readyState >= 2 && bgMedia.el.videoWidth > 0;
+      const vidCachedFrame = isVidType ? bgMedia.el.__lastFrameCanvas : null;
+      const hasVid = vidReadyNow || Boolean(vidCachedFrame);
+      const hasImg = bgMedia.type === "image" && bgMedia.el;
       if (!hasVid && !hasImg) return false;
-      const el = bgMedia.el;
-      if (hasVid && el.paused && !isExporting) el.play().catch(() => {});
-      const mw = hasVid ? (el.videoWidth || 1080) : (el.naturalWidth || el.width || 1080);
-      const mh = hasVid ? (el.videoHeight || 1920) : (el.naturalHeight || el.height || 1920);
-      const z = (!hasVid && opts.kenBurns) ? (1.04 + 0.06 * Math.sin(t * 0.35)) : 1;
-      const px = (!hasVid && opts.kenBurns) ? Math.sin(t * 0.25) * 24 : 0;
-      const py = (!hasVid && opts.kenBurns) ? Math.cos(t * 0.2) * 16 : 0;
+
+      let drawSource = bgMedia.el;
+      if (isVidType) {
+        if (vidReadyNow) {
+          if (bgMedia.el.paused && !isExporting) bgMedia.el.play().catch(() => {});
+          captureLastGoodVideoFrame(bgMedia.el);
+          drawSource = bgMedia.el;
+        } else {
+          drawSource = vidCachedFrame;
+        }
+      }
+      const mw = isVidType
+        ? (vidReadyNow ? (bgMedia.el.videoWidth || 720) : (vidCachedFrame.width || 720))
+        : (drawSource.naturalWidth || drawSource.width || 1080);
+      const mh = isVidType
+        ? (vidReadyNow ? (bgMedia.el.videoHeight || 1280) : (vidCachedFrame.height || 1280))
+        : (drawSource.naturalHeight || drawSource.height || 1920);
+
+      const z = (!isVidType && opts.kenBurns) ? (1.04 + 0.06 * Math.sin(t * 0.35)) : 1;
+      const px = (!isVidType && opts.kenBurns) ? Math.sin(t * 0.25) * 24 : 0;
+      const py = (!isVidType && opts.kenBurns) ? Math.cos(t * 0.2) * 16 : 0;
       const blurPad = opts.lightBlur > 0 ? (1 + opts.lightBlur * 0.015) : 1;
       const sc = Math.max(W / mw, H / mh) * z * blurPad * extraScale;
       const hasColorFx = opts.lightBright !== 100 || opts.lightContrast !== 100 || opts.lightSat !== 100 || opts.lightBlur > 0;
@@ -3927,7 +4124,13 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
       if (hasColorFx && "filter" in ctx) {
         ctx.filter = `brightness(${opts.lightBright}%) contrast(${opts.lightContrast}%) saturate(${opts.lightSat}%)` + (opts.lightBlur > 0 ? ` blur(${opts.lightBlur}px)` : "");
       }
-      ctx.drawImage(el, (W - mw * sc) / 2 + px + extraDx, (H - mh * sc) / 2 + py, mw * sc, mh * sc);
+      try {
+        ctx.drawImage(drawSource, (W - mw * sc) / 2 + px + extraDx, (H - mh * sc) / 2 + py, mw * sc, mh * sc);
+      } catch {
+        if (vidCachedFrame) {
+          try { ctx.drawImage(vidCachedFrame, (W - mw * sc) / 2 + px + extraDx, (H - mh * sc) / 2 + py, mw * sc, mh * sc); } catch {}
+        }
+      }
       ctx.restore();
       return true;
     }
@@ -3951,8 +4154,8 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
       // 1) الخلفية (فيديو / صورة / ثيم) + محرك الانتقالات السينمائية بين الآيات والمشاهد (v135)
       const bgMedia = getActiveBgForAyahIdx(ayahIdx, opts);
       const prevBgMedia = ayahIdx > 0 ? getActiveBgForAyahIdx(ayahIdx - 1, opts) : null;
-      const hasVid = bgMedia?.type === "video" && bgMedia.el?.readyState >= 2;
-      const hasImg = bgMedia?.type === "image" && bgMedia.el;
+      const hasVid = bgMedia?.type === "video" && (bgMedia.el?.readyState >= 2 || Boolean(bgMedia.el?.__lastFrameCanvas));
+      const hasImg = (bgMedia?.type === "image" && bgMedia.el) || bgMedia?.type === "theme";
       const transType = perAyahTrans[ayahIdx] || opts.sceneTrans || "crossfade";
       const transDur = Math.max(0.2, Number(opts.sceneTransDur) || 0.85);
       const inSceneTrans = relSec >= 0 && ayahIdx > 0 && transType !== "none" && localSec >= 0 && localSec < transDur;
@@ -4535,22 +4738,34 @@ window.ReelsAddons?.drawPreviewOverlay(ctx, W, H, accent, opts.brand);
     }
 
     // ================= 10. EXPORT TURBO MP4 v100 (يدعم خلفية الفيديو + مدة حقيقية 100% + سرعة ×4 بدون خطأ الـ 5 ثواني) =================
+    // محرك تحريك إطار الفيديو بدقة سينمائية 100% بدون أي تخطي أو رعشة (v168)
     async function seekBgVideoForExport(vidEl, targetSec) {
       if (!vidEl || vidEl.readyState < 1) return;
-      const vDur = (isFinite(vidEl.duration) && vidEl.duration > 0.2) ? vidEl.duration : 10;
-      const t = ((targetSec % vDur) + vDur) % vDur;
-      if (Math.abs((vidEl.currentTime || 0) - t) < 0.032 && vidEl.readyState >= 2) return;
+      const vDur = (isFinite(vidEl.duration) && vidEl.duration > 0.25) ? vidEl.duration : 10;
+      const safeDur = Math.max(0.2, vDur - 0.08);
+      const t = ((targetSec % safeDur) + safeDur) % safeDur;
+      if (Math.abs((vidEl.currentTime || 0) - t) < 0.028 && vidEl.readyState >= 2) {
+        captureLastGoodVideoFrame(vidEl);
+        return;
+      }
       await new Promise((resolve) => {
         let done = false;
         const finish = () => {
           if (done) return;
           done = true;
-          vidEl.removeEventListener("seeked", finish);
+          vidEl.removeEventListener("seeked", onSeeked);
+          vidEl.removeEventListener("canplay", onCanPlay);
           clearTimeout(tm);
+          if (vidEl.readyState >= 2) captureLastGoodVideoFrame(vidEl);
           resolve();
         };
-        const tm = setTimeout(finish, 55);
-        vidEl.addEventListener("seeked", finish, { once: true });
+        const onCanPlay = () => { if (vidEl.readyState >= 2) finish(); };
+        const onSeeked = () => {
+          if (vidEl.readyState >= 2) finish();
+          else vidEl.addEventListener("canplay", onCanPlay, { once: true });
+        };
+        const tm = setTimeout(finish, vidEl.dataset?.isLocalBlob === "1" ? 260 : 420);
+        vidEl.addEventListener("seeked", onSeeked, { once: true });
         try { vidEl.currentTime = t; } catch { finish(); }
       });
     }
@@ -4618,8 +4833,9 @@ window.ReelsAddons?.drawPreviewOverlay(ctx, W, H, accent, opts.brand);
         const clipBuffer = slicePcmToAudioBuffer(loadedPcm, clipStartSec, clipEndSec);
         const ambientBuf = opts.ambientSound !== "none" ? createAmbientNatureBuffer(actx, opts.ambientSound, totalDur + 0.5) : null;
         // للفيديوهات الطويلة (أكثر من 90 ثانية) نستخدم 20fps ناعم جداً لتسريع التصدير وتخفيف حرارة الموبايل
-        const fps = totalDur > 90 ? (isEco ? 18 : 20) : (isEco ? 20 : 24);
-        const vBitrate = isEco ? 1_500_000 : 2_600_000;
+        const isTurboQ = (document.getElementById("qualityModeSelect")?.value === "turbo");
+        const fps = isTurboQ ? 20 : (totalDur > 90 ? 20 : 24);
+        const vBitrate = isTurboQ ? 1_300_000 : (isEco ? 1_800_000 : 2_800_000);
 
         const getAyahAtRel = (relSec) => {
           const absSec = clipStartSec + relSec;
@@ -4825,12 +5041,25 @@ window.ReelsAddons?.drawPreviewOverlay(ctx, W, H, accent, opts.brand);
             }
             await aEnc.flush(); aEnc.close();
 
-            // إيقاف أي فيديو خلفي مؤقتاً حتى نحرّكه بدقة إطار-بإطار بدون تقطيع
+            // تجهيز كل فيديوهات الخلفية المستخدمة فعلياً داخل الذاكرة (RAM Blob) قبل البدء لمنع أي تقطيع أو رعشة أو بطء!
+            const uniqueExportVideos = [];
+            for (let ai = 0; ai < projectAyat.length; ai++) {
+              const m = getActiveBgForAyahIdx(ai, opts);
+              if (m && m.type === "video" && m.el && !uniqueExportVideos.includes(m.el)) {
+                uniqueExportVideos.push(m.el);
+              }
+            }
+            for (let vi = 0; vi < uniqueExportVideos.length; vi++) {
+              if (cancelExportFlag) throw new Error("CANCELLED");
+              setProg(6 + Math.round(((vi + 1) / Math.max(1, uniqueExportVideos.length)) * 6), `⚡ تجهيز الفيديو الخلفي في الذاكرة (${vi + 1}/${uniqueExportVideos.length}) لمنع التقطيع...`);
+              try { uniqueExportVideos[vi].pause(); } catch {}
+              await ensureVideoReadyInRamForExport(uniqueExportVideos[vi]);
+            }
             if (customBgVideo) { try { customBgVideo.pause(); } catch {} }
             mediaPool.forEach((m) => { if (m.type === "video" && m.el) { try { m.el.pause(); } catch {} } });
             Object.values(perAyahMedia).forEach((m) => { if (m && m.type === "video" && m.el) { try { m.el.pause(); } catch {} } });
 
-            // 2) تشفير إطارات الفيديو بسرعة فائقة مع موضع دقيق لكل إطار
+            // 2) تشفير إطارات الفيديو بنعومة سينمائية 100% وموضع دقيق لكل مشهد بدون أي رعشة
             const totalFrames = Math.max(1, Math.ceil(totalDur * fps));
             const frameDurUs = Math.round(1e6 / fps);
             const expStartMs = performance.now();
@@ -4841,13 +5070,18 @@ window.ReelsAddons?.drawPreviewOverlay(ctx, W, H, accent, opts.brand);
               while (vEnc.encodeQueueSize >= 5) await new Promise((r) => setTimeout(r, 4));
 
               const relSec = f / fps;
-              const { idx, localSec: expLocalSec } = getAyahAtRel(relSec);
+              const { idx, absSec, aObj } = getAyahAtRel(relSec);
+              const expLocalSec = aObj ? Math.max(0, absSec - aObj.startSec) : 0;
               const activeBg = getActiveBgForAyahIdx(idx, opts);
+              const prevBg = idx > 0 ? getActiveBgForAyahIdx(idx - 1, opts) : null;
+              const sameVideoContinues = Boolean(prevBg && activeBg && prevBg.el === activeBg.el);
+              const activeVidTargetT = sameVideoContinues ? relSec : (opts.mediaSeq === "single" ? relSec : expLocalSec);
+
               if (activeBg && activeBg.type === "video" && activeBg.el) {
-                await seekBgVideoForExport(activeBg.el, relSec);
+                await seekBgVideoForExport(activeBg.el, activeVidTargetT);
               }
-              if (idx > 0 && opts.sceneTrans !== "none" && expLocalSec < (opts.sceneTransDur || 0.85)) {
-                const prevBg = getActiveBgForAyahIdx(idx - 1, opts);
+              const activeTransType = perAyahTrans[idx] || opts.sceneTrans || "crossfade";
+              if (idx > 0 && activeTransType !== "none" && expLocalSec < (Number(opts.sceneTransDur) || 0.85)) {
                 if (prevBg && prevBg.type === "video" && prevBg.el && prevBg.el !== activeBg?.el) {
                   await seekBgVideoForExport(prevBg.el, relSec);
                 }
@@ -5682,62 +5916,215 @@ document.getElementById("btnWaveSlowToggle")?.addEventListener("click", (e) => {
       });
     }
 
+    function updatePreviewRoleBadgeUI() {
+      const b = document.getElementById("previewSceneRoleBadge");
+      if (!b) return;
+      if (!projectAyat.length) { b.textContent = "حمّل الآيات لمعاينة المشاهد"; return; }
+      const idx = Math.max(0, Math.min(projectAyat.length - 1, wbwSelectedAyahIdx));
+      const a = projectAyat[idx];
+      const opts = getDesignOpts();
+      const m = getActiveBgForAyahIdx(idx, opts);
+      const roleTxt = m ? (m.type === "video" ? "🎬 فيديو" : (m.type === "theme" ? "🎨 ثيم" : "🖼️ صورة")) : "🎨 ثيم تلقائي";
+      b.textContent = "آية " + a.ayah + " (" + (idx + 1) + "/" + projectAyat.length + ") • " + roleTxt;
+    }
+
     function renderPerAyahDirector() {
       const box = document.getElementById("perAyahDirectorList");
       const clrBtn = document.getElementById("btnClearPerAyahMedia");
+      const autoBtn = document.getElementById("btnAutoFillDirector");
+      const titleEl = document.getElementById("perAyahDirectorTitle");
+      const hintEl = document.getElementById("perAyahDirectorHint");
       if (!box) return;
+
+      const mediaSeq = document.getElementById("mediaSequenceSelect")?.value || "single";
       const hasAnyCustom = Object.keys(perAyahMedia).length > 0 || Object.keys(perAyahTrans).length > 0;
       if (clrBtn) clrBtn.classList.toggle("hidden", !hasAnyCustom);
+
+      const MODE_META = {
+        single: {
+          title: "🎞️ وضع الخلفية الموحدة (فيديو أو صورة واحدة لجميع الآيات)",
+          hint: "الفيديو أو الصورة المختارة بالأعلى ستعمل بسلاسة على جميع الآيات. يمكنك تغيير نظام التوزيع بالأعلى لتخصيص صورة أو فيديو مختلف لكل آية.",
+          autoLbl: ""
+        },
+        img_then_vids: {
+          title: "🖼️ ← 🎬 وضع «أول آية صورة (غلاف) والباقي فيديوهات»",
+          hint: "الآية (1) مخصّصة لصورة الغلاف، وباقي الآيات (2 فأكثر) مخصّصة للفيديوهات! اختر صورة للآية الأولى وفيديو لكل آية، أو اضغط التوزيع التلقائي.",
+          autoLbl: "🎲 توزيع فيديوهات تلقائياً لباقي الآيات"
+        },
+        auto_videos: {
+          title: "🎬 وضع «فيديو مختلف لكل آية»",
+          hint: "اختر فيديو جاهزاً أو من جهازك لكل آية على حدة، أو اضغط «توزيع فيديوهات مختلفة تلقائياً» لتجهيز كل الآيات بضغطة واحدة!",
+          autoLbl: "🎲 توزيع فيديوهات مختلفة تلقائياً"
+        },
+        mixed_auto: {
+          title: "🖼️ ⇄ 🎬 وضع «التبديل الذكي (آية صورة ← آية فيديو)»",
+          hint: "الآيات الفردية (1، 3، 5...) صور ثابتة بحركة ناعمة، والآيات الزوجية (2، 4، 6...) فيديوهات حية!",
+          autoLbl: "🎲 تعبئة تلقائية (صورة ⇄ فيديو)"
+        },
+        per_ayah_images: {
+          title: "🖼️ وضع «صورة مختلفة لكل آية» (مع حركة Ken Burns)",
+          hint: "اختر صورة مخصّصة أو ثيماً مختلفاً لكل آية لتنتقل المشاهد بسلاسة سينمائية مع كل آية.",
+          autoLbl: "🎲 توزيع صور وثيمات تلقائياً"
+        },
+        per_ayah_custom: {
+          title: "🎯 وضع «التحكم الحر الكامل لكل آية»",
+          hint: "حرية مطلقة: اختر صورة أو فيديو أو ثيم وانتقالاً مخصصاً لكل آية كما تحب.",
+          autoLbl: "🎲 توزيع سينمائي متنوع تلقائياً"
+        }
+      };
+
+      const meta = MODE_META[mediaSeq] || MODE_META.single;
+      if (titleEl) titleEl.textContent = meta.title;
+      if (hintEl) hintEl.textContent = meta.hint;
+      if (autoBtn) {
+        autoBtn.classList.toggle("hidden", !meta.autoLbl || !projectAyat.length);
+        if (meta.autoLbl) autoBtn.textContent = meta.autoLbl;
+      }
+
       if (!projectAyat.length) {
-        box.innerHTML = '<div style="font-size:11px;color:var(--muted);text-align:center;padding:8px;">اختر السورة والآيات أولاً لتخصيص مشهد وانتقال كل آية.</div>';
+        box.innerHTML = '<div style="font-size:11.5px;color:var(--muted);text-align:center;padding:10px;">حمّل السورة والآيات من تبويب «🎙️ الصوت والقص» أولاً لتظهر كل آية هنا وتخصّص صورتها أو فيديوهاتها!</div>';
+        updatePreviewRoleBadgeUI();
         return;
       }
+
+      const cloudPhotos = Array.isArray(window.__TILAWAT_CLOUD_PHOTOS__) ? window.__TILAWAT_CLOUD_PHOTOS__ : [];
       const transOptsHtml = (curVal) => Object.entries(TRANS_NAMES_V152).map(([k, v]) =>
         '<option value="' + k + '"' + (curVal === k ? " selected" : "") + '>' + v + '</option>'
       ).join("");
-      const readyOptsHtml = '<option value="">🎬 فيديو جاهز...</option>' +
-        READY_VIDEOS.map((rv) => '<option value="' + rv.id + '">' + rv.id + '. ' + rv.label + '</option>').join("");
+      const readyVidOptsHtml = (curUrl) => '<option value="">🎬 اختر فيديو جاهز (' + READY_VIDEOS.length + ')...</option>' +
+        READY_VIDEOS.map((rv) => '<option value="' + rv.id + '"' + (curUrl && rv.url === curUrl ? " selected" : "") + '>' + rv.id + '. ' + rv.label + '</option>').join("");
+
+      const photoOrThemeOptsHtml = (curM) => {
+        let h = '<option value="">🖼️ اختر صورة جاهزة أو ثيم...</option>';
+        if (cloudPhotos.length) {
+          h += '<optgroup label="☁️ صور الاستوديو الجاهزة">';
+          cloudPhotos.forEach((p, pi) => {
+            const sel = (curM && curM.url === p.url) ? " selected" : "";
+            h += '<option value="cphoto:' + pi + '"' + sel + '>🖼️ ' + (p.label || ("صورة " + (pi + 1))) + '</option>';
+          });
+          h += '</optgroup>';
+        }
+        h += '<optgroup label="🎨 ثيمات فنية مصمّمة">';
+        Object.entries(THEMES).forEach(([tid, tObj]) => {
+          const sel = (curM && curM.type === "theme" && curM.themeId === tid) ? " selected" : "";
+          h += '<option value="theme:' + tid + '"' + sel + '>🎨 ' + (tObj.name || tid) + '</option>';
+        });
+        h += '</optgroup>';
+        return h;
+      };
+
+      const optsNow = getDesignOpts();
 
       box.innerHTML = projectAyat.map((a, idx) => {
+        const expectedRole = getExpectedRoleForAyah(idx, mediaSeq);
         const curM = perAyahMedia[idx] || null;
+        const effM = getActiveBgForAyahIdx(idx, optsNow);
         const curT = perAyahTrans[idx] || "";
-        const mLabel = curM ? ((curM.type === "video" ? "🎬 " : "🖼️ ") + (curM.label || "مخصّص")) : "تلقائي (حسب الوضع العام)";
-        return '<div style="padding:8px;border-radius:11px;background:rgba(0,0,0,0.22);border:1px solid ' + (curM ? "rgba(16,185,129,0.5)" : "var(--border)") + ';display:flex;flex-direction:column;gap:6px;">' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
-            '<strong style="font-size:11.5px;color:var(--gold);">آية ' + a.ayah + ': ' + String(a.text || "").slice(0, 34) + '...</strong>' +
-            (curM ? '<button type="button" class="btn red" data-pa-clr="' + idx + '" style="padding:2px 7px;font-size:10px;">✕</button>' : '') +
+        const isSelectedOnPreview = idx === wbwSelectedAyahIdx;
+
+        let roleBadgeHtml = "";
+        if (expectedRole === "image") {
+          roleBadgeHtml = '<span style="padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800;background:rgba(236,205,130,0.2);color:#fde68a;border:1px solid rgba(236,205,130,0.45);">' + (mediaSeq === "img_then_vids" && idx === 0 ? "🖼️ غلاف الآية الأولى (صورة)" : "🖼️ مشهد صورة") + '</span>';
+        } else if (expectedRole === "video") {
+          roleBadgeHtml = '<span style="padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800;background:rgba(16,185,129,0.2);color:#6ee7b7;border:1px solid rgba(16,185,129,0.45);">🎬 مشهد فيديو</span>';
+        } else if (expectedRole === "single") {
+          roleBadgeHtml = '<span style="padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800;background:rgba(255,255,255,0.08);color:var(--muted);">مشهد موحّد</span>';
+        } else {
+          roleBadgeHtml = '<span style="padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800;background:rgba(56,189,248,0.18);color:#7dd3fc;">🎯 حر (صورة أو فيديو)</span>';
+        }
+
+        let thumbHtml = '<div style="width:42px;height:42px;border-radius:9px;background:linear-gradient(135deg,#133327,#071610);border:1px solid var(--border);display:grid;place-items:center;font-size:18px;flex-shrink:0;">' + (expectedRole === "video" ? "🎬" : "🖼️") + '</div>';
+        if (effM?.type === "image" && effM.el?.src) {
+          thumbHtml = '<img src="' + effM.el.src + '" alt="" style="width:42px;height:42px;border-radius:9px;object-fit:cover;border:1.5px solid #eccd82;flex-shrink:0;" />';
+        } else if (effM?.type === "theme") {
+          const th = THEMES[effM.themeId] || THEMES.kaaba;
+          thumbHtml = '<div style="width:42px;height:42px;border-radius:9px;background:linear-gradient(135deg,' + th.bg1 + ',' + th.bg2 + ');border:1.5px solid #eccd82;display:grid;place-items:center;font-size:16px;flex-shrink:0;">🎨</div>';
+        } else if (effM?.type === "video") {
+          thumbHtml = '<div style="width:42px;height:42px;border-radius:9px;background:linear-gradient(135deg,#065f46,#022c22);border:1.5px solid #34d399;display:grid;place-items:center;font-size:17px;flex-shrink:0;">🎬</div>';
+        }
+
+        const statusTxt = curM
+          ? ((curM.type === "video" ? "🎬 فيديو: " : (curM.type === "theme" ? "🎨 ثيم: " : "🖼️ صورة: ")) + (curM.label || "مخصّص"))
+          : (effM
+            ? ("تلقائي ← " + (effM.type === "video" ? ("🎬 " + (effM.name || "فيديو الخلفية")) : "🖼️ صورة الخلفية"))
+            : (expectedRole === "image" ? "لم تُختر صورة بعد — اضغط «اختر صورة» بالأسفل" : (expectedRole === "video" ? "لم يُختر فيديو بعد — اختر فيديو جاهز أو من جهازك" : "ثيم الخلفية الحالي")));
+
+        let controlsHtml = "";
+        if (expectedRole === "image") {
+          controlsHtml =
+            '<button type="button" class="btn gold" data-pa-pick="' + idx + '" data-pa-accept="image/*" style="padding:5px 10px;font-size:10.8px;">🖼️ اختر صورة من جهازك</button>' +
+            '<select class="sel" data-pa-photo="' + idx + '" style="flex:1;min-width:130px;padding:5px 7px;font-size:10.8px;">' + photoOrThemeOptsHtml(curM) + '</select>';
+        } else if (expectedRole === "video") {
+          controlsHtml =
+            '<button type="button" class="btn green" data-pa-pick="' + idx + '" data-pa-accept="video/*" style="padding:5px 10px;font-size:10.8px;">🎬 فيديو من جهازك</button>' +
+            '<select class="sel" data-pa-ready="' + idx + '" style="flex:1;min-width:130px;padding:5px 7px;font-size:10.8px;">' + readyVidOptsHtml(curM?.url) + '</select>';
+        } else if (expectedRole === "single") {
+          controlsHtml =
+            '<button type="button" class="btn" data-pa-pick="' + idx + '" data-pa-accept="image/*,video/*" style="padding:4px 9px;font-size:10.5px;">🎯 تخصيص استثنائي لهذه الآية</button>';
+        } else {
+          controlsHtml =
+            '<button type="button" class="btn gold" data-pa-pick="' + idx + '" data-pa-accept="image/*,video/*" style="padding:5px 9px;font-size:10.5px;">📁 صورة / فيديو</button>' +
+            '<select class="sel" data-pa-ready="' + idx + '" style="flex:1;min-width:115px;padding:4px 6px;font-size:10.5px;">' + readyVidOptsHtml(curM?.url) + '</select>' +
+            '<select class="sel" data-pa-photo="' + idx + '" style="flex:1;min-width:115px;padding:4px 6px;font-size:10.5px;">' + photoOrThemeOptsHtml(curM) + '</select>';
+        }
+
+        const borderCol = isSelectedOnPreview ? "#eccd82" : (curM ? "rgba(16,185,129,0.55)" : "var(--border)");
+        return '<div style="padding:9px;border-radius:12px;background:rgba(0,0,0,0.26);border:1.5px solid ' + borderCol + ';display:flex;flex-direction:column;gap:7px;">' +
+          '<div style="display:flex;align-items:center;gap:9px;">' +
+            thumbHtml +
+            '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;">' +
+                '<strong style="font-size:11.5px;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px;">آية ' + a.ayah + ': ' + String(a.text || "").slice(0, 32) + '...</strong>' +
+                roleBadgeHtml +
+              '</div>' +
+              '<div style="font-size:10.5px;color:' + (curM ? "#6ee7b7" : "var(--muted)") + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + statusTxt + '</div>' +
+            '</div>' +
+            '<div style="display:flex;gap:4px;flex-shrink:0;">' +
+              '<button type="button" class="btn ' + (isSelectedOnPreview ? "gold" : "") + '" data-pa-preview="' + idx + '" title="معاينة هذه الآية على الشاشة" style="padding:4px 7px;font-size:10.5px;">👁️</button>' +
+              (curM ? '<button type="button" class="btn red" data-pa-clr="' + idx + '" title="مسح" style="padding:4px 7px;font-size:10.5px;">✕</button>' : '') +
+            '</div>' +
           '</div>' +
-          '<div style="font-size:10.5px;color:' + (curM ? "#6ee7b7" : "var(--muted)") + ';">المشهد: ' + mLabel + '</div>' +
           '<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">' +
-            '<button type="button" class="btn gold" data-pa-pick="' + idx + '" style="padding:5px 9px;font-size:10.5px;">📁 صورة / فيديو</button>' +
-            '<select class="sel" data-pa-ready="' + idx + '" style="flex:1;min-width:110px;padding:4px 6px;font-size:10.5px;">' + readyOptsHtml + '</select>' +
-            (idx > 0 ? '<select class="sel" data-pa-trans="' + idx + '" style="flex:1;min-width:125px;padding:4px 6px;font-size:10.5px;">' + transOptsHtml(curT) + '</select>' : '<span style="font-size:10px;color:var(--muted);">المشهد الافتتاحي</span>') +
+            controlsHtml +
+            (idx > 0 ? '<select class="sel" data-pa-trans="' + idx + '" style="min-width:118px;padding:4px 6px;font-size:10.3px;">' + transOptsHtml(curT) + '</select>' : '') +
           '</div>' +
         '</div>';
       }).join("");
 
+      box.querySelectorAll("[data-pa-preview]").forEach((btn) => btn.onclick = () => {
+        wbwSelectedAyahIdx = Number(btn.dataset.paPreview) || 0;
+        renderPerAyahDirector();
+        syncVideoPreviewLoop();
+        renderStaticPreview();
+      });
+
       box.querySelectorAll("[data-pa-pick]").forEach((btn) => btn.onclick = () => {
         const idx = Number(btn.dataset.paPick);
+        const acceptStr = btn.dataset.paAccept || "image/*,video/*";
         const inp = document.createElement("input");
-        inp.type = "file"; inp.accept = "image/*,video/*";
+        inp.type = "file"; inp.accept = acceptStr;
         inp.onchange = async () => {
           const f = inp.files?.[0]; if (!f) return;
           if (f.type.startsWith("video/")) {
             const url = URL.createObjectURL(f);
             const v = document.createElement("video");
             v.src = url; v.muted = true; v.loop = true; v.playsInline = true; v.preload = "auto";
-            await new Promise((r) => { v.onloadeddata = r; v.onerror = r; setTimeout(r, 4000); });
+            v.dataset.isLocalBlob = "1";
+            await new Promise((r) => { v.onloadeddata = r; v.onerror = r; setTimeout(r, 5000); });
             v.play().catch(() => {});
-            perAyahMedia[idx] = { type: "video", el: v, url, label: f.name.slice(0, 18) };
+            perAyahMedia[idx] = { type: "video", el: v, url, label: f.name.slice(0, 20) };
           } else {
             const img = await new Promise((r) => {
               const rd = new FileReader(); rd.onload = () => { const im = new Image(); im.onload = () => r(im); im.src = rd.result; }; rd.readAsDataURL(f);
             });
-            perAyahMedia[idx] = { type: "image", el: img, url: "", label: f.name.slice(0, 18) };
+            perAyahMedia[idx] = { type: "image", el: img, url: "", label: f.name.slice(0, 20) };
           }
-          const seqSel = document.getElementById("mediaSequenceSelect");
-          if (seqSel) seqSel.value = "per_ayah_custom";
-          renderPerAyahDirector(); syncVideoPreviewLoop();
+          wbwSelectedAyahIdx = idx;
+          if (mediaSeq === "single") {
+            const seqSel = document.getElementById("mediaSequenceSelect");
+            if (seqSel) seqSel.value = "per_ayah_custom";
+          }
+          renderPerAyahDirector(); syncVideoPreviewLoop(); renderStaticPreview();
           showToast("✅ تم تعيين المشهد للآية " + (projectAyat[idx]?.ayah || (idx + 1)) + " ✓");
         };
         inp.click();
@@ -5747,18 +6134,41 @@ document.getElementById("btnWaveSlowToggle")?.addEventListener("click", (e) => {
         const idx = Number(sel.dataset.paReady);
         const rvid = Number(sel.value);
         if (!rvid) return;
-        const vidObj = READY_VIDEOS[rvid - 1];
+        const vidObj = READY_VIDEOS.find((rv) => rv.id === rvid) || READY_VIDEOS[rvid - 1];
         if (!vidObj) return;
-        showToast("⏳ جاري تحميل " + vidObj.label + " للآية...");
+        showToast("⏳ جاري تجهيز " + vidObj.label + " في الذاكرة للآية...");
         try {
           const el = await loadMp4Element(vidObj.url);
           el.play().catch(() => {});
           perAyahMedia[idx] = { type: "video", el, url: vidObj.url, label: vidObj.label };
-          const seqSel = document.getElementById("mediaSequenceSelect");
-          if (seqSel) seqSel.value = "per_ayah_custom";
-          renderPerAyahDirector(); syncVideoPreviewLoop();
-          showToast("✅ تم ربط " + vidObj.label + " بالآية ✓");
+          wbwSelectedAyahIdx = idx;
+          renderPerAyahDirector(); syncVideoPreviewLoop(); renderStaticPreview();
+          showToast("✅ تم ربط " + vidObj.label + " بالآية " + (projectAyat[idx]?.ayah || (idx + 1)) + " ✓");
         } catch { showToast("تعذر تحميل الفيديو الجاهز."); }
+      });
+
+      box.querySelectorAll("[data-pa-photo]").forEach((sel) => sel.onchange = async () => {
+        const idx = Number(sel.dataset.paPhoto);
+        const val = String(sel.value || "");
+        if (!val) return;
+        if (val.startsWith("theme:")) {
+          const tid = val.slice(6);
+          perAyahMedia[idx] = { type: "theme", themeId: tid, label: THEMES[tid]?.name || tid };
+          wbwSelectedAyahIdx = idx;
+          renderPerAyahDirector(); syncVideoPreviewLoop(); renderStaticPreview();
+          showToast("🎨 تم تعيين ثيم «" + (THEMES[tid]?.name || tid) + "» للآية ✓");
+        } else if (val.startsWith("cphoto:")) {
+          const p = cloudPhotos[Number(val.slice(7))];
+          if (!p) return;
+          showToast("⏳ جاري تحميل صورة " + (p.label || "") + "...");
+          try {
+            const img = await loadImageElement(p.url);
+            perAyahMedia[idx] = { type: "image", el: img, url: p.url, label: p.label || "صورة سحابية" };
+            wbwSelectedAyahIdx = idx;
+            renderPerAyahDirector(); syncVideoPreviewLoop(); renderStaticPreview();
+            showToast("🖼️ تم تعيين الصورة للآية " + (projectAyat[idx]?.ayah || (idx + 1)) + " ✓");
+          } catch { showToast("⚠️ تعذر تحميل الصورة."); }
+        }
       });
 
       box.querySelectorAll("[data-pa-trans]").forEach((sel) => sel.onchange = () => {
@@ -5772,14 +6182,78 @@ document.getElementById("btnWaveSlowToggle")?.addEventListener("click", (e) => {
         const idx = Number(btn.dataset.paClr);
         if (perAyahMedia[idx]?.type === "video") { try { perAyahMedia[idx].el.pause(); } catch {} }
         delete perAyahMedia[idx];
-        renderPerAyahDirector(); syncVideoPreviewLoop();
+        renderPerAyahDirector(); syncVideoPreviewLoop(); renderStaticPreview();
       });
+
+      updatePreviewRoleBadgeUI();
     }
+
+    document.getElementById("btnAutoFillDirector")?.addEventListener("click", async () => {
+      if (!projectAyat.length) return showToast("حمّل الآيات أولاً من قسم الصوت.");
+      const seq = document.getElementById("mediaSequenceSelect")?.value || "auto_videos";
+      const btn = document.getElementById("btnAutoFillDirector");
+      if (btn) { btn.disabled = true; btn.textContent = "⏳ جاري التوزيع وتجهيز المشاهد..."; }
+      try {
+        const themeKeys = Object.keys(THEMES);
+        const cloudPhotos = Array.isArray(window.__TILAWAT_CLOUD_PHOTOS__) ? window.__TILAWAT_CLOUD_PHOTOS__ : [];
+        let vidPtr = 0;
+        let imgPtr = 0;
+        for (let idx = 0; idx < projectAyat.length; idx++) {
+          const role = getExpectedRoleForAyah(idx, seq);
+          if (role === "image") {
+            if (perAyahMedia[idx]?.type === "image") continue;
+            if (cloudPhotos.length) {
+              const p = cloudPhotos[imgPtr % cloudPhotos.length]; imgPtr++;
+              try {
+                const im = await loadImageElement(p.url);
+                perAyahMedia[idx] = { type: "image", el: im, url: p.url, label: p.label || "صورة غلاف" };
+                continue;
+              } catch {}
+            }
+            const tid = themeKeys[imgPtr % themeKeys.length]; imgPtr++;
+            perAyahMedia[idx] = { type: "theme", themeId: tid, label: THEMES[tid]?.name || tid };
+          } else {
+            const rv = READY_VIDEOS[vidPtr % READY_VIDEOS.length]; vidPtr++;
+            if (rv) {
+              try {
+                const el = await loadMp4Element(rv.url);
+                el.play().catch(() => {});
+                perAyahMedia[idx] = { type: "video", el, url: rv.url, label: rv.label };
+              } catch {}
+            }
+          }
+        }
+        renderPerAyahDirector();
+        syncVideoPreviewLoop();
+        renderStaticPreview();
+        showToast("🎉 تم توزيع المشاهد تلقائياً بذكاء حسب الوضع المختار ✓");
+      } finally {
+        if (btn) btn.disabled = false;
+        renderPerAyahDirector();
+      }
+    });
+
+    document.getElementById("mediaSequenceSelect")?.addEventListener("change", () => {
+      renderPerAyahDirector();
+      syncVideoPreviewLoop();
+      renderStaticPreview();
+    });
+
+    document.getElementById("btnPrevPreviewAyah")?.addEventListener("click", () => {
+      if (!projectAyat.length) return;
+      wbwSelectedAyahIdx = (wbwSelectedAyahIdx - 1 + projectAyat.length) % projectAyat.length;
+      renderPerAyahDirector(); syncVideoPreviewLoop(); renderStaticPreview();
+    });
+    document.getElementById("btnNextPreviewAyah")?.addEventListener("click", () => {
+      if (!projectAyat.length) return;
+      wbwSelectedAyahIdx = (wbwSelectedAyahIdx + 1) % projectAyat.length;
+      renderPerAyahDirector(); syncVideoPreviewLoop(); renderStaticPreview();
+    });
 
     document.getElementById("btnClearPerAyahMedia")?.addEventListener("click", () => {
       Object.values(perAyahMedia).forEach((m) => { if (m && m.type === "video") { try { m.el.pause(); } catch {} } });
       perAyahMedia = {}; perAyahTrans = {};
-      renderPerAyahDirector(); syncVideoPreviewLoop();
+      renderPerAyahDirector(); syncVideoPreviewLoop(); renderStaticPreview();
       showToast("تم مسح التخصيص الفردي للآيات ✓");
     });
 
