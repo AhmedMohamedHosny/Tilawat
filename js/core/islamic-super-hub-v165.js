@@ -482,6 +482,7 @@
   let tjQIdx = 0, tjScore = 0, tjAnswered = -1;
 
   function renderTajweedTab() {
+    if (window.__TILAWAT_TAJWEED_ACADEMY_PRO__) return;
     const root = document.getElementById("tajweedAcademyRoot");
     if (!root) return;
     root.innerHTML = [
@@ -735,7 +736,7 @@
     const newTiles = [
       { key: "ruqyah", cat: "worship", ico: "🛡️", title: "الرقية الشرعية", sub: "آيات وأدعية + عدّاد" },
       { key: "zakah", cat: "worship", ico: "💰", title: "حاسبة الزكاة", sub: "المال والذهب والفطر" },
-      { key: "tajweed", cat: "quran", ico: "🎓", title: "أكاديمية التجويد", sub: "6 دروس + اختبار" },
+      { key: "tajweed", cat: "quran", ico: "🎓", title: "أكاديمية التجويد", sub: "12 وحدة + صوت الشيخ" },
       { key: "hijri", cat: "worship", ico: "📅", title: "التقويم والمواسم", sub: "الأيام البيض ورمضان" }
     ];
     newTiles.forEach((nt) => {
