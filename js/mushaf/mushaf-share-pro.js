@@ -158,7 +158,39 @@
     ctx.restore();
   }
 
-  function drawSurahHeaderBanner(ctx, x, y, w, h, surahName, th) {
+  let mspSurahFontReady = false;
+  async function ensureSurahNamesFontLoaded() {
+    if (mspSurahFontReady) return true;
+    try {
+      if (document.fonts && document.fonts.check("48px SurahNamesV1")) {
+        mspSurahFontReady = true;
+        return true;
+      }
+      const fontUrl = "https://verses.quran.foundation/fonts/quran/surah-names/v1/sura_names.woff2";
+      let fontRes = null;
+      if (window.isSecureContext && "caches" in window) {
+        try {
+          const cache = await caches.open("tilawat-mushaf-fonts-v1");
+          fontRes = await cache.match(fontUrl);
+          if (!fontRes) {
+            const fetched = await fetch(fontUrl);
+            if (fetched.ok) { cache.put(fontUrl, fetched.clone()); fontRes = fetched; }
+          }
+        } catch {}
+      }
+      const face = fontRes
+        ? new FontFace("SurahNamesV1", await fontRes.arrayBuffer())
+        : new FontFace("SurahNamesV1", "url(" + fontUrl + ")");
+      await Promise.race([face.load(), new Promise((_, rej) => setTimeout(() => rej(new Error("t")), 7000))]);
+      document.fonts.add(face);
+      mspSurahFontReady = true;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function drawSurahHeaderBanner(ctx, x, y, w, h, surahName, th, surahNum) {
     ctx.save();
     const bg = ctx.createLinearGradient(x, y, x + w, y);
     bg.addColorStop(0, th.bannerBg1);
@@ -197,33 +229,81 @@
     ctx.stroke();
 
     ctx.fillStyle = th.text;
-    ctx.font = "700 42px 'Amiri Quran', 'Amiri', serif";
-    ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.direction = "rtl";
-    ctx.fillText("سُورَةُ " + surahName, x + w / 2, cy + 2);
+    const hasSurahFont = mspSurahFontReady || (document.fonts && document.fonts.check("48px SurahNamesV1"));
+    if (hasSurahFont && surahNum) {
+      // خط أسماء السور الأصلي للمصحف الشريف (SurahNamesV1): "surah" يمين + "002" شمال
+      const sid = String(surahNum).padStart(3, "0");
+      ctx.font = "400 58px 'SurahNamesV1'";
+      ctx.direction = "ltr";
+      ctx.textAlign = "center";
+      const wWord = ctx.measureText("surah").width;
+      const wName = ctx.measureText(sid).width;
+      const gap = 10;
+      const tot = wWord + gap + wName;
+      const cxMid = x + w / 2;
+      ctx.fillText("surah", cxMid + tot / 2 - wWord / 2, cy + 3);
+      ctx.fillText(sid, cxMid - tot / 2 + wName / 2, cy + 3);
+    } else {
+      ctx.font = "700 42px 'Amiri Quran', 'Amiri', serif";
+      ctx.textAlign = "center";
+      ctx.direction = "rtl";
+      ctx.fillText("سُورَةُ " + surahName, x + w / 2, cy + 2);
+    }
     ctx.restore();
   }
 
+  // دائرة رقم الآية الأصلية بأسلوب مصحف المدينة المنورة (حلقة مزدوجة مزخرفة ببتلات ناعمة وتاج علوي وسفلي)
   function drawAyahMedallion(ctx, cx, cy, numStr, r, th) {
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.strokeStyle = th.numRing;
+    const R = r * 1.12;
+    const petals = 12;
+
+    // 1) الإكليل الخارجي الناعم ببتلات مقوّسة (Scalloped Rosette) بدون أي زوايا حادة
     ctx.fillStyle = th.bannerBg1;
-    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = th.bannerStroke;
+    ctx.lineWidth = 1.9;
     ctx.beginPath();
-    for (let i = 0; i < 16; i++) {
-      const ang = (i * Math.PI) / 8;
-      const rad = i % 2 === 0 ? r : r * 0.8;
-      if (i === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
-      else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+    for (let i = 0; i < petals; i++) {
+      const a0 = (i / petals) * Math.PI * 2 - Math.PI / 2;
+      const aMid = ((i + 0.5) / petals) * Math.PI * 2 - Math.PI / 2;
+      const a1 = ((i + 1) / petals) * Math.PI * 2 - Math.PI / 2;
+      const x0 = Math.cos(a0) * (R * 0.88), y0 = Math.sin(a0) * (R * 0.92);
+      const xC = Math.cos(aMid) * (R * 1.14), yC = Math.sin(aMid) * (R * 1.18);
+      const x1 = Math.cos(a1) * (R * 0.88), y1 = Math.sin(a1) * (R * 0.92);
+      if (i === 0) ctx.moveTo(x0, y0);
+      ctx.quadraticCurveTo(xC, yC, x1, y1);
     }
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = th.numCol;
-    ctx.font = "700 " + Math.round(r * 0.92) + "px 'IBM Plex Sans Arabic', 'Amiri', sans-serif";
+    // 2) تاج صغير علوي وسفلي مميز لمصحف المدينة المنورة
+    ctx.fillStyle = th.bannerStroke;
+    ctx.beginPath();
+    ctx.moveTo(0, -R * 1.24);
+    ctx.quadraticCurveTo(R * 0.2, -R * 1.04, 0, -R * 0.94);
+    ctx.quadraticCurveTo(-R * 0.2, -R * 1.04, 0, -R * 1.24);
+    ctx.moveTo(0, R * 1.24);
+    ctx.quadraticCurveTo(R * 0.2, R * 1.04, 0, R * 0.94);
+    ctx.quadraticCurveTo(-R * 0.2, R * 1.04, 0, R * 1.24);
+    ctx.fill();
+
+    // 3) الحلقة الدائرية الداخلية النظيفة
+    ctx.fillStyle = th.bg;
+    ctx.strokeStyle = th.numCol;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, R * 0.72, R * 0.76, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 4) رقم الآية بالأرقام العربية الشرقية بخط المصحف
+    const digitsLen = String(numStr || "").length;
+    const numSz = Math.round(R * (digitsLen >= 3 ? 0.66 : (digitsLen === 2 ? 0.82 : 0.94)));
+    ctx.fillStyle = th.text;
+    ctx.font = "700 " + numSz + "px 'Amiri', 'Amiri Quran', serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(numStr, 0, 1);
@@ -315,7 +395,7 @@
     const fontSz = [42, 50, 58][st.fontSizeIdx] || 50;
     const lineH = Math.round(fontSz * 2.02);
     const numR = Math.round(fontSz * 0.43);
-    const numSlotW = numR * 2 + 12;
+    const numSlotW = Math.round(numR * 2.55) + 14;
 
     const mCtx = canvas.getContext("2d");
     mCtx.font = "400 " + fontSz + "px 'Amiri Quran', 'Amiri', serif";
@@ -358,7 +438,7 @@
     ctx.strokeRect(18, 18, W - 36, H - 36);
     ctx.globalAlpha = 1;
 
-    drawSurahHeaderBanner(ctx, padX - 18, bannerTop, W - (padX - 18) * 2, bannerH, meta[1], th);
+    drawSurahHeaderBanner(ctx, padX - 18, bannerTop, W - (padX - 18) * 2, bannerH, meta[1], th, meta[0]);
 
     ctx.font = "400 " + fontSz + "px 'Amiri Quran', 'Amiri', serif";
     ctx.textBaseline = "middle";
@@ -543,7 +623,7 @@
   async function refreshAndRender() {
     st.loading = true;
     renderModal();
-    await ensureSurahLoaded(st.surah);
+    await Promise.all([ensureSurahLoaded(st.surah), ensureSurahNamesFontLoaded()]);
     if (st.tafsirEd !== "none") await ensureTafsirLoaded(st.surah, st.tafsirEd);
     st.loading = false;
     renderModal();

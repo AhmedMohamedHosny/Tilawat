@@ -725,10 +725,7 @@
           <div class="topbar-sub">قراء السور الكاملة + صوت من الاستوديو + مزامنة آية بآية وكلمة بكلمة</div>
         </div>
       </div>
-      <button type="button" class="export-header-btn" id="btnExportTop">
-        <span>🎬</span>
-        <span>تصدير MP4</span>
-      </button>
+
     </div>
   </header>
 
@@ -4810,7 +4807,7 @@ window.ReelsAddons?.drawPreviewOverlay(ctx, W, H, accent, opts.brand);
       const statusTxt = document.getElementById("exportStatusTxt");
       const pctTxt = document.getElementById("exportPctTxt");
 
-      btnTop.disabled = btnMain.disabled = true;
+      if (btnTop) btnTop.disabled = true; if (btnMain) btnMain.disabled = true;
       btnCancel?.classList.remove("hidden");
       progWrap.classList.remove("hidden");
 
@@ -5171,7 +5168,7 @@ window.ReelsAddons?.drawPreviewOverlay(ctx, W, H, accent, opts.brand);
         else { console.error(err); showToast("حدث خطأ أثناء التصدير، جرّب جودة الهاتف الآمنة (544p)."); }
       } finally {
         isExporting = false; cancelExportFlag = false;
-        btnTop.disabled = btnMain.disabled = false;
+        if (btnTop) btnTop.disabled = false; if (btnMain) btnMain.disabled = false;
         btnCancel?.classList.add("hidden");
         setTimeout(() => progWrap.classList.add("hidden"), 1500);
         syncVideoPreviewLoop();
@@ -5508,7 +5505,7 @@ document.getElementById("btnWaveSlowToggle")?.addEventListener("click", (e) => {
     });
 
     // أزرار التصدير
-    document.getElementById("btnExportTop").addEventListener("click", exportReelMp4);
+    document.getElementById("btnExportTop")?.addEventListener("click", exportReelMp4);
     document.getElementById("btnExportMain").addEventListener("click", exportReelMp4);
 
     // أزرار التصميم والصور

@@ -360,29 +360,60 @@
     if (prevB) { prevB.disabled = sNum <= 1; prevB.onclick = () => { if (sNum > 1) openSurahIdentityCard(sNum - 1); }; }
     if (nextB) { nextB.disabled = sNum >= 114; nextB.onclick = () => { if (sNum < 114) openSurahIdentityCard(sNum + 1); }; }
 
-    document.getElementById("m160SurahTitle").innerHTML = SVG.info + '<span>بطاقة سورة ' + esc(card.name || sNum) + '</span>';
+    document.getElementById("m160SurahTitle").innerHTML = SVG.info + '<span>موسوعة سورة ' + esc(card.name || sNum) + '</span>';
 
     const pcLbl = card.pc === 1 ? "صفحة واحدة" : (card.pc === 2 ? "صفحتان" : (card.pc + " صفحات"));
 
+    const sid3 = String(sNum).padStart(3, "0");
+    const hasSurahFontNow = document.documentElement.classList.contains("surah-font-ready") || (document.fonts && document.fonts.check("32px SurahNamesV1"));
+    const calligHtml = hasSurahFontNow
+      ? '<span class="surah-callig-name" style="font-size:38px !important;color:#f5db94;"><span>surah</span><span>' + sid3 + '</span></span>'
+      : '<span style="font-family:\'Amiri Quran\',\'Amiri\',serif;font-size:28px;font-weight:700;color:#f5db94;">سُورَةُ ' + esc(card.name) + '</span>';
+
+    const topicParts = String(card.k || "").split("•").map((x) => x.trim()).filter(Boolean);
+
     document.getElementById("m160SurahBody").innerHTML = [
-      '<div class="m160-pills">',
-      '  <span class="m160-pill">' + esc(card.t) + '</span>',
-      '  <span class="m160-pill green">' + card.a + ' آية</span>',
-      '  <span class="m160-pill">ترتيب المصحف: ' + sNum + '</span>',
-      '  <span class="m160-pill green">ترتيب النزول: ' + card.o + ' / 114</span>',
-      '  <span class="m160-pill blue">📖 صفحة ' + card.p + ' (' + pcLbl + ')</span>',
-      '  <span class="m160-pill blue">' + esc(card.j) + '</span>',
-      (card.saj ? '  <span class="m160-pill amber">۩ ' + esc(card.saj) + '</span>' : ''),
+      '<div style="padding:12px 14px;border-radius:16px;background:radial-gradient(circle at top,rgba(224,190,116,0.18),transparent 68%),rgba(255,255,255,0.035);border:1px solid rgba(224,190,116,0.34);text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;">',
+      '  <div>' + calligHtml + '</div>',
+      '  <div class="m160-pills" style="justify-content:center;">',
+      '    <span class="m160-pill">' + esc(card.t) + '</span>',
+      '    <span class="m160-pill green">' + card.a + ' آية</span>',
+      '    <span class="m160-pill">المصحف: ' + sNum + '</span>',
+      '    <span class="m160-pill green">النزول: ' + card.o + ' / 114</span>',
+      '    <span class="m160-pill blue">📖 ص ' + card.p + ' (' + pcLbl + ')</span>',
+      '    <span class="m160-pill blue">' + esc(card.j) + '</span>',
+      (card.grp ? '    <span class="m160-pill" style="background:rgba(192,132,252,0.14);border-color:rgba(192,132,252,0.4);color:#e9d5ff;">📚 ' + esc(card.grp) + '</span>' : ''),
+      (card.open ? '    <span class="m160-pill" style="background:rgba(245,158,11,0.14);border-color:rgba(245,158,11,0.4);color:#fde68a;">✦ المطلع: ' + esc(card.open) + '</span>' : ''),
+      (card.saj ? '    <span class="m160-pill amber">۩ ' + esc(card.saj) + '</span>' : ''),
+      '  </div>',
       '</div>',
 
       (card.alt
         ? '<div class="m160-card" style="border-right:3px solid #c084fc;"><span class="m160-lbl" style="color:#d8b4fe;">🌟 أسماؤها المشهورة</span><p class="m160-txt">' + esc(card.alt) + '</p></div>'
         : ''),
 
-      '<div class="m160-card" style="border-right:3px solid #eccd82;"><span class="m160-lbl">🎯 المحور الرئيسي ومقصد السورة</span><p class="m160-txt">' + esc(card.m) + '</p></div>',
-      '<div class="m160-card" style="border-right:3px solid #10b981;"><span class="m160-lbl" style="color:#6ee7b7;">📚 أبرز موضوعات السورة</span><p class="m160-txt">' + esc(card.k) + '</p></div>',
+      '<div class="m160-card" style="border-right:3px solid #eccd82;"><span class="m160-lbl">🎯 المحور الرئيسي ومقصد السورة</span><p class="m160-txt" style="font-weight:700;">' + esc(card.m) + '</p></div>',
+
+      (card.ka
+        ? '<div class="m160-card" style="border-right:3px solid #34d399;background:linear-gradient(155deg,rgba(16,185,129,0.12),rgba(255,255,255,0.03));"><span class="m160-lbl" style="color:#6ee7b7;">💎 الآية المحورية (مفتاح السورة)</span><p class="m160-txt" style="font-family:\'Amiri Quran\',\'Amiri\',serif;font-size:1.15rem;line-height:2;color:#f8f3e3;text-align:center;">' + esc(card.ka) + '</p></div>'
+        : ''),
+
+      '<div class="m160-card" style="border-right:3px solid #10b981;"><span class="m160-lbl" style="color:#6ee7b7;">🗺️ خريطة مقاطع السورة وأبرز موضوعاتها</span>' +
+        '<div style="display:flex;flex-direction:column;gap:5px;">' +
+        topicParts.map((tp, ti) => '<div style="font-size:12.6px;line-height:1.7;color:#eef2ee;display:flex;gap:6px;"><span style="color:#6ee7b7;font-weight:800;">' + (ti + 1) + '.</span><span>' + esc(tp) + '</span></div>').join("") +
+        '</div></div>',
+
       '<div class="m160-card" style="border-right:3px solid #f59e0b;"><span class="m160-lbl" style="color:#fcd34d;">🏷️ سبب التسمية</span><p class="m160-txt">' + esc(card.s) + '</p></div>',
       '<div class="m160-card" style="border-right:3px solid #34d399;"><span class="m160-lbl" style="color:#6ee7b7;">✨ ما صحّ في فضلها وقيمتها</span><p class="m160-txt">' + esc(card.v) + '</p></div>',
+
+      (card.lat
+        ? '<div class="m160-card" style="border-right:3px solid #a78bfa;"><span class="m160-lbl" style="color:#c4b5fd;">🌿 لطيفة قرآنية وبناء السورة</span><p class="m160-txt">' + esc(card.lat) + '</p></div>'
+        : ''),
+
+      (card.act
+        ? '<div class="m160-card" style="border-right:3px solid #fb7185;"><span class="m160-lbl" style="color:#fda4af;">🧭 الأثر العملي (كيف نعيش بالسورة؟)</span><p class="m160-txt">' + esc(card.act) + '</p></div>'
+        : ''),
+
       '<div class="m160-card" style="border-right:3px solid #38bdf8;"><span class="m160-lbl" style="color:#7dd3fc;">🔗 مناسبة ارتباطها بالسورة التي قبلها</span><p class="m160-txt">' + esc(card.c) + '</p></div>',
 
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">',
@@ -397,16 +428,19 @@
     };
     document.getElementById("m160CopySurahBtn").onclick = () => {
       const txt = [
-        "📖 بطاقة سورة " + card.name + " (" + card.t + " • " + card.a + " آية • ترتيب النزول " + card.o + ")",
+        "📖 بطاقة سورة " + card.name + " (" + card.t + " • " + card.a + " آية • " + (card.grp || "") + " • ترتيب النزول " + card.o + ")",
         card.alt ? ("🌟 أسماؤها: " + card.alt) : "",
         "🎯 المحور الرئيسي: " + card.m,
-        "📚 أبرز الموضوعات: " + card.k,
+        card.ka ? ("💎 الآية المحورية: " + card.ka) : "",
+        "🗺️ الموضوعات: " + card.k,
         "🏷️ سبب التسمية: " + card.s,
         "✨ فضلها: " + card.v,
+        card.lat ? ("🌿 لطيفة قرآنية: " + card.lat) : "",
+        card.act ? ("🧭 الأثر العملي: " + card.act) : "",
         "🔗 الارتباط بما قبلها: " + card.c,
         "— منصة تلاوات"
       ].filter(Boolean).join("\n");
-      navigator.clipboard?.writeText(txt).then(() => notify("✅ تم نسخ بطاقة سورة " + card.name + " ✓")).catch(() => {});
+      navigator.clipboard?.writeText(txt).then(() => notify("✅ تم نسخ البطاقة الموسّعة لسورة " + card.name + " ✓")).catch(() => {});
     };
 
     document.getElementById("m160SurahBg").classList.remove("hidden");
@@ -534,6 +568,13 @@
       if (!sp) { sp = document.createElement("span"); testLink.appendChild(sp); }
       sp.textContent = "اختبار حفظ";
     }
+
+    // تثبيت زر «المزيد» دائماً كآخر تبويب خالص في الشريط (أقصى اليسار طبيعياً)
+    const moreBtnLast = document.getElementById("proMoreMenuBtn");
+    if (moreBtnLast && moreBtnLast.parentElement === strip) {
+      moreBtnLast.style.order = "999";
+      strip.appendChild(moreBtnLast);
+    }
   }
 
   // ==================== 8. ترقية نافذة «أدوات التلاوة والحفظ» (المزيد) ====================
@@ -586,17 +627,20 @@
     const scroll = document.querySelector("#proToolsDrawerModal .sheet-scroll");
     if (!scroll || document.getElementById("m160DrawerUpgradeBlock")) return;
 
+    // تنظيف العناصر المهجورة أو المكررة داخل قائمة «المزيد» (v170)
+    document.getElementById("drawerShadowItem")?.remove();
+
     const block = document.createElement("div");
     block.id = "m160DrawerUpgradeBlock";
-    block.style.cssText = "display:flex;flex-direction:column;gap:9px;";
+    block.style.cssText = "display:flex;flex-direction:column;gap:8px;";
     block.innerHTML = [
-      '<div class="m160-drawer-sec-title"><span>🌿 أدوات القراءة والراحة والمظهر</span><span style="font-size:10.5px;color:#a7c4b8;">مزايا سريعة بدون مغادرة الصفحة</span></div>',
+      '<div class="m160-drawer-sec-title"><span>🌿 أدوات القراءة والراحة</span></div>',
 
-      '<!-- 1. مؤقت إيقاف التلاوة (Sleep Timer) -->',
+      '<!-- 1. مؤقت إيقاف التلاوة -->',
       '<div class="m160-drawer-box">',
       '  <div style="display:flex;align-items:center;justify-content:space-between;">',
-      '    <span style="font-size:13px;font-weight:800;color:#f5d88f;">⏰ مؤقت إيقاف التلاوة تلقائياً</span>',
-      '    <span id="m160SleepStatusLbl" style="font-size:11.5px;font-weight:800;color:var(--ui-muted);">غير مفعّل</span>',
+      '    <span style="font-size:12.8px;font-weight:800;color:#f5d88f;">⏰ مؤقت النوم الصوتي</span>',
+      '    <span id="m160SleepStatusLbl" style="font-size:11px;font-weight:800;color:var(--ui-muted);">غير مفعّل</span>',
       '  </div>',
       '  <div class="m160-mini-grid">',
       '    <button type="button" class="m160-mini-chip" data-m160-sleep="15">15 د</button>',
@@ -610,74 +654,43 @@
       '<!-- 2. متابع الورد اليومي -->',
       '<div class="m160-drawer-box">',
       '  <div style="display:flex;align-items:center;justify-content:space-between;">',
-      '    <span style="font-size:13px;font-weight:800;color:#6ee7b7;">🎯 متابع الورد اليومي</span>',
-      '    <span id="m160WirdTxt" style="font-size:12px;font-weight:800;color:#f5d88f;">0 / 10 صفحة اليوم</span>',
+      '    <span style="font-size:12.8px;font-weight:800;color:#6ee7b7;">🎯 وردك اليومي</span>',
+      '    <span id="m160WirdTxt" style="font-size:11.5px;font-weight:800;color:#f5d88f;">0 / 10 صفحة اليوم</span>',
       '  </div>',
       '  <div class="m160-wird-bar"><div class="m160-wird-fill" id="m160WirdFill" style="width:0%;"></div></div>',
-      '  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">',
+      '  <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">',
       '    <span style="font-size:11px;color:var(--ui-muted);">الهدف:</span>',
-      '    <button type="button" class="m160-mini-chip" data-m160-wgoal="5" style="min-width:48px;padding:5px;">5 ص</button>',
-      '    <button type="button" class="m160-mini-chip" data-m160-wgoal="10" style="min-width:48px;padding:5px;">10 ص</button>',
-      '    <button type="button" class="m160-mini-chip" data-m160-wgoal="20" style="min-width:48px;padding:5px;">جزء</button>',
-      '    <button type="button" class="m160-mini-chip" data-m160-wgoal="40" style="min-width:48px;padding:5px;">جزآن</button>',
+      '    <button type="button" class="m160-mini-chip" data-m160-wgoal="5" style="min-width:46px;padding:4px;">5 ص</button>',
+      '    <button type="button" class="m160-mini-chip" data-m160-wgoal="10" style="min-width:46px;padding:4px;">10 ص</button>',
+      '    <button type="button" class="m160-mini-chip" data-m160-wgoal="20" style="min-width:46px;padding:4px;">جزء</button>',
+      '    <button type="button" class="m160-mini-chip" data-m160-wgoal="40" style="min-width:46px;padding:4px;">جزآن</button>',
       '  </div>',
       '</div>',
 
-      '<!-- 3. حجم خط المصحف + ألوان الورق السريعة -->',
-      '<div class="m160-drawer-box">',
-      '  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">',
-      '    <span style="font-size:13px;font-weight:800;color:#f5d88f;">🔤 حجم خط المصحف السريع</span>',
-      '    <div style="display:flex;align-items:center;gap:6px;">',
-      '      <button type="button" class="m160-btn" id="m160FontDownBtn" style="padding:5px 11px;">A−</button>',
-      '      <span id="m160ScaleLbl" style="font-size:12px;font-weight:900;min-width:38px;text-align:center;">100%</span>',
-      '      <button type="button" class="m160-btn" id="m160FontUpBtn" style="padding:5px 11px;">A+</button>',
-      '    </div>',
-      '  </div>',
-      '  <div class="m160-mini-grid">',
-      '    <button type="button" class="m160-mini-chip" data-m160-qtheme="cream">📜 عاجي</button>',
-      '    <button type="button" class="m160-mini-chip" data-m160-qtheme="beige">🤎 مخطوطة</button>',
-      '    <button type="button" class="m160-mini-chip" data-m160-qtheme="night">🌙 زمردي</button>',
-      '    <button type="button" class="m160-mini-chip" data-m160-qtheme="midnight">🌌 كحلي</button>',
-      '    <button type="button" class="m160-mini-chip" data-m160-qtheme="amoled">🖤 أسود</button>',
-      '  </div>',
-      '</div>',
-
-      '<!-- 4. إبقاء الشاشة مضيئة -->',
+      '<!-- 3. إبقاء الشاشة مضيئة + التمرير التلقائي + دليل علامات الوقف -->',
       '<button type="button" class="pro-drawer-item" id="m160AwakeItem">',
       '  <div class="pro-drawer-icon">☀️</div>',
       '  <div class="pro-drawer-text">',
-      '    <span class="pro-drawer-title">إبقاء الشاشة مضيئة أثناء القراءة</span>',
-      '    <span class="pro-drawer-sub">يمنع انطفاء شاشة الهاتف تلقائياً طوال تلاوتك للقرآن</span>',
+      '    <span class="pro-drawer-title">إبقاء الشاشة مضيئة</span>',
+      '    <span class="pro-drawer-sub">يمنع انطفاء الشاشة أثناء القراءة</span>',
       '  </div>',
       '  <span class="pro-drawer-pill" id="m160AwakePill">تشغيل ◀</span>',
       '</button>',
 
-      '<!-- 5. التمرير التلقائي -->',
       '<button type="button" class="pro-drawer-item" id="m160AutoScrollItem">',
       '  <div class="pro-drawer-icon">📜</div>',
       '  <div class="pro-drawer-text">',
       '    <span class="pro-drawer-title">التمرير التلقائي للصفحات</span>',
-      '    <span class="pro-drawer-sub">تشغيل شريط القراءة الانسيابية مع التحكم بالسرعة</span>',
+      '    <span class="pro-drawer-sub">قراءة انسيابية مع التحكم بالسرعة</span>',
       '  </div>',
       '  <span class="pro-drawer-pill">فتح ◀</span>',
       '</button>',
 
-      '<!-- 6. بطاقة السورة الحالية -->',
-      '<button type="button" class="pro-drawer-item" id="m160DrawerSurahCardItem">',
-      '  <div class="pro-drawer-icon">ℹ️</div>',
-      '  <div class="pro-drawer-text">',
-      '    <span class="pro-drawer-title">بطاقة السورة الحالية (114 سورة)</span>',
-      '    <span class="pro-drawer-sub">المحور الرئيسي • أبرز الموضوعات • سبب التسمية • الفضل • الارتباط</span>',
-      '  </div>',
-      '  <span class="pro-drawer-pill">عرض ◀</span>',
-      '</button>',
-
-      '<!-- 7. دليل علامات الوقف -->',
       '<button type="button" class="pro-drawer-item" id="m160WaqfGuideItem">',
       '  <div class="pro-drawer-icon">🔖</div>',
       '  <div class="pro-drawer-text">',
-      '    <span class="pro-drawer-title">دليل علامات الوقف والابتداء (8 علامات)</span>',
-      '    <span class="pro-drawer-sub">شرح مبسّط لعلامات (مـ، لا، ج، صلى، قلى، تعانق الوقف، السكتة، السجدة)</span>',
+      '    <span class="pro-drawer-title">دليل علامات الوقف (8 علامات)</span>',
+      '    <span class="pro-drawer-sub">معاني علامات المصحف: مـ، لا، ج، صلى، قلى، ۛ ۛ، س، ۩</span>',
       '  </div>',
       '  <span class="pro-drawer-pill">دليل ◀</span>',
       '</button>'
@@ -703,33 +716,10 @@
       };
     });
 
-    document.getElementById("m160FontDownBtn")?.addEventListener("click", () => {
-      const cur = Number(localStorage.getItem("tilawat_mushaf_scale") || 1);
-      if (typeof window.applyMushafFontScale === "function") window.applyMushafFontScale(Math.max(0.82, Number((cur - 0.06).toFixed(2))));
-      refreshDrawerUpgradesUI();
-    });
-    document.getElementById("m160FontUpBtn")?.addEventListener("click", () => {
-      const cur = Number(localStorage.getItem("tilawat_mushaf_scale") || 1);
-      if (typeof window.applyMushafFontScale === "function") window.applyMushafFontScale(Math.min(1.2, Number((cur + 0.06).toFixed(2))));
-      refreshDrawerUpgradesUI();
-    });
-
-    block.querySelectorAll("[data-m160-qtheme]").forEach((b) => {
-      b.onclick = () => {
-        if (typeof window.applyMushafThemeById === "function") window.applyMushafThemeById(b.dataset.m160Qtheme);
-        ensureClearLabelsOnToolbar();
-        refreshDrawerUpgradesUI();
-      };
-    });
-
     document.getElementById("m160AwakeItem")?.addEventListener("click", toggleKeepAwake);
     document.getElementById("m160AutoScrollItem")?.addEventListener("click", () => {
       document.getElementById("proToolsDrawerModal")?.classList.add("hidden");
       document.getElementById("toggleAutoScrollBtn")?.click();
-    });
-    document.getElementById("m160DrawerSurahCardItem")?.addEventListener("click", () => {
-      document.getElementById("proToolsDrawerModal")?.classList.add("hidden");
-      openSurahIdentityCard(detectCurrentSurahNum());
     });
     document.getElementById("m160WaqfGuideItem")?.addEventListener("click", () => {
       document.getElementById("proToolsDrawerModal")?.classList.add("hidden");

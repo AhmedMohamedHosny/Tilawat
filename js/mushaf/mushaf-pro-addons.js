@@ -31,6 +31,7 @@
 
     /* زر الثلاث شرط النظيف في الشريط العلوي */
     .pro-menu-chip {
+      order: 999 !important;
       position: relative;
       width: auto !important;
       max-width: none !important;
@@ -2181,15 +2182,7 @@
             <span class="pro-drawer-pill" id="drawerTeacherPill">بدء ◀</span>
           </button>
 
-          <!-- 3. وضع المحاكاة Shadowing -->
-          <button type="button" class="pro-drawer-item" id="drawerShadowItem">
-            <div class="pro-drawer-icon">🎙️</div>
-            <div class="pro-drawer-text">
-              <span class="pro-drawer-title">وضع المحاكاة (سجّل وقارن بالشيخ)</span>
-              <span class="pro-drawer-sub">سجّل تلاوتك بالمايكروفون واستمع لها مباشرة بعد صوت الشيخ</span>
-            </div>
-            <span class="pro-drawer-pill">فتح ◀</span>
-          </button>
+          <!-- تم إزالة وضع المحاكاة من قائمة المزيد لتنظيفها (v170) -->
 
           <!-- 4. التحكم في سرعة التلاوة -->
           <div class="pro-speed-box">
