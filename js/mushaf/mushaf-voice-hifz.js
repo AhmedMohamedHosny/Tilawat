@@ -3653,8 +3653,10 @@
     }
   });
 
-  // حقن زر «🎙️ ابدأ التسميع الصوتي من هذه الآية» في قائمة الضغط المطوّل على الآية
+  // تم إلغاء زر «ابدأ التسميع الصوتي من هذه الآية» من قائمة الضغط المطوّل بناءً على طلب v169
   function mountStartVoiceFromAyahBtn() {
+    document.getElementById("actStartVoiceFromAyahBtn")?.remove();
+    return;
     const actionScroll = document.querySelector("#ayahActionModal .sheet-scroll");
     if (!actionScroll || document.getElementById("actStartVoiceFromAyahBtn")) return;
     const btn = document.createElement("button");

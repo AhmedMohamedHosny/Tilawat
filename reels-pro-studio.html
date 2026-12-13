@@ -855,7 +855,7 @@
             </div>
             <div class="field">
               <label>اسم القارئ الظاهر على الفيديو:</label>
-              <input type="text" id="reciterDisplayName" class="inp" value="الشيخ محمد عبادة" placeholder="اكتب اسم القارئ..." />
+              <input type="text" id="reciterDisplayName" class="inp" value="الشيخ محمد صديق المنشاوي" placeholder="اكتب اسم القارئ..." />
             </div>
           </div>
 
@@ -6338,8 +6338,10 @@ document.getElementById("btnWaveSlowToggle")?.addEventListener("click", (e) => {
 
       surahSel.value = String(s);
       populateAyahDropdowns(s, a1, a2);
-if (rec && FULL_RECITERS[rec]) {
+      if (rec && FULL_RECITERS[rec]) {
         audioSourceSel.value = rec;
+      } else {
+        audioSourceSel.value = "minsh";
       }
       const initRec = FULL_RECITERS[audioSourceSel.value];
       if (initRec) {

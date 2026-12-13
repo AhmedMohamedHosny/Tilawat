@@ -2071,9 +2071,9 @@
   // إزالة أي شريط إضافي أسفل مشغل الصوت إن وُجد للحفاظ على نظافة الشاشة
   document.getElementById("proAudioChips")?.remove();
 
-  // ج) زر المحاكاة داخل قائمة خيارات الآية (#ayahActionModal)
-  const actionScroll = document.querySelector("#ayahActionModal .sheet-scroll");
-  if (actionScroll && !document.getElementById("actShadowingBtn")) {
+  // ج) تم إلغاء زر «وضع المحاكاة» من قائمة الضغط المطوّل على الآية (v169)
+  document.getElementById("actShadowingBtn")?.remove();
+  if (false) {
     const sBtn = document.createElement("button");
     sBtn.className = "sheet-action-btn";
     sBtn.id = "actShadowingBtn";

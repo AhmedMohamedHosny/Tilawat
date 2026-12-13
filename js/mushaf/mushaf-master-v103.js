@@ -768,25 +768,7 @@
         slider.querySelectorAll(".mushaf-page").forEach(decoratePage);
       }).observe(slider, { childList: true, subtree: true });
 
-      let downX = 0, downY = 0, downTime = 0;
-      slider.addEventListener("pointerdown", (e) => {
-        downX = e.clientX; downY = e.clientY; downTime = Date.now();
-        const pauseWord = e.target.closest(".qcf-word.is-pause-mark");
-        if (pauseWord) {
-          const entry = detectWaqfEntry(pauseWord);
-          if (entry) { e.stopPropagation(); openWaqfCard(entry, false); }
-        }
-      }, true);
-
-      slider.addEventListener("pointerup", (e) => {
-        const dt = Date.now() - downTime;
-        if (dt > 340 || Math.hypot(e.clientX - downX, e.clientY - downY) > 14) return;
-        const wEl = e.target.closest(".qcf-word");
-        if (wEl && !wEl.classList.contains("is-pause-mark")) {
-          const entry = detectWaqfEntry(wEl);
-          if (entry) openWaqfCard(entry, false);
-        }
-      });
+      // تم إلغاء فتح نافذة علامات الوقف عند لمس الكلمات (v169) حتى لا تزعج القارئ؛ ودليل علامات الوقف متاح فقط من قائمة «المزيد».
     }
 
     // تتبع الصفحة الحالية للورد اليومي
