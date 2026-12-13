@@ -99,6 +99,10 @@
     mahmoud_qazzaz: {
       archiveIds: ["way_Mah5"],
       exclude: []
+    },
+    ahmed_abdelrazek_nasr: {
+      archiveIds: ["20240312_20240312_1800"],
+      exclude: []
     }
   };
 

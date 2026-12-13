@@ -448,7 +448,7 @@ server: "",
   {"id":"mohamed_tarek","name":"القارئ محمد طارق","short":"محمد طارق","style":"تلاوة شبابية خاشعة","school":"مصرية","country":"مصر","isYouth":true,"avatar":"","initials":"مط","bio":"قارئ مصري شاب بنبرة ناعمة هادئة ومؤثرة محبوبة جداً بين الشباب.","server":"","apiMatch":["محمد طارق"],"archiveQuery":"القارئ محمد طارق قرآن"},
   {"id":"mohamed_hisham","name":"القارئ محمد هشام","short":"محمد هشام","style":"تلاوة شبابية ندية","school":"مصرية","country":"مصر","isYouth":true,"avatar":"","initials":"مه","bio":"صوت مصري شاب نقي وخاشع من الكنوز الشبابية الهادئة التي تريح القلوب.","server":"","apiMatch":["محمد هشام"],"archiveQuery":"القارئ محمد هشام قرآن"},
   {"id":"mamdouh_amer","name":"القارئ ممدوح عامر","short":"ممدوح عامر","style":"تلاوة مصرية شجية","school":"مصرية","country":"مصر","isYouth":true,"avatar":"","initials":"مع","bio":"صوت مصري شجي جداً ومتمكن من النغمة المصرية الأصيلة والأداء الخاشع.","server":"","apiMatch":["ممدوح عامر"],"archiveQuery":"الشيخ ممدوح عامر قرآن"},
-  {"id":"ahmed_abdelrazek_nasr","name":"الشيخ أحمد عبد الرازق نصر","short":"أحمد عبد الرازق نصر","style":"المصحف المرتل","school":"مصرية","country":"مصر","isYouth":true,"avatar":"","initials":"أن","bio":"قارئ مصري متقن وصاحب صوت خاشع عذب، إمام مسجد النور بالشارقة، يتميز بأداء روحاني مؤثر برواية حفص عن عاصم.","server":"","apiMatch":["أحمد عبد الرازق نصر","احمد عبدالرازق نصر","أحمد عبدالرازق نصر","أحمد نصر"]},
+  {"id":"ahmed_abdelrazek_nasr","name":"الشيخ أحمد عبد الرازق نصر","short":"أحمد عبد الرازق نصر","style":"سور وتلاوات خاشعة","school":"مصرية","country":"مصر","isYouth":true,"avatar":"","initials":"أن","bio":"قارئ مصري متقن وصاحب صوت خاشع عذب، إمام مسجد النور بالشارقة، يتميز بأداء روحاني مؤثر برواية حفص عن عاصم.","server":"","apiMatch":["أحمد عبد الرازق نصر","احمد عبدالرازق نصر","أحمد عبدالرازق نصر","أحمد نصر"]},
   {"id":"omar_diaa","name":"القارئ عمر بن ضياء الدين","short":"عمر بن ضياء الدين","style":"تلاوة شبابية خاشعة","school":"مصرية","country":"مصر","isYouth":true,"avatar":"","initials":"عض","bio":"قارئ مصري شاب اشتهر بصوته النديّ العذب وأدائه الخاشع الهادئ الذي يلامس القلوب.","server":""},
   {"id":"omar_hisham","name":"القارئ عمر هشام العربي","short":"عمر هشام العربي","style":"تلاوة شبابية هادئة","school":"مصرية","country":"مصر","isYouth":true,"avatar":"","initials":"عه","bio":"قارئ مصري شاب ذو شهرة واسعة بتلاواته الهادئة المريحة للقلب وصوته الصافي في السور والتلاوات الخاشعة.","server":""},
   {"id":"ahmed_khedr","name":"القارئ أحمد خضر","short":"أحمد خضر","style":"تلاوة شبابية ندية","school":"مصرية","country":"مصر","isYouth":true,"avatar":"","initials":"أخ","bio":"قارئ مصري شاب يتميز بنبرة هادئة شجية وتلاوات مؤثرة محبوبة بين الشباب.","server":""},
@@ -1303,8 +1303,9 @@ function applyTheme(mode) {
 applyTheme(localStorage.getItem("site_theme") || "auto");
 
 // ================= 2. NAVIGATION TABS =================
-document.querySelectorAll(".nav-btn").forEach((btn) => {
+document.querySelectorAll(".nav-btn[data-tab]").forEach((btn) => {
   btn.addEventListener("click", () => {
+    if (!btn.dataset.tab) return;
     switchTab(btn.dataset.tab);
     if (btn.dataset.tab === "home") renderHomePage();
   });
@@ -2534,7 +2535,7 @@ function closeReelsViewer() {
   document.body.style.overflow = "";
   const backTab = window._lastNonReelsTab || "home";
   document.querySelectorAll(".nav-btn, .bottom-nav-item").forEach((b) => {
-    b.classList.toggle("active", b.dataset.tab === backTab);
+    b.classList.toggle("active", Boolean(b.dataset.tab) && b.dataset.tab === backTab);
   });
 }
 
@@ -3085,6 +3086,7 @@ return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 // ================= 9. RECITERS DIRECTORY & PROFILE =================
 function switchTab(tabName, subTab = null) {
+  if (!tabName) return;
   // تحويل الأقسام القديمة إلى تبويباتها الفرعية داخل مكتبتي تلقائياً
   const legacyToLibrarySubtabs = {
     favorites: "favorites",
@@ -3106,14 +3108,14 @@ if (tabName === "radio" || tabName === "prayer" || tabName === "qibla" || tabNam
     targetTab = "islamic";
     targetSubTab = tabName;
   }
-  // تحديث أزرار الهيدر
+  // تحديث أزرار الهيدر (فقط أزرار التبويبات التي لها data-tab حتى لا تتلوّن الروابط الخارجية!)
   document.querySelectorAll(".nav-btn").forEach((b) => {
-    b.classList.toggle("active", b.dataset.tab === targetTab);
+    b.classList.toggle("active", Boolean(b.dataset.tab) && b.dataset.tab === targetTab);
   });
 
   // تحديث أزرار الشريط السفلي للهواتف
   document.querySelectorAll(".bottom-nav-item").forEach((b) => {
-    b.classList.toggle("active", b.dataset.tab === targetTab);
+    b.classList.toggle("active", Boolean(b.dataset.tab) && b.dataset.tab === targetTab);
   });
 
 // فتح الريلز مباشرة بملء الشاشة بدون إظهار شاشة الكروت الخلفية
@@ -3154,8 +3156,9 @@ document.querySelectorAll(".lib-sub-btn").forEach((btn) => {
 });
 
 // تفعيل أزرار الشريط السفلي للموبايل
-document.querySelectorAll(".bottom-nav-item").forEach((btn) => {
+document.querySelectorAll(".bottom-nav-item[data-tab]").forEach((btn) => {
   btn.addEventListener("click", () => {
+    if (!btn.dataset.tab) return;
     switchTab(btn.dataset.tab);
     if (btn.dataset.tab === "home") renderHomePage();
   });

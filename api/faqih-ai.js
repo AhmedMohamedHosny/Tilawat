@@ -351,9 +351,11 @@ function getGeminiKey() {
 
 function scoreGeminiModel(id) {
   const s = id.toLowerCase();
-  if (/embed|imagen|veo|tts|audio|live|aqa|robotics|computer-use|deep-research|learnlm|nano|bison/.test(s)) return -100;
+  if (/embed|imagen|image|veo|tts|audio|live|aqa|robotics|computer-use|deep-research|learnlm|nano|bison/.test(s)) return -100;
   let sc = 10;
-  if (s.includes("gemini-3.5")) sc += 95;
+  if (s.includes("gemini-3.7")) sc += 98;
+  else if (s.includes("gemini-3.6")) sc += 96;
+  else if (s.includes("gemini-3.5")) sc += 95;
   else if (s.includes("gemini-3")) sc += 90;
   else if (s.includes("gemini-2.5")) sc += 80;
   else if (s.includes("gemini-flash-latest")) sc += 78;
