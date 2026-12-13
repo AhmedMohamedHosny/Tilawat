@@ -161,6 +161,7 @@
 
 /* شريط الكبسولات في الصف الثاني — سحب أفقي ناعم بدون أي قص للأطراف */
     /* شريط أدوات المصحف — أيقونات واضحة فقط مع التفاف تلقائي لإظهار كل الأدوات */
+    /* شريط أدوات المصحف المنظّم v167 — كبسولات واضحة هادئة عند الإيقاف وتضيء بوضوح عند التفعيل فقط */
     .header-tools-strip {
       width: 100%;
       display: flex;
@@ -169,62 +170,73 @@
       justify-content: center;
       gap: 6px;
       overflow: visible;
-      padding: 4px 6px 2px;
+      padding: 5px 6px 3px;
     }
 
     .header-chip-btn {
       flex: 0 0 auto;
-      width: 34px;
-      height: 34px;
+      width: auto;
+      min-width: 0;
+      height: 32px;
+      padding: 0 11px;
       border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(255, 255, 255, 0.06);
-      color: var(--ui-text);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      background: rgba(255, 255, 255, 0.055);
+      color: rgba(244, 239, 227, 0.84);
       font-family: inherit;
-      font-size: 14px;
+      font-size: 11.5px;
       font-weight: 700;
+      white-space: nowrap;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 0;
-      padding: 0;
+      gap: 5px;
       position: relative;
-      transition: all 0.16s ease;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
     }
     .header-tools-strip .header-chip-btn > span:not(.pro-menu-dot) {
       display: inline-block;
+      line-height: 1;
     }
 
     .header-chip-btn svg {
-      width: 16px;
-      height: 16px;
-      color: var(--gold);
+      width: 14px;
+      height: 14px;
+      color: rgba(224, 190, 116, 0.72);
       flex-shrink: 0;
     }
 
     .header-chip-btn:hover {
-      background: rgba(224, 190, 116, 0.18);
-      border-color: var(--gold);
-      color: var(--gold);
-      transform: translateY(-1px);
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(224, 190, 116, 0.45);
+      color: #fff;
     }
+    .header-chip-btn:active { transform: scale(0.96); }
 
-    .header-chip-btn.wbw-on {
+    .header-tools-strip .header-chip-btn.wbw-on {
       background: linear-gradient(135deg, #10b981, #047857) !important;
       border-color: #34d399 !important;
       color: #fff !important;
-      box-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.48) !important;
     }
-    .header-chip-btn.wbw-on svg { color: #fff; }
+    .header-tools-strip .header-chip-btn.wbw-on svg { color: #fff !important; }
 
-    .header-chip-btn.hifz-on {
+    .header-tools-strip .header-chip-btn.hifz-on {
       background: linear-gradient(135deg, #eccd82, #c19442) !important;
-      border-color: transparent !important;
+      border-color: #fde68a !important;
       color: #081913 !important;
-      box-shadow: 0 0 10px rgba(224, 190, 116, 0.4);
+      box-shadow: 0 0 12px rgba(224, 190, 116, 0.48) !important;
     }
-    .header-chip-btn.hifz-on svg { color: #081913; }
+    .header-tools-strip .header-chip-btn.hifz-on svg { color: #081913 !important; }
+
+    .header-tools-strip .header-chip-btn.night-on {
+      background: linear-gradient(135deg, #334155, #1e293b) !important;
+      border-color: #f5d782 !important;
+      color: #f5d782 !important;
+      box-shadow: 0 0 10px rgba(245, 215, 130, 0.34) !important;
+    }
+    .header-tools-strip .header-chip-btn.night-on svg { color: #f5d782 !important; }
 
     .ctrl-round-btn {
       width: 38px;
@@ -4000,7 +4012,11 @@ try {
       localStorage.setItem("tilawat_mushaf_theme", t.id);
 
       const isDarkPaper = ["night", "midnight", "amoled"].includes(t.id);
-      document.getElementById("quickNightBtn").innerHTML = (isDarkPaper ? SVG_SUN : SVG_MOON) + `<span>${isDarkPaper ? "نهاري" : "ليلي"}</span>`;
+      const qnBtn = document.getElementById("quickNightBtn");
+      if (qnBtn) {
+        qnBtn.innerHTML = (isDarkPaper ? SVG_SUN : SVG_MOON) + `<span>${isDarkPaper ? "ليلي ✓" : "ليلي"}</span>`;
+        qnBtn.classList.toggle("night-on", isDarkPaper);
+      }
     }
 
     window.applyMushafThemeById = applyMushafThemeById;

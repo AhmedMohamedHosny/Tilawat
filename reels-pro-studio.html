@@ -117,16 +117,23 @@
 
     /* ================= MAIN WORKSPACE LAYOUT ================= */
     .workspace {
-      max-width: 1240px;
+      max-width: 1280px;
       margin: 0 auto;
-      padding: 14px 12px calc(30px + env(safe-area-inset-bottom, 0px));
+      padding: 14px 14px calc(36px + env(safe-area-inset-bottom, 0px));
       display: grid;
-      grid-template-columns: 360px 1fr;
-      gap: 14px;
+      grid-template-columns: 375px minmax(0, 1fr);
+      gap: 16px;
       align-items: start;
     }
+    .workspace > * { min-width: 0; }
+    .controls-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
     @media (max-width: 920px) {
-      .workspace { grid-template-columns: 1fr; }
+      .workspace { grid-template-columns: minmax(0, 1fr); gap: 12px; }
     }
 
     /* ================= PREVIEW COLUMN ================= */
@@ -186,30 +193,47 @@
 
 /* ================= UNIFIED SINGLE-PAGE CONTROLS ================= */
     .quick-nav-bar {
+      position: sticky;
+      top: 72px;
+      z-index: 20;
       display: flex;
       gap: 6px;
-      overflow-x: auto;
-      scrollbar-width: none;
-      padding: 4px;
-      background: rgba(0,0,0,0.34);
-      border-radius: 14px;
-      border: 1px solid rgba(255,255,255,0.08);
+      flex-wrap: wrap;
+      padding: 6px;
+      background: rgba(6, 20, 15, 0.92);
+      backdrop-filter: blur(12px);
+      border-radius: 16px;
+      border: 1px solid rgba(224, 190, 116, 0.28);
+      box-shadow: 0 10px 26px rgba(0,0,0,0.34);
     }
-    .quick-nav-bar::-webkit-scrollbar { display: none; }
+    @media (max-width: 920px) {
+      .quick-nav-bar { position: static; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+      .quick-nav-bar::-webkit-scrollbar { display: none; }
+    }
     .quick-nav-chip {
-      flex-shrink: 0;
+      flex: 1 1 auto;
+      text-align: center;
       border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 999px;
-      padding: 6px 12px;
+      border-radius: 11px;
+      padding: 8px 11px;
       background: rgba(255,255,255,0.05);
-      color: var(--text);
+      color: rgba(244, 239, 227, 0.85);
       font-family: inherit;
-      font-size: 11.5px;
-      font-weight: 700;
+      font-size: 11.8px;
+      font-weight: 800;
       cursor: pointer;
       text-decoration: none;
+      white-space: nowrap;
+      transition: all 0.16s ease;
     }
-    .quick-nav-chip:hover { border-color: var(--gold); color: var(--gold); }
+    .quick-nav-chip:hover { border-color: rgba(224, 190, 116, 0.55); color: #fff; background: rgba(255,255,255,0.09); }
+    .quick-nav-chip.active {
+      background: linear-gradient(135deg, #eccd82, #b88b3a);
+      color: #061b14;
+      border-color: transparent;
+      box-shadow: 0 4px 14px rgba(212, 175, 100, 0.34);
+    }
+    .controls-col .acc-card.studio-tab-hidden { display: none !important; }
 
     .acc-card {
       background: var(--panel);
@@ -769,13 +793,15 @@
       </div>
     </section>
 
-<!-- شريط تنقل سريع داخل نفس الصفحة -->
-      <div class="quick-nav-bar">
-        <a href="#sec-audio" class="quick-nav-chip">🎙️ الصوت والقص</a>
-        <a href="#sec-media" class="quick-nav-chip">🎬 الفيديوهات والصور</a>
-        <a href="#sec-text" class="quick-nav-chip">📖 التفسير والإنجليزي</a>
-        <a href="#sec-style" class="quick-nav-chip">🎨 الاستايل والصورة والحواف</a>
-        <a href="#sec-sync" class="quick-nav-chip">🔦 مزامنة الآيات والكلمات</a>
+    <!-- العمود الأيسر (لوحة التحكم المنظّمة بالتبويبات بجانب المعاينة الحية v167) -->
+    <section class="controls-col" id="studioControlsCol">
+      <div class="quick-nav-bar" id="studioQuickTabsBar">
+        <button type="button" class="quick-nav-chip active" data-studio-tab="audio">🎙️ الصوت والقص</button>
+        <button type="button" class="quick-nav-chip" data-studio-tab="media">🎬 الخلفية والمؤثرات</button>
+        <button type="button" class="quick-nav-chip" data-studio-tab="text">📖 التفسير والخطوط</button>
+        <button type="button" class="quick-nav-chip" data-studio-tab="style">🎨 الاستايل والصورة</button>
+        <button type="button" class="quick-nav-chip" data-studio-tab="sync">🔦 مزامنة الكلمات</button>
+        <button type="button" class="quick-nav-chip" data-studio-tab="all">📋 الكل</button>
       </div>
 
       <!-- 1) الصوت والسورة والقص التفاعلي -->
@@ -5865,5 +5891,39 @@ if (rec && FULL_RECITERS[rec]) {
   <script src="js/reels/reels-addons.js"></script>
   <script type="module" src="js/reels/studio-cloud-media.js"></script>
   <script src="js/core/global-audio-bridge.js"></script>
+  <script>
+    // محرك تبويبات استوديو الريلز النظيف (v167 — يرتب كل الأقسام بجانب المعاينة الحية بدون أي فراغات سوداء!)
+    (function () {
+      const TAB_GROUPS = {
+        audio: ["sec-audio"],
+        media: ["sec-media", "sec-transitions", "sec-lighting"],
+        text: ["sec-text"],
+        style: ["sec-style"],
+        sync: ["sec-sync"],
+        all: ["sec-audio", "sec-media", "sec-transitions", "sec-lighting", "sec-text", "sec-style", "sec-sync"]
+      };
+      function activateStudioTab(tabKey) {
+        const allow = new Set(TAB_GROUPS[tabKey] || TAB_GROUPS.audio);
+        document.querySelectorAll("#studioQuickTabsBar [data-studio-tab]").forEach((b) => {
+          b.classList.toggle("active", b.dataset.studioTab === tabKey);
+        });
+        document.querySelectorAll("#studioControlsCol > details.acc-card").forEach((det) => {
+          const show = allow.has(det.id);
+          det.classList.toggle("studio-tab-hidden", !show);
+          if (show && tabKey !== "all") det.open = true;
+        });
+      }
+      function initStudioTabs() {
+        const bar = document.getElementById("studioQuickTabsBar");
+        if (!bar) return;
+        bar.querySelectorAll("[data-studio-tab]").forEach((b) => {
+          b.addEventListener("click", () => activateStudioTab(b.dataset.studioTab));
+        });
+        activateStudioTab("audio");
+      }
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initStudioTabs);
+      else initStudioTabs();
+    })();
+  </script>
 </body>
 </html>
