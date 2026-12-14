@@ -9,7 +9,7 @@
   <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Lateef:wght@400;600;700&family=Noto+Naskh+Arabic:wght@400;600;700&family=Reem+Kufi:wght@500;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #05110d;
@@ -904,6 +904,7 @@
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button type="button" class="btn gold" id="btnLoadAudioAndVerses" style="flex:1; padding:10px;">⚡ تحميل الصوت والآيات</button>
             <button type="button" class="btn green" id="btnSmartJumpAyahs" title="تحديد موضع الآيات تلقائياً بالذكاء والسكوت">🎯 قفز ذكي للآيات</button>
+            <button type="button" class="btn gold" id="btnOpenAyahSplitter" title="قصّ وتقسيم الآية الطويلة إلى شرائح كلمات متتالية مع ضبط توقيت كل شريحة">✂️ تقسيم الآية لشرائح</button>
             <button type="button" class="btn" id="btnToggleCustomTextMode">✍️ تعديل النص</button>
           </div>
 <!-- دايرة نسبة تحميل الصوت المباشرة + زر الإلغاء -->
@@ -1396,19 +1397,41 @@
               </select>
             </div>
             <div class="field">
-              <label>نوع خط الآية:</label>
+              <label>نوع خط المصحف للآية (8 خطوط):</label>
               <select id="fontFamilySelect" class="sel">
-                <option value="amiri_quran" selected>الخط العثماني (المصحف)</option>
-                <option value="amiri">خط النسخ الفخم (Amiri)</option>
-                <option value="modern">خط عربي عصري (Modern)</option>
+                <option value="amiri_quran" selected>📜 العثماني المصحفي (Amiri Quran)</option>
+                <option value="scheherazade">🕌 مصحف شهرزاد المكي (Scheherazade — تشكيل نقي)</option>
+                <option value="noto_naskh">📖 النسخ المدني الصافي (Noto Naskh)</option>
+                <option value="lateef">🌿 خط لطيف المصحفي الهادئ (Lateef)</option>
+                <option value="amiri">✨ النسخ الأميري الكلاسيكي (Amiri)</option>
+                <option value="aref_ruqaa">✒️ خط الرقعة الفني (Aref Ruqaa)</option>
+                <option value="reem_kufi">💠 الخط الكوفي العصري (Reem Kufi)</option>
+                <option value="modern">✍️ خط عربي عصري حديث (IBM Plex)</option>
               </select>
             </div>
           </div>
 
           <div class="grid-2">
             <div class="field">
+              <label>شكل رقم الآية والأقواس (رسم المصحف):</label>
+              <select id="ayahOrnamentSelect" class="sel">
+                <option value="brackets" selected>﴿ ... ﴾ قوسا المصحف الافتراضي</option>
+                <option value="circle_only">۝٤٥ دائرة رقم الآية المذهّبة (رسم المصحف)</option>
+                <option value="brackets_circle">﴿ ... ۝٤٥ ﴾ الأقواس + دائرة رقم الآية المذهّبة</option>
+                <option value="plain_circle">◯ ٤٥ دائرة رقم آية بسيطة وأنيقة</option>
+                <option value="none">🤍 نص قرآني حرّ صافٍ (بدون أقواس ولا دائرة)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label><span>تباعد سطور الآية:</span><span id="lineSpacingVal">2.1x</span></label>
+              <input type="range" id="lineSpacingSlider" min="1.5" max="2.8" step="0.05" value="2.1" style="accent-color:var(--gold);" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
               <label><span>حجم خط الآية:</span><span id="fontSizeVal">100%</span></label>
-              <input type="range" id="fontSizeSlider" min="0.7" max="1.4" step="0.05" value="1" style="accent-color:var(--gold);" />
+              <input type="range" id="fontSizeSlider" min="0.7" max="1.45" step="0.05" value="1" style="accent-color:var(--gold);" />
             </div>
             <div class="field">
               <label><span>حجم خط التفسير:</span><span id="tafsirSizeVal">100%</span></label>
@@ -1427,7 +1450,11 @@
             </div>
           </div>
 
-          <label class="toggle-row"><span>🅱️ خط عريض وسميك أوضح للقراءة</span><input type="checkbox" id="optBoldText" checked /></label>
+          <div class="grid-2">
+            <label class="toggle-row"><span>🅱️ خط عريض وسميك أوضح</span><input type="checkbox" id="optBoldText" checked /></label>
+            <label class="toggle-row"><span>🏷️ إظهار اسم السورة والآية أسفل النص</span><input type="checkbox" id="optShowAyahMeta" checked /></label>
+          </div>
+          <label class="toggle-row"><span>🎙️ إظهار اسم القارئ أسفل النص</span><input type="checkbox" id="optShowReciterMeta" checked /></label>
         </div>
       </details>
 
@@ -3241,7 +3268,7 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
         return;
       }
 
-      lbl.textContent = `الآية ${a.ayah} (${activeFocusAyahIdx + 1}/${projectAyat.length})`;
+      lbl.textContent = "الآية " + a.ayah + (a.isPart ? (" — شريحة " + a.partIndex + "/" + a.partTotal) : "") + " (" + (activeFocusAyahIdx + 1) + "/" + projectAyat.length + ")";
       durB.textContent = `${Math.max(0, a.endSec - a.startSec).toFixed(2)}ث`;
       txt.textContent = `﴿ ${a.text} ﴾`;
       if (sInp) sInp.value = a.startSec.toFixed(2);
@@ -3278,9 +3305,11 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
       box.innerHTML = projectAyat.map((a, i) => `
         <div class="ayah-sync-card ${a.wordSynced ? "synced-words" : ""} ${i === activeFocusAyahIdx ? "is-focused" : ""}" data-focus-card="${i}">
           <div class="ayah-sync-head">
-            <strong style="color:var(--gold); font-size:12.5px;">الآية ${a.ayah}${a.isRepeat ? " (إعادة 🔁)" : ""} (${(a.endSec - a.startSec).toFixed(2)}ث)</strong>
+            <strong style="color:var(--gold); font-size:12.5px;">الآية ${a.ayah}${a.isPart ? (" ✂️ (شريحة " + a.partIndex + "/" + a.partTotal + ")") : ""}${a.isRepeat ? " (إعادة 🔁)" : ""} (${(a.endSec - a.startSec).toFixed(2)}ث)</strong>
             <div style="display:flex; gap:4px; flex-wrap:wrap;">
               <button type="button" class="btn ${i === activeFocusAyahIdx ? "gold" : ""}" data-focus-a="${i}" style="padding:4px 8px; font-size:10.5px;">🎯 ضبط بالموجة</button>
+              <button type="button" class="btn gold" data-split-a="${i}" style="padding:4px 8px; font-size:10.5px;" title="قصّ وتقسيم كلمات هذه الآية لشرائح زمنية">✂️ قصّ</button>
+              ${a.isPart ? ('<button type="button" class="btn" data-merge-a="' + i + '" style="padding:4px 7px; font-size:10.5px;" title="إعادة دمج شرائح الآية كاملة">🔗 دمج</button>') : ""}
               <button type="button" class="btn" data-head-a="${i}" style="padding:4px 7px; font-size:10.5px;" title="سماع أول 1.5 ثانية">أول 1.5ث</button>
               <button type="button" class="btn" data-tail-a="${i}" style="padding:4px 7px; font-size:10.5px;" title="سماع آخر 1.5 ثانية">آخر 1.5ث</button>
               <button type="button" class="btn" data-play-a="${i}" style="padding:4px 8px; font-size:10.5px;">▶ كلها</button>
@@ -3332,6 +3361,12 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
           const a = projectAyat[Number(btn.dataset.tailA)];
           if (a) startPcmPlayback(Math.max(a.startSec, a.endSec - 1.5), a.endSec, "single_ayah", wavePlaybackRate);
         });
+      });
+      box.querySelectorAll("[data-split-a]").forEach((btn) => {
+        btn.addEventListener("click", () => openAyahSplitterModal(Number(btn.dataset.splitA)));
+      });
+      box.querySelectorAll("[data-merge-a]").forEach((btn) => {
+        btn.addEventListener("click", () => mergeSplitAyahParts(Number(btn.dataset.mergeA)));
       });
       box.querySelectorAll("[data-dup-a]").forEach((btn) => {
         btn.addEventListener("click", () => duplicateAyahSegmentManual(Number(btn.dataset.dupA)));
@@ -3424,12 +3459,30 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
     let easySyncRecorded = [];
     let easySyncCurrentAyahNum = 0;
 
-    function cloneAyahFromCatalog(ayahNum, startSec, isRepeat = false) {
-      const tpl = easySyncBaseCatalog.find((x) => x.ayah === ayahNum) || projectAyat.find((x) => x.ayah === ayahNum) || projectAyat[0];
+    function getSegUniqueKey(a) {
+      if (!a) return "";
+      return a.segKey || (a.ayah + (a.isPart ? ("_p" + (a.partIndex || 1)) : ""));
+    }
+
+    function getSegShortLabel(a) {
+      if (!a) return "";
+      return "آية " + a.ayah + (a.isPart ? (" (ج" + a.partIndex + "/" + a.partTotal + ")") : "");
+    }
+
+    function cloneAyahFromCatalog(targetKey, startSec, isRepeat = false) {
+      const kStr = String(targetKey);
+      const tpl = easySyncBaseCatalog.find((x) => getSegUniqueKey(x) === kStr || String(x.ayah) === kStr)
+        || projectAyat.find((x) => getSegUniqueKey(x) === kStr || String(x.ayah) === kStr)
+        || projectAyat[0];
       if (!tpl) return null;
       return {
         surah: tpl.surah,
         ayah: tpl.ayah,
+        segKey: getSegUniqueKey(tpl),
+        isPart: Boolean(tpl.isPart),
+        partIndex: tpl.partIndex || 0,
+        partTotal: tpl.partTotal || 0,
+        isLastPart: tpl.isLastPart !== false,
         text: tpl.text,
         tafsir: tpl.tafsir || "",
         enTrans: tpl.enTrans || "",
@@ -3446,12 +3499,12 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
       const seen = new Set();
       const out = [];
       for (const a of projectAyat) {
-        if (!seen.has(a.ayah)) {
-          seen.add(a.ayah);
+        const k = getSegUniqueKey(a);
+        if (!seen.has(k)) {
+          seen.add(k);
           out.push(a);
         }
       }
-      out.sort((x, y) => x.ayah - y.ayah);
       return out;
     }
 
@@ -3484,39 +3537,41 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
 
       if (!hasStartedFirst) {
         const firstA = easySyncBaseCatalog[0];
-        if (firstBtn && firstA) firstBtn.textContent = "📍 الشيخ بدأ الآن — الآية (" + firstA.ayah + ")";
-        if (nowLbl && firstA) nowLbl.textContent = "استمع للشيخ واضغط الزر فور بداية الآية " + firstA.ayah;
+        if (firstBtn && firstA) firstBtn.textContent = "📍 الشيخ بدأ الآن — " + getSegShortLabel(firstA);
+        if (nowLbl && firstA) nowLbl.textContent = "استمع للشيخ واضغط الزر فور بداية " + getSegShortLabel(firstA);
         if (nowTxt && firstA) nowTxt.textContent = "﴿ " + firstA.text + " ﴾";
       } else {
         const curSeg = easySyncRecorded[easySyncRecorded.length - 1];
-        const catIdx = easySyncBaseCatalog.findIndex((x) => x.ayah === curSeg.ayah);
+        const curKey = getSegUniqueKey(curSeg);
+        const catIdx = easySyncBaseCatalog.findIndex((x) => getSegUniqueKey(x) === curKey);
         const nextCat = catIdx >= 0 && catIdx + 1 < easySyncBaseCatalog.length ? easySyncBaseCatalog[catIdx + 1] : null;
 
         if (nowLbl) {
-          nowLbl.textContent = "يُقرأ الآن: الآية " + curSeg.ayah + (curSeg.isRepeat ? " (إعادة 🔁)" : "") + " — بدأت عند " + fmtTime(curSeg.startSec);
+          nowLbl.textContent = "يُقرأ الآن: " + getSegShortLabel(curSeg) + (curSeg.isRepeat ? " (إعادة 🔁)" : "") + " — بدأت عند " + fmtTime(curSeg.startSec);
         }
         if (nowTxt) nowTxt.textContent = "﴿ " + curSeg.text + " ﴾";
-        if (repBtn) repBtn.textContent = "🔁 الشيخ عاد آية (" + curSeg.ayah + ")";
+        if (repBtn) repBtn.textContent = "🔁 الشيخ عاد " + getSegShortLabel(curSeg);
         if (nextBtn) {
           if (nextCat) {
             nextBtn.disabled = false;
-            nextBtn.textContent = "➡️ الآية التالية (" + nextCat.ayah + ")";
+            nextBtn.textContent = "➡️ التالي: " + getSegShortLabel(nextCat) + " (" + nextCat.words.slice(0, 2).join(" ") + "...)";
           } else {
             nextBtn.disabled = true;
-            nextBtn.textContent = "✓ آخر آية (اضغط إنهاء أو إعادة)";
+            nextBtn.textContent = "✓ آخر شريحة (اضغط إنهاء أو إعادة)";
           }
         }
       }
 
       if (chipsWrap) {
         chipsWrap.innerHTML = easySyncBaseCatalog.map((item) => {
-          const isCur = hasStartedFirst && easySyncRecorded[easySyncRecorded.length - 1].ayah === item.ayah;
-          return '<button type="button" class="btn ' + (isCur ? "gold" : "") + '" data-easy-jump-ayah="' + item.ayah + '" style="padding:5px 10px; font-size:11.5px; font-weight:700;">آية ' + item.ayah + '</button>';
+          const ik = getSegUniqueKey(item);
+          const isCur = hasStartedFirst && getSegUniqueKey(easySyncRecorded[easySyncRecorded.length - 1]) === ik;
+          return '<button type="button" class="btn ' + (isCur ? "gold" : "") + '" data-easy-jump-key="' + ik + '" style="padding:5px 10px; font-size:11.5px; font-weight:700;">' + getSegShortLabel(item) + '</button>';
         }).join("");
 
-        chipsWrap.querySelectorAll("[data-easy-jump-ayah]").forEach((ch) => {
+        chipsWrap.querySelectorAll("[data-easy-jump-key]").forEach((ch) => {
           ch.addEventListener("click", () => {
-            easySyncJumpToAyah(Number(ch.dataset.easyJumpAyah));
+            easySyncJumpToAyah(ch.dataset.easyJumpKey);
           });
         });
       }
@@ -3526,7 +3581,7 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
           tlWrap.innerHTML = "";
         } else {
           tlWrap.innerHTML = '<span style="color:var(--muted);">المسار المسجل:</span> ' + easySyncRecorded.map((seg) =>
-            '<span style="padding:2px 7px; border-radius:999px; background:' + (seg.isRepeat ? "rgba(224,190,116,0.22)" : "rgba(16,185,129,0.2)") + '; color:' + (seg.isRepeat ? "#f7e2a8" : "#a7f3d0") + '; font-weight:700;">آية ' + seg.ayah + (seg.isRepeat ? " 🔁" : "") + '</span>'
+            '<span style="padding:2px 7px; border-radius:999px; background:' + (seg.isRepeat ? "rgba(224,190,116,0.22)" : "rgba(16,185,129,0.2)") + '; color:' + (seg.isRepeat ? "#f7e2a8" : "#a7f3d0") + '; font-weight:700;">' + getSegShortLabel(seg) + (seg.isRepeat ? " 🔁" : "") + '</span>'
           ).join(" ← ");
         }
       }
@@ -3547,7 +3602,7 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
     function easySyncMarkFirst() {
       if (playMode !== "easy_live_sync" || !easySyncBaseCatalog.length) return;
       const nowSec = Number(getCurrentPlaySec().toFixed(2));
-      const seg = cloneAyahFromCatalog(easySyncBaseCatalog[0].ayah, nowSec, false);
+      const seg = cloneAyahFromCatalog(getSegUniqueKey(easySyncBaseCatalog[0]), nowSec, false);
       if (seg) {
         easySyncRecorded = [seg];
         easySyncCurrentAyahNum = seg.ayah;
@@ -3555,19 +3610,20 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
       }
     }
 
-    function easySyncJumpToAyah(targetAyahNum) {
+    function easySyncJumpToAyah(targetKey) {
       if (playMode !== "easy_live_sync" || !easySyncRecorded.length) return;
       const nowSec = Number(getCurrentPlaySec().toFixed(2));
       const prev = easySyncRecorded[easySyncRecorded.length - 1];
       prev.endSec = Number(Math.max(prev.startSec + 0.35, nowSec).toFixed(2));
 
-      const alreadyUsed = easySyncRecorded.some((x) => x.ayah === targetAyahNum);
-      const nextSeg = cloneAyahFromCatalog(targetAyahNum, prev.endSec, alreadyUsed);
+      const kStr = String(targetKey);
+      const alreadyUsed = easySyncRecorded.some((x) => getSegUniqueKey(x) === kStr);
+      const nextSeg = cloneAyahFromCatalog(kStr, prev.endSec, alreadyUsed);
       if (nextSeg) {
         easySyncRecorded.push(nextSeg);
-        easySyncCurrentAyahNum = targetAyahNum;
+        easySyncCurrentAyahNum = nextSeg.ayah;
         renderEasySyncLiveUI();
-        showToast(alreadyUsed ? ("🔁 تم تسجيل إعادة الآية (" + targetAyahNum + ")") : ("➡️ انتقال إلى الآية (" + targetAyahNum + ")"));
+        showToast(alreadyUsed ? ("🔁 تم تسجيل إعادة " + getSegShortLabel(nextSeg)) : ("➡️ انتقال إلى " + getSegShortLabel(nextSeg)));
       }
     }
 
@@ -3575,9 +3631,10 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
       if (playMode !== "easy_live_sync") return;
       if (!easySyncRecorded.length) return easySyncMarkFirst();
       const cur = easySyncRecorded[easySyncRecorded.length - 1];
-      const idx = easySyncBaseCatalog.findIndex((x) => x.ayah === cur.ayah);
+      const curKey = getSegUniqueKey(cur);
+      const idx = easySyncBaseCatalog.findIndex((x) => getSegUniqueKey(x) === curKey);
       if (idx >= 0 && idx + 1 < easySyncBaseCatalog.length) {
-        easySyncJumpToAyah(easySyncBaseCatalog[idx + 1].ayah);
+        easySyncJumpToAyah(getSegUniqueKey(easySyncBaseCatalog[idx + 1]));
       } else {
         easySyncFinishClip();
       }
@@ -3586,7 +3643,7 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
     function easySyncRepeatSame() {
       if (playMode !== "easy_live_sync" || !easySyncRecorded.length) return;
       const cur = easySyncRecorded[easySyncRecorded.length - 1];
-      easySyncJumpToAyah(cur.ayah);
+      easySyncJumpToAyah(getSegUniqueKey(cur));
     }
 
     function easySyncUndoLast() {
@@ -3657,6 +3714,308 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
       saveProjectTimings();
       showToast("🗑️ تم حذف المقطع ✓");
     }
+
+
+    // ================= 7C. VISUAL AYAH PHRASE SPLITTER & TIMED CHUNKS STUDIO (v176) =================
+    let splitterTargetIdx = 0;
+    let splitterBaseWords = [];
+    let splitterCuts = new Set();
+    let splitterDraftRanges = [];
+    let splitterOrigStart = 0;
+    let splitterOrigEnd = 10;
+
+    function ensureSplitterModalDom() {
+      if (document.getElementById("ayahSplitterModal")) return;
+      const html = [
+        '<div id="ayahSplitterModal" class="hidden" style="position:fixed;inset:0;z-index:9999;background:rgba(2,10,8,0.84);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl;">',
+        '  <div style="width:min(680px,100%);max-height:92vh;overflow-y:auto;background:linear-gradient(160deg,#0c221b,#071511);border:1.5px solid rgba(224,190,116,0.52);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 24px 70px rgba(0,0,0,0.72);">',
+        '    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">',
+        '      <div>',
+        '        <h3 style="margin:0;color:var(--gold);font-size:16px;">✂️ مقصّ الآية وتقسيم الكلمات إلى شرائح زمنية</h3>',
+        '        <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">قسّم الآية الطويلة لشرائح (مثلاً كل 4 كلمات في 5 ثوانٍ) واضبط توقيت كل شريحة أو زامنها باللمس مع صوت القارئ!</div>',
+        '      </div>',
+        '      <button type="button" class="btn red" id="btnCloseSplitterModal" style="padding:5px 11px;">✕</button>',
+        '    </div>',
+        '    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">',
+        '      <span style="font-size:11.5px;color:var(--gold);font-weight:700;">الآية المختارة:</span>',
+        '      <select id="splitterAyahSel" class="sel" style="flex:1;min-width:170px;padding:6px 10px;font-size:12px;"></select>',
+        '      <button type="button" class="btn" id="btnSplitterPlayFull" style="padding:6px 10px;font-size:11.5px;">▶ سماع الآية كاملة</button>',
+        '    </div>',
+        '    <div style="display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:14px;background:rgba(255,255,255,0.04);border:1px solid var(--border);">',
+        '      <div style="font-size:11.5px;font-weight:700;color:#6ee7b7;">⚡ تقسيم تلقائي سريع بضغطة واحدة:</div>',
+        '      <div style="display:flex;gap:5px;flex-wrap:wrap;" id="splitterQuickBtns">',
+        '        <button type="button" class="btn" data-sp-auto="w3" style="padding:5px 9px;font-size:11px;">✂️ كل 3 كلمات</button>',
+        '        <button type="button" class="btn gold" data-sp-auto="w4" style="padding:5px 9px;font-size:11px;">✂️ كل 4 كلمات</button>',
+        '        <button type="button" class="btn" data-sp-auto="w5" style="padding:5px 9px;font-size:11px;">✂️ كل 5 كلمات</button>',
+        '        <button type="button" class="btn" data-sp-auto="w6" style="padding:5px 9px;font-size:11px;">✂️ كل 6 كلمات</button>',
+        '        <button type="button" class="btn" data-sp-auto="p2" style="padding:5px 9px;font-size:11px;">➗ نصفين (2)</button>',
+        '        <button type="button" class="btn" data-sp-auto="p3" style="padding:5px 9px;font-size:11px;">➗ 3 شرائح</button>',
+        '        <button type="button" class="btn" data-sp-auto="p4" style="padding:5px 9px;font-size:11px;">➗ 4 شرائح</button>',
+        '        <button type="button" class="btn red" data-sp-auto="clear" style="padding:5px 9px;font-size:11px;">🔗 بدون تقسيم</button>',
+        '      </div>',
+        '    </div>',
+        '    <div style="display:flex;flex-direction:column;gap:7px;padding:10px;border-radius:14px;background:rgba(224,190,116,0.06);border:1px dashed rgba(224,190,116,0.4);">',
+        '      <div style="font-size:11.5px;font-weight:700;color:var(--gold);">✋ تقسيم يدوي دقيق — اضغط على أي كلمة لوضع أو إزالة فاصل (✂️) بعدها:</div>',
+        '      <div id="splitterWordsCanvas" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;line-height:1.8;"></div>',
+        '    </div>',
+        '    <div style="display:flex;flex-direction:column;gap:7px;">',
+        '      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">',
+        '        <strong style="font-size:12px;color:#a7f3d0;" id="splitterChunksCountLbl">الشرائح الناتجة:</strong>',
+        '        <span style="font-size:11px;color:var(--muted);">يمكنك تعديل وقت البداية والنهاية لكل شريحة أو استخدام التزامن المباشر باللمس</span>',
+        '      </div>',
+        '      <div id="splitterChunksPreview" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;"></div>',
+        '    </div>',
+        '    <div style="display:flex;gap:7px;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--border);">',
+        '      <button type="button" class="btn gold" id="btnSplitterApply" style="flex:1.2;padding:10px;font-size:12.5px;">✅ تطبيق الشرائح على المقطع</button>',
+        '      <button type="button" class="btn green" id="btnSplitterApplyAndLiveSync" style="flex:1.3;padding:10px;font-size:12.5px;">🎙️ تطبيق + تزامن باللمس مع صوت القارئ</button>',
+        '    </div>',
+        '  </div>',
+        '</div>'
+      ].join("\n");
+      document.body.insertAdjacentHTML("beforeend", html);
+      const modal = document.getElementById("ayahSplitterModal");
+      modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.add("hidden"); });
+      document.getElementById("btnCloseSplitterModal").onclick = () => modal.classList.add("hidden");
+      document.getElementById("splitterAyahSel").onchange = (e) => loadSplitterForIndex(Number(e.target.value) || 0);
+      document.getElementById("btnSplitterPlayFull").onclick = () => {
+        if (!loadedPcm) return showToast("حمّل صوت القارئ أولاً للسماع.");
+        startPcmPlayback(splitterOrigStart, splitterOrigEnd, "single_ayah", wavePlaybackRate);
+      };
+      document.getElementById("splitterQuickBtns").querySelectorAll("[data-sp-auto]").forEach((b) => {
+        b.onclick = () => applySplitterAutoMode(b.dataset.spAuto);
+      });
+      document.getElementById("btnSplitterApply").onclick = () => commitSplitterChunks(false);
+      document.getElementById("btnSplitterApplyAndLiveSync").onclick = () => commitSplitterChunks(true);
+    }
+
+    function rebuildSplitterDraftRanges() {
+      const cutsSorted = Array.from(splitterCuts).filter((c) => c >= 0 && c < splitterBaseWords.length - 1).sort((a, b) => a - b);
+      const groups = [];
+      let prev = 0;
+      for (const c of cutsSorted) {
+        groups.push(splitterBaseWords.slice(prev, c + 1));
+        prev = c + 1;
+      }
+      if (prev < splitterBaseWords.length) groups.push(splitterBaseWords.slice(prev));
+
+      const totalDur = Math.max(0.6, splitterOrigEnd - splitterOrigStart);
+      const weights = groups.map((g) => Math.max(2, g.join("").length));
+      const sumW = weights.reduce((a, b) => a + b, 0) || 1;
+      let cursor = splitterOrigStart;
+      splitterDraftRanges = groups.map((g, idx) => {
+        const s = Number(cursor.toFixed(2));
+        const d = (weights[idx] / sumW) * totalDur;
+        cursor += d;
+        const e = idx === groups.length - 1 ? Number(splitterOrigEnd.toFixed(2)) : Number(Math.max(s + 0.3, cursor).toFixed(2));
+        return { words: g, text: g.join(" "), startSec: s, endSec: e };
+      });
+    }
+
+    function renderSplitterUI() {
+      const wordsBox = document.getElementById("splitterWordsCanvas");
+      const chunksBox = document.getElementById("splitterChunksPreview");
+      const cntLbl = document.getElementById("splitterChunksCountLbl");
+      if (!wordsBox || !chunksBox) return;
+
+      wordsBox.innerHTML = splitterBaseWords.map((w, wi) => {
+        const hasCut = splitterCuts.has(wi);
+        const isLast = wi === splitterBaseWords.length - 1;
+        return (
+          '<button type="button" data-sp-word="' + wi + '" style="padding:5px 10px;border-radius:10px;border:1px solid ' + (hasCut ? '#e0be74' : 'rgba(255,255,255,0.16)') + ';background:' + (hasCut ? 'rgba(224,190,116,0.22)' : 'rgba(255,255,255,0.06)') + ';color:#fff;font-family:\'Amiri\',serif;font-size:17px;cursor:' + (isLast ? 'default' : 'pointer') + ';">' +
+            w +
+          '</button>' +
+          (hasCut ? '<span style="padding:3px 7px;border-radius:999px;background:rgba(16,185,129,0.25);border:1px solid #10b981;color:#6ee7b7;font-size:10.5px;font-weight:800;">✂️ شريحة جديدة</span>' : '')
+        );
+      }).join("");
+
+      wordsBox.querySelectorAll("[data-sp-word]").forEach((btn) => {
+        btn.onclick = () => {
+          const wi = Number(btn.dataset.spWord);
+          if (wi >= splitterBaseWords.length - 1) return;
+          if (splitterCuts.has(wi)) splitterCuts.delete(wi);
+          else splitterCuts.add(wi);
+          rebuildSplitterDraftRanges();
+          renderSplitterUI();
+        };
+      });
+
+      if (cntLbl) cntLbl.textContent = "الشرائح الناتجة (" + splitterDraftRanges.length + " شرائح — الإجمالي " + Math.max(0, splitterOrigEnd - splitterOrigStart).toFixed(2) + "ث):";
+
+      chunksBox.innerHTML = splitterDraftRanges.map((ch, ci) =>
+        '<div style="padding:8px 10px;border-radius:12px;background:rgba(255,255,255,0.05);border:1px solid rgba(224,190,116,0.28);display:flex;flex-direction:column;gap:6px;">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">' +
+            '<span style="font-size:11.5px;font-weight:800;color:var(--gold);">شريحة ' + (ci + 1) + ' (' + Math.max(0, ch.endSec - ch.startSec).toFixed(2) + 'ث • ' + ch.words.length + ' كلمات)</span>' +
+            '<button type="button" class="btn" data-sp-play-ch="' + ci + '" style="padding:3px 8px;font-size:10.5px;">▶ سماع هذه الشريحة</button>' +
+          '</div>' +
+          '<div style="font-family:\'Amiri\',serif;font-size:18px;color:#fff;line-height:1.6;">' + ch.text + '</div>' +
+          '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
+            '<label style="font-size:11px;color:var(--muted);display:flex;align-items:center;gap:4px;">من (ث): <input type="number" step="0.1" data-sp-st="' + ci + '" value="' + ch.startSec.toFixed(2) + '" class="inp" style="width:76px;padding:3px 6px;font-size:11.5px;text-align:center;" /></label>' +
+            '<label style="font-size:11px;color:var(--muted);display:flex;align-items:center;gap:4px;">إلى (ث): <input type="number" step="0.1" data-sp-en="' + ci + '" value="' + ch.endSec.toFixed(2) + '" class="inp" style="width:76px;padding:3px 6px;font-size:11.5px;text-align:center;" /></label>' +
+          '</div>' +
+        '</div>'
+      ).join("");
+
+      chunksBox.querySelectorAll("[data-sp-play-ch]").forEach((b) => {
+        b.onclick = () => {
+          if (!loadedPcm) return showToast("حمّل الصوت أولاً للسماع.");
+          const c = splitterDraftRanges[Number(b.dataset.spPlayCh)];
+          if (c) startPcmPlayback(c.startSec, c.endSec, "single_ayah", wavePlaybackRate);
+        };
+      });
+      chunksBox.querySelectorAll("[data-sp-st]").forEach((inp) => {
+        inp.onchange = () => {
+          const ci = Number(inp.dataset.spSt);
+          const v = Math.max(0, Number(inp.value) || 0);
+          splitterDraftRanges[ci].startSec = Number(v.toFixed(2));
+          if (ci > 0 && splitterDraftRanges[ci - 1].endSec > v) splitterDraftRanges[ci - 1].endSec = Number(v.toFixed(2));
+          renderSplitterUI();
+        };
+      });
+      chunksBox.querySelectorAll("[data-sp-en]").forEach((inp) => {
+        inp.onchange = () => {
+          const ci = Number(inp.dataset.spEn);
+          const v = Math.max(splitterDraftRanges[ci].startSec + 0.2, Number(inp.value) || 0);
+          splitterDraftRanges[ci].endSec = Number(v.toFixed(2));
+          if (ci + 1 < splitterDraftRanges.length) {
+            splitterDraftRanges[ci + 1].startSec = Number(v.toFixed(2));
+            if (splitterDraftRanges[ci + 1].endSec <= v + 0.2) splitterDraftRanges[ci + 1].endSec = Number((v + 1.5).toFixed(2));
+          }
+          renderSplitterUI();
+        };
+      });
+    }
+
+    function applySplitterAutoMode(mode) {
+      splitterCuts.clear();
+      const n = splitterBaseWords.length;
+      if (mode === "clear" || n <= 1) {
+        rebuildSplitterDraftRanges();
+        renderSplitterUI();
+        return;
+      }
+      if (mode.startsWith("w")) {
+        const step = Math.max(2, Number(mode.slice(1)) || 4);
+        for (let i = step - 1; i < n - 1; i += step) splitterCuts.add(i);
+      } else if (mode.startsWith("p")) {
+        const parts = Math.max(2, Math.min(n, Number(mode.slice(1)) || 2));
+        for (let p = 1; p < parts; p++) {
+          const cutIdx = Math.round((p * n) / parts) - 1;
+          if (cutIdx >= 0 && cutIdx < n - 1) splitterCuts.add(cutIdx);
+        }
+      }
+      rebuildSplitterDraftRanges();
+      renderSplitterUI();
+    }
+
+    function loadSplitterForIndex(idx) {
+      if (!projectAyat.length) return;
+      splitterTargetIdx = Math.max(0, Math.min(projectAyat.length - 1, idx));
+      const a = projectAyat[splitterTargetIdx];
+      splitterBaseWords = (a.words && a.words.length) ? [...a.words] : splitQuranAyahWordsClean(a.text);
+      splitterOrigStart = Number(a.startSec || 0);
+      splitterOrigEnd = Number(a.endSec || (splitterOrigStart + 8));
+      splitterCuts = new Set();
+      if (splitterBaseWords.length >= 8) {
+        const step = splitterBaseWords.length >= 16 ? 5 : 4;
+        for (let i = step - 1; i < splitterBaseWords.length - 1; i += step) splitterCuts.add(i);
+      }
+      rebuildSplitterDraftRanges();
+      renderSplitterUI();
+    }
+
+    function openAyahSplitterModal(idx) {
+      if (!projectAyat.length) return showToast("حمّل الآيات أولاً من الأعلى.");
+      ensureSplitterModalDom();
+      const sel = document.getElementById("splitterAyahSel");
+      const target = (typeof idx === "number" && idx >= 0 && idx < projectAyat.length) ? idx : activeFocusAyahIdx;
+      sel.innerHTML = projectAyat.map((a, i) =>
+        '<option value="' + i + '"' + (i === target ? ' selected' : '') + '>الآية ' + a.ayah + (a.isPart ? (' — شريحة ' + a.partIndex + '/' + a.partTotal) : '') + ' (' + (a.words?.length || 0) + ' كلمة • ' + Math.max(0, a.endSec - a.startSec).toFixed(1) + 'ث)</option>'
+      ).join("");
+      loadSplitterForIndex(target);
+      document.getElementById("ayahSplitterModal").classList.remove("hidden");
+    }
+
+    function commitSplitterChunks(launchLiveSyncAfter = false) {
+      const orig = projectAyat[splitterTargetIdx];
+      if (!orig || !splitterDraftRanges.length) return;
+      const totalP = splitterDraftRanges.length;
+      const newSegs = splitterDraftRanges.map((ch, pi) => {
+        const seg = {
+          surah: orig.surah,
+          ayah: orig.ayah,
+          segKey: orig.ayah + "_p" + (pi + 1) + "_" + Date.now().toString(36).slice(-3),
+          isPart: totalP > 1,
+          partIndex: pi + 1,
+          partTotal: totalP,
+          isLastPart: pi === totalP - 1,
+          text: ch.text,
+          tafsir: orig.tafsir || "",
+          enTrans: orig.enTrans || "",
+          words: [...ch.words],
+          startSec: ch.startSec,
+          endSec: Math.max(ch.startSec + 0.25, ch.endSec),
+          wordTimes: [],
+          wordSynced: false,
+          isRepeat: Boolean(orig.isRepeat)
+        };
+        autoDistributeWordsForAyah(seg);
+        return seg;
+      });
+      projectAyat.splice(splitterTargetIdx, 1, ...newSegs);
+      activeFocusAyahIdx = splitterTargetIdx;
+      syncClipBoundsFromAyat();
+      renderAyatListUI();
+      populateWbwAyahSelector();
+      saveProjectTimings();
+      renderStaticPreview();
+      document.getElementById("ayahSplitterModal")?.classList.add("hidden");
+      showToast("✂️ تم تقسيم الآية " + orig.ayah + " إلى " + totalP + " شرائح بنجاح ✓");
+
+      if (launchLiveSyncAfter) {
+        if (!loadedPcm) return showToast("حمّل صوت القارئ أولاً لتفعيل التزامن المباشر باللمس.");
+        waveCursorSec = Math.max(0, newSegs[0].startSec - 0.5);
+        document.getElementById("sec-audio")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        setTimeout(() => startEasyLiveSync(), 180);
+      }
+    }
+
+    function mergeSplitAyahParts(idx) {
+      const target = projectAyat[idx];
+      if (!target || !target.isPart) return;
+      const ayahNum = target.ayah;
+      let startI = idx;
+      while (startI > 0 && projectAyat[startI - 1].ayah === ayahNum && projectAyat[startI - 1].isPart) startI--;
+      let endI = idx;
+      while (endI + 1 < projectAyat.length && projectAyat[endI + 1].ayah === ayahNum && projectAyat[endI + 1].isPart) endI++;
+      const slice = projectAyat.slice(startI, endI + 1);
+      const mergedWords = slice.flatMap((x) => x.words || splitQuranAyahWordsClean(x.text));
+      const merged = {
+        surah: target.surah,
+        ayah: target.ayah,
+        text: mergedWords.join(" "),
+        tafsir: target.tafsir || "",
+        enTrans: target.enTrans || "",
+        words: mergedWords,
+        startSec: slice[0].startSec,
+        endSec: slice[slice.length - 1].endSec,
+        wordTimes: [],
+        wordSynced: false,
+        isPart: false,
+        isLastPart: true,
+        isRepeat: false
+      };
+      autoDistributeWordsForAyah(merged);
+      projectAyat.splice(startI, slice.length, merged);
+      activeFocusAyahIdx = startI;
+      syncClipBoundsFromAyat();
+      renderAyatListUI();
+      populateWbwAyahSelector();
+      saveProjectTimings();
+      renderStaticPreview();
+      showToast("🔗 تم دمج شرائح الآية " + ayahNum + " كاملةً من جديد ✓");
+    }
+
+    document.getElementById("btnOpenAyahSplitter")?.addEventListener("click", () => openAyahSplitterModal(activeFocusAyahIdx));
 
     document.getElementById("btnEasySyncStart")?.addEventListener("click", startEasyLiveSync);
     document.getElementById("btnEasyMarkFirst")?.addEventListener("click", easySyncMarkFirst);
@@ -3773,6 +4132,10 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
         fontScale: Number(document.getElementById("fontSizeSlider").value || 1),
         tafsirScale: Number(document.getElementById("tafsirSizeSlider")?.value || 1),
         fontFamily: document.getElementById("fontFamilySelect")?.value || "amiri_quran",
+        ayahOrnament: document.getElementById("ayahOrnamentSelect")?.value || "brackets",
+        lineSpacing: Number(document.getElementById("lineSpacingSlider")?.value || 2.1),
+        showAyahMeta: Boolean(document.getElementById("optShowAyahMeta")?.checked ?? true),
+        showReciterMeta: Boolean(document.getElementById("optShowReciterMeta")?.checked ?? true),
         boldText: Boolean(document.getElementById("optBoldText")?.checked ?? true),
         dimmer: Number(document.getElementById("dimmerSlider").value || 0.55),
         caption: document.getElementById("customCaptionInput").value.trim(),
@@ -3828,13 +4191,75 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
       return { logicalW, logicalH, W, H, scaleX: W / logicalW, scaleY: H / logicalH, isEco, isTurbo };
     }
 
-    function wrapWordsIntoLines(ctx, words, maxWidth) {
+    function toArabicDigitsV176(num) {
+      return String(num ?? "").replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
+    }
+
+    function measureVerseTokenW(ctx, w, fSize) {
+      if (w === "__AYAH_NUM__") return Math.round((fSize || 42) * 1.28);
+      return ctx.measureText(w).width;
+    }
+
+    function drawAyahMedallionVector(ctx, cx, cy, fSize, ayahNum, accentCol, textCol, isOrnate) {
+      const r = Math.max(15, fSize * 0.50);
+      const yMid = cy - fSize * 0.22;
+      ctx.save();
+      ctx.translate(cx, yMid);
+      if (isOrnate) {
+        ctx.fillStyle = accentCol;
+        ctx.globalAlpha = 0.16;
+        ctx.beginPath();
+        const petals = 8;
+        for (let p = 0; p < petals * 2; p++) {
+          const ang = (p * Math.PI) / petals - Math.PI / 2;
+          const rad = (p % 2 === 0) ? (r * 1.12) : (r * 0.88);
+          const px = Math.cos(ang) * rad, py = Math.sin(ang) * rad;
+          if (p === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.globalAlpha = 0.92;
+        ctx.strokeStyle = accentCol;
+        ctx.lineWidth = Math.max(1.8, r * 0.10);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
+        ctx.lineWidth = Math.max(1.2, r * 0.06);
+        ctx.globalAlpha = 0.65;
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = accentCol;
+        ctx.globalAlpha = 0.13;
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.92, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.92;
+        ctx.strokeStyle = accentCol;
+        ctx.lineWidth = Math.max(2, r * 0.10);
+        ctx.stroke();
+      }
+
+      const numStr = toArabicDigitsV176(ayahNum || 1);
+      const numFontSz = Math.round(r * (numStr.length >= 3 ? 0.68 : (numStr.length === 2 ? 0.84 : 0.96)));
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = isOrnate ? textCol : accentCol;
+      ctx.font = "700 " + numFontSz + "px 'Amiri', 'IBM Plex Sans Arabic', serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.direction = "ltr";
+      ctx.fillText(numStr, 0, 1);
+      ctx.restore();
+    }
+
+    function wrapWordsIntoLines(ctx, words, maxWidth, fSizeHint = 42) {
       const lines = [];
       let cur = [];
+      let curW = 0;
+      const spW = ctx.measureText(" ").width;
       for (const w of words) {
-        const test = [...cur, w].join(" ");
-        if (ctx.measureText(test).width > maxWidth && cur.length) { lines.push(cur); cur = [w]; }
-        else cur.push(w);
+        const ww = measureVerseTokenW(ctx, w, fSizeHint);
+        const nextW = cur.length ? (curW + spW + ww) : ww;
+        if (nextW > maxWidth && cur.length) { lines.push(cur); cur = [w]; curW = ww; }
+        else { cur.push(w); curW = nextW; }
       }
       if (cur.length) lines.push(cur);
       return lines;
@@ -4198,11 +4623,17 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
       const isStory = ratio === "story";
       const isWide = ratio === "wide";
       const avgEnergy = audioLevels ? audioLevels.reduce((a, b) => a + b, 0) / audioLevels.length : 0.25;
-      const fontStack = opts.fontFamily === "modern"
-        ? "'IBM Plex Sans Arabic', sans-serif"
-        : opts.fontFamily === "amiri"
-          ? "'Amiri', serif"
-          : (opts.boldText ? "'Amiri', 'Amiri Quran', serif" : "'Amiri Quran', 'Amiri', serif");
+      const FONT_MAP_V176 = {
+        amiri_quran: "'Amiri Quran', 'Amiri', serif",
+        scheherazade: "'Scheherazade New', 'Amiri Quran', serif",
+        noto_naskh: "'Noto Naskh Arabic', 'Amiri', serif",
+        lateef: "'Lateef', 'Scheherazade New', serif",
+        amiri: "'Amiri', serif",
+        aref_ruqaa: "'Aref Ruqaa', 'Amiri', serif",
+        reem_kufi: "'Reem Kufi', 'IBM Plex Sans Arabic', sans-serif",
+        modern: "'IBM Plex Sans Arabic', sans-serif"
+      };
+      const fontStack = FONT_MAP_V176[opts.fontFamily] || FONT_MAP_V176.amiri_quran;
 
       // 1) الخلفية (فيديو / صورة / ثيم) + محرك الانتقالات السينمائية بين الآيات والمشاهد (v135)
       const bgMedia = getActiveBgForAyahIdx(ayahIdx, opts);
@@ -4472,7 +4903,16 @@ if (window.ReelsAddons) {
       const availH = Math.max(200, bottomLimit - topY);
       const maxTextW = W - (isWide ? 280 : 185);
       const words = ayahObj && ayahObj.words && ayahObj.words.length ? ayahObj.words : ["جاري", "تحميل", "الآية..."];
-      const displayWords = ["﴿", ...words, "﴾"];
+      const ornMode = opts.ayahOrnament || "brackets";
+      const isLastPartOfAyah = !ayahObj || !ayahObj.isPart || ayahObj.isLastPart !== false;
+      const isFirstPartOfAyah = !ayahObj || !ayahObj.isPart || ayahObj.partIndex === 1;
+      const displayWords = [];
+      if ((ornMode === "brackets" || ornMode === "brackets_circle") && isFirstPartOfAyah) displayWords.push("﴿");
+      displayWords.push(...words);
+      if ((ornMode === "circle_only" || ornMode === "brackets_circle" || ornMode === "plain_circle") && isLastPartOfAyah) {
+        displayWords.push("__AYAH_NUM__");
+      }
+      if ((ornMode === "brackets" || ornMode === "brackets_circle") && isLastPartOfAyah) displayWords.push("﴾");
 
       let activeWordIdx = -1;
       if (ayahObj && opts.karaokeStyle !== "off" && ayahObj.wordTimes && ayahObj.wordTimes.length) {
@@ -4515,13 +4955,14 @@ if (window.ReelsAddons) {
       const metaH = 80;
       const targetAyahH = Math.max(105, availH - tafsirBoxH - enH - capH - metaH - 28);
 
+      const lsMul = Math.max(1.45, Math.min(2.85, Number(opts.lineSpacing) || 2.1));
       let fSize = Math.round((isStory ? (tafsirBoxH ? 46 : 56) : (tafsirBoxH ? 34 : 44)) * opts.fontScale);
-      let lineH = Math.round(fSize * 2.1);
+      let lineH = Math.round(fSize * lsMul);
       let wordLines = [];
       while (fSize >= 20) {
-        ctx.font = `${opts.boldText ? "bold " : ""}${fSize}px ${fontStack}`;
-        wordLines = wrapWordsIntoLines(ctx, displayWords, maxTextW);
-        lineH = Math.round(fSize * 2.1);
+        ctx.font = (opts.boldText ? "bold " : "") + fSize + "px " + fontStack;
+        wordLines = wrapWordsIntoLines(ctx, displayWords, maxTextW, fSize);
+        lineH = Math.round(fSize * lsMul);
         if (wordLines.length * lineH <= targetAyahH) break;
         fSize -= 2;
       }
@@ -4566,13 +5007,14 @@ if (window.ReelsAddons) curY += window.ReelsAddons.getTextOffsetY();
       let flatIdx = -1;
 
       for (const lineWords of wordLines) {
-        const widths = lineWords.map((w) => ctx.measureText(w).width);
+        const widths = lineWords.map((w) => measureVerseTokenW(ctx, w, fSize));
         const lineW = widths.reduce((a, b) => a + b, 0) + spaceW * Math.max(0, lineWords.length - 1);
         let rightX = W / 2 + lineW / 2;
 
         for (let i = 0; i < lineWords.length; i++) {
           const w = lineWords[i];
-          const isOrn = (w === "﴿" || w === "﴾");
+          const isMedallion = (w === "__AYAH_NUM__");
+          const isOrn = (w === "﴿" || w === "﴾" || isMedallion);
           if (!isOrn) flatIdx++;
           const isCurrent = !isOrn && flatIdx === activeWordIdx;
           const isPast = !isOrn && activeWordIdx >= 0 && flatIdx < activeWordIdx;
@@ -4580,7 +5022,9 @@ if (window.ReelsAddons) curY += window.ReelsAddons.getTextOffsetY();
           const cx = rightX - widths[i] / 2;
 
           ctx.save();
-          if (isCurrent && opts.karaokeStyle === "pill") {
+          if (isMedallion) {
+            drawAyahMedallionVector(ctx, cx, curY, fSize, ayahObj?.ayah || 1, accent, theme.text, ornMode !== "plain_circle");
+          } else if (isCurrent && opts.karaokeStyle === "pill") {
             ctx.fillStyle = accent; ctx.globalAlpha = 0.92;
             ctx.beginPath(); ctx.roundRect?.(rightX - widths[i] - 12, curY - fSize * 0.76, widths[i] + 24, fSize * 1.18, 16); ctx.fill();
             ctx.globalAlpha = 1; ctx.fillStyle = "#061510"; ctx.textAlign = "center"; ctx.fillText(w, cx, curY);
@@ -4608,14 +5052,16 @@ if (window.ReelsAddons) curY += window.ReelsAddons.getTextOffsetY();
       ctx.restore();
 
       curY += 10;
-      ctx.fillStyle = accent;
-      ctx.font = `bold ${isStory ? 28 : 23}px 'Amiri', serif`;
-      ctx.fillText(`سورة ${sObj ? sObj.name : ""} — الآية ${ayahObj?.ayah || 1}`, W / 2, curY);
-      if (opts.reciterName) {
-        curY += 34;
+      if (opts.showAyahMeta !== false) {
+        ctx.fillStyle = accent;
+        ctx.font = "bold " + (isStory ? 28 : 23) + "px 'Amiri', serif";
+        ctx.fillText("سورة " + (sObj ? sObj.name : "") + " — الآية " + (ayahObj?.ayah || 1), W / 2, curY);
+      }
+      if (opts.reciterName && opts.showReciterMeta !== false) {
+        curY += (opts.showAyahMeta !== false ? 34 : 6);
         ctx.fillStyle = theme.tafsirText;
-        ctx.font = `600 ${isStory ? 21 : 17}px 'IBM Plex Sans Arabic', sans-serif`;
-        ctx.fillText(`🎙️ تلاوة: ${opts.reciterName}`, W / 2, curY);
+        ctx.font = "600 " + (isStory ? 21 : 17) + "px 'IBM Plex Sans Arabic', sans-serif";
+        ctx.fillText("🎙️ تلاوة: " + opts.reciterName, W / 2, curY);
       }
 
       if (enLines.length) {
@@ -5878,8 +6324,31 @@ document.getElementById("btnWaveSlowToggle")?.addEventListener("click", (e) => {
     });
     syncTransBadgeUI();
 
-    ["optEnTrans","fontFamilySelect","optBoldText","avatarShapeSelect","avatarPosSelect","videoEdgeMaskSelect","optCinemaIntro","optVignette","mediaSequenceSelect","qualityModeSelect"].forEach((id) => {
+    ["optEnTrans","ayahOrnamentSelect","optShowAyahMeta","optShowReciterMeta","optBoldText","avatarShapeSelect","avatarPosSelect","videoEdgeMaskSelect","optCinemaIntro","optVignette","mediaSequenceSelect","qualityModeSelect"].forEach((id) => {
       document.getElementById(id)?.addEventListener("change", renderStaticPreview);
+    });
+    document.getElementById("fontFamilySelect")?.addEventListener("change", async (e) => {
+      const fMap = {
+        amiri_quran: "400 42px 'Amiri Quran'",
+        scheherazade: "700 42px 'Scheherazade New'",
+        noto_naskh: "700 42px 'Noto Naskh Arabic'",
+        lateef: "700 42px 'Lateef'",
+        amiri: "700 42px 'Amiri'",
+        aref_ruqaa: "700 42px 'Aref Ruqaa'",
+        reem_kufi: "700 42px 'Reem Kufi'",
+        modern: "700 42px 'IBM Plex Sans Arabic'"
+      };
+      const spec = fMap[e.target.value];
+      renderStaticPreview();
+      if (spec && document.fonts && document.fonts.load) {
+        try { await document.fonts.load(spec); } catch {}
+        renderStaticPreview();
+      }
+    });
+    document.getElementById("lineSpacingSlider")?.addEventListener("input", (e) => {
+      const lbl = document.getElementById("lineSpacingVal");
+      if (lbl) lbl.textContent = Number(e.target.value).toFixed(2).replace(/\.00$/, ".0") + "x";
+      renderStaticPreview();
     });
     document.getElementById("tafsirSizeSlider")?.addEventListener("input", (e) => { document.getElementById("tafsirSizeVal").textContent = `${Math.round(Number(e.target.value)*100)}%`; renderStaticPreview(); });
     document.getElementById("avatarSizeSlider")?.addEventListener("input", (e) => { document.getElementById("avatarSizeVal").textContent = `${Math.round(Number(e.target.value)*100)}%`; renderStaticPreview(); });
@@ -5906,7 +6375,7 @@ document.getElementById("btnWaveSlowToggle")?.addEventListener("click", (e) => {
         const setC = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined) el.checked = Boolean(v); };
         ratio = p.ratio || ratio; bgThemeId = p.bgThemeId || bgThemeId; accentColor = p.accentColor || "auto";
         setV("karaokeStyleSelect", p.karaokeStyle); setV("layoutStyleSelect", p.layoutStyle); setV("motionFxSelect", p.motionFx);
-        setV("eqStyleSelect", p.eqStyle); setV("fontFamilySelect", p.fontFamily); setV("fontSizeSlider", p.fontScale);
+        setV("eqStyleSelect", p.eqStyle); setV("fontFamilySelect", p.fontFamily); setV("ayahOrnamentSelect", p.ayahOrnament); setV("lineSpacingSlider", p.lineSpacing); setC("optShowAyahMeta", p.showAyahMeta !== false); setC("optShowReciterMeta", p.showReciterMeta !== false); setV("fontSizeSlider", p.fontScale);
         setV("tafsirSizeSlider", p.tafsirScale); setV("dimmerSlider", p.dimmer); setV("customCaptionInput", p.caption);
         setV("customBrandInput", p.brand); setV("avatarShapeSelect", p.avatarShape); setV("avatarPosSelect", p.avatarPos);
         setV("avatarSizeSlider", p.avatarSize); setV("videoEdgeMaskSelect", p.videoEdgeMask); setV("edgeStrengthSlider", p.edgeStrength);
