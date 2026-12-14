@@ -1683,7 +1683,6 @@
       '        </div>',
       '        <div class="fpro-head-btns">',
       '          <button type="button" class="fpro-icbtn" id="fproClearChatBtn" title="محادثة جديدة (مسح السجل)">' + SVG.trash + '</button>',
-      '          <button type="button" class="fpro-icbtn" id="fproHealthBtn" title="فحص اتصال المحرك الحي">' + SVG.spark + '</button>',
       '          <button type="button" class="fpro-icbtn" id="fproCloseBtn" title="إغلاق">' + SVG.close + '</button>',
       '        </div>',
       '      </div>',
@@ -1798,22 +1797,6 @@
       syncModeTabsUI();
       renderDrawerContent();
       notify("✨ تم بدء محادثة جديدة بنجاح ✓");
-    });
-    document.getElementById("fproHealthBtn")?.addEventListener("click", async () => {
-      notify("⏳ جاري فحص حالة محرك الفقيه الذكي...");
-      try {
-        const r = await fetch(FAQIH_API_URL + "?health=1", { cache: "no-store" });
-        if (!r.ok) throw new Error("http_" + r.status);
-        const h = await r.json();
-        const activeKeys = Object.entries(h.keys || {}).filter(([, v]) => v).map(([k]) => k.toUpperCase());
-        if (activeKeys.length) {
-          notify("✅ المحرك الحي متصل! المفاتيح المفعّلة: " + activeKeys.join(" + ") + " + البحث الحي ✓");
-        } else {
-          notify("🌿 البحث الحي في ابن باز وإسلام ويب يعمل (لتفعيل الذكاء الاصطناعي الحر أضف GROQ_API_KEY على Vercel)");
-        }
-      } catch {
-        notify("⚠️ تعذر الوصول للخادم — موسوعة الـ " + getBank().length + " فتوى تعمل أوفلاين 100%");
-      }
     });
     document.getElementById("fproBackdrop").addEventListener("click", (e) => {
       if (e.target.id === "fproBackdrop") closeDrawer();
