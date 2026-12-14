@@ -10056,6 +10056,9 @@ setTimeout(() => {
 }, 120);
 
 
+// جسر تشغيل القوائم المخصصة (الأناشيد والابتهالات v179) داخل مشغّل تلاوات العائم
+window.__TILAWAT_CUSTOM_PLAYER__ = { playQueue };
+
 // جسر نغمات المنبّه وأصوات الإشعارات السحابية للمشرف (v131)
 window.__TILAWAT_ALARM_SOUNDS_BRIDGE__ = {
   subscribeAlarmSounds,
