@@ -3888,6 +3888,7 @@ async function saveKhatmahState() {
 }
 
 function renderKhatmah() {
+  return; // تم استبدال الختمة البسيطة بمركز الختمات الشامل v178 (js/core/khatmah-pro-suite.js)
   const setupView = document.getElementById("khatmahSetupView");
   const activeView = document.getElementById("khatmahActiveView");
   if (!setupView || !activeView) return;

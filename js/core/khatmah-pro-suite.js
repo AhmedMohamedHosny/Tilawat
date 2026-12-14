@@ -1,7 +1,8 @@
-// js/core/khatmah-pro-suite.js — مركز الختمات الشامل v92 (ختمة السماع + ختمة القراءة + ختمة الحفظ والمراجعة الذكية)
+// js/core/khatmah-pro-suite.js — v178: مركز الختمات الشامل الاحترافي (ختمة السماع + ختمة القراءة بالصلوات الخمس + موسوعة ختمة الحفظ والمراجعة الذكية بالتكرار المتباعد وجدول الأيام وخريطة الأجزاء والـ 114 سورة ومعمل الحصون الخمسة)
 (function () {
   "use strict";
-  if (window.__TILAWAT_KHATMAH_PRO_V92__) return;
+  if (window.__TILAWAT_KHATMAH_PRO_V178__) return;
+  window.__TILAWAT_KHATMAH_PRO_V178__ = true;
   window.__TILAWAT_KHATMAH_PRO_V92__ = true;
 
   const LISTEN_KEY = "tilawat_khatmah_listen_v1";
@@ -33,7 +34,6 @@
     [109,"الكافرون",6,603],[110,"النصر",3,603],[111,"المسد",5,603],[112,"الإخلاص",4,604],[113,"الفلق",5,604],[114,"الناس",6,604]
   ];
 
-  // بدايات الأجزاء الثلاثين في مصحف المدينة (604 صفحة)
   const JUZ_START_PAGES = [
     1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,
     302,322,342,362,382,402,422,442,462,482,502,522,542,562,582
@@ -42,6 +42,29 @@
   const WEEKDAYS_AR = [
     [6, "السبت"], [0, "الأحد"], [1, "الإثنين"], [2, "الثلاثاء"], [3, "الأربعاء"], [4, "الخميس"], [5, "الجمعة"]
   ];
+
+  const PRAYERS_AR = [
+    { key: "fajr", label: "الفجر", ico: "🌅" },
+    { key: "dhuhr", label: "الظهر", ico: "☀️" },
+    { key: "asr", label: "العصر", ico: "🌤️" },
+    { key: "maghrib", label: "المغرب", ico: "🌇" },
+    { key: "isha", label: "العشاء", ico: "🌙" }
+  ];
+
+  const HIFZ_METHODS = {
+    five_forts: { name: "منهج الحصون الخمسة (الأقوى تثبيتاً)", listenTarget: 3, readTarget: 5, repeatTarget: 10 },
+    triple_smart: { name: "الورد الثلاثي الذكي (جديد + ربط + قديم)", listenTarget: 2, readTarget: 3, repeatTarget: 7 },
+    calm_busy: { name: "المسار الهادئ للمشغولين والطلاب", listenTarget: 2, readTarget: 3, repeatTarget: 5 },
+    intensive: { name: "المسار المكثّف لأهل الهمم العالية", listenTarget: 3, readTarget: 5, repeatTarget: 15 }
+  };
+
+  const KHATMAH_DUA_TEXT = [
+    "اللَّهُمَّ ارْحَمْنِي بِالْقُرْآنِ وَاجْعَلْهُ لِي إِمَاماً وَنُوراً وَهُدًى وَرَحْمَةً.",
+    "اللَّهُمَّ ذَكِّرْنِي مِنْهُ مَا نَسِيتُ، وَعَلِّمْنِي مِنْهُ مَا جَهِلْتُ، وَارْزُقْنِي تِلَاوَتَهُ آنَاءَ اللَّيْلِ وَأَطْرَافَ النَّهَارِ، وَاجْعَلْهُ لِي حُجَّةً يَا رَبَّ الْعَالَمِينَ.",
+    "اللَّهُمَّ أَصْلِحْ لِي دِينِي الَّذِي هُوَ عِصْمَةُ أَمْرِي، وَأَصْلِحْ لِي دُنْيَايَ الَّتِي فِيهَا مَعَاشِي، وَأَصْلِحْ لِي آخِرَتِي الَّتِي فِيهَا مَعَادِي، وَاجْعَلِ الْحَيَاةَ زِيَادَةً لِي فِي كُلِّ خَيْرٍ، وَاجْعَلِ الْمَوْتَ رَاحَةً لِي مِنْ كُلِّ شَرٍّ.",
+    "اللَّهُمَّ اجْعَلْ خَيْرَ عُمْرِي آخِرَهُ، وَخَيْرَ عَمَلِي خَوَاتِمَهُ، وَخَيْرَ أَيَّامِي يَوْمَ أَلْقَاكَ فِيهِ.",
+    "اللَّهُمَّ اجْعَلِ الْقُرْآنَ الْعَظِيمَ رَبِيعَ قُلُوبِنَا، وَنُورَ صُدُورِنَا، وَجَلَاءَ أَحْزَانِنَا، وَذَهَابَ هُمُومِنَا، وَشَفِيعاً لَنَا وَلِوَالِدِينَا يَوْمَ الْقِيَامَةِ."
+  ].join("\n\n");
 
   const SVG = {
     headphones: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z"/><path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>',
@@ -57,26 +80,34 @@
     starSeal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15 5 19 5 19 9 22 12 19 15 19 19 15 19 12 22 9 19 5 19 5 15 2 12 5 9 5 5 9 5 12 2"/><circle cx="12" cy="12" r="3.2"/></svg>'
   };
 
-  let activeTab = "listen"; // "listen" | "read" | "hifz"
-  let hifzWizardStep = "gate"; // "gate" | "revision_setup" | "memorize_setup"
-  let hifzEditMode = false;
+  let activeTab = "hifz"; // "listen" | "read" | "hifz"
   let listenEditMode = false;
   let readEditMode = false;
+  let hifzEditMode = false;
+  let hifzWizardStep = "gate"; // "gate" | "revision_setup" | "memorize_setup"
+  let hifzSubTab = "today"; // "today" | "schedule" | "map" | "weak" | "stats"
+  let hifzMapJuzInspect = 0; // 1..30 or 0
+  let hifzSurahFilter = "all"; // all | done | active | todo
+  let listenSearchQ = "";
+  let listenFilter = "all"; // all | todo | done
+  let showReadSchedule = false;
 
-  // حالة مسودة الإعدادات المؤقتة للـ Wizards
+  // Draft setup variables
   let draftReadDays = 30;
   let draftReadDir = "forward";
   let draftReadRest = [];
-
   let draftRevPerDay = 20;
   let draftRevDir = "forward";
-  let draftRevRest = [5]; // الجمعة افتراضياً
-
+  let draftRevRest = [];
   let draftMemPerDay = 1;
-  let draftMemDir = "reverse"; // الناس -> الفاتحة (الأشهر للحفظ الجديد)
+  let draftMemDir = "reverse";
   let draftMemPreDone = 0;
-  let draftMemRest = [5]; // الجمعة راحة
+  let draftMemRest = [5];
   let draftMemSmartReview = true;
+  let draftMemNearPages = 5;
+  let draftMemFarPages = 10;
+  let draftMemMethod = "five_forts";
+  let draftMemReciterId = "husr";
 
   function esc(s) {
     return String(s || "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
@@ -84,8 +115,8 @@
   function notify(msg) {
     if (typeof window.showToast === "function") window.showToast(msg);
   }
-  function getTodayKey() {
-    const d = new Date();
+  function getTodayKey(offsetDays = 0) {
+    const d = new Date(Date.now() + offsetDays * DAY_MS);
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   }
   function fmtSec(sec) {
@@ -98,43 +129,56 @@
     return h > 0 ? (h + ":" + mm + ":" + rr) : (mm + ":" + rr);
   }
   function getSurahMeta(id) {
-    return SURAH_META[Math.max(0, Math.min(113, (Number(id) || 1) - 1))] || SURAH_META[0];
+    return SURAH_META.find((s) => s[0] === Number(id)) || SURAH_META[0];
+  }
+  function getSurahEndPage(idx) {
+    if (idx >= SURAH_META.length - 1) return TOTAL_PAGES;
+    const startP = SURAH_META[idx][3];
+    const nextStart = SURAH_META[idx + 1][3];
+    return Math.max(startP, nextStart > startP ? (nextStart - 1) : startP);
   }
   function getSurahNameForPage(pageNum) {
     const p = Math.max(1, Math.min(TOTAL_PAGES, Math.round(Number(pageNum) || 1)));
-    let best = SURAH_META[0];
+    let best = SURAH_META[0][1];
     for (let i = 0; i < SURAH_META.length; i++) {
-      if (SURAH_META[i][3] <= p) best = SURAH_META[i];
+      if (SURAH_META[i][3] <= p) best = SURAH_META[i][1];
       else break;
     }
-    return best[1];
+    return best;
   }
   function getSurahIdForPage(pageNum) {
     const p = Math.max(1, Math.min(TOTAL_PAGES, Math.round(Number(pageNum) || 1)));
-    let best = SURAH_META[0];
+    let best = 1;
     for (let i = 0; i < SURAH_META.length; i++) {
-      if (SURAH_META[i][3] <= p) best = SURAH_META[i];
+      if (SURAH_META[i][3] <= p) best = SURAH_META[i][0];
       else break;
     }
-    return best[0];
+    return best;
   }
   function getJuzForPage(pageNum) {
     const p = Math.max(1, Math.min(TOTAL_PAGES, Math.round(Number(pageNum) || 1)));
-    let j = 1;
-    for (let i = 0; i < JUZ_START_PAGES.length; i++) {
-      if (JUZ_START_PAGES[i] <= p) j = i + 1;
-      else break;
+    for (let j = JUZ_START_PAGES.length - 1; j >= 0; j--) {
+      if (p >= JUZ_START_PAGES[j]) return j + 1;
     }
-    return j;
+    return 1;
   }
-
-  // حساب تاريخ الختم المتوقع مع استبعاد أيام الراحة الأسبوعية بدقة!
+  function getJuzBounds(jNum) {
+    const idx = Math.max(0, Math.min(29, Number(jNum) - 1));
+    const startP = JUZ_START_PAGES[idx];
+    const endP = idx < 29 ? (JUZ_START_PAGES[idx + 1] - 1) : TOTAL_PAGES;
+    return { startP, endP, count: endP - startP + 1 };
+  }
+  function isPageDoneByPlan(pageNum, progPages, direction) {
+    const done = Math.floor(Math.max(0, Math.min(TOTAL_PAGES, Number(progPages) || 0)));
+    if (done <= 0) return false;
+    if (direction === "reverse") return pageNum > (TOTAL_PAGES - done);
+    return pageNum <= done;
+  }
   function estimateCompletionDate(remainingPages, pagesPerDay, restDaysArr) {
     const rem = Math.max(0, Number(remainingPages) || 0);
     const ppd = Math.max(0.25, Number(pagesPerDay) || 1);
     const neededActiveDays = Math.ceil(rem / ppd);
-    if (neededActiveDays <= 0) return { activeDays: 0, calendarDays: 0, dateText: "اليوم بإذن الله" };
-
+    if (neededActiveDays <= 0) return { activeDays: 0, calendarDays: 0, dateText: "مكتملة بحمد الله" };
     const restSet = new Set(Array.isArray(restDaysArr) ? restDaysArr.map(Number) : []);
     const activePerWeek = Math.max(1, 7 - Math.min(6, restSet.size));
     const approxCalDays = Math.ceil((neededActiveDays / activePerWeek) * 7);
@@ -142,8 +186,6 @@
     const dateText = targetDate.toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" });
     return { activeDays: neededActiveDays, calendarDays: approxCalDays, dateText };
   }
-
-  // تحويل التقدم (0..604) إلى رقم صفحة حقيقي حسب الاتجاه (الفاتحة->الناس أو الناس->الفاتحة)
   function progressIndexToPage(zeroBasedOffset, direction) {
     const idx = Math.max(0, Math.min(TOTAL_PAGES - 1, Math.floor(zeroBasedOffset)));
     return direction === "reverse" ? (TOTAL_PAGES - idx) : (idx + 1);
@@ -153,13 +195,12 @@
     const total = Math.max(1, Math.ceil(countPages));
     for (let k = 0; k < total; k++) {
       const off = startOffset + k;
-      if (off >= TOTAL_PAGES) break;
-      pages.push(progressIndexToPage(off, direction));
+      if (off >= 0 && off < TOTAL_PAGES) pages.push(progressIndexToPage(off, direction));
     }
     return pages;
   }
   function formatPagesRangeLabel(pages) {
-    if (!pages.length) return "مكتمل";
+    if (!pages || !pages.length) return "—";
     const first = pages[0];
     const last = pages[pages.length - 1];
     if (first === last) return "صفحة " + first + " (سورة " + getSurahNameForPage(first) + ")";
@@ -169,10 +210,11 @@
   function getRecitersList() {
     const b = getBridge();
     if (b && typeof b.getReciters === "function") return b.getReciters();
+    if (Array.isArray(window.TILAWAT_RECITERS)) return window.TILAWAT_RECITERS;
     return [];
   }
 
-  // ================= 1. التخزين والحالة للختمات الثلاث =================
+  // ==================== 1. التخزين والبيانات الموحدة ====================
   function loadJson(key) {
     try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; }
   }
@@ -186,53 +228,111 @@
   function loadReadPlan() { return loadJson(READ_KEY); }
   function saveReadPlan(p) { saveJson(READ_KEY, p); renderHomeKhatmahStrip(); }
 
-  function loadHifzPlan() { return loadJson(HIFZ_KEY); }
-  function saveHifzPlan(p) { saveJson(HIFZ_KEY, p); renderHomeKhatmahStrip(); }
+  function loadHifzPlan() {
+    const p = loadJson(HIFZ_KEY);
+    if (!p) return null;
+    // ترقية بيانات بنك المتفلتات القديمة [pageNum] إلى كائنات غنية بالتكرار المتباعد والملاحظات تلقائياً
+    if (!Array.isArray(p.weakBank)) {
+      const oldArr = Array.isArray(p.weakPages) ? p.weakPages : [];
+      p.weakBank = oldArr.map((wp) => ({
+        page: Number(wp),
+        level: 1,
+        reviews: 0,
+        note: "",
+        addedAt: getTodayKey(),
+        nextReview: getTodayKey()
+      }));
+    }
+    if (!Array.isArray(p.historyLog)) p.historyLog = [];
+    if (!p.method) p.method = "five_forts";
+    if (!p.nearCount) p.nearCount = 5;
+    if (!p.farBatch) p.farBatch = 10;
+    if (!p.reciterId) p.reciterId = "husr";
+    return p;
+  }
+  function saveHifzPlan(p) {
+    if (p && Array.isArray(p.weakBank)) {
+      p.weakPages = p.weakBank.map((x) => x.page);
+    }
+    saveJson(HIFZ_KEY, p);
+    renderHomeKhatmahStrip();
+  }
 
-  // مزامنة ختمة القراءة تلقائياً مع آخر صفحة وقف عندها المستخدم داخل المصحف (mushaf.html)!
+  function addWeakPageEntry(plan, pageNum, noteStr) {
+    const p = Math.max(1, Math.min(TOTAL_PAGES, Number(pageNum) || 1));
+    if (!Array.isArray(plan.weakBank)) plan.weakBank = [];
+    const ex = plan.weakBank.find((x) => x.page === p);
+    if (ex) {
+      if (noteStr !== undefined && noteStr !== null) ex.note = String(noteStr).trim();
+      ex.level = Math.max(1, (ex.level || 1) - 1);
+      ex.nextReview = getTodayKey();
+    } else {
+      plan.weakBank.unshift({
+        page: p,
+        level: 1,
+        reviews: 0,
+        note: String(noteStr || "").trim(),
+        addedAt: getTodayKey(),
+        nextReview: getTodayKey()
+      });
+    }
+    plan.weakBank = plan.weakBank.slice(0, 80);
+  }
+
+  function recordHifzActivity(plan, typeLabel, detailLabel, qualityLabel) {
+    if (!Array.isArray(plan.historyLog)) plan.historyLog = [];
+    plan.historyLog.unshift({
+      date: getTodayKey(),
+      ts: Date.now(),
+      type: typeLabel,
+      detail: detailLabel,
+      quality: qualityLabel || "ممتاز"
+    });
+    plan.historyLog = plan.historyLog.slice(0, 90);
+  }
+
   function syncReadingPlanFromMushaf() {
     const plan = loadReadPlan();
-    if (!plan || !plan.autoSyncMushaf) return plan;
+    if (!plan) return null;
     const mushPage = Number(localStorage.getItem("tilawat_mushaf_page") || 0);
     const mushTs = Number(localStorage.getItem("tilawat_mushaf_page_ts") || 0);
     if (mushPage >= 1 && mushPage <= TOTAL_PAGES && mushTs > (plan.lastSyncedMushafTs || 0)) {
       plan.currentPage = mushPage;
       plan.lastSyncedMushafTs = mushTs;
-      plan.updatedAt = Date.now();
       plan.pagesCompleted = plan.direction === "reverse" ? (TOTAL_PAGES - mushPage + 1) : mushPage;
+      plan.updatedAt = Date.now();
       saveReadPlan(plan);
     }
     return plan;
   }
 
-  // استقبال التقدم التلقائي لصوت التلاوة (ويب + أندرويد نيتف) وحفظه لحظياً في ختمة السماع!
   window.__tilawatOnAudioProgress = function (evt) {
     if (!evt) return;
     const plan = loadListenPlan();
     if (!plan) return;
     const surahId = Number(evt.surahId || 0);
     if (surahId < 1 || surahId > 114) return;
-
-    // نسجل تلقائياً إذا كان نفس شيخ الختمة أو تم التشغيل من ختمة السماع
     const sameReciter = evt.reciterId && String(evt.reciterId) === String(plan.reciterId);
-    if (!evt.isListeningKhatmah && !sameReciter) return;
+    if (!sameReciter && !evt.fromKhatmah) return;
 
     const sec = Math.max(0, Math.floor(Number(evt.currentSec) || 0));
     const dur = Math.max(0, Math.floor(Number(evt.durationSec) || 0));
     const sm = getSurahMeta(surahId);
-    const estAyah = dur > 5
-      ? Math.max(1, Math.min(sm[2], Math.round((sec / dur) * sm[2])))
-      : (plan.currentSurahId === surahId ? (plan.estAyah || 1) : 1);
+    const estAyah = dur > 5 ? Math.max(1, Math.min(sm[2], Math.round((sec / dur) * sm[2]))) : 1;
 
     plan.currentSurahId = surahId;
-    plan.currentSec = evt.isEnded ? 0 : sec;
-    plan.durationSec = dur || plan.durationSec || 0;
-    plan.estAyah = evt.isEnded ? sm[2] : estAyah;
+    plan.currentSec = sec;
+    plan.durationSec = dur;
+    plan.estAyah = estAyah;
     plan.updatedAt = Date.now();
-
-    if (!Array.isArray(plan.completedSurahs)) plan.completedSurahs = [];
-    if ((evt.isEnded || (dur > 15 && sec >= dur - 6)) && !plan.completedSurahs.includes(surahId)) {
-      plan.completedSurahs.push(surahId);
+    if (evt.ended) {
+      if (!Array.isArray(plan.completedSurahs)) plan.completedSurahs = [];
+      if (!plan.completedSurahs.includes(surahId)) plan.completedSurahs.push(surahId);
+      const todayK = getTodayKey();
+      if (plan.lastDoneDate !== todayK) {
+        plan.streak = (plan.streak || 0) + 1;
+        plan.lastDoneDate = todayK;
+      }
       const nextS = plan.direction === "reverse" ? (surahId - 1) : (surahId + 1);
       if (nextS >= 1 && nextS <= 114) {
         plan.currentSurahId = nextS;
@@ -240,12 +340,13 @@
         plan.estAyah = 1;
       } else {
         plan.completedKhatmahs = (plan.completedKhatmahs || 0) + 1;
-        notify("ما شاء الله! أتممت ختمة السماع كاملة بصوت " + (plan.reciterName || "الشيخ") + " 🎉");
+        plan.completedSurahs = [];
+        plan.currentSurahId = plan.direction === "reverse" ? 114 : 1;
+        plan.currentSec = 0;
+        notify("تقبل الله! أتممت ختمة السماع الكاملة بنجاح 🎉");
       }
     }
     saveListenPlan(plan);
-
-    // تحديث رقم الدقيقة والآية لايف لو تبويب ختمة السماع مفتوح
     const livePosEl = document.getElementById("kpListenLivePos");
     if (livePosEl) {
       const curMeta = getSurahMeta(plan.currentSurahId);
@@ -253,171 +354,149 @@
     }
   };
 
-  // ================= 2. التصميم الفاخر (SVG + كروت متجاوبة 100% للموبايل) =================
+  function openKhatmahDuaModal() {
+    let bg = document.getElementById("kpDuaModalBg");
+    if (!bg) {
+      document.body.insertAdjacentHTML("beforeend",
+        '<div id="kpDuaModalBg" class="kp-modal-bg hidden">' +
+          '<div class="kp-modal">' +
+            '<div class="kp-head">' +
+              '<strong style="color:var(--gold);font-size:1.05rem;">🤲 دعاء ختم القرآن الكريم</strong>' +
+              '<button type="button" class="kp-btn danger" id="kpDuaCloseBtn">✕</button>' +
+            '</div>' +
+            '<div style="font-family:\'Amiri\',serif;font-size:1.18rem;line-height:2.05;white-space:pre-line;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--bg) 52%,var(--surface));border:1px solid var(--border);">' +
+              esc(KHATMAH_DUA_TEXT) +
+            '</div>' +
+            '<div class="kp-row">' +
+              '<button type="button" class="kp-btn primary" id="kpCopyDuaBtn" style="flex:1;">📋 نسخ الدعاء</button>' +
+              '<button type="button" class="kp-btn" id="kpShareDuaBtn" style="flex:1;">📤 مشاركة</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      );
+      bg = document.getElementById("kpDuaModalBg");
+      bg.addEventListener("click", (e) => { if (e.target === bg) bg.classList.add("hidden"); });
+      document.getElementById("kpDuaCloseBtn").onclick = () => bg.classList.add("hidden");
+      document.getElementById("kpCopyDuaBtn").onclick = async () => {
+        try { await navigator.clipboard.writeText(KHATMAH_DUA_TEXT + "\n— منصة تلاوات"); notify("📋 تم نسخ دعاء ختم القرآن ✓"); } catch {}
+      };
+      document.getElementById("kpShareDuaBtn").onclick = async () => {
+        const t = "🤲 دعاء ختم القرآن الكريم\n\n" + KHATMAH_DUA_TEXT + "\n— منصة تلاوات";
+        if (navigator.share) { try { await navigator.share({ title: "دعاء ختم القرآن", text: t }); return; } catch {} }
+        try { await navigator.clipboard.writeText(t); notify("تم نسخ الدعاء للمشاركة ✓"); } catch {}
+      };
+    }
+    bg.classList.remove("hidden");
+  }
+
+  // ==================== 2. التصميم الفاخر (v178) ====================
   function injectStyles() {
-    if (document.getElementById("tilawatKhatmahProCss")) return;
+    const old = document.getElementById("tilawatKhatmahProCss");
+    if (old) old.remove();
     const css = [
-      ".kp-shell { display: flex; flex-direction: column; gap: 15px; direction: rtl; }",
-      ".kp-hero-tabs {",
-      "  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px;",
-      "  padding: 6px; border-radius: 18px;",
-      "  background: color-mix(in srgb, var(--bg) 55%, var(--surface));",
-      "  border: 1px solid color-mix(in srgb, var(--gold, #d4af64) 32%, var(--border));",
-      "}",
-      ".kp-tab-btn {",
-      "  border: 1px solid transparent; background: transparent; color: var(--muted);",
-      "  border-radius: 13px; padding: 10px 6px; font-family: inherit; cursor: pointer;",
-      "  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;",
-      "  transition: all 0.18s ease;",
-      "}",
-      ".kp-tab-btn svg { width: 20px; height: 20px; color: var(--gold, #d4af64); }",
-      ".kp-tab-btn strong { font-size: 0.84rem; font-weight: 800; line-height: 1.2; }",
-      ".kp-tab-btn small { font-size: 0.68rem; opacity: 0.82; }",
-      ".kp-tab-btn.active { background: linear-gradient(135deg, #eccd82, #c19442); color: #061b14; box-shadow: 0 8px 20px rgba(212,175,100,0.28); }",
-      ".kp-tab-btn.active svg { color: #061b14; }",
-      "",
-      ".kp-card {",
-      "  padding: 18px; border-radius: 20px;",
-      "  background: linear-gradient(158deg, color-mix(in srgb, var(--surface) 90%, var(--gold-soft, rgba(212,175,100,0.12))), var(--surface));",
-      "  border: 1px solid color-mix(in srgb, var(--gold, #d4af64) 34%, var(--border));",
-      "  box-shadow: var(--shadow, 0 12px 30px rgba(0,0,0,0.25));",
-      "  display: flex; flex-direction: column; gap: 14px;",
-      "}",
-      "@media (max-width: 560px) { .kp-card { padding: 14px; } }",
-      ".kp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }",
+      "/* إخفاء نهائي لأي بقايا من الختمة القديمة المكررة */",
+      "#khatmahSetupView, #khatmahActiveView { display: none !important; }",
+      ".kp-shell { display: flex; flex-direction: column; gap: 14px; direction: rtl; }",
+      ".kp-hero-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 8px; border-radius: 20px; background: var(--surface, #0d211b); border: 1px solid var(--border, rgba(224,190,116,0.22)); }",
+      ".kp-tab-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 13px 8px; border-radius: 15px; border: 1px solid transparent; background: transparent; color: var(--muted, #9fb4ab); font-family: inherit; cursor: pointer; transition: all 0.2s ease; text-align: center; }",
+      ".kp-tab-btn svg { width: 22px; height: 22px; }",
+      ".kp-tab-btn strong { font-size: 0.88rem; color: var(--text, #f5f1e6); font-weight: 800; }",
+      ".kp-tab-btn small { font-size: 0.7rem; opacity: 0.85; }",
+      ".kp-tab-btn.active { background: linear-gradient(135deg, #eccd82, #b88b3a); color: #061b14; box-shadow: 0 8px 22px rgba(212,175,100,0.28); }",
+      ".kp-tab-btn.active strong, .kp-tab-btn.active small { color: #061b14; }",
+      ".kp-card { padding: 18px; border-radius: 20px; background: var(--surface, #0e241d); border: 1px solid var(--border, rgba(224,190,116,0.2)); display: flex; flex-direction: column; gap: 14px; }",
+      ".kp-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }",
       ".kp-title-row { display: flex; align-items: center; gap: 10px; }",
-      ".kp-orb {",
-      "  width: 40px; height: 40px; border-radius: 13px; flex-shrink: 0;",
-      "  background: linear-gradient(135deg, #eccd82, #b88b3a); color: #061b14;",
-      "  display: grid; place-items: center;",
-      "}",
-      ".kp-orb svg { width: 21px; height: 21px; }",
-      ".kp-title-row h3 { margin: 0; font-size: 1.04rem; color: var(--gold, #e0be74); line-height: 1.25; }",
-      ".kp-title-row small { display: block; font-size: 0.76rem; color: var(--muted); }",
-      "",
-      ".kp-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }",
-      ".kp-kpi {",
-      "  padding: 10px 6px; border-radius: 14px; text-align: center;",
-      "  background: color-mix(in srgb, var(--bg) 52%, var(--surface)); border: 1px solid var(--border);",
-      "}",
-      ".kp-kpi strong { display: block; font-size: 1.12rem; color: var(--gold, #e0be74); font-weight: 800; }",
+      ".kp-orb { width: 42px; height: 42px; border-radius: 14px; flex-shrink: 0; background: linear-gradient(135deg, #eccd82, #b88b3a); color: #061b14; display: grid; place-items: center; }",
+      ".kp-orb svg { width: 22px; height: 22px; }",
+      ".kp-title-row h3 { margin: 0; font-size: 1.04rem; font-weight: 800; color: var(--text); }",
+      ".kp-title-row small { display: block; margin-top: 2px; font-size: 0.77rem; color: var(--muted); }",
+      ".kp-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 9px; }",
+      ".kp-kpi { padding: 11px 10px; border-radius: 14px; text-align: center; background: color-mix(in srgb, var(--bg) 52%, var(--surface)); border: 1px solid var(--border); }",
+      ".kp-kpi strong { display: block; font-size: 1.15rem; font-weight: 900; color: var(--gold, #e0be74); }",
       ".kp-kpi span { font-size: 0.72rem; color: var(--muted); }",
-      "",
       ".kp-prog-wrap { display: flex; flex-direction: column; gap: 6px; }",
-      ".kp-prog-track { width: 100%; height: 9px; border-radius: 999px; background: color-mix(in srgb, var(--border) 85%, transparent); overflow: hidden; }",
-      ".kp-prog-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #10b981, #eccd82); transition: width 0.35s ease; }",
-      ".kp-prog-meta { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--muted); flex-wrap: wrap; gap: 6px; }",
-      "",
-      ".kp-stage {",
-      "  padding: 14px; border-radius: 16px;",
-      "  background: radial-gradient(circle at top right, rgba(16,185,129,0.14), color-mix(in srgb, var(--bg) 58%, var(--surface)));",
-      "  border: 1px solid rgba(16,185,129,0.34); display: flex; flex-direction: column; gap: 10px;",
-      "}",
-      ".kp-stage.gold { background: radial-gradient(circle at top right, rgba(224,190,116,0.14), color-mix(in srgb, var(--bg) 58%, var(--surface))); border-color: rgba(224,190,116,0.42); }",
-      ".kp-stage.rest { background: rgba(56,189,248,0.09); border-color: rgba(56,189,248,0.35); }",
+      ".kp-prog-track { height: 10px; border-radius: 999px; background: color-mix(in srgb, var(--bg) 75%, transparent); overflow: hidden; border: 1px solid var(--border); }",
+      ".kp-prog-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #10b981, #e0be74); transition: width 0.35s ease; }",
+      ".kp-prog-meta { display: flex; justify-content: space-between; font-size: 0.77rem; color: var(--muted); flex-wrap: wrap; gap: 6px; }",
+      ".kp-stage { padding: 14px; border-radius: 16px; background: color-mix(in srgb, var(--bg) 48%, var(--surface)); border: 1px solid color-mix(in srgb, #10b981 36%, var(--border)); display: flex; flex-direction: column; gap: 10px; }",
+      ".kp-stage.gold { border-color: color-mix(in srgb, var(--gold, #d4af64) 48%, var(--border)); }",
+      ".kp-stage.rest { border-color: color-mix(in srgb, #38bdf8 45%, var(--border)); background: color-mix(in srgb, #0ea5e9 8%, var(--surface)); }",
       ".kp-stage-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }",
-      ".kp-stage-hd strong { font-size: 0.94rem; color: var(--text); }",
-      ".kp-badge { font-size: 0.71rem; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: rgba(16,185,129,0.18); color: #34d399; }",
-      ".kp-badge.gold { background: rgba(224,190,116,0.18); color: #e0be74; }",
-      ".kp-badge.warn { background: rgba(245,158,11,0.18); color: #fbbf24; }",
-      "[data-theme='light'] .kp-badge { color: #047857; }",
-      "[data-theme='light'] .kp-badge.gold { color: #92400e; }",
-      "",
-      ".kp-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }",
-      ".kp-btn {",
-      "  min-height: 38px; padding: 8px 14px; border-radius: 12px; font-family: inherit; font-size: 0.82rem; font-weight: 800;",
-      "  cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;",
-      "  border: 1px solid color-mix(in srgb, var(--gold, #d4af64) 36%, var(--border));",
-      "  background: color-mix(in srgb, var(--bg) 45%, var(--surface)); color: var(--text); transition: transform 0.13s ease;",
-      "}",
-      ".kp-btn:active { transform: scale(0.95); }",
-      ".kp-btn svg { width: 15px; height: 15px; }",
+      ".kp-stage-hd strong { font-size: 0.92rem; color: var(--text); }",
+      ".kp-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; background: rgba(16,185,129,0.16); color: #10b981; }",
+      ".kp-badge.gold { background: rgba(212,175,100,0.2); color: var(--gold, #c6922d); }",
+      ".kp-badge.warn { background: rgba(245,158,11,0.18); color: #f59e0b; }",
+      ".kp-badge.red { background: rgba(239,68,68,0.16); color: #ef4444; }",
+      ".kp-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }",
+      ".kp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 14px; border-radius: 12px; border: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 45%, var(--surface)); color: var(--text); font-family: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; text-decoration: none; transition: transform 0.12s ease, border-color 0.16s ease; }",
+      ".kp-btn svg { width: 16px; height: 16px; flex-shrink: 0; }",
+      ".kp-btn:active { transform: scale(0.96); }",
       ".kp-btn.primary { background: linear-gradient(135deg, #eccd82, #b88b3a); color: #061b14; border-color: transparent; }",
-      ".kp-btn.emerald { background: linear-gradient(135deg, #10b981, #047857); color: #fff; border-color: transparent; }",
-      ".kp-btn.danger { background: rgba(239,68,68,0.14); border-color: rgba(239,68,68,0.4); color: #f87171; }",
-      ".kp-btn.active { background: linear-gradient(135deg, #eccd82, #c19442); color: #061b14; border-color: transparent; }",
-      "",
-      ".kp-inp, .kp-sel {",
-      "  width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border);",
-      "  background: color-mix(in srgb, var(--bg) 65%, var(--surface)); color: var(--text);",
-      "  font-family: inherit; font-size: 0.88rem; outline: none;",
-      "}",
-      ".kp-inp:focus, .kp-sel:focus { border-color: var(--gold, #d4af64); }",
+      ".kp-btn.emerald { background: linear-gradient(135deg, #10b981, #047857); color: #ffffff; border-color: transparent; }",
+      ".kp-btn.danger { background: rgba(239,68,68,0.12); border-color: rgba(239,68,68,0.35); color: #ef4444; }",
+      ".kp-subtabs { display: flex; gap: 6px; overflow-x: auto; padding: 4px; border-radius: 15px; background: color-mix(in srgb, var(--bg) 60%, var(--surface)); border: 1px solid var(--border); scrollbar-width: none; }",
+      ".kp-subtabs::-webkit-scrollbar { display: none; }",
+      ".kp-subtab { flex: 1; min-width: max-content; padding: 8px 12px; border-radius: 11px; border: none; background: transparent; color: var(--muted); font-family: inherit; font-size: 0.78rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; transition: all 0.15s ease; }",
+      ".kp-subtab.active { background: linear-gradient(135deg, #eccd82, #b88b3a); color: #061b14; }",
       ".kp-field { display: flex; flex-direction: column; gap: 6px; }",
-      ".kp-field-lbl { font-size: 0.8rem; font-weight: 800; color: var(--gold, #d4af64); }",
-      "",
-      "/* خيارات البطاقات والـ Gate */",
-      ".kp-choice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }",
-      "@media (max-width: 560px) { .kp-choice-grid { grid-template-columns: 1fr; } }",
-      ".kp-choice-card {",
-      "  padding: 16px 14px; border-radius: 17px; text-align: right; font-family: inherit; cursor: pointer;",
-      "  border: 1.5px solid var(--border); background: color-mix(in srgb, var(--bg) 48%, var(--surface)); color: var(--text);",
-      "  display: flex; flex-direction: column; gap: 6px; transition: all 0.16s ease;",
-      "}",
-      ".kp-choice-card:hover, .kp-choice-card.active { border-color: var(--gold, #d4af64); background: color-mix(in srgb, var(--gold-soft, rgba(212,175,100,0.15)) 75%, var(--surface)); }",
-      ".kp-choice-card strong { font-size: 0.96rem; color: var(--gold, #e0be74); }",
-      ".kp-choice-card span { font-size: 0.78rem; color: var(--muted); line-height: 1.6; }",
-      "",
-      ".kp-chips { display: flex; gap: 6px; flex-wrap: wrap; }",
-      ".kp-chip {",
-      "  padding: 7px 12px; border-radius: 999px; font-family: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer;",
-      "  border: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 52%, var(--surface)); color: var(--text);",
-      "}",
-      ".kp-chip.active { background: linear-gradient(135deg, #eccd82, #c19442); color: #061b14; border-color: transparent; }",
-      ".kp-chip.rest-on { background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.45); color: #fca5a5; }",
-      "[data-theme='light'] .kp-chip.rest-on { color: #b91c1c; }",
-      "",
-      "/* بطاقات الورد الثلاثي للحفظ (جديد + ربط + مراجعة بعيدة) */",
+      ".kp-field-lbl { font-size: 0.81rem; font-weight: 800; color: var(--gold, #c6922d); }",
+      ".kp-sel, .kp-inp { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 55%, var(--surface)); color: var(--text); font-family: inherit; font-size: 0.86rem; outline: none; box-sizing: border-box; }",
+      ".kp-chips { display: flex; flex-wrap: wrap; gap: 7px; }",
+      ".kp-chip { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 45%, var(--surface)); color: var(--text); font-family: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer; }",
+      ".kp-chip.active { background: linear-gradient(135deg, #eccd82, #b88b3a); color: #061b14; border-color: transparent; }",
+      ".kp-chip.rest-on { background: rgba(245,158,11,0.18); border-color: rgba(245,158,11,0.55); color: #f59e0b; }",
+      ".kp-calc-preview { padding: 12px 14px; border-radius: 14px; background: rgba(16,185,129,0.1); border: 1px dashed rgba(16,185,129,0.45); font-size: 0.83rem; line-height: 1.75; color: var(--text); }",
+      ".kp-choice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }",
+      ".kp-choice-card { padding: 16px; border-radius: 18px; border: 1.5px solid var(--border); background: color-mix(in srgb, var(--bg) 45%, var(--surface)); text-align: right; cursor: pointer; display: flex; flex-direction: column; gap: 8px; font-family: inherit; color: var(--text); transition: border-color 0.2s ease, transform 0.15s ease; }",
+      ".kp-choice-card:hover { border-color: var(--gold, #d4af64); transform: translateY(-2px); }",
+      ".kp-choice-card strong { font-size: 0.95rem; color: var(--gold, #c6922d); }",
+      ".kp-choice-card span { font-size: 0.79rem; color: var(--muted); line-height: 1.6; }",
+      ".kp-surah-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 7px; max-height: 300px; overflow-y: auto; padding: 2px; }",
+      ".kp-surah-pill { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 10px; border-radius: 11px; border: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 50%, var(--surface)); color: var(--text); font-family: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer; text-align: right; }",
+      ".kp-surah-pill.done { background: rgba(16,185,129,0.14); border-color: rgba(16,185,129,0.45); color: #10b981; }",
+      ".kp-surah-pill.cur { background: linear-gradient(135deg, #eccd82, #b88b3a); color: #061b14; border-color: transparent; }",
+      ".kp-juz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }",
+      ".kp-juz-cell { padding: 7px 4px; border-radius: 11px; text-align: center; font-size: 0.74rem; font-weight: 800; border: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 50%, var(--surface)); color: var(--muted); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; font-family: inherit; }",
+      ".kp-juz-cell small { font-size: 0.64rem; opacity: 0.85; font-weight: 700; }",
+      ".kp-juz-cell.done { background: rgba(16,185,129,0.16); border-color: rgba(16,185,129,0.45); color: #10b981; }",
+      ".kp-juz-cell.cur { background: linear-gradient(135deg, #eccd82, #b88b3a); color: #061b14; border-color: transparent; }",
+      ".kp-juz-cell.has-weak { box-shadow: inset 0 0 0 1.5px rgba(245,158,11,0.65); }",
       ".kp-wird-stack { display: flex; flex-direction: column; gap: 10px; }",
-      ".kp-wird-item {",
-      "  padding: 13px; border-radius: 15px; border: 1px solid var(--border);",
-      "  background: color-mix(in srgb, var(--bg) 46%, var(--surface));",
-      "  display: flex; flex-direction: column; gap: 9px;",
-      "}",
+      ".kp-wird-item { padding: 13px; border-radius: 15px; border: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 42%, var(--surface)); display: flex; flex-direction: column; gap: 9px; }",
       ".kp-wird-item.new-hifz { border-right: 4px solid #10b981; }",
       ".kp-wird-item.link-near { border-right: 4px solid #f59e0b; }",
       ".kp-wird-item.rev-far { border-right: 4px solid #38bdf8; }",
-      ".kp-wird-item.done { opacity: 0.72; }",
-      "",
-      "/* شبكة السور الـ 114 وشبكة الأجزاء الـ 30 */",
-      ".kp-juz-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }",
-      "@media (max-width: 520px) { .kp-juz-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }",
-      ".kp-juz-cell {",
-      "  padding: 7px 4px; border-radius: 10px; text-align: center; font-size: 0.74rem; font-weight: 800;",
-      "  border: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 52%, var(--surface)); color: var(--muted);",
-      "  cursor: pointer;",
-      "}",
-      ".kp-juz-cell.done { background: rgba(16,185,129,0.2); border-color: rgba(16,185,129,0.48); color: #34d399; }",
-      ".kp-juz-cell.cur { background: linear-gradient(135deg, #eccd82, #b88b3a); color: #061b14; border-color: transparent; }",
-      ".kp-surah-list { max-height: 290px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 7px; }",
-      ".kp-surah-pill {",
-      "  padding: 8px 10px; border-radius: 11px; border: 1px solid var(--border);",
-      "  background: color-mix(in srgb, var(--bg) 48%, var(--surface)); color: var(--text);",
-      "  font-family: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer;",
-      "  display: flex; align-items: center; justify-content: space-between; gap: 6px; text-align: right;",
-      "}",
-      ".kp-surah-pill.done { border-color: rgba(16,185,129,0.45); background: rgba(16,185,129,0.12); color: #34d399; }",
-      ".kp-surah-pill.cur { border-color: var(--gold, #d4af64); background: rgba(224,190,116,0.16); color: var(--gold, #e0be74); }",
-      "",
-      "/* شريط المتابعة المختصر على الصفحة الرئيسية */",
-      ".kp-home-strip {",
-      "  margin: 0 0 18px; padding: 14px 15px; border-radius: 18px;",
-      "  border: 1px solid color-mix(in srgb, var(--gold, #d4af64) 34%, var(--border));",
-      "  background: linear-gradient(145deg, color-mix(in srgb, var(--surface) 88%, var(--gold-soft, rgba(212,175,100,0.12))), var(--surface));",
-      "  display: flex; flex-direction: column; gap: 10px;",
-      "}",
-      ".kp-home-mini-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 9px; }",
-      ".kp-home-mini-item {",
-      "  padding: 10px 12px; border-radius: 13px; border: 1px solid var(--border);",
-      "  background: color-mix(in srgb, var(--bg) 48%, var(--surface));",
-      "  display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer;",
-      "}",
-      ".kp-home-mini-item strong { display: block; font-size: 0.84rem; color: var(--gold, #e0be74); }",
-      ".kp-home-mini-item small { font-size: 0.72rem; color: var(--muted); }",
-      ".kp-calc-preview {",
-      "  padding: 11px 13px; border-radius: 13px; font-size: 0.82rem; line-height: 1.7;",
-      "  background: rgba(16,185,129,0.11); border: 1px solid rgba(16,185,129,0.34); color: var(--text);",
-      "}"
+      ".kp-wird-item.weak-due { border-right: 4px solid #ef4444; }",
+      ".kp-wird-item.done { opacity: 0.76; background: rgba(16,185,129,0.06); }",
+      ".kp-routine-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }",
+      ".kp-routine-step { padding: 10px; border-radius: 13px; border: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 52%, var(--surface)); display: flex; flex-direction: column; gap: 6px; cursor: pointer; text-align: right; font-family: inherit; color: var(--text); }",
+      ".kp-routine-step.done { border-color: #10b981; background: rgba(16,185,129,0.13); }",
+      ".kp-prayers-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }",
+      ".kp-prayer-box { padding: 8px 4px; border-radius: 12px; border: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 48%, var(--surface)); text-align: center; cursor: pointer; font-family: inherit; color: var(--text); display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 0.74rem; font-weight: 700; }",
+      ".kp-prayer-box.done { border-color: #10b981; background: rgba(16,185,129,0.16); color: #10b981; }",
+      ".kp-sched-table-wrap { overflow-x: auto; border-radius: 14px; border: 1px solid var(--border); }",
+      ".kp-sched-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; min-width: 540px; }",
+      ".kp-sched-table th, .kp-sched-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: right; }",
+      ".kp-sched-table th { background: color-mix(in srgb, var(--bg) 60%, var(--surface)); color: var(--gold); font-weight: 800; }",
+      ".kp-sched-table tr.rest-row { background: rgba(56,189,248,0.07); color: var(--muted); }",
+      ".kp-sched-table tr.today-row { background: rgba(212,175,100,0.12); font-weight: 700; }",
+      ".kp-weak-card { padding: 12px; border-radius: 14px; border: 1px solid rgba(245,158,11,0.35); background: color-mix(in srgb, var(--bg) 46%, var(--surface)); display: flex; flex-direction: column; gap: 8px; }",
+      ".kp-heat-grid { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 5px; }",
+      ".kp-heat-cell { aspect-ratio: 1; border-radius: 6px; border: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 60%, var(--surface)); display: grid; place-items: center; font-size: 0.62rem; color: var(--muted); }",
+      ".kp-heat-cell.lvl1 { background: rgba(16,185,129,0.28); border-color: rgba(16,185,129,0.5); color: #fff; }",
+      ".kp-heat-cell.lvl2 { background: rgba(16,185,129,0.72); border-color: #10b981; color: #052e16; font-weight: 900; }",
+      ".kp-modal-bg { position: fixed; inset: 0; z-index: 99990; background: rgba(2,10,8,0.82); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; padding: 14px; direction: rtl; }",
+      ".kp-modal-bg.hidden { display: none !important; }",
+      ".kp-modal { width: min(560px, 100%); max-height: 90vh; overflow-y: auto; padding: 16px; border-radius: 20px; background: var(--surface, #0c1f19); border: 1.5px solid color-mix(in srgb, var(--gold, #d4af64) 55%, var(--border)); display: flex; flex-direction: column; gap: 12px; color: var(--text); }",
+      ".kp-home-strip { margin: 10px 0 14px; padding: 12px 14px; border-radius: 18px; background: linear-gradient(135deg, color-mix(in srgb, var(--surface) 92%, #0b2b20), var(--surface)); border: 1px solid color-mix(in srgb, var(--gold, #d4af64) 38%, var(--border)); display: flex; flex-direction: column; gap: 9px; }",
+      ".kp-home-strip-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }",
+      ".kp-home-strip-hd strong { font-size: 0.88rem; color: var(--gold, #c6922d); }",
+      ".kp-home-pills { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }",
+      ".kp-home-pill { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 11px; border-radius: 13px; border: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 52%, var(--surface)); color: var(--text); font-family: inherit; text-align: right; cursor: pointer; }",
+      ".kp-home-pill b { display: block; font-size: 0.8rem; color: var(--text); }",
+      ".kp-home-pill span { display: block; font-size: 0.72rem; color: var(--muted); margin-top: 2px; }",
+      "@media (max-width: 680px) { .kp-choice-grid { grid-template-columns: 1fr; } .kp-prayers-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .kp-tab-btn small { display: none; } .kp-card { padding: 14px; } }"
     ].join("\n");
     const st = document.createElement("style");
     st.id = "tilawatKhatmahProCss";
@@ -425,122 +504,147 @@
     document.head.appendChild(st);
   }
 
-  // ================= 3. تبويب 1: ختمة السماع =================
+  // ==================== 3. تبويب 1: ختمة السماع المطوّرة ====================
   function renderListenTab(container) {
     const plan = loadListenPlan();
     const reciters = getRecitersList();
 
     if (!plan || listenEditMode) {
       const recOpts = reciters.length
-        ? reciters.map((r) => '<option value="' + esc(r.id) + '" ' + (plan && plan.reciterId === r.id ? "selected" : "") + '>' + esc(r.name) + (r.style ? (" — " + esc(r.style)) : "") + '</option>').join("")
-        : '<option value="yasser">الشيخ ياسر الدوسري</option>';
-
+        ? reciters.map((r) => '<option value="' + esc(r.id) + '" ' + (plan && plan.reciterId === r.id ? "selected" : "") + '>' + esc(r.name) + ' — ' + esc(r.style || "مرتل") + '</option>').join("")
+        : '<option value="yasser">الشيخ ياسر الدوسري</option><option value="husr">الشيخ محمود خليل الحصري</option><option value="minsh">الشيخ محمد صديق المنشاوي</option>';
       const startSurahOpts = SURAH_META.map((s) =>
-        '<option value="' + s[0] + '" ' + ((plan?.currentSurahId || 1) === s[0] ? "selected" : "") + '>' + s[0] + '. سورة ' + s[1] + ' (' + s[2] + ' آية)</option>'
+        '<option value="' + s[0] + '" ' + (plan && plan.currentSurahId === s[0] ? "selected" : "") + '>' + s[0] + '. سورة ' + esc(s[1]) + ' (' + s[2] + ' آية)</option>'
       ).join("");
+      const targetDays = Number(plan?.targetDays || 30);
 
       container.innerHTML = [
         '<div class="kp-card">',
         '  <div class="kp-head">',
         '    <div class="kp-title-row">',
         '      <span class="kp-orb">' + SVG.headphones + '</span>',
-        '      <div><h3>إعداد ختمة السماع للقرآن الكريم</h3><small>اختر القارئ وسيحفظ التطبيق تلقائياً السورة والآية والدقيقة التي تتوقف عندها</small></div>',
+        '      <div><h3>إعداد ختمة السماع الذكية</h3><small>اختر الشيخ والمدة المستهدفة — ويحفظ التطبيق الثانية والسورة تلقائياً</small></div>',
         '    </div>',
-        (plan ? '<button type="button" class="kp-btn" id="kpCancelListenEditBtn">رجوع للختمة</button>' : ''),
+        (plan ? '<button type="button" class="kp-btn" id="kpCancelListenEditBtn">رجوع لختمتي</button>' : ''),
         '  </div>',
-        '  <form id="kpListenSetupForm" class="kp-shell" style="gap:12px;">',
-        '    <label class="kp-field"><span class="kp-field-lbl">1) اختر الشيخ القارئ</span><select id="kpListenReciterSel" class="kp-sel">' + recOpts + '</select></label>',
-        '    <label class="kp-field"><span class="kp-field-lbl">2) اتجاه الختمة</span>',
-        '      <select id="kpListenDirSel" class="kp-sel">',
-        '        <option value="forward" ' + (plan?.direction !== "reverse" ? "selected" : "") + '>من سورة الفاتحة إلى سورة الناس (الترتيب المعتاد)</option>',
-        '        <option value="reverse" ' + (plan?.direction === "reverse" ? "selected" : "") + '>من سورة الناس إلى سورة الفاتحة (قصار السور أولاً)</option>',
-        '      </select>',
-        '    </label>',
-        '    <label class="kp-field"><span class="kp-field-lbl">3) السورة التي تبدأ منها</span><select id="kpListenStartSurahSel" class="kp-sel">' + startSurahOpts + '</select></label>',
-        '    <button type="submit" class="kp-btn primary" style="padding:12px;font-size:0.94rem;">' + SVG.play + '<span>بدء ختمة السماع وحفظ الخطة الآن</span></button>',
-        '  </form>',
+        '  <div class="kp-field"><span class="kp-field-lbl">1) اختر الشيخ القارئ للختمة</span><select id="kpListenReciterSel" class="kp-sel">' + recOpts + '</select></div>',
+        '  <div class="kp-field"><span class="kp-field-lbl">2) المدة المستهدفة لختم السماع</span>',
+        '    <select id="kpListenTargetDaysSel" class="kp-sel">',
+        '      <option value="7" ' + (targetDays === 7 ? "selected" : "") + '>7 أيام (مكثف — ~16 سورة/يوم)</option>',
+        '      <option value="15" ' + (targetDays === 15 ? "selected" : "") + '>15 يوماً (~8 سور/يوم)</option>',
+        '      <option value="30" ' + (targetDays === 30 ? "selected" : "") + '>30 يوماً (الأكثر اعتدالاً — ~4 سور/يوم)</option>',
+        '      <option value="60" ' + (targetDays === 60 ? "selected" : "") + '>60 يوماً (هادئ — سورتان/يوم)</option>',
+        '    </select>',
+        '  </div>',
+        '  <div class="kp-field"><span class="kp-field-lbl">3) اتجاه الختمة</span>',
+        '    <select id="kpListenDirSel" class="kp-sel">',
+        '      <option value="forward" ' + (!plan || plan.direction !== "reverse" ? "selected" : "") + '>من الفاتحة إلى الناس (الترتيب المعتاد)</option>',
+        '      <option value="reverse" ' + (plan && plan.direction === "reverse" ? "selected" : "") + '>من الناس إلى الفاتحة (السور القصار أولاً)</option>',
+        '    </select>',
+        '  </div>',
+        '  <div class="kp-field"><span class="kp-field-lbl">4) سورة البداية</span><select id="kpListenStartSurahSel" class="kp-sel">' + startSurahOpts + '</select></div>',
+        '  <button type="button" class="kp-btn primary" id="kpStartListenPlanBtn" style="padding:12px;font-size:0.93rem;">' + SVG.play + '<span>' + (plan ? "حفظ التعديلات ومتابعة الختمة" : "ابدأ ختمة السماع الآن") + '</span></button>',
         '</div>'
       ].join("\n");
 
       document.getElementById("kpCancelListenEditBtn")?.addEventListener("click", () => { listenEditMode = false; renderActiveTab(); });
-      document.getElementById("kpListenDirSel")?.addEventListener("change", (e) => {
+      document.getElementById("kpListenDirSel").onchange = (e) => {
         const sSel = document.getElementById("kpListenStartSurahSel");
-        if (sSel && !plan) sSel.value = e.target.value === "reverse" ? "114" : "1";
-      });
-      document.getElementById("kpListenSetupForm").onsubmit = (e) => {
-        e.preventDefault();
+        if (sSel) sSel.value = e.target.value === "reverse" ? "114" : "1";
+      };
+      document.getElementById("kpStartListenPlanBtn").onclick = () => {
         const rId = document.getElementById("kpListenReciterSel").value;
         const rec = reciters.find((x) => x.id === rId) || { id: rId, name: "قارئ تلاوات" };
         const dir = document.getElementById("kpListenDirSel").value;
+        const tDays = Number(document.getElementById("kpListenTargetDaysSel").value || 30);
         const startS = Number(document.getElementById("kpListenStartSurahSel").value || (dir === "reverse" ? 114 : 1));
         const nextPlan = {
-          reciterId: rec.id,
-          reciterName: rec.name,
+          reciterId: rId,
+          reciterName: rec.name || rec.short || "قارئ تلاوات",
           direction: dir,
+          targetDays: tDays,
           currentSurahId: startS,
-          currentSec: (plan && plan.reciterId === rec.id && plan.currentSurahId === startS) ? (plan.currentSec || 0) : 0,
-          durationSec: 0,
-          estAyah: 1,
-          completedSurahs: Array.isArray(plan?.completedSurahs) ? plan.completedSurahs : [],
+          currentSec: (plan && plan.reciterId === rId && plan.currentSurahId === startS) ? (plan.currentSec || 0) : 0,
+          estAyah: (plan && plan.currentSurahId === startS) ? (plan.estAyah || 1) : 1,
+          completedSurahs: (plan && plan.reciterId === rId) ? (plan.completedSurahs || []) : [],
           completedKhatmahs: Number(plan?.completedKhatmahs || 0),
+          streak: Number(plan?.streak || 0),
+          lastDoneDate: plan?.lastDoneDate || "",
           startedAt: plan?.startedAt || Date.now(),
           updatedAt: Date.now()
         };
         saveListenPlan(nextPlan);
         listenEditMode = false;
         renderActiveTab();
-        notify("تم حفظ خطة ختمة السماع بصوت " + rec.name + " ✓");
+        notify("تم اعتماد ختمة السماع بصوت " + nextPlan.reciterName + " ✓");
       };
       return;
     }
 
     const doneSet = new Set(Array.isArray(plan.completedSurahs) ? plan.completedSurahs : []);
     const doneCount = doneSet.size;
+    const remSurahs = Math.max(0, 114 - doneCount);
     const pct = Math.min(100, Math.round((doneCount / 114) * 100));
     const curMeta = getSurahMeta(plan.currentSurahId || 1);
-    const orderedSurahs = plan.direction === "reverse" ? [...SURAH_META].reverse() : SURAH_META;
+    const perDayTarget = Math.max(1, Math.ceil(114 / Math.max(1, Number(plan.targetDays || 30))));
+    const remDaysEst = Math.ceil(remSurahs / perDayTarget);
+
+    const orderedSurahs = (plan.direction === "reverse" ? [...SURAH_META].reverse() : SURAH_META).filter((s) => {
+      const isD = doneSet.has(s[0]);
+      if (listenFilter === "done" && !isD) return false;
+      if (listenFilter === "todo" && isD) return false;
+      if (listenSearchQ.trim()) {
+        const q = listenSearchQ.trim();
+        if (!s[1].includes(q) && String(s[0]) !== q) return false;
+      }
+      return true;
+    });
 
     container.innerHTML = [
       '<div class="kp-card">',
       '  <div class="kp-head">',
       '    <div class="kp-title-row">',
       '      <span class="kp-orb">' + SVG.headphones + '</span>',
-      '      <div><h3>ختمة السماع • ' + esc(plan.reciterName) + '</h3><small>' + (plan.direction === "reverse" ? "من الناس ← الفاتحة" : "من الفاتحة ← الناس") + ' • حفظ تلقائي لموضع توقفك</small></div>',
+      '      <div><h3>ختمة السماع • ' + esc(plan.reciterName) + '</h3><small>هدف ' + (plan.targetDays || 30) + ' يوماً (~' + perDayTarget + ' سور/يوم) • حفظ لحظي لموضع التوقف</small></div>',
       '    </div>',
       '    <div class="kp-row">',
-      '      <button type="button" class="kp-btn" id="kpEditListenBtn">' + SVG.settings + '<span>تغيير الشيخ</span></button>',
+      '      <button type="button" class="kp-btn" id="kpEditListenBtn">' + SVG.settings + '<span>تعديل</span></button>',
       '      <button type="button" class="kp-btn danger" id="kpResetListenBtn">تصفير</button>',
       '    </div>',
       '  </div>',
       '  <div class="kp-kpis">',
       '    <div class="kp-kpi"><strong>' + doneCount + ' / 114</strong><span>سورة مسموعة</span></div>',
-      '    <div class="kp-kpi"><strong>' + pct + '%</strong><span>نسبة الختمة</span></div>',
-      '    <div class="kp-kpi"><strong>' + (plan.completedKhatmahs || 0) + '</strong><span>ختمات مكتملة</span></div>',
+      '    <div class="kp-kpi"><strong>' + pct + '%</strong><span>إنجاز الختمة</span></div>',
+      '    <div class="kp-kpi"><strong>' + (plan.streak || 0) + ' يوم</strong><span>التزام متواصل</span></div>',
+      '    <div class="kp-kpi"><strong>' + remDaysEst + ' يوم</strong><span>متبقي للختم</span></div>',
       '  </div>',
       '  <div class="kp-prog-wrap">',
       '    <div class="kp-prog-track"><div class="kp-prog-fill" style="width:' + pct + '%;"></div></div>',
-      '    <div class="kp-prog-meta"><span>الجزء الحالي: ' + getJuzForPage(curMeta[3]) + '</span><span>المتبقي: ' + Math.max(0, 114 - doneCount) + ' سورة</span></div>',
+      '    <div class="kp-prog-meta"><span>الجزء الحالي: ' + getJuzForPage(curMeta[3]) + '</span><span>ختمات مكتملة: ' + (plan.completedKhatmahs || 0) + '</span></div>',
       '  </div>',
       '  <div class="kp-stage">',
-      '    <div class="kp-stage-hd">',
-      '      <strong>الموضع المحفوظ تلقائياً</strong>',
-      '      <span class="kp-badge">حفظ لحظي ✓</span>',
-      '    </div>',
+      '    <div class="kp-stage-hd"><strong>الموضع المحفوظ تلقائياً</strong><span class="kp-badge">حفظ لحظي ✓</span></div>',
       '    <div id="kpListenLivePos" style="font-size:0.95rem;font-weight:800;color:var(--gold);">سورة ' + esc(curMeta[1]) + ' • عند ' + fmtSec(plan.currentSec || 0) + ' (قرابة الآية ' + (plan.estAyah || 1) + ' من ' + curMeta[2] + ')</div>',
       '    <div class="kp-row">',
       '      <button type="button" class="kp-btn emerald" id="kpResumeListenBtn" style="flex:1;padding:11px;">' + SVG.play + '<span>متابعة السماع من حيث توقفت</span></button>',
-      '      <button type="button" class="kp-btn" id="kpMarkListenSurahDoneBtn">' + SVG.check + '<span>تم سماعها</span></button>',
+      '      <a class="kp-btn" href="mushaf.html?page=' + curMeta[3] + '">' + SVG.bookOpen + '<span>المصحف</span></a>',
+      '      <button type="button" class="kp-btn primary" id="kpMarkListenSurahDoneBtn">' + SVG.check + '<span>تم سماعها</span></button>',
       '    </div>',
       '  </div>',
       '  <div class="kp-field">',
       '    <span class="kp-field-lbl">فهرس سور الختمة (اضغط أي سورة للتشغيل والانتقال الفوري)</span>',
+      '    <div class="kp-row">',
+      '      <input type="search" id="kpListenSearchInp" class="kp-inp" style="flex:1;min-width:160px;padding:8px 11px;" value="' + esc(listenSearchQ) + '" placeholder="🔎 ابحث باسم السورة أو رقمها..." />',
+      '      <button type="button" class="kp-chip ' + (listenFilter === "all" ? "active" : "") + '" data-lf="all">الكل (114)</button>',
+      '      <button type="button" class="kp-chip ' + (listenFilter === "todo" ? "active" : "") + '" data-lf="todo">المتبقية (' + remSurahs + ')</button>',
+      '      <button type="button" class="kp-chip ' + (listenFilter === "done" ? "active" : "") + '" data-lf="done">المسموعة (' + doneCount + ')</button>',
+      '    </div>',
       '    <div class="kp-surah-list" id="kpListenSurahList">' +
              orderedSurahs.map((s) => {
                const isDone = doneSet.has(s[0]);
                const isCur = s[0] === plan.currentSurahId;
                return '<button type="button" class="kp-surah-pill ' + (isCur ? "cur" : (isDone ? "done" : "")) + '" data-lk-play="' + s[0] + '">' +
-                 '<span>' + s[0] + '. ' + esc(s[1]) + '</span>' +
-                 '<span>' + (isDone ? "✓" : (isCur ? "▶" : "")) + '</span>' +
+                 '<span>' + s[0] + '. ' + esc(s[1]) + '</span><span>' + (isDone ? "✓" : (isCur ? "▶" : "")) + '</span>' +
                '</button>';
              }).join("") +
       '    </div>',
@@ -555,24 +659,24 @@
       renderHomeKhatmahStrip();
       renderActiveTab();
     };
+    document.getElementById("kpListenSearchInp").oninput = (e) => { listenSearchQ = e.target.value; renderActiveTab(); };
+    container.querySelectorAll("[data-lf]").forEach((b) => { b.onclick = () => { listenFilter = b.dataset.lf; renderActiveTab(); }; });
     document.getElementById("kpResumeListenBtn").onclick = () => {
       const b = getBridge();
       if (b && typeof b.playListeningKhatmah === "function") {
         b.playListeningKhatmah(plan.reciterId, plan.currentSurahId || 1, plan.currentSec || 0, plan.direction || "forward");
         notify("جاري متابعة سورة " + curMeta[1] + " من الدقيقة " + fmtSec(plan.currentSec || 0) + " 🎧");
-      } else {
-        notify("جاري تجهيز المشغل الصوتي...");
       }
     };
     document.getElementById("kpMarkListenSurahDoneBtn").onclick = () => {
       const curId = plan.currentSurahId || 1;
       if (!Array.isArray(plan.completedSurahs)) plan.completedSurahs = [];
       if (!plan.completedSurahs.includes(curId)) plan.completedSurahs.push(curId);
+      const todayK = getTodayKey();
+      if (plan.lastDoneDate !== todayK) { plan.streak = (plan.streak || 0) + 1; plan.lastDoneDate = todayK; }
       const nextId = plan.direction === "reverse" ? (curId - 1) : (curId + 1);
       if (nextId >= 1 && nextId <= 114) {
-        plan.currentSurahId = nextId;
-        plan.currentSec = 0;
-        plan.estAyah = 1;
+        plan.currentSurahId = nextId; plan.currentSec = 0; plan.estAyah = 1;
       } else {
         plan.completedKhatmahs = (plan.completedKhatmahs || 0) + 1;
         plan.completedSurahs = [];
@@ -587,8 +691,7 @@
       btn.onclick = () => {
         const sId = Number(btn.dataset.lkPlay);
         const startSec = sId === plan.currentSurahId ? (plan.currentSec || 0) : 0;
-        plan.currentSurahId = sId;
-        plan.currentSec = startSec;
+        plan.currentSurahId = sId; plan.currentSec = startSec;
         saveListenPlan(plan);
         const b = getBridge();
         if (b && typeof b.playListeningKhatmah === "function") {
@@ -599,7 +702,7 @@
     });
   }
 
-  // ================= 4. تبويب 2: ختمة القراءة =================
+  // ==================== 4. تبويب 2: ختمة القراءة المطوّرة (بالصلوات الخمس + دعاء الختم) ====================
   function renderReadTab(container) {
     const plan = syncReadingPlanFromMushaf();
 
@@ -617,39 +720,35 @@
         '  <div class="kp-head">',
         '    <div class="kp-title-row">',
         '      <span class="kp-orb">' + SVG.bookOpen + '</span>',
-        '      <div><h3>إعداد ختمة القراءة في المصحف</h3><small>تحفظ تلقائياً رقم الصفحة التي تتوقف عندها (مثل صفحة 74) وتتزامن مع المصحف</small></div>',
+        '      <div><h3>تصميم ختمة القراءة (توزيع تلقائي على الصلوات الخمس)</h3><small>حدّد عدد الأيام واتجاهك — والمصحف يحفظ صفحتك تلقائياً</small></div>',
         '    </div>',
-        (plan ? '<button type="button" class="kp-btn" id="kpCancelReadEditBtn">رجوع للختمة</button>' : ''),
+        (plan ? '<button type="button" class="kp-btn" id="kpCancelReadEditBtn">رجوع لختمتي</button>' : ''),
         '  </div>',
         '  <div class="kp-field">',
-        '    <span class="kp-field-lbl">1) في كم يوماً تريد أن تختم القراءة؟</span>',
-        '    <div class="kp-chips" id="kpReadDayChips">',
-        '      <button type="button" class="kp-chip ' + (draftReadDays === 7 ? "active" : "") + '" data-rdays="7">7 أيام (86 ص/يوم)</button>',
-        '      <button type="button" class="kp-chip ' + (draftReadDays === 15 ? "active" : "") + '" data-rdays="15">15 يوماً (40 ص/يوم)</button>',
-        '      <button type="button" class="kp-chip ' + (draftReadDays === 30 ? "active" : "") + '" data-rdays="30">30 يوماً (جزء يومياً)</button>',
-        '      <button type="button" class="kp-chip ' + (draftReadDays === 60 ? "active" : "") + '" data-rdays="60">60 يوماً (10 ص/يوم)</button>',
-        '      <button type="button" class="kp-chip ' + (draftReadDays === 90 ? "active" : "") + '" data-rdays="90">90 يوماً (7 ص/يوم)</button>',
+        '    <span class="kp-field-lbl">1) خلال كم يوماً تريد إتمام الختمة؟</span>',
+        '    <div class="kp-chips" id="kpReadDaysChips">',
+        '      <button type="button" class="kp-chip ' + (draftReadDays === 7 ? "active" : "") + '" data-rdays="7">7 أيام (تحزيب)</button>',
+        '      <button type="button" class="kp-chip ' + (draftReadDays === 15 ? "active" : "") + '" data-rdays="15">15 يوماً (جزآن/يوم)</button>',
+        '      <button type="button" class="kp-chip ' + (draftReadDays === 30 ? "active" : "") + '" data-rdays="30">30 يوماً (جزء/يوم)</button>',
+        '      <button type="button" class="kp-chip ' + (draftReadDays === 60 ? "active" : "") + '" data-rdays="60">60 يوماً (نصف جزء)</button>',
         '    </div>',
         '    <input type="number" id="kpReadCustomDaysInp" class="kp-inp" min="3" max="365" value="' + draftReadDays + '" placeholder="أو اكتب عدد الأيام المخصص..." />',
         '  </div>',
         '  <div class="kp-field">',
-        '    <span class="kp-field-lbl">2) اتجاه القراءة وبداية الصفحة</span>',
-        '    <div class="kp-row">',
-        '      <select id="kpReadDirSel" class="kp-sel" style="flex:1;">',
-        '        <option value="forward" ' + (draftReadDir === "forward" ? "selected" : "") + '>من الفاتحة إلى الناس (ص 1 ← ص 604)</option>',
-        '        <option value="reverse" ' + (draftReadDir === "reverse" ? "selected" : "") + '>من الناس إلى الفاتحة (ص 604 ← ص 1)</option>',
-        '      </select>',
-        '      <input type="number" id="kpReadStartPageInp" class="kp-inp" style="max-width:165px;" min="1" max="604" value="' + (plan?.currentPage || (draftReadDir === "reverse" ? 604 : 1)) + '" placeholder="صفحة البداية" />',
-        '    </div>',
+        '    <span class="kp-field-lbl">2) اتجاه القراءة</span>',
+        '    <select id="kpReadDirSel" class="kp-sel">',
+        '      <option value="forward" ' + (draftReadDir === "forward" ? "selected" : "") + '>من الفاتحة إلى الناس (ص 1 ← ص 604)</option>',
+        '      <option value="reverse" ' + (draftReadDir === "reverse" ? "selected" : "") + '>من الناس إلى الفاتحة (ص 604 ← ص 1)</option>',
+        '    </select>',
         '  </div>',
         '  <div class="kp-field">',
-        '    <span class="kp-field-lbl">3) أيام راحة أسبوعية (اختياري)</span>',
+        '    <span class="kp-field-lbl">3) أيام الراحة في الأسبوع (اختياري)</span>',
         '    <div class="kp-chips" id="kpReadRestChips">' +
                WEEKDAYS_AR.map(([dNum, lbl]) => '<button type="button" class="kp-chip ' + (draftReadRest.includes(dNum) ? "rest-on" : "") + '" data-rrest="' + dNum + '">' + lbl + '</button>').join("") +
         '    </div>',
         '  </div>',
-        '  <div class="kp-calc-preview" id="kpReadPreviewBox">وردك اليومي: <strong>' + ppd + ' صفحة يومياً</strong> (نحو ' + Math.max(1, Math.round(ppd / 5)) + ' صفحات بعد كل صلاة) • تاريخ الختم المتوقع: <strong>' + est.dateText + '</strong></div>',
-        '  <button type="button" class="kp-btn primary" id="kpStartReadPlanBtn" style="padding:12px;font-size:0.94rem;">' + SVG.bookOpen + '<span>اعتماد خطة القراءة والبدء الآن</span></button>',
+        '  <div class="kp-calc-preview" id="kpReadCalcPreview">وردك اليومي: <strong>' + ppd + ' صفحة يومياً</strong> (~' + Math.max(1, Math.round(ppd / 5)) + ' صفحات بعد كل صلاة) • الختم المتوقع بإذن الله: <strong>' + est.dateText + '</strong></div>',
+        '  <button type="button" class="kp-btn primary" id="kpSaveReadPlanBtn" style="padding:12px;font-size:0.93rem;">' + SVG.check + '<span>' + (plan ? "حفظ تعديل خطة القراءة" : "ابدأ ختمة القراءة الآن") + '</span></button>',
         '</div>'
       ].join("\n");
 
@@ -658,24 +757,21 @@
         draftReadDays = d;
         const p = Math.max(1, Math.ceil(TOTAL_PAGES / d));
         const e = estimateCompletionDate(TOTAL_PAGES, p, draftReadRest);
-        document.getElementById("kpReadPreviewBox").innerHTML =
-          'وردك اليومي: <strong>' + p + ' صفحة يومياً</strong> (نحو ' + Math.max(1, Math.round(p / 5)) + ' صفحات بعد كل صلاة) • تاريخ الختم المتوقع: <strong>' + e.dateText + '</strong>';
+        document.getElementById("kpReadCalcPreview").innerHTML =
+          'وردك اليومي: <strong>' + p + ' صفحة يومياً</strong> (~' + Math.max(1, Math.round(p / 5)) + ' صفحات بعد كل صلاة) • الختم المتوقع بإذن الله: <strong>' + e.dateText + '</strong>';
       };
 
       document.getElementById("kpCancelReadEditBtn")?.addEventListener("click", () => { readEditMode = false; renderActiveTab(); });
-      document.querySelectorAll("#kpReadDayChips [data-rdays]").forEach((b) => {
+      document.querySelectorAll("#kpReadDaysChips [data-rdays]").forEach((b) => {
         b.onclick = () => {
           draftReadDays = Number(b.dataset.rdays);
           document.getElementById("kpReadCustomDaysInp").value = String(draftReadDays);
-          document.querySelectorAll("#kpReadDayChips [data-rdays]").forEach((x) => x.classList.toggle("active", x === b));
+          document.querySelectorAll("#kpReadDaysChips [data-rdays]").forEach((x) => x.classList.toggle("active", x === b));
           updateReadPreview();
         };
       });
       document.getElementById("kpReadCustomDaysInp").oninput = updateReadPreview;
-      document.getElementById("kpReadDirSel").onchange = (e) => {
-        draftReadDir = e.target.value;
-        if (!plan) document.getElementById("kpReadStartPageInp").value = draftReadDir === "reverse" ? "604" : "1";
-      };
+      document.getElementById("kpReadDirSel").onchange = (e) => { draftReadDir = e.target.value; };
       document.querySelectorAll("#kpReadRestChips [data-rrest]").forEach((b) => {
         b.onclick = () => {
           const dn = Number(b.dataset.rrest);
@@ -685,10 +781,10 @@
           updateReadPreview();
         };
       });
-      document.getElementById("kpStartReadPlanBtn").onclick = () => {
+      document.getElementById("kpSaveReadPlanBtn").onclick = () => {
         const days = Math.max(3, Math.min(365, Number(document.getElementById("kpReadCustomDaysInp").value) || 30));
         const ppd = Math.max(1, Math.ceil(TOTAL_PAGES / days));
-        const startP = Math.max(1, Math.min(TOTAL_PAGES, Number(document.getElementById("kpReadStartPageInp").value) || (draftReadDir === "reverse" ? 604 : 1)));
+        const startP = (plan && plan.direction === draftReadDir) ? (plan.currentPage || (draftReadDir === "reverse" ? 604 : 1)) : (draftReadDir === "reverse" ? 604 : 1);
         const donePages = draftReadDir === "reverse" ? (TOTAL_PAGES - startP) : (startP - 1);
         const nextPlan = {
           targetDays: days,
@@ -697,79 +793,121 @@
           restDays: [...draftReadRest],
           currentPage: startP,
           pagesCompleted: Math.max(0, donePages),
-          autoSyncMushaf: true,
-          lastSyncedMushafTs: Date.now(),
-          lastDoneDate: plan?.lastDoneDate || "",
-          streak: Number(plan?.streak || 0),
           completedKhatmahs: Number(plan?.completedKhatmahs || 0),
+          streak: Number(plan?.streak || 0),
+          prayerDone: { date: getTodayKey(), keys: [] },
+          lastPrevPage: null,
+          lastSyncedMushafTs: Date.now(),
           startedAt: plan?.startedAt || Date.now(),
           updatedAt: Date.now()
         };
         saveReadPlan(nextPlan);
         readEditMode = false;
         renderActiveTab();
-        notify("تم اعتماد ختمة القراءة وحفظ صفحة البداية (" + startP + ") ✓");
+        notify("تم اعتماد ختمة القراءة (" + ppd + " صفحة يومياً) ✓");
       };
       return;
     }
 
+    const todayKey = getTodayKey();
+    if (!plan.prayerDone || plan.prayerDone.date !== todayKey) {
+      plan.prayerDone = { date: todayKey, keys: [] };
+    }
     const curPage = Math.max(1, Math.min(TOTAL_PAGES, Number(plan.currentPage) || 1));
+    const ppd = Math.max(1, Number(plan.pagesPerDay || 20));
     const donePages = Math.max(0, Math.min(TOTAL_PAGES, plan.direction === "reverse" ? (TOTAL_PAGES - curPage + 1) : curPage));
     const pct = Math.min(100, Math.round((donePages / TOTAL_PAGES) * 100));
     const curJuz = getJuzForPage(curPage);
     const curSurah = getSurahNameForPage(curPage);
     const isRestToday = Array.isArray(plan.restDays) && plan.restDays.includes(new Date().getDay());
-    const todayEndPage = plan.direction === "reverse"
-      ? Math.max(1, curPage - (plan.pagesPerDay || 20) + 1)
-      : Math.min(TOTAL_PAGES, curPage + (plan.pagesPerDay || 20) - 1);
-    const est = estimateCompletionDate(Math.max(0, TOTAL_PAGES - donePages), plan.pagesPerDay || 20, plan.restDays || []);
+    const todayEndPage = plan.direction === "reverse" ? Math.max(1, curPage - ppd + 1) : Math.min(TOTAL_PAGES, curPage + ppd - 1);
+    const est = estimateCompletionDate(Math.max(0, TOTAL_PAGES - donePages), ppd, plan.restDays || []);
+    const perPrayer = Math.max(1, Math.ceil(ppd / 5));
+
+    // جدول الـ 10 أيام القادمة
+    let readSchedHtml = "";
+    if (showReadSchedule) {
+      let simP = curPage;
+      const rows = [];
+      for (let dOff = 0; dOff < 10 && ((plan.direction === "reverse" && simP >= 1) || (plan.direction !== "reverse" && simP <= TOTAL_PAGES)); dOff++) {
+        const dt = new Date(Date.now() + dOff * DAY_MS);
+        const rest = Array.isArray(plan.restDays) && plan.restDays.includes(dt.getDay());
+        const dtLbl = dt.toLocaleDateString("ar-EG", { weekday: "short", day: "numeric", month: "short" });
+        if (rest) {
+          rows.push('<tr class="rest-row"><td>' + dtLbl + '</td><td colspan="2">🌿 يوم راحة وتعويض</td></tr>');
+        } else {
+          const endP = plan.direction === "reverse" ? Math.max(1, simP - ppd + 1) : Math.min(TOTAL_PAGES, simP + ppd - 1);
+          rows.push('<tr class="' + (dOff === 0 ? "today-row" : "") + '"><td>' + dtLbl + (dOff === 0 ? " (اليوم)" : "") + '</td><td>ص ' + simP + ' ← ص ' + endP + ' (' + esc(getSurahNameForPage(simP)) + ')</td><td><a class="kp-btn" style="padding:3px 9px;font-size:0.72rem;" href="mushaf.html?page=' + simP + '">فتح</a></td></tr>');
+          simP = plan.direction === "reverse" ? (endP - 1) : (endP + 1);
+        }
+      }
+      readSchedHtml = '<div class="kp-sched-table-wrap"><table class="kp-sched-table"><thead><tr><th>اليوم</th><th>الورد المطلوب</th><th>المصحف</th></tr></thead><tbody>' + rows.join("") + '</tbody></table></div>';
+    }
 
     container.innerHTML = [
       '<div class="kp-card">',
       '  <div class="kp-head">',
       '    <div class="kp-title-row">',
       '      <span class="kp-orb">' + SVG.bookOpen + '</span>',
-      '      <div><h3>ختمة القراءة (' + (plan.pagesPerDay || 20) + ' صفحة يومياً)</h3><small>المصحف متزامن تلقائياً — أي صفحة تقف عندها تُحفظ فوراً</small></div>',
+      '      <div><h3>ختمة القراءة (' + ppd + ' صفحة يومياً)</h3><small>متزامن تلقائياً مع المصحف • مقسّم على الصلوات الخمس</small></div>',
       '    </div>',
       '    <div class="kp-row">',
-      '      <button type="button" class="kp-btn" id="kpEditReadBtn">' + SVG.settings + '<span>تعديل الخطة</span></button>',
+      '      <button type="button" class="kp-btn" id="kpOpenDuaBtn">🤲 دعاء الختم</button>',
+      '      <button type="button" class="kp-btn" id="kpEditReadBtn">' + SVG.settings + '<span>تعديل</span></button>',
       '      <button type="button" class="kp-btn danger" id="kpResetReadBtn">تصفير</button>',
       '    </div>',
       '  </div>',
       '  <div class="kp-kpis">',
-      '    <div class="kp-kpi"><strong>صفحة ' + curPage + '</strong><span>توقفت عندها</span></div>',
+      '    <div class="kp-kpi"><strong>صفحة ' + curPage + '</strong><span>سورة ' + esc(curSurah) + '</span></div>',
       '    <div class="kp-kpi"><strong>' + pct + '%</strong><span>نسبة الختمة</span></div>',
-      '    <div class="kp-kpi"><strong>الجزء ' + curJuz + '</strong><span>سورة ' + esc(curSurah) + '</span></div>',
+      '    <div class="kp-kpi"><strong>' + (plan.streak || 0) + ' يوم</strong><span>التزام متواصل</span></div>',
+      '    <div class="kp-kpi"><strong>' + (plan.completedKhatmahs || 0) + '</strong><span>ختمات مكتملة</span></div>',
       '  </div>',
       '  <div class="kp-prog-wrap">',
       '    <div class="kp-prog-track"><div class="kp-prog-fill" style="width:' + pct + '%;"></div></div>',
-      '    <div class="kp-prog-meta"><span>الختم المتوقع: ' + est.dateText + '</span><span>المتبقي: ' + Math.max(0, TOTAL_PAGES - donePages) + ' صفحة</span></div>',
+      '    <div class="kp-prog-meta"><span>الختم المتوقع: ' + est.dateText + '</span><span>الجزء ' + curJuz + ' • المتبقي: ' + Math.max(0, TOTAL_PAGES - donePages) + ' صفحة</span></div>',
       '  </div>',
       '  <div class="kp-stage ' + (isRestToday ? "rest" : "gold") + '">',
       '    <div class="kp-stage-hd">',
-      '      <strong>' + (isRestToday ? "اليوم يوم راحة اختياري 🌿" : ("ورد القراءة اليوم: من ص " + curPage + " إلى ص " + todayEndPage)) + '</strong>',
+      '      <strong>' + (isRestToday ? "اليوم يوم راحة اختياري 🌿" : ("ورد اليوم: من ص " + curPage + " إلى ص " + todayEndPage + " (" + ppd + " صفحة)")) + '</strong>',
       '      <span class="kp-badge gold">تزامن تلقائي مع المصحف ✓</span>',
+      '    </div>',
+      '    <div class="kp-field">',
+      '      <span class="kp-field-lbl" style="font-size:0.75rem;">🕌 توزيع ورد اليوم على الصلوات الخمس (~' + perPrayer + ' صفحات مع كل صلاة — اضغط بعد كل صلاة):</span>',
+      '      <div class="kp-prayers-grid">' +
+               PRAYERS_AR.map((pr, pi) => {
+                 const pDone = (plan.prayerDone.keys || []).includes(pr.key);
+                 const pStart = plan.direction === "reverse" ? Math.max(1, curPage - pi * perPrayer) : Math.min(TOTAL_PAGES, curPage + pi * perPrayer);
+                 return '<button type="button" class="kp-prayer-box ' + (pDone ? "done" : "") + '" data-rprayer="' + pr.key + '">' +
+                   '<span>' + pr.ico + ' ' + pr.label + '</span>' +
+                   '<small style="font-size:0.68rem;">' + (pDone ? "تم ✓" : ("ص " + pStart)) + '</small>' +
+                 '</button>';
+               }).join("") +
+      '      </div>',
       '    </div>',
       '    <div class="kp-row">',
       '      <a class="kp-btn primary" href="mushaf.html?page=' + curPage + '" style="flex:1;padding:11px;">' + SVG.bookOpen + '<span>متابعة القراءة في المصحف (ص ' + curPage + ')</span></a>',
       '      <button type="button" class="kp-btn emerald" id="kpMarkReadWirdDoneBtn">' + SVG.check + '<span>أتممت ورد اليوم</span></button>',
+      (plan.lastPrevPage ? '<button type="button" class="kp-btn" id="kpReadUndoBtn" title="تراجع عن آخر ورد">↩️ تراجع</button>' : ''),
       '    </div>',
       '    <div class="kp-row" style="padding-top:4px;">',
-      '      <span style="font-size:0.78rem;color:var(--muted);">تحديث الصفحة يدوياً:</span>',
+      '      <span style="font-size:0.77rem;color:var(--muted);">ضبط الصفحة يدوياً:</span>',
       '      <button type="button" class="kp-btn" id="kpReadMinusBtn" style="padding:5px 11px;">−1</button>',
-      '      <input type="number" id="kpReadManualPageInp" class="kp-inp" style="width:90px;text-align:center;padding:6px;" min="1" max="604" value="' + curPage + '" />',
+      '      <input type="number" id="kpReadManualPageInp" class="kp-inp" style="width:86px;text-align:center;padding:6px;" min="1" max="604" value="' + curPage + '" />',
       '      <button type="button" class="kp-btn" id="kpReadPlusBtn" style="padding:5px 11px;">+1</button>',
-      '      <button type="button" class="kp-btn" id="kpReadSavePageBtn">حفظ الصفحة</button>',
+      '      <button type="button" class="kp-btn" id="kpReadSavePageBtn">حفظ</button>',
+      '      <button type="button" class="kp-btn" id="kpToggleReadSchedBtn" style="margin-right:auto;">' + (showReadSchedule ? "إخفاء الجدول" : "🗓️ جدول الأيام") + '</button>',
       '    </div>',
+      readSchedHtml,
       '  </div>',
       '  <div class="kp-field">',
-      '    <span class="kp-field-lbl">خريطة الأجزاء الثلاثين (اضغط أي جزء للانتقال لبدايته في المصحف)</span>',
+      '    <span class="kp-field-lbl">خريطة الأجزاء الثلاثين (اضغط أي جزء للانتقال لبدايته)</span>',
       '    <div class="kp-juz-grid">' +
              JUZ_START_PAGES.map((jp, idx) => {
                const jNum = idx + 1;
                const isCur = jNum === curJuz;
                const isDone = plan.direction === "reverse" ? (jNum > curJuz) : (jNum < curJuz);
-               return '<button type="button" class="kp-juz-cell ' + (isCur ? "cur" : (isDone ? "done" : "")) + '" data-rjuz-page="' + jp + '">ج ' + jNum + '</button>';
+               return '<button type="button" class="kp-juz-cell ' + (isCur ? "cur" : (isDone ? "done" : "")) + '" data-rjuz-page="' + jp + '"><span>ج ' + jNum + '</span><small>ص ' + jp + '</small></button>';
              }).join("") +
       '    </div>',
       '  </div>',
@@ -778,6 +916,7 @@
 
     const setSavedReadPage = (p, showMsg = true) => {
       const safe = Math.max(1, Math.min(TOTAL_PAGES, Number(p) || 1));
+      plan.lastPrevPage = curPage;
       plan.currentPage = safe;
       plan.pagesCompleted = plan.direction === "reverse" ? (TOTAL_PAGES - safe + 1) : safe;
       plan.lastSyncedMushafTs = Date.now();
@@ -789,31 +928,54 @@
       if (showMsg) notify("تم حفظ توقفك عند صفحة " + safe + " (سورة " + getSurahNameForPage(safe) + ") ✓");
     };
 
+    document.getElementById("kpOpenDuaBtn").onclick = openKhatmahDuaModal;
     document.getElementById("kpEditReadBtn").onclick = () => { readEditMode = true; renderActiveTab(); };
+    document.getElementById("kpToggleReadSchedBtn").onclick = () => { showReadSchedule = !showReadSchedule; renderActiveTab(); };
     document.getElementById("kpResetReadBtn").onclick = () => {
       if (!confirm("إعادة ضبط ختمة القراءة؟")) return;
       localStorage.removeItem(READ_KEY);
       renderHomeKhatmahStrip();
       renderActiveTab();
     };
+    document.getElementById("kpReadUndoBtn")?.addEventListener("click", () => {
+      if (!plan.lastPrevPage) return;
+      const prev = plan.lastPrevPage;
+      plan.lastPrevPage = null;
+      plan.currentPage = prev;
+      saveReadPlan(plan);
+      renderActiveTab();
+      notify("↩️ تم التراجع والعودة إلى صفحة " + prev + " ✓");
+    });
+    container.querySelectorAll("[data-rprayer]").forEach((b) => {
+      b.onclick = () => {
+        const k = b.dataset.rprayer;
+        const arr = Array.isArray(plan.prayerDone.keys) ? [...plan.prayerDone.keys] : [];
+        const i = arr.indexOf(k);
+        if (i >= 0) arr.splice(i, 1); else arr.push(k);
+        plan.prayerDone = { date: todayKey, keys: arr };
+        saveReadPlan(plan);
+        renderActiveTab();
+        if (arr.length === 5) notify("ما شاء الله! أتممت أوراد الصلوات الخمس اليوم — اضغط «أتممت ورد اليوم» للانتقال ✓");
+      };
+    });
     document.getElementById("kpReadMinusBtn").onclick = () => setSavedReadPage(curPage - 1, false);
     document.getElementById("kpReadPlusBtn").onclick = () => setSavedReadPage(curPage + 1, false);
     document.getElementById("kpReadSavePageBtn").onclick = () => setSavedReadPage(document.getElementById("kpReadManualPageInp").value, true);
     document.getElementById("kpMarkReadWirdDoneBtn").onclick = () => {
-      const nextP = plan.direction === "reverse"
-        ? Math.max(1, todayEndPage - 1)
-        : Math.min(TOTAL_PAGES, todayEndPage + 1);
+      plan.lastPrevPage = curPage;
+      const nextP = plan.direction === "reverse" ? Math.max(1, todayEndPage - 1) : Math.min(TOTAL_PAGES, todayEndPage + 1);
       const finished = (plan.direction === "reverse" && todayEndPage <= 1) || (plan.direction !== "reverse" && todayEndPage >= TOTAL_PAGES);
       if (finished) {
         plan.completedKhatmahs = (plan.completedKhatmahs || 0) + 1;
         plan.currentPage = plan.direction === "reverse" ? 604 : 1;
         plan.pagesCompleted = 0;
         notify("اللهم لك الحمد! أتممت ختمة القراءة كاملة 🎉");
+        openKhatmahDuaModal();
       } else {
         plan.currentPage = nextP;
         plan.pagesCompleted = plan.direction === "reverse" ? (TOTAL_PAGES - nextP) : (nextP - 1);
-        plan.lastDoneDate = getTodayKey();
-        plan.streak = (plan.streak || 0) + 1;
+        if (plan.lastDoneDate !== todayKey) { plan.streak = (plan.streak || 0) + 1; plan.lastDoneDate = todayKey; }
+        plan.prayerDone = { date: todayKey, keys: [] };
         notify("تقبل الله! تم تسجيل ورد اليوم والوقوف عند صفحة " + nextP + " ✓");
       }
       plan.lastSyncedMushafTs = Date.now();
@@ -821,18 +983,16 @@
       renderActiveTab();
     };
     container.querySelectorAll("[data-rjuz-page]").forEach((btn) => {
-      btn.onclick = () => {
-        const p = Number(btn.dataset.rjuzPage);
-        setSavedReadPage(p, true);
-      };
+      btn.onclick = () => setSavedReadPage(Number(btn.dataset.rjuzPage), true);
     });
   }
 
-  // ================= 5. تبويب 3: ختمة الحفظ والمراجعة الذكية (للخاتمين وللمبتدئين في الحفظ) =================
+  // ==================== 5. تبويب 3: موسوعة الحفظ والمراجعة الذكية (النسخة الرهيبة v178!) ====================
   function renderHifzTab(container) {
     const plan = loadHifzPlan();
+    const reciters = getRecitersList();
 
-    // أ) شاشة السؤال الأول: هل أنت خاتم للقرآن أم تريد الحفظ الجديد؟
+    // ==================== أ) معالج اختيار المسار والإعداد ====================
     if (!plan || hifzEditMode) {
       if (hifzWizardStep === "gate") {
         container.innerHTML = [
@@ -840,19 +1000,19 @@
           '  <div class="kp-head">',
           '    <div class="kp-title-row">',
           '      <span class="kp-orb">' + SVG.award + '</span>',
-          '      <div><h3>ختمة الحفظ والمراجعة الذكية</h3><small>اختر حالتك الحالية لنبني لك خطة دقيقة تناسب وقتك ومستواك</small></div>',
+          '      <div><h3>أكاديمية الحفظ والمراجعة الذكية</h3><small>نظام متكامل بالتكرار المتباعد ومنهج الحصون الخمسة وجدول الأيام التفصيلي</small></div>',
           '    </div>',
           (plan ? '<button type="button" class="kp-btn" id="kpCancelHifzEditBtn">رجوع لخطتي</button>' : ''),
           '  </div>',
-          '  <div style="font-size:0.95rem;font-weight:800;text-align:center;padding:4px 0;">هل أنت خاتم / حافظ للقرآن الكريم بالفعل؟</div>',
+          '  <div style="font-size:0.96rem;font-weight:800;text-align:center;padding:4px 0;">اختر مسارك الحالي في حفظ كتاب الله:</div>',
           '  <div class="kp-choice-grid">',
           '    <button type="button" class="kp-choice-card" id="kpChooseKhatimRevBtn">',
-          '      <strong>نعم، أنا خاتم للقرآن ← «ختمة المراجعة والتثبيت»</strong>',
-          '      <span>خطة مراجعة منظمة (7 / 15 / 30 / 60 يوماً أو مخصص) مع اختيار الاتجاه وأيام الراحة وبنك الصفحات المتفلتة للتثبيت.</span>',
+          '      <strong>🏆 أنا خاتم / حافظ للقرآن ← «ختمة المراجعة والتثبيت»</strong>',
+          '      <span>خطة مراجعة متقنة (7 / 15 / 30 / 60 يوماً أو مخصص) مع توزيع على الصلوات الخمس، بنك الصفحات المتفلتة بالملاحظات والتكرار المتباعد، وجدول الأيام وخريطة الـ 30 جزءاً.</span>',
           '    </button>',
           '    <button type="button" class="kp-choice-card" id="kpChooseNewHifzBtn">',
-          '      <strong>لا، أريد الحفظ الجديد ← «ختمة الحفظ المتكاملة»</strong>',
-          '      <span>اختر المدة (سنة، سنتين، 3 سنوات أو مخصص)، الاتجاه (الفاتحة أو الناس)، أيام الراحة، ونظام الربط والمراجعة الثلاثي (جديد + قريب + بعيد).</span>',
+          '      <strong>🌱 أريد الحفظ الجديد ← «ختمة الحفظ المتكاملة»</strong>',
+          '      <span>نظام الحصون الخمسة التفاعلي + الورد الرباعي الذكي (حفظ جديد + ربط قريب + مراجعة بعيدة + متفلتات) + معمل تكرار + شيخك المفضل للتهيئة + جدول 30 يوماً + سجل الـ 114 سورة.</span>',
           '    </button>',
           '  </div>',
           '</div>'
@@ -864,7 +1024,6 @@
         return;
       }
 
-      // ب) معالج إعداد «ختمة المراجعة للخاتمين»
       if (hifzWizardStep === "revision_setup") {
         if (plan && plan.mode === "revision") {
           draftRevPerDay = plan.pagesPerDay || 20;
@@ -878,7 +1037,7 @@
           '  <div class="kp-head">',
           '    <div class="kp-title-row">',
           '      <span class="kp-orb">' + SVG.award + '</span>',
-          '      <div><h3>تصميم خطة «ختمة المراجعة للخاتمين»</h3><small>حدّد ورد المراجعة اليومي واتجاهك وأيام راحتك</small></div>',
+          '      <div><h3>تصميم خطة «ختمة المراجعة والتثبيت للخاتمين»</h3><small>حدّد وردك اليومي واتجاهك وأيام التثبيت والراحة</small></div>',
           '    </div>',
           '    <button type="button" class="kp-btn" id="kpBackToGateBtn">← تغيير المسار</button>',
           '  </div>',
@@ -891,7 +1050,7 @@
           '      <button type="button" class="kp-chip ' + (draftRevPerDay === 10 ? "active" : "") + '" data-rppd="10">نصف جزء (60 يوماً)</button>',
           '      <button type="button" class="kp-chip ' + (draftRevPerDay === 5 ? "active" : "") + '" data-rppd="5">ربع جزء (5 ص/يوم)</button>',
           '    </div>',
-          '    <input type="number" id="kpRevCustomPpd" class="kp-inp" min="1" max="120" value="' + draftRevPerDay + '" placeholder="أو اكتب عدد الصفحات يومياً..." />',
+          '    <input type="number" id="kpRevCustomPpd" class="kp-inp" min="1" max="120" value="' + draftRevPerDay + '" />',
           '  </div>',
           '  <div class="kp-field">',
           '    <span class="kp-field-lbl">2) اتجاه المراجعة</span>',
@@ -901,12 +1060,12 @@
           '    </select>',
           '  </div>',
           '  <div class="kp-field">',
-          '    <span class="kp-field-lbl">3) أيام الراحة أو تثبيت المتفلتات في الأسبوع</span>',
+          '    <span class="kp-field-lbl">3) أيام الراحة أو مراجعة المتفلتات أسبوعياً</span>',
           '    <div class="kp-chips" id="kpRevRestChips">' +
                  WEEKDAYS_AR.map(([dNum, lbl]) => '<button type="button" class="kp-chip ' + (draftRevRest.includes(dNum) ? "rest-on" : "") + '" data-revrest="' + dNum + '">' + lbl + '</button>').join("") +
           '    </div>',
           '  </div>',
-          '  <div class="kp-calc-preview" id="kpRevPreview">بمعدل <strong>' + draftRevPerDay + ' صفحة/يوم</strong> (' + (7 - draftRevRest.length) + ' أيام عمل أسبوعياً): تُتم ختمة المراجعة خلال <strong>' + est.calendarDays + ' يوماً</strong> (تنتهي بإذن الله: <strong>' + est.dateText + '</strong>)</div>',
+          '  <div class="kp-calc-preview" id="kpRevPreview">بمعدل <strong>' + draftRevPerDay + ' صفحة/يوم</strong> (~' + Math.max(1, Math.round(draftRevPerDay / 5)) + ' ص بعد كل صلاة): تُتم ختمة المراجعة خلال <strong>' + est.calendarDays + ' يوماً</strong> (تنتهي بإذن الله: <strong>' + est.dateText + '</strong>)</div>',
           '  <button type="button" class="kp-btn primary" id="kpSaveRevPlanBtn" style="padding:12px;font-size:0.94rem;">' + SVG.check + '<span>اعتماد خطة المراجعة والبدء الآن</span></button>',
           '</div>'
         ].join("\n");
@@ -915,9 +1074,8 @@
           draftRevPerDay = Math.max(1, Math.min(120, Number(document.getElementById("kpRevCustomPpd").value) || 20));
           const e = estimateCompletionDate(TOTAL_PAGES, draftRevPerDay, draftRevRest);
           document.getElementById("kpRevPreview").innerHTML =
-            'بمعدل <strong>' + draftRevPerDay + ' صفحة/يوم</strong> (' + Math.max(1, 7 - draftRevRest.length) + ' أيام عمل أسبوعياً): تُتم ختمة المراجعة خلال <strong>' + e.calendarDays + ' يوماً</strong> (تنتهي بإذن الله: <strong>' + e.dateText + '</strong>)';
+            'بمعدل <strong>' + draftRevPerDay + ' صفحة/يوم</strong> (~' + Math.max(1, Math.round(draftRevPerDay / 5)) + ' ص بعد كل صلاة): تُتم ختمة المراجعة خلال <strong>' + e.calendarDays + ' يوماً</strong> (تنتهي بإذن الله: <strong>' + e.dateText + '</strong>)';
         };
-
         document.getElementById("kpBackToGateBtn").onclick = () => { hifzWizardStep = "gate"; renderActiveTab(); };
         document.querySelectorAll("#kpRevPaceChips [data-rppd]").forEach((b) => {
           b.onclick = () => {
@@ -947,7 +1105,9 @@
             direction: draftRevDir,
             restDays: [...draftRevRest],
             progressPages: keepProgress ? (plan.progressPages || 0) : 0,
-            weakPages: Array.isArray(plan?.weakPages) ? plan.weakPages : [],
+            weakBank: Array.isArray(plan?.weakBank) ? plan.weakBank : [],
+            historyLog: Array.isArray(plan?.historyLog) ? plan.historyLog : [],
+            prayerDone: { date: getTodayKey(), keys: [] },
             completedCycles: Number(plan?.completedCycles || 0),
             streak: Number(plan?.streak || 0),
             lastDoneDate: plan?.lastDoneDate || "",
@@ -957,39 +1117,53 @@
           saveHifzPlan(next);
           hifzEditMode = false;
           hifzWizardStep = "gate";
+          hifzSubTab = "today";
           renderActiveTab();
           notify("تم اعتماد خطة ختمة المراجعة والتثبيت ✓");
         };
         return;
       }
 
-      // ج) معالج إعداد «ختمة الحفظ المتكاملة للمبتدئين والمستكملين»
+      // معالج إعداد «ختمة الحفظ المتكاملة» بكل التفاصيل
       if (plan && plan.mode === "memorize") {
         draftMemPerDay = plan.pagesPerDay || 1;
         draftMemDir = plan.direction || "reverse";
         draftMemPreDone = Math.floor(plan.progressPages || 0);
         draftMemRest = Array.isArray(plan.restDays) ? [...plan.restDays] : [5];
         draftMemSmartReview = plan.smartReview !== false;
+        draftMemNearPages = plan.nearCount || 5;
+        draftMemFarPages = plan.farBatch || 10;
+        draftMemMethod = plan.method || "five_forts";
+        draftMemReciterId = plan.reciterId || "husr";
       }
       const remPages = Math.max(1, TOTAL_PAGES - draftMemPreDone);
       const est = estimateCompletionDate(remPages, draftMemPerDay, draftMemRest);
+      const recOpts = reciters.length
+        ? reciters.map((r) => '<option value="' + esc(r.id) + '" ' + (draftMemReciterId === r.id ? "selected" : "") + '>' + esc(r.name) + ' — ' + esc(r.style || "مرتل") + '</option>').join("")
+        : '<option value="husr">الشيخ محمود خليل الحصري</option><option value="minsh">الشيخ محمد صديق المنشاوي</option><option value="yasser">الشيخ ياسر الدوسري</option>';
 
       container.innerHTML = [
         '<div class="kp-card">',
         '  <div class="kp-head">',
         '    <div class="kp-title-row">',
         '      <span class="kp-orb">' + SVG.award + '</span>',
-        '      <div><h3>تصميم خطة «ختمة الحفظ المتكاملة»</h3><small>تحكم كامل بالمدة، المقدار اليومي، الاتجاه، أيام الراحة، ونظام الربط والمراجعة التلقائي</small></div>',
+        '      <div><h3>تصميم خطة «ختمة الحفظ المتكاملة»</h3><small>خصص منهجك، شيخك للتهيئة، مقدار الجديد والربط والمراجعة البعيدة وأيام الراحة</small></div>',
         '    </div>',
         '    <button type="button" class="kp-btn" id="kpBackToGateBtn2">← تغيير المسار</button>',
         '  </div>',
         '  <div class="kp-field">',
-        '    <span class="kp-field-lbl">1) اختر هدف المدة أو مقدار الحفظ اليومي</span>',
+        '    <span class="kp-field-lbl">1) منهج التثبيت والحفظ المفضّل</span>',
+        '    <select id="kpMemMethodSel" class="kp-sel">' +
+               Object.entries(HIFZ_METHODS).map(([k, m]) => '<option value="' + k + '" ' + (draftMemMethod === k ? "selected" : "") + '>' + esc(m.name) + '</option>').join("") +
+        '    </select>',
+        '  </div>',
+        '  <div class="kp-field">',
+        '    <span class="kp-field-lbl">2) هدف المدة أو مقدار الحفظ الجديد يومياً</span>',
         '    <div class="kp-chips" id="kpMemPresetChips">',
-        '      <button type="button" class="kp-chip ' + (draftMemPerDay === 2 ? "active" : "") + '" data-mppd="2">ختم في سنة (~2 صفحة/يوم)</button>',
+        '      <button type="button" class="kp-chip ' + (draftMemPerDay === 2 ? "active" : "") + '" data-mppd="2">ختم في سنة (صفحتان/يوم)</button>',
         '      <button type="button" class="kp-chip ' + (draftMemPerDay === 1 ? "active" : "") + '" data-mppd="1">ختم في سنتين (صفحة/يوم)</button>',
-        '      <button type="button" class="kp-chip ' + (draftMemPerDay === 0.5 ? "active" : "") + '" data-mppd="0.5">3-4 سنوات (نصف صفحة/يوم)</button>',
-        '      <button type="button" class="kp-chip ' + (draftMemPerDay === 0.25 ? "active" : "") + '" data-mppd="0.25">هادئ (ربع صفحة / 4 أسطر)</button>',
+        '      <button type="button" class="kp-chip ' + (draftMemPerDay === 0.5 ? "active" : "") + '" data-mppd="0.5">نصف صفحة/يوم (~7 أسطر)</button>',
+        '      <button type="button" class="kp-chip ' + (draftMemPerDay === 0.25 ? "active" : "") + '" data-mppd="0.25">ربع صفحة (~4 أسطر)</button>',
         '      <button type="button" class="kp-chip ' + (draftMemPerDay === 3 ? "active" : "") + '" data-mppd="3">مكثف (3 صفحات/يوم)</button>',
         '    </div>',
         '    <select id="kpMemPpdSel" class="kp-sel">',
@@ -1003,35 +1177,58 @@
         '      <option value="5" ' + (draftMemPerDay === 5 ? "selected" : "") + '>5 صفحات يومياً (ربع جزء يومياً)</option>',
         '    </select>',
         '  </div>',
-        '  <div class="kp-field">',
-        '    <span class="kp-field-lbl">2) اتجاه الحفظ المفضل</span>',
-        '    <select id="kpMemDirSel" class="kp-sel">',
-        '      <option value="reverse" ' + (draftMemDir === "reverse" ? "selected" : "") + '>من الناس إلى الفاتحة (جزء عمّ ثم تبارك... الأسهل والأشهر)</option>',
-        '      <option value="forward" ' + (draftMemDir === "forward" ? "selected" : "") + '>من الفاتحة إلى الناس (البقرة ثم آل عمران...)</option>',
-        '    </select>',
+        '  <div class="kp-choice-grid">',
+        '    <div class="kp-field"><span class="kp-field-lbl">3) اتجاه الحفظ</span>',
+        '      <select id="kpMemDirSel" class="kp-sel">',
+        '        <option value="reverse" ' + (draftMemDir === "reverse" ? "selected" : "") + '>من الناس ← الفاتحة (عمّ ثم تبارك...)</option>',
+        '        <option value="forward" ' + (draftMemDir === "forward" ? "selected" : "") + '>من الفاتحة ← الناس (البقرة أولاً)</option>',
+        '      </select>',
+        '    </div>',
+        '    <div class="kp-field"><span class="kp-field-lbl">4) الشيخ المفضّل للتهيئة السمعية</span>',
+        '      <select id="kpMemReciterSel" class="kp-sel">' + recOpts + '</select>',
+        '    </div>',
+        '  </div>',
+        '  <div class="kp-choice-grid">',
+        '    <div class="kp-field"><span class="kp-field-lbl">5) حجم ورد الربط القريب يومياً</span>',
+        '      <select id="kpMemNearSel" class="kp-sel">',
+        '        <option value="3" ' + (draftMemNearPages === 3 ? "selected" : "") + '>آخر 3 صفحات</option>',
+        '        <option value="5" ' + (draftMemNearPages === 5 ? "selected" : "") + '>آخر 5 صفحات (الموصى به)</option>',
+        '        <option value="7" ' + (draftMemNearPages === 7 ? "selected" : "") + '>آخر 7 صفحات</option>',
+        '        <option value="10" ' + (draftMemNearPages === 10 ? "selected" : "") + '>آخر 10 صفحات (قوي جداً)</option>',
+        '      </select>',
+        '    </div>',
+        '    <div class="kp-field"><span class="kp-field-lbl">6) حجم المراجعة البعيدة يومياً</span>',
+        '      <select id="kpMemFarSel" class="kp-sel">',
+        '        <option value="5" ' + (draftMemFarPages === 5 ? "selected" : "") + '>5 صفحات (ربع جزء)</option>',
+        '        <option value="10" ' + (draftMemFarPages === 10 ? "selected" : "") + '>10 صفحات (نصف جزء — الموصى به)</option>',
+        '        <option value="15" ' + (draftMemFarPages === 15 ? "selected" : "") + '>15 صفحة</option>',
+        '        <option value="20" ' + (draftMemFarPages === 20 ? "selected" : "") + '>20 صفحة (جزء كامل يومياً)</option>',
+        '      </select>',
+        '    </div>',
         '  </div>',
         '  <div class="kp-field">',
-        '    <span class="kp-field-lbl">3) كم صفحة حفظتها من قبل في نفس الاتجاه؟ (اختياري)</span>',
+        '    <span class="kp-field-lbl">7) كم صفحة حفظتها سابقاً في نفس الاتجاه؟ (اختياري)</span>',
         '    <div class="kp-chips" id="kpMemPreChips">',
         '      <button type="button" class="kp-chip ' + (draftMemPreDone === 0 ? "active" : "") + '" data-mpre="0">بداية جديدة (0)</button>',
         '      <button type="button" class="kp-chip ' + (draftMemPreDone === 23 ? "active" : "") + '" data-mpre="23">جزء عمّ (23 ص)</button>',
         '      <button type="button" class="kp-chip ' + (draftMemPreDone === 43 ? "active" : "") + '" data-mpre="43">عمّ وتبارك (43 ص)</button>',
         '      <button type="button" class="kp-chip ' + (draftMemPreDone === 100 ? "active" : "") + '" data-mpre="100">5 أجزاء (100 ص)</button>',
+        '      <button type="button" class="kp-chip ' + (draftMemPreDone === 200 ? "active" : "") + '" data-mpre="200">10 أجزاء (200 ص)</button>',
         '    </div>',
-        '    <input type="number" id="kpMemPreInp" class="kp-inp" min="0" max="600" value="' + draftMemPreDone + '" placeholder="عدد الصفحات المحفوظة سابقاً..." />',
+        '    <input type="number" id="kpMemPreInp" class="kp-inp" min="0" max="600" value="' + draftMemPreDone + '" />',
         '  </div>',
         '  <div class="kp-field">',
-        '    <span class="kp-field-lbl">4) اختر أيام الراحة أو التعويض في الأسبوع</span>',
+        '    <span class="kp-field-lbl">8) أيام الراحة أو المراجعة الحرة أسبوعياً</span>',
         '    <div class="kp-chips" id="kpMemRestChips">' +
                WEEKDAYS_AR.map(([dNum, lbl]) => '<button type="button" class="kp-chip ' + (draftMemRest.includes(dNum) ? "rest-on" : "") + '" data-mrest="' + dNum + '">' + lbl + '</button>').join("") +
         '    </div>',
         '  </div>',
         '  <label style="display:flex;align-items:center;gap:8px;font-size:0.84rem;font-weight:700;cursor:pointer;">',
         '    <input type="checkbox" id="kpMemSmartRevChk" ' + (draftMemSmartReview ? "checked" : "") + ' style="width:17px;height:17px;accent-color:var(--gold);" />',
-        '    <span>تفعيل «الورد الثلاثي الذكي» (الحفظ الجديد + ربط آخر 5 صفحات + مراجعة القديم تلقائياً)</span>',
+        '    <span>تفعيل الورد الرباعي الذكي (جديد + ربط قريب + مراجعة بعيدة + تكرار متباعد للمتفلتات)</span>',
         '  </label>',
-        '  <div class="kp-calc-preview" id="kpMemPreview">المتبقي: <strong>' + remPages + ' صفحة</strong> • أيام الحفظ أسبوعياً: <strong>' + Math.max(1, 7 - draftMemRest.length) + ' أيام</strong> • الختم المتوقع بإذن الله: <strong>' + est.dateText + '</strong> (' + Math.max(1, Math.round(est.calendarDays / 30)) + ' شهراً)</div>',
-        '  <button type="button" class="kp-btn primary" id="kpSaveMemPlanBtn" style="padding:12px;font-size:0.94rem;">' + SVG.award + '<span>اعتماد خطة الحفظ والبدء ببركة الله</span></button>',
+        '  <div class="kp-calc-preview" id="kpMemPreview">المتبقي: <strong>' + remPages + ' صفحة</strong> • أيام الحفظ أسبوعياً: <strong>' + Math.max(1, 7 - draftMemRest.length) + ' أيام</strong> • الختم المتوقع بإذن الله: <strong>' + est.dateText + '</strong> (~' + Math.max(1, Math.round(est.calendarDays / 30)) + ' شهراً)</div>',
+        '  <button type="button" class="kp-btn primary" id="kpSaveMemPlanBtn" style="padding:12px;font-size:0.94rem;">' + SVG.award + '<span>اعتماد خطة الحفظ المتكاملة والبدء ببركة الله</span></button>',
         '</div>'
       ].join("\n");
 
@@ -1041,7 +1238,7 @@
         const rem = Math.max(1, TOTAL_PAGES - draftMemPreDone);
         const e = estimateCompletionDate(rem, draftMemPerDay, draftMemRest);
         document.getElementById("kpMemPreview").innerHTML =
-          'المتبقي: <strong>' + rem + ' صفحة</strong> • أيام الحفظ أسبوعياً: <strong>' + Math.max(1, 7 - draftMemRest.length) + ' أيام</strong> • الختم المتوقع بإذن الله: <strong>' + e.dateText + '</strong> (' + Math.max(1, Math.round(e.calendarDays / 30)) + ' شهراً)';
+          'المتبقي: <strong>' + rem + ' صفحة</strong> • أيام الحفظ أسبوعياً: <strong>' + Math.max(1, 7 - draftMemRest.length) + ' أيام</strong> • الختم المتوقع بإذن الله: <strong>' + e.dateText + '</strong> (~' + Math.max(1, Math.round(e.calendarDays / 30)) + ' شهراً)';
       };
 
       document.getElementById("kpBackToGateBtn2").onclick = () => { hifzWizardStep = "gate"; renderActiveTab(); };
@@ -1055,6 +1252,10 @@
       });
       document.getElementById("kpMemPpdSel").onchange = refreshMemPreview;
       document.getElementById("kpMemDirSel").onchange = (e) => { draftMemDir = e.target.value; };
+      document.getElementById("kpMemMethodSel").onchange = (e) => { draftMemMethod = e.target.value; };
+      document.getElementById("kpMemReciterSel").onchange = (e) => { draftMemReciterId = e.target.value; };
+      document.getElementById("kpMemNearSel").onchange = (e) => { draftMemNearPages = Number(e.target.value) || 5; };
+      document.getElementById("kpMemFarSel").onchange = (e) => { draftMemFarPages = Number(e.target.value) || 10; };
       document.querySelectorAll("#kpMemPreChips [data-mpre]").forEach((b) => {
         b.onclick = () => {
           draftMemPreDone = Number(b.dataset.mpre);
@@ -1079,337 +1280,760 @@
         const smartRev = Boolean(document.getElementById("kpMemSmartRevChk").checked);
         const next = {
           mode: "memorize",
+          method: draftMemMethod,
+          reciterId: draftMemReciterId,
+          nearCount: draftMemNearPages,
+          farBatch: draftMemFarPages,
           pagesPerDay: ppd,
           direction: draftMemDir,
           restDays: [...draftMemRest],
           smartReview: smartRev,
           progressPages: pre,
-          farReviewCursor: 0,
-          todayDone: { date: "", newDone: false, nearDone: false, farDone: false },
-          weakPages: Array.isArray(plan?.weakPages) ? plan.weakPages : [],
+          farReviewCursor: Number(plan?.farReviewCursor || 0),
+          farCycles: Number(plan?.farCycles || 0),
+          todayDone: { date: getTodayKey(), newDone: false, nearDone: false, farDone: false, listenCnt: 0, readCnt: 0, repeatCnt: 0, tested: false },
+          weakBank: Array.isArray(plan?.weakBank) ? plan.weakBank : [],
+          historyLog: Array.isArray(plan?.historyLog) ? plan.historyLog : [],
           streak: Number(plan?.streak || 0),
           lastDoneDate: plan?.lastDoneDate || "",
+          lastUndoProg: null,
           startedAt: plan?.startedAt || Date.now(),
           updatedAt: Date.now()
         };
         saveHifzPlan(next);
         hifzEditMode = false;
         hifzWizardStep = "gate";
+        hifzSubTab = "today";
         renderActiveTab();
-        notify("اللهم بارك! تم إنشاء خطة الحفظ المتكاملة بنجاح ✓");
+        notify("اللهم بارك! تم اعتماد خطة الحفظ المتكاملة بكل تفاصيلها ✓");
       };
       return;
     }
 
-    // ==================== د) لوحة المتابعة اليومية لـ «ختمة المراجعة للخاتمين» ====================
+    // ==================== ب) لوحة المتابعة الشاملة ذات الـ 5 تبويبات داخلية (للحفظ الجديد وللمراجعة!) ====================
+    const isRevMode = plan.mode === "revision";
     const todayKey = getTodayKey();
     const isRestToday = Array.isArray(plan.restDays) && plan.restDays.includes(new Date().getDay());
-    const weakPages = Array.isArray(plan.weakPages) ? plan.weakPages : [];
-
-    if (plan.mode === "revision") {
-      const donePages = Math.max(0, Math.min(TOTAL_PAGES, Math.floor(plan.progressPages || 0)));
-      const pct = Math.min(100, Math.round((donePages / TOTAL_PAGES) * 100));
-      const todayPages = getPagesRangeSlice(donePages, plan.pagesPerDay || 20, plan.direction || "forward");
-      const firstPage = todayPages[0] || (plan.direction === "reverse" ? 604 : 1);
-      const est = estimateCompletionDate(Math.max(0, TOTAL_PAGES - donePages), plan.pagesPerDay || 20, plan.restDays || []);
-      const doneTodayAlready = plan.lastDoneDate === todayKey;
-
-      container.innerHTML = [
-        '<div class="kp-card">',
-        '  <div class="kp-head">',
-        '    <div class="kp-title-row">',
-        '      <span class="kp-orb">' + SVG.award + '</span>',
-        '      <div><h3>ختمة المراجعة والتثبيت للخاتمين</h3><small>' + (plan.pagesPerDay || 20) + ' صفحة/يوم • ' + (plan.direction === "reverse" ? "من الناس ← الفاتحة" : "من الفاتحة ← الناس") + '</small></div>',
-        '    </div>',
-        '    <div class="kp-row">',
-        '      <button type="button" class="kp-btn" id="kpEditHifzPlanBtn">' + SVG.settings + '<span>تعديل الخطة</span></button>',
-        '      <button type="button" class="kp-btn danger" id="kpResetHifzPlanBtn">تصفير</button>',
-        '    </div>',
-        '  </div>',
-        '  <div class="kp-kpis">',
-        '    <div class="kp-kpi"><strong>' + donePages + ' / 604</strong><span>صفحة مُراجعة</span></div>',
-        '    <div class="kp-kpi"><strong>' + pct + '%</strong><span>إنجاز الختمة</span></div>',
-        '    <div class="kp-kpi"><strong>' + (plan.streak || 0) + ' يوم</strong><span>سلسلة الالتزام</span></div>',
-        '  </div>',
-        '  <div class="kp-prog-wrap">',
-        '    <div class="kp-prog-track"><div class="kp-prog-fill" style="width:' + pct + '%;"></div></div>',
-        '    <div class="kp-prog-meta"><span>الختم المتوقع: ' + est.dateText + '</span><span>ختمات مراجعة سابقة: ' + (plan.completedCycles || 0) + '</span></div>',
-        '  </div>',
-        '  <div class="kp-stage ' + (isRestToday ? "rest" : "") + '">',
-        '    <div class="kp-stage-hd">',
-        '      <strong>' + (isRestToday ? "اليوم يوم راحة ومراجعة المتفلتات 🌿" : ("ورد المراجعة اليوم: " + formatPagesRangeLabel(todayPages))) + '</strong>',
-        '      <span class="kp-badge ' + (doneTodayAlready ? "" : "gold") + '">' + (doneTodayAlready ? "أتممت ورد اليوم ✓" : (isRestToday ? "يوم راحة" : "مستحق اليوم")) + '</span>',
-        '    </div>',
-        '    <div class="kp-row">',
-        '      <a class="kp-btn primary" href="mushaf.html?page=' + firstPage + '" style="flex:1;">' + SVG.mic + '<span>افتح المصحف للتسميع (ص ' + firstPage + ')</span></a>',
-        '      <button type="button" class="kp-btn emerald" id="kpRevDoneMasteredBtn">' + SVG.check + '<span>تم بإتقان</span></button>',
-        '      <button type="button" class="kp-btn" id="kpRevDoneWeakBtn">' + SVG.alert + '<span>يحتاج تثبيت</span></button>',
-        '    </div>',
-        '  </div>',
-        (weakPages.length ? (
-          '<div class="kp-field">' +
-            '<span class="kp-field-lbl">بنك الصفحات المتفلتة التي تحتاج تثبيتاً إضافياً (' + weakPages.length + ')</span>' +
-            '<div class="kp-chips">' +
-              weakPages.map((wp) => '<button type="button" class="kp-chip rest-on" data-open-weak-p="' + wp + '">ص ' + wp + ' (' + esc(getSurahNameForPage(wp)) + ') ✕</button>').join("") +
-            '</div>' +
-          '</div>'
-        ) : ''),
-        '  <div class="kp-field">',
-        '    <span class="kp-field-lbl">خريطة الأجزاء في ختمة المراجعة</span>',
-        '    <div class="kp-juz-grid">' +
-               JUZ_START_PAGES.map((jp, idx) => {
-                 const jNum = idx + 1;
-                 const curJ = getJuzForPage(firstPage);
-                 const isDone = plan.direction === "reverse" ? (jNum > curJ) : (jNum < curJ);
-                 return '<div class="kp-juz-cell ' + (jNum === curJ ? "cur" : (isDone ? "done" : "")) + '">ج ' + jNum + '</div>';
-               }).join("") +
-        '    </div>',
-        '  </div>',
-        '</div>'
-      ].join("\n");
-
-      const completeRevWird = (markWeak) => {
-        if (markWeak && todayPages.length) {
-          const setW = new Set(plan.weakPages || []);
-          setW.add(todayPages[0]);
-          if (todayPages.length > 1) setW.add(todayPages[todayPages.length - 1]);
-          plan.weakPages = Array.from(setW).slice(0, 30);
-        }
-        plan.progressPages = (plan.progressPages || 0) + (plan.pagesPerDay || 20);
-        if (plan.lastDoneDate !== todayKey) {
-          plan.streak = (plan.streak || 0) + 1;
-          plan.lastDoneDate = todayKey;
-        }
-        if (plan.progressPages >= TOTAL_PAGES) {
-          plan.completedCycles = (plan.completedCycles || 0) + 1;
-          plan.progressPages = 0;
-          notify("ما شاء الله! أتممت ختمة المراجعة كاملة وبدأت دورة تثبيت جديدة 🎉");
-        } else {
-          notify(markWeak ? "تم تسجيل الورد وإضافة الصفحات لبنك التثبيت ✓" : "أحسنت! تم تسجيل إتمام ورد المراجعة اليومي ✓");
-        }
-        saveHifzPlan(plan);
-        renderActiveTab();
-      };
-
-      document.getElementById("kpEditHifzPlanBtn").onclick = () => { hifzEditMode = true; hifzWizardStep = "revision_setup"; renderActiveTab(); };
-      document.getElementById("kpResetHifzPlanBtn").onclick = () => {
-        if (!confirm("تغيير نوع الخطة أو تصفير خطة المراجعة؟")) return;
-        localStorage.removeItem(HIFZ_KEY);
-        hifzWizardStep = "gate";
-        renderHomeKhatmahStrip();
-        renderActiveTab();
-      };
-      document.getElementById("kpRevDoneMasteredBtn").onclick = () => completeRevWird(false);
-      document.getElementById("kpRevDoneWeakBtn").onclick = () => completeRevWird(true);
-      container.querySelectorAll("[data-open-weak-p]").forEach((btn) => {
-        btn.onclick = () => {
-          const wp = Number(btn.dataset.openWeakP);
-          if (confirm("هل أتقنت صفحة " + wp + " الآن وتريد إزالتها من قائمة المتفلتات؟ (إلغاء لفتحها في المصحف)")) {
-            plan.weakPages = (plan.weakPages || []).filter((x) => x !== wp);
-            saveHifzPlan(plan);
-            renderActiveTab();
-          } else {
-            window.location.href = "mushaf.html?page=" + wp;
-          }
-        };
-      });
-      return;
-    }
-
-    // ==================== هـ) لوحة المتابعة اليومية لـ «ختمة الحفظ المتكاملة» (جديد + ربط + مراجعة بعيدة) ====================
     const prog = Math.max(0, Math.min(TOTAL_PAGES, Number(plan.progressPages || 0)));
     const doneFull = Math.floor(prog);
     const pct = Math.min(100, Number(((prog / TOTAL_PAGES) * 100).toFixed(1)));
-    const ppd = Math.max(0.25, Number(plan.pagesPerDay || 1));
+    const ppd = Math.max(0.25, Number(plan.pagesPerDay || (isRevMode ? 20 : 1)));
+    const dir = plan.direction || (isRevMode ? "forward" : "reverse");
     const est = estimateCompletionDate(Math.max(0, TOTAL_PAGES - prog), ppd, plan.restDays || []);
+    const methodCfg = HIFZ_METHODS[plan.method] || HIFZ_METHODS.five_forts;
 
     if (!plan.todayDone || plan.todayDone.date !== todayKey) {
-      plan.todayDone = { date: todayKey, newDone: false, nearDone: false, farDone: false };
+      plan.todayDone = { date: todayKey, newDone: false, nearDone: false, farDone: false, listenCnt: 0, readCnt: 0, repeatCnt: 0, tested: false };
+    }
+    if (!plan.prayerDone || plan.prayerDone.date !== todayKey) {
+      plan.prayerDone = { date: todayKey, keys: [] };
     }
 
-    // حساب الورد الثلاثي بدقة:
-    // 1) الحفظ الجديد اليوم
-    const newPages = getPagesRangeSlice(doneFull, ppd, plan.direction || "reverse");
-    const newFirstPage = newPages[0] || (plan.direction === "reverse" ? 604 : 1);
+    const newPages = getPagesRangeSlice(doneFull, ppd, dir);
+    const newFirstPage = newPages[0] || (dir === "reverse" ? 604 : 1);
     const newPortionLabel = ppd < 1
       ? (ppd === 0.25 ? "ربع " : (ppd === 0.5 ? "نصف " : "ثلاثة أرباع ")) + formatPagesRangeLabel([newFirstPage])
       : formatPagesRangeLabel(newPages);
 
-    // 2) ورد الربط القريب (آخر 5 صفحات تم حفظها قبل اليوم)
-    const nearStart = Math.max(0, doneFull - 5);
-    const nearCount = Math.min(5, doneFull);
-    const nearPages = nearCount > 0 ? getPagesRangeSlice(nearStart, nearCount, plan.direction || "reverse") : [];
+    const nearN = Math.max(3, Number(plan.nearCount || 5));
+    const nearStart = Math.max(0, doneFull - nearN);
+    const nearCount = Math.min(nearN, doneFull);
+    const nearPages = nearCount > 0 ? getPagesRangeSlice(nearStart, nearCount, dir) : [];
 
-    // 3) ورد المراجعة البعيدة (يدور تلقائياً على ما قبل آخر 5 صفحات بمعدل 10 صفحات يومياً)
-    const farPoolLen = Math.max(0, doneFull - 5);
-    const farBatchSize = Math.min(10, farPoolLen);
+    const farBatchMax = Math.max(5, Number(plan.farBatch || 10));
+    const farPoolLen = Math.max(0, doneFull - nearN);
+    const farBatchSize = Math.min(farBatchMax, farPoolLen);
     const farCursor = farPoolLen > 0 ? ((Number(plan.farReviewCursor || 0)) % farPoolLen) : 0;
-    const farPages = farBatchSize > 0 ? getPagesRangeSlice(farCursor, farBatchSize, plan.direction || "reverse") : [];
+    const farPages = farBatchSize > 0 ? getPagesRangeSlice(farCursor, farBatchSize, dir) : [];
+
+    const weakBank = Array.isArray(plan.weakBank) ? plan.weakBank : [];
+    const dueWeakItems = weakBank.filter((w) => !w.nextReview || w.nextReview <= todayKey);
+    const weakPageSet = new Set(weakBank.map((w) => w.page));
+
+    // حساب عدد السور المحفوظة كاملةً
+    let fullSurahsDone = 0;
+    const surahStates = SURAH_META.map((s, idx) => {
+      const sp = s[3], ep = getSurahEndPage(idx);
+      let doneCnt = 0, totalP = ep - sp + 1;
+      for (let p = sp; p <= ep; p++) { if (isPageDoneByPlan(p, prog, dir)) doneCnt++; }
+      const st = doneCnt >= totalP ? "done" : (doneCnt > 0 ? "active" : "todo");
+      if (st === "done") fullSurahsDone++;
+      return { id: s[0], name: s[1], ayahs: s[2], sp, ep, doneCnt, totalP, st };
+    });
+
+    // محتوى التبويب الفرعي النشط
+    let subHtml = "";
+
+    // --- TAB 1: ورد اليوم والروتين التفاعلي ---
+    if (hifzSubTab === "today") {
+      if (isRevMode) {
+        const perPrayer = Math.max(1, Math.ceil(ppd / 5));
+        const doneTodayAlready = plan.lastDoneDate === todayKey;
+        subHtml = [
+          '<div class="kp-stage ' + (isRestToday ? "rest" : "gold") + '">',
+          '  <div class="kp-stage-hd">',
+          '    <strong>' + (isRestToday ? "اليوم يوم راحة وتثبيت المتفلتات 🌿" : ("ورد المراجعة اليوم: " + formatPagesRangeLabel(newPages) + " (" + ppd + " صفحة)")) + '</strong>',
+          '    <span class="kp-badge ' + (doneTodayAlready ? "" : "gold") + '">' + (doneTodayAlready ? "أتممت ورد اليوم ✓" : (isRestToday ? "يوم راحة" : "مستحق اليوم")) + '</span>',
+          '  </div>',
+          '  <div class="kp-field">',
+          '    <span class="kp-field-lbl" style="font-size:0.75rem;">🕌 توزيع ورد المراجعة على الصلوات الخمس (~' + perPrayer + ' ص بعد كل صلاة):</span>',
+          '    <div class="kp-prayers-grid">' +
+                 PRAYERS_AR.map((pr, pi) => {
+                   const pDone = (plan.prayerDone.keys || []).includes(pr.key);
+                   const pIdx = Math.min(newPages.length - 1, pi * perPrayer);
+                   const pNum = newPages[pIdx] || newFirstPage;
+                   return '<button type="button" class="kp-prayer-box ' + (pDone ? "done" : "") + '" data-hprayer="' + pr.key + '"><span>' + pr.ico + ' ' + pr.label + '</span><small>' + (pDone ? "تم ✓" : ("ص " + pNum)) + '</small></button>';
+                 }).join("") +
+          '    </div>',
+          '  </div>',
+          '  <div class="kp-row">',
+          '    <a class="kp-btn primary" href="mushaf.html?page=' + newFirstPage + '" style="flex:1;">' + SVG.mic + '<span>افتح للتسميع الصوتي (ص ' + newFirstPage + ')</span></a>',
+          '    <a class="kp-btn" href="hifz-test.html">🧠 اختبار ذكي</a>',
+          '    <button type="button" class="kp-btn emerald" id="kpRevDoneMasteredBtn">' + SVG.check + '<span>تم بإتقان ⭐</span></button>',
+          '    <button type="button" class="kp-btn" id="kpRevDoneWeakBtn">' + SVG.alert + '<span>يحتاج تثبيت</span></button>',
+          (plan.lastUndoProg !== null && plan.lastUndoProg !== undefined ? '<button type="button" class="kp-btn" id="kpHifzUndoBtn">↩️ تراجع</button>' : ''),
+          '  </div>',
+          '</div>'
+        ].join("\n");
+      } else {
+        const lCnt = Number(plan.todayDone.listenCnt || 0);
+        const rCnt = Number(plan.todayDone.readCnt || 0);
+        const repCnt = Number(plan.todayDone.repeatCnt || 0);
+        const tested = Boolean(plan.todayDone.tested);
+        const routinePct = Math.min(100, Math.round(
+          ((Math.min(lCnt, methodCfg.listenTarget) / methodCfg.listenTarget) +
+           (Math.min(rCnt, methodCfg.readTarget) / methodCfg.readTarget) +
+           (Math.min(repCnt, methodCfg.repeatTarget) / methodCfg.repeatTarget) +
+           (tested ? 1 : 0)) / 4 * 100
+        ));
+
+        subHtml = [
+          (isRestToday ? (
+            '<div class="kp-stage rest">' +
+              '<div class="kp-stage-hd"><strong>اليوم يوم راحة من الحفظ الجديد 🌿</strong><span class="kp-badge">يوم راحة ومراجعة حرة</span></div>' +
+              '<p class="muted" style="font-size:0.8rem;margin:0;">اغتنم اليوم في مراجعة المتفلتات والربط — ويمكنك حفظ ورد إضافي اختيارياً بالأسفل.</p>' +
+            '</div>'
+          ) : ''),
+
+          // معمل التثبيت اليومي التفاعلي (الحصون الخمسة)
+          '<div class="kp-stage gold">',
+          '  <div class="kp-stage-hd">',
+          '    <strong>🏛️ معمل التثبيت اليومي — ' + esc(methodCfg.name) + '</strong>',
+          '    <span class="kp-badge gold">جاهزية التثبيت: ' + routinePct + '%</span>',
+          '  </div>',
+          '  <div class="kp-prog-track" style="height:7px;"><div class="kp-prog-fill" style="width:' + routinePct + '%;"></div></div>',
+          '  <div class="kp-routine-grid">',
+          '    <button type="button" class="kp-routine-step ' + (lCnt >= methodCfg.listenTarget ? "done" : "") + '" id="kpStepListenBtn">',
+          '      <strong style="font-size:0.8rem;color:var(--gold);">1. التهيئة السمعية 👂</strong>',
+          '      <small style="font-size:0.72rem;color:var(--muted);">استمع لصفحة اليوم بتركيز</small>',
+          '      <span class="kp-badge">' + (lCnt >= methodCfg.listenTarget ? "✓ مكتمل" : (lCnt + " / " + methodCfg.listenTarget + " مرات")) + '</span>',
+          '    </button>',
+          '    <button type="button" class="kp-routine-step ' + (rCnt >= methodCfg.readTarget ? "done" : "") + '" id="kpStepReadBtn">',
+          '      <strong style="font-size:0.8rem;color:var(--gold);">2. القراءة نظراً 📖</strong>',
+          '      <small style="font-size:0.72rem;color:var(--muted);">اقرأ الصفحة بتجويد وتدبر</small>',
+          '      <span class="kp-badge">' + (rCnt >= methodCfg.readTarget ? "✓ مكتمل" : (rCnt + " / " + methodCfg.readTarget + " مرات")) + '</span>',
+          '    </button>',
+          '    <button type="button" class="kp-routine-step ' + (repCnt >= methodCfg.repeatTarget ? "done" : "") + '" id="kpStepRepeatBtn">',
+          '      <strong style="font-size:0.8rem;color:var(--gold);">3. التكرار والربط غيباً 🔁</strong>',
+          '      <small style="font-size:0.72rem;color:var(--muted);">كرّر الآيات واربط أواخرها</small>',
+          '      <span class="kp-badge">' + (repCnt >= methodCfg.repeatTarget ? "✓ مكتمل" : (repCnt + " / " + methodCfg.repeatTarget + " مرات")) + '</span>',
+          '    </button>',
+          '    <button type="button" class="kp-routine-step ' + (tested ? "done" : "") + '" id="kpStepTestBtn">',
+          '      <strong style="font-size:0.8rem;color:var(--gold);">4. التسميع المتقن 🎤</strong>',
+          '      <small style="font-size:0.72rem;color:var(--muted);">سمّع غيباً بصوتك أو بالاختبار</small>',
+          '      <span class="kp-badge">' + (tested ? "✓ تم التسميع" : "اضغط عند الإتمام") + '</span>',
+          '    </button>',
+          '  </div>',
+          '</div>',
+
+          // الورد الرباعي الذكي
+          '<div class="kp-wird-stack">',
+          '  <div class="kp-wird-item new-hifz ' + (plan.todayDone.newDone ? "done" : "") + '">',
+          '    <div class="kp-stage-hd">',
+          '      <strong>1) ورد الحفظ الجديد: ' + esc(newPortionLabel) + ' (الجزء ' + getJuzForPage(newFirstPage) + ')</strong>',
+          '      <span class="kp-badge">' + (plan.todayDone.newDone ? "أُنجز اليوم ✓" : "الحفظ الجديد") + '</span>',
+          '    </div>',
+          '    <div class="kp-row">',
+          '      <a class="kp-btn primary" href="mushaf.html?page=' + newFirstPage + '" style="flex:1.2;">' + SVG.mic + '<span>افتح للتسميع الصوتي (ص ' + newFirstPage + ')</span></a>',
+          '      <a class="kp-btn" href="hifz-test.html">🧠 اختبار الحفظ</a>',
+          '      <button type="button" class="kp-btn" id="kpMemListenNewBtn">' + SVG.headphones + '<span>استماع</span></button>',
+          '    </div>',
+          '    <div class="kp-row" style="padding-top:4px;border-top:1px dashed var(--border);">',
+          '      <span style="font-size:0.76rem;color:var(--muted);font-weight:700;">سجّل الإتمام حسب إتقانك:</span>',
+          '      <button type="button" class="kp-btn emerald" data-mem-done="excellent">⭐ ممتاز 100%</button>',
+          '      <button type="button" class="kp-btn" data-mem-done="good">👍 جيد 80%</button>',
+          '      <button type="button" class="kp-btn danger" data-mem-done="weak">⚠️ ضعيف (أضفه للمتفلتات)</button>',
+          (plan.lastUndoProg !== null && plan.lastUndoProg !== undefined ? '<button type="button" class="kp-btn" id="kpHifzUndoBtn" style="margin-right:auto;">↩️ تراجع</button>' : ''),
+          '    </div>',
+          '  </div>',
+
+          (plan.smartReview && nearPages.length ? (
+            '  <div class="kp-wird-item link-near ' + (plan.todayDone.nearDone ? "done" : "") + '">' +
+            '    <div class="kp-stage-hd">' +
+            '      <strong>2) ورد الربط القريب (آخر ' + nearPages.length + ' صفحات): ' + esc(formatPagesRangeLabel(nearPages)) + '</strong>' +
+            '      <span class="kp-badge warn">' + (plan.todayDone.nearDone ? "تم الربط ✓" : "ربط يومي مهم") + '</span>' +
+            '    </div>' +
+            '    <div class="kp-row">' +
+            '      <a class="kp-btn" href="mushaf.html?page=' + nearPages[0] + '" style="flex:1;">' + SVG.bookOpen + '<span>مراجعة الربط في المصحف (ص ' + nearPages[0] + ')</span></a>' +
+            '      <button type="button" class="kp-btn emerald" id="kpMemCompleteNearBtn">' + SVG.check + '<span>تم الربط</span></button>' +
+            '    </div>' +
+            '  </div>'
+          ) : ''),
+
+          (plan.smartReview && farPages.length ? (
+            '  <div class="kp-wird-item rev-far ' + (plan.todayDone.farDone ? "done" : "") + '">' +
+            '    <div class="kp-stage-hd">' +
+            '      <strong>3) المراجعة البعيدة (دورة #' + ((plan.farCycles || 0) + 1) + ' • ' + farPages.length + ' صفحات): ' + esc(formatPagesRangeLabel(farPages)) + '</strong>' +
+            '      <span class="kp-badge">' + (plan.todayDone.farDone ? "تمت المراجعة ✓" : "تثبيت الماضي البعيد") + '</span>' +
+            '    </div>' +
+            '    <div class="kp-row">' +
+            '      <a class="kp-btn" href="mushaf.html?page=' + farPages[0] + '" style="flex:1;">' + SVG.bookOpen + '<span>فتح المصحف (ص ' + farPages[0] + ')</span></a>' +
+            '      <button type="button" class="kp-btn emerald" id="kpMemCompleteFarBtn">' + SVG.check + '<span>تمت المراجعة</span></button>' +
+            '    </div>' +
+            '  </div>'
+          ) : ''),
+
+          (dueWeakItems.length ? (
+            '  <div class="kp-wird-item weak-due">' +
+            '    <div class="kp-stage-hd">' +
+            '      <strong>4) مستحق اليوم من «التكرار المتباعد» (' + dueWeakItems.length + ' صفحة متفلتة حان وقت مراجعتها!)</strong>' +
+            '      <span class="kp-badge red">مراجعة متباعدة 🧠</span>' +
+            '    </div>' +
+            '    <div class="kp-chips">' +
+                   dueWeakItems.slice(0, 6).map((w) =>
+                     '<button type="button" class="kp-chip rest-on" data-jump-weak="1">ص ' + w.page + ' (' + esc(getSurahNameForPage(w.page)) + ') ' + "★".repeat(w.level || 1) + '</button>'
+                   ).join("") +
+            '    </div>' +
+            '  </div>'
+          ) : ''),
+          '</div>',
+
+          // ضبط يدوي سريع للصفحات المحفوظة
+          '<div class="kp-row" style="padding:10px 12px;border-radius:13px;background:color-mix(in srgb,var(--bg) 50%,var(--surface));border:1px solid var(--border);">',
+          '  <span style="font-size:0.78rem;color:var(--muted);font-weight:700;">تعديل عدد الصفحات المحفوظة يدوياً:</span>',
+          '  <button type="button" class="kp-btn" id="kpHifzProgMinusBtn" style="padding:5px 11px;">−1</button>',
+          '  <input type="number" id="kpHifzProgInp" class="kp-inp" style="width:86px;text-align:center;padding:6px;" min="0" max="604" step="0.25" value="' + Number(prog.toFixed(2)) + '" />',
+          '  <button type="button" class="kp-btn" id="kpHifzProgPlusBtn" style="padding:5px 11px;">+1</button>',
+          '  <button type="button" class="kp-btn" id="kpHifzProgSaveBtn">تحديث</button>',
+          '</div>'
+        ].join("\n");
+      }
+
+    // --- TAB 2: الجدول التفصيلي للأيام (30 يوماً قادماً!) ---
+    } else if (hifzSubTab === "schedule") {
+      const rows = [];
+      let simProg = prog;
+      let simFarCur = farCursor;
+      for (let dOff = 0; dOff < 30 && simProg < TOTAL_PAGES; dOff++) {
+        const dt = new Date(Date.now() + dOff * DAY_MS);
+        const rest = Array.isArray(plan.restDays) && plan.restDays.includes(dt.getDay());
+        const dtLbl = dt.toLocaleDateString("ar-EG", { weekday: "short", day: "numeric", month: "short" });
+        if (rest) {
+          rows.push('<tr class="rest-row"><td>' + (dOff + 1) + '</td><td>' + dtLbl + '</td><td colspan="4">🌿 يوم راحة وتثبيت الصفحات المتفلتة</td></tr>');
+        } else {
+          const df = Math.floor(simProg);
+          const dNew = getPagesRangeSlice(df, ppd, dir);
+          const dNear = (!isRevMode && df > 0) ? getPagesRangeSlice(Math.max(0, df - nearN), Math.min(nearN, df), dir) : [];
+          const dFarPool = Math.max(0, df - nearN);
+          const dFar = (!isRevMode && dFarPool > 0) ? getPagesRangeSlice(simFarCur % dFarPool, Math.min(farBatchMax, dFarPool), dir) : [];
+          if (dFarPool > 0) simFarCur = (simFarCur + Math.min(farBatchMax, dFarPool)) % dFarPool;
+          rows.push(
+            '<tr class="' + (dOff === 0 ? "today-row" : "") + '">' +
+              '<td>' + (dOff + 1) + '</td>' +
+              '<td>' + dtLbl + (dOff === 0 ? " ⭐" : "") + '</td>' +
+              '<td><strong>' + esc(formatPagesRangeLabel(dNew)) + '</strong></td>' +
+              '<td>' + (dNear.length ? ("ص " + dNear[0] + " ← " + dNear[dNear.length - 1]) : "—") + '</td>' +
+              '<td>' + (dFar.length ? ("ص " + dFar[0] + " ← " + dFar[dFar.length - 1]) : "—") + '</td>' +
+              '<td><a class="kp-btn" style="padding:3px 9px;font-size:0.72rem;" href="mushaf.html?page=' + (dNew[0] || 1) + '">المصحف</a></td>' +
+            '</tr>'
+          );
+          simProg = Math.min(TOTAL_PAGES, simProg + ppd);
+        }
+      }
+      subHtml = [
+        '<div class="kp-head">',
+        '  <span class="kp-field-lbl">🗓️ جدولك التفصيلي للـ 30 يوماً القادمة (محسوب تلقائياً مع أيام الراحة والربط والمراجعة):</span>',
+        '  <button type="button" class="kp-btn" id="kpCopyWeekSchedBtn">📋 نسخ جدول الأسبوع</button>',
+        '</div>',
+        '<div class="kp-sched-table-wrap"><table class="kp-sched-table"><thead><tr><th>#</th><th>التاريخ</th><th>' + (isRevMode ? "ورد المراجعة" : "الحفظ الجديد") + '</th><th>الربط القريب</th><th>المراجعة البعيدة</th><th>فتح</th></tr></thead><tbody>' +
+          (rows.length ? rows.join("") : '<tr><td colspan="6" style="text-align:center;">🎉 أتممت كامل المصحف بحمد الله!</td></tr>') +
+        '</tbody></table></div>'
+      ].join("\n");
+
+    // --- TAB 3: خريطة المصحف التفاعلية (30 جزءاً + تفاصيل صفحات الجزء + سجل 114 سورة!) ---
+    } else if (hifzSubTab === "map") {
+      let juzDetailHtml = "";
+      if (hifzMapJuzInspect >= 1 && hifzMapJuzInspect <= 30) {
+        const jb = getJuzBounds(hifzMapJuzInspect);
+        const cells = [];
+        for (let p = jb.startP; p <= jb.endP; p++) {
+          const isD = isPageDoneByPlan(p, prog, dir);
+          const isW = weakPageSet.has(p);
+          const isCurP = p === newFirstPage;
+          cells.push(
+            '<div style="padding:7px;border-radius:11px;border:1px solid ' + (isW ? '#f59e0b' : (isCurP ? 'var(--gold)' : (isD ? 'rgba(16,185,129,0.45)' : 'var(--border)'))) + ';background:' + (isD ? 'rgba(16,185,129,0.12)' : 'color-mix(in srgb,var(--bg) 52%,var(--surface))') + ';display:flex;flex-direction:column;gap:4px;text-align:center;">' +
+              '<strong style="font-size:0.8rem;color:' + (isCurP ? 'var(--gold)' : 'var(--text)') + ';">ص ' + p + (isW ? ' ⚠️' : (isD ? ' ✓' : '')) + '</strong>' +
+              '<small style="font-size:0.67rem;color:var(--muted);">' + esc(getSurahNameForPage(p)) + '</small>' +
+              '<div style="display:flex;gap:3px;justify-content:center;">' +
+                '<a class="kp-btn" style="padding:2px 6px;font-size:0.66rem;" href="mushaf.html?page=' + p + '">فتح</a>' +
+                '<button type="button" class="kp-btn" data-map-flag-p="' + p + '" style="padding:2px 6px;font-size:0.66rem;" title="إضافة لبنك المتفلتات">⚠️</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }
+        juzDetailHtml = [
+          '<div class="kp-stage gold">',
+          '  <div class="kp-stage-hd">',
+          '    <strong>📖 صفحات الجزء ' + hifzMapJuzInspect + ' (من ص ' + jb.startP + ' إلى ص ' + jb.endP + ' — ' + jb.count + ' صفحة)</strong>',
+          '    <button type="button" class="kp-btn" id="kpCloseJuzInspectBtn" style="padding:4px 9px;font-size:0.74rem;">إغلاق ✕</button>',
+          '  </div>',
+          '  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;">' + cells.join("") + '</div>',
+          '</div>'
+        ].join("\n");
+      }
+
+      const filteredSurahs = surahStates.filter((s) => hifzSurahFilter === "all" || s.st === hifzSurahFilter);
+
+      subHtml = [
+        '<div class="kp-field">',
+        '  <span class="kp-field-lbl">🗺️ خريطة الأجزاء الثلاثين (اضغط أي جزء لاستعراض صفحاته الـ 20 والتفاعل معها):</span>',
+        '  <div class="kp-juz-grid">' +
+             JUZ_START_PAGES.map((jp, idx) => {
+               const jNum = idx + 1;
+               const jb = getJuzBounds(jNum);
+               let dCnt = 0, hasW = false;
+               for (let p = jb.startP; p <= jb.endP; p++) {
+                 if (isPageDoneByPlan(p, prog, dir)) dCnt++;
+                 if (weakPageSet.has(p)) hasW = true;
+               }
+               const jPct = Math.round((dCnt / jb.count) * 100);
+               const isCur = jNum === getJuzForPage(newFirstPage);
+               return '<button type="button" class="kp-juz-cell ' + (isCur ? "cur" : (jPct === 100 ? "done" : "")) + (hasW ? " has-weak" : "") + '" data-inspect-juz="' + jNum + '">' +
+                 '<span>ج ' + jNum + '</span><small>' + jPct + '%</small>' +
+               '</button>';
+             }).join("") +
+        '  </div>',
+        '</div>',
+        juzDetailHtml,
+        '<div class="kp-field">',
+        '  <span class="kp-field-lbl">📚 سجل السور الـ 114 (أتممت ' + fullSurahsDone + ' سورة كاملة):</span>',
+        '  <div class="kp-chips">',
+        '    <button type="button" class="kp-chip ' + (hifzSurahFilter === "all" ? "active" : "") + '" data-hsf="all">الكل (114)</button>',
+        '    <button type="button" class="kp-chip ' + (hifzSurahFilter === "done" ? "active" : "") + '" data-hsf="done">محفوظة كاملة (' + fullSurahsDone + ')</button>',
+        '    <button type="button" class="kp-chip ' + (hifzSurahFilter === "active" ? "active" : "") + '" data-hsf="active">قيد الحفظ</button>',
+        '    <button type="button" class="kp-chip ' + (hifzSurahFilter === "todo" ? "active" : "") + '" data-hsf="todo">لم تبدأ</button>',
+        '  </div>',
+        '  <div class="kp-surah-list">' +
+             filteredSurahs.map((s) =>
+               '<a class="kp-surah-pill ' + (s.st === "done" ? "done" : (s.st === "active" ? "cur" : "")) + '" href="mushaf.html?page=' + s.sp + '" style="text-decoration:none;">' +
+                 '<span>' + s.id + '. ' + esc(s.name) + '</span><span>' + (s.st === "done" ? "✓" : (s.doneCnt + "/" + s.totalP)) + '</span>' +
+               '</a>'
+             ).join("") +
+        '  </div>',
+        '</div>'
+      ].join("\n");
+
+    // --- TAB 4: بنك المتفلتات والتكرار المتباعد (Spaced Repetition) ---
+    } else if (hifzSubTab === "weak") {
+      subHtml = [
+        '<div class="kp-stage gold">',
+        '  <span class="kp-field-lbl">➕ أضف صفحة متفلتة أو بها متشابهات إلى بنك التثبيت الذكي:</span>',
+        '  <div class="kp-row">',
+        '    <input type="number" id="kpAddWeakPageInp" class="kp-inp" min="1" max="604" placeholder="رقم الصفحة (1–604)" style="width:140px;" />',
+        '    <input type="text" id="kpAddWeakNoteInp" class="kp-inp" placeholder="ملاحظة (مثلاً: متشابهة مع آل عمران / أخطأت في رأس الآية...)" style="flex:1;min-width:180px;" />',
+        '    <button type="button" class="kp-btn primary" id="kpAddWeakSubmitBtn">➕ إضافة للبنك</button>',
+        '  </div>',
+        '</div>',
+        (!weakBank.length
+          ? '<div class="kp-stage" style="text-align:center;padding:24px;"><strong>🎉 ممتاز! بنك الصفحات المتفلتة فارغ حالياً</strong><p class="muted" style="font-size:0.8rem;margin:6px 0 0;">أي صفحة تشعر أنها تحتاج تثبيتاً إضافياً أضفها هنا وسيتابعها التطبيق بنظام التكرار المتباعد (اليوم ← بعد 3 أيام ← 7 أيام ← 14 يوماً) حتى تتقنها تماماً!</p></div>'
+          : '<div class="kp-wird-stack">' + weakBank.map((w) => {
+              const isDue = !w.nextReview || w.nextReview <= todayKey;
+              const lvl = Math.max(1, Math.min(5, Number(w.level || 1)));
+              return '<div class="kp-weak-card">' +
+                '<div class="kp-stage-hd">' +
+                  '<strong>صفحة ' + w.page + ' — سورة ' + esc(getSurahNameForPage(w.page)) + ' (الجزء ' + getJuzForPage(w.page) + ')</strong>' +
+                  '<span class="kp-badge ' + (isDue ? "red" : "gold") + '">' + (isDue ? "مستحقة للمراجعة اليوم!" : ("المراجعة القادمة: " + esc(w.nextReview))) + '</span>' +
+                '</div>' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;font-size:0.76rem;color:var(--muted);flex-wrap:wrap;gap:6px;">' +
+                  '<span>مستوى التثبيت: <strong style="color:var(--gold);">' + "★".repeat(lvl) + "☆".repeat(5 - lvl) + '</strong> (' + (w.reviews || 0) + ' مراجعات)</span>' +
+                  (w.note ? '<span style="color:var(--text);">📝 ' + esc(w.note) + '</span>' : '<span>لا توجد ملاحظة بعد</span>') +
+                '</div>' +
+                '<div class="kp-row">' +
+                  '<a class="kp-btn" href="mushaf.html?page=' + w.page + '">📖 المصحف</a>' +
+                  '<button type="button" class="kp-btn emerald" data-weak-review="' + w.page + '">✓ راجعتها الآن (+ترقية)</button>' +
+                  '<button type="button" class="kp-btn" data-weak-note="' + w.page + '">📝 ملاحظة</button>' +
+                  '<button type="button" class="kp-btn danger" data-weak-master="' + w.page + '" style="margin-right:auto;">🏆 أتقنتها (حذف)</button>' +
+                '</div>' +
+              '</div>';
+            }).join("") + '</div>')
+      ].join("\n");
+
+    // --- TAB 5: الإحصائيات + منهج الحصون الخمسة + السجل + النسخ الاحتياطي ---
+    } else {
+      const log = Array.isArray(plan.historyLog) ? plan.historyLog : [];
+      const dayCounts = {};
+      log.forEach((e) => { dayCounts[e.date] = (dayCounts[e.date] || 0) + 1; });
+      const heatCells = [];
+      for (let d = 13; d >= 0; d--) {
+        const dk = getTodayKey(-d);
+        const cnt = dayCounts[dk] || 0;
+        const cls = cnt >= 2 ? "lvl2" : (cnt === 1 ? "lvl1" : "");
+        heatCells.push('<div class="kp-heat-cell ' + cls + '" title="' + dk + ': ' + cnt + ' ورد">' + dk.slice(8) + '</div>');
+      }
+
+      subHtml = [
+        '<div class="kp-stage">',
+        '  <div class="kp-stage-hd"><strong>📊 نشاطك في الحفظ والمراجعة (آخر 14 يوماً)</strong><span class="kp-badge">' + log.length + ' ورد مسجّل</span></div>',
+        '  <div class="kp-heat-grid">' + heatCells.join("") + '</div>',
+        '  <div class="kp-row">',
+        '    <button type="button" class="kp-btn primary" id="kpShareProgressCardBtn" style="flex:1;">📜 نسخ / مشاركة تقرير إنجازي</button>',
+        '    <button type="button" class="kp-btn" id="kpExportHifzBackupBtn">💾 تصدير نسخة احتياطية</button>',
+        '    <button type="button" class="kp-btn" id="kpImportHifzBackupBtn">📥 استيراد</button>',
+        '    <input type="file" id="kpImportHifzFile" accept="application/json" style="display:none;" />',
+        '  </div>',
+        '</div>',
+
+        '<div class="kp-stage gold">',
+        '  <strong style="color:var(--gold);font-size:0.94rem;">🏛️ دليل منهج «الحصون الخمسة» لإتقان حفظ القرآن الكريم</strong>',
+        '  <div style="display:grid;gap:7px;font-size:0.8rem;line-height:1.75;">',
+        '    <div><strong>1. الحصن الأول (القراءة المستمرة والاستماع):</strong> تلاوة جزءين نظراً يومياً + سماع ورد الغد بصوت شيخ متقن كالحصري أو المنشاوي لضبط المخارج والتشكيل قبل الحفظ.</div>',
+        '    <div><strong>2. الحصن الثاني (التحضير الأسبوعي والليلي والقبلي):</strong> قراءة الصفحة الجديدة 5 مرات قبل النوم، ثم 10 دقائق قبل البدء في الحفظ؛ فيصبح الحفظ سهلاً كأنك تراجع محفوظاً!</div>',
+        '    <div><strong>3. الحصن الثالث (الحفظ الجديد):</strong> لا تزيد عن صفحة واحدة في الجلسة، واربط آخر كل آية بأول الآية التي تليها، ثم كرر الصفحة كاملة 10 مرات غيباً.</div>',
+        '    <div><strong>4. الحصن الرابع (الماضي القريب — ورد الربط):</strong> مراجعة آخر 5 صفحات حفظتها يومياً بلا انقطاع لمدة أسبوع حتى تنتقل من الذاكرة قصيرة المدى إلى طويلة المدى.</div>',
+        '    <div><strong>5. الحصن الخامس (الماضي البعيد + المتفلتات):</strong> ورد مراجعة يومي ثابت للقديم، مع تسجيل أي صفحة متشابهة في «بنك المتفلتات» ليعيدها لك التطبيق بالتكرار المتباعد!</div>',
+        '  </div>',
+        '</div>',
+
+        '<div class="kp-field">',
+        '  <span class="kp-field-lbl">📜 أحدث سجل إنجازك اليومي (' + Math.min(20, log.length) + ')</span>',
+        (!log.length
+          ? '<div class="muted" style="font-size:0.8rem;">سيتم تسجيل كل ورد تنجزه هنا تلقائياً بالتاريخ ومستوى الإتقان.</div>'
+          : '<div style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;">' +
+              log.slice(0, 20).map((it) =>
+                '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:11px;background:color-mix(in srgb,var(--bg) 50%,var(--surface));border:1px solid var(--border);font-size:0.78rem;flex-wrap:wrap;">' +
+                  '<span><strong>' + esc(it.type) + ':</strong> ' + esc(it.detail) + '</span>' +
+                  '<span class="kp-badge">' + esc(it.quality) + ' • ' + esc(it.date) + '</span>' +
+                '</div>'
+              ).join("") +
+            '</div>'),
+        '</div>'
+      ].join("\n");
+    }
 
     container.innerHTML = [
       '<div class="kp-card">',
       '  <div class="kp-head">',
       '    <div class="kp-title-row">',
       '      <span class="kp-orb">' + SVG.award + '</span>',
-      '      <div><h3>ختمة الحفظ المتكاملة (' + ppd + ' صفحة/يوم)</h3><small>' + (plan.direction === "reverse" ? "من الناس ← الفاتحة" : "من الفاتحة ← الناس") + ' • ' + Math.max(1, 7 - (plan.restDays || []).length) + ' أيام حفظ أسبوعياً</small></div>',
+      '      <div><h3>' + (isRevMode ? ("ختمة المراجعة والتثبيت للخاتمين (" + ppd + " ص/يوم)") : ("ختمة الحفظ المتكاملة (" + ppd + " صفحة/يوم)")) + '</h3><small>' + (dir === "reverse" ? "من الناس ← الفاتحة" : "من الفاتحة ← الناس") + ' • ' + Math.max(1, 7 - (plan.restDays || []).length) + ' أيام أسبوعياً' + (!isRevMode ? (" • " + esc(methodCfg.name)) : "") + '</small></div>',
       '    </div>',
       '    <div class="kp-row">',
-      '      <button type="button" class="kp-btn" id="kpEditMemPlanBtn">' + SVG.settings + '<span>تعديل الخطة</span></button>',
-      '      <button type="button" class="kp-btn danger" id="kpResetMemPlanBtn">تغيير المسار</button>',
+      '      <button type="button" class="kp-btn" id="kpEditHifzPlanBtn">' + SVG.settings + '<span>تعديل الخطة</span></button>',
+      '      <button type="button" class="kp-btn danger" id="kpResetHifzPlanBtn">تغيير المسار</button>',
       '    </div>',
       '  </div>',
+
       '  <div class="kp-kpis">',
-      '    <div class="kp-kpi"><strong>' + Number(prog.toFixed(2)) + ' / 604</strong><span>صفحة محفوظة</span></div>',
-      '    <div class="kp-kpi"><strong>' + pct + '%</strong><span>إنجاز الحفظ</span></div>',
+      '    <div class="kp-kpi"><strong>' + Number(prog.toFixed(2)) + ' / 604</strong><span>' + (isRevMode ? "صفحة مُراجعة" : "صفحة محفوظة") + '</span></div>',
+      '    <div class="kp-kpi"><strong>' + pct + '%</strong><span>نسبة الإنجاز</span></div>',
+      '    <div class="kp-kpi"><strong>' + fullSurahsDone + ' / 114</strong><span>سورة كاملة</span></div>',
       '    <div class="kp-kpi"><strong>' + (plan.streak || 0) + ' يوم</strong><span>التزام متواصل</span></div>',
       '  </div>',
+
       '  <div class="kp-prog-wrap">',
       '    <div class="kp-prog-track"><div class="kp-prog-fill" style="width:' + pct + '%;"></div></div>',
-      '    <div class="kp-prog-meta"><span>تاريخ الختم المتوقع: ' + est.dateText + '</span><span>المتبقي: ' + Math.max(0, Math.ceil(TOTAL_PAGES - prog)) + ' صفحة</span></div>',
+      '    <div class="kp-prog-meta"><span>تاريخ الختم المتوقع: ' + est.dateText + '</span><span>المتبقي: ' + Math.max(0, Math.ceil(TOTAL_PAGES - prog)) + ' صفحة' + (weakBank.length ? (" • متفلتات: " + weakBank.length) : "") + '</span></div>',
       '  </div>',
 
-      (isRestToday ? (
-        '<div class="kp-stage rest">' +
-          '<div class="kp-stage-hd"><strong>اليوم يوم راحة من الحفظ الجديد 🌿</strong><span class="kp-badge">يوم راحة وتعويض</span></div>' +
-          '<p class="muted" style="font-size:0.8rem;margin:0;">استرح اليوم أو راجع الصفحات المتفلتة — وإن أردت حفظ ورد إضافي اختيارياً يمكنك تسجيله بالأسفل.</p>' +
-        '</div>'
-      ) : ''),
-
-      '  <div class="kp-wird-stack">',
-      // 1) الحفظ الجديد
-      '    <div class="kp-wird-item new-hifz ' + (plan.todayDone.newDone ? "done" : "") + '">',
-      '      <div class="kp-stage-hd">',
-      '        <strong>1) ورد الحفظ الجديد: ' + esc(newPortionLabel) + '</strong>',
-      '        <span class="kp-badge">' + (plan.todayDone.newDone ? "أُنجز اليوم ✓" : "جديد") + '</span>',
-      '      </div>',
-      '      <div class="kp-row">',
-      '        <a class="kp-btn primary" href="mushaf.html?page=' + newFirstPage + '" style="flex:1;">' + SVG.mic + '<span>افتح للتسميع الصوتي (ص ' + newFirstPage + ')</span></a>',
-      '        <button type="button" class="kp-btn" id="kpMemListenNewBtn">' + SVG.headphones + '<span>استماع</span></button>',
-      '        <button type="button" class="kp-btn emerald" id="kpMemCompleteNewBtn">' + SVG.check + '<span>تم الحفظ</span></button>',
-      '        <button type="button" class="kp-btn" id="kpMemFlagWeakBtn" title="تحتاج تثبيت إضافي">' + SVG.alert + '</button>',
-      '      </div>',
-      '    </div>',
-
-      // 2) ورد الربط القريب
-      (plan.smartReview && nearPages.length ? (
-        '    <div class="kp-wird-item link-near ' + (plan.todayDone.nearDone ? "done" : "") + '">' +
-        '      <div class="kp-stage-hd">' +
-        '        <strong>2) ورد الربط (آخر ' + nearPages.length + ' صفحات): ' + esc(formatPagesRangeLabel(nearPages)) + '</strong>' +
-        '        <span class="kp-badge warn">' + (plan.todayDone.nearDone ? "تم الربط ✓" : "ربط يومي") + '</span>' +
-        '      </div>' +
-        '      <div class="kp-row">' +
-        '        <a class="kp-btn" href="mushaf.html?page=' + nearPages[0] + '" style="flex:1;">' + SVG.bookOpen + '<span>مراجعة الربط في المصحف</span></a>' +
-        '        <button type="button" class="kp-btn emerald" id="kpMemCompleteNearBtn">' + SVG.check + '<span>تم الربط</span></button>' +
-        '      </div>' +
-        '    </div>'
-      ) : ''),
-
-      // 3) ورد المراجعة البعيدة
-      (plan.smartReview && farPages.length ? (
-        '    <div class="kp-wird-item rev-far ' + (plan.todayDone.farDone ? "done" : "") + '">' +
-        '      <div class="kp-stage-hd">' +
-        '        <strong>3) المراجعة البعيدة (' + farPages.length + ' صفحات): ' + esc(formatPagesRangeLabel(farPages)) + '</strong>' +
-        '        <span class="kp-badge">' + (plan.todayDone.farDone ? "تمت المراجعة ✓" : "تثبيت القديم") + '</span>' +
-        '      </div>' +
-        '      <div class="kp-row">' +
-        '        <a class="kp-btn" href="mushaf.html?page=' + farPages[0] + '" style="flex:1;">' + SVG.bookOpen + '<span>فتح المصحف (ص ' + farPages[0] + ')</span></a>' +
-        '        <button type="button" class="kp-btn emerald" id="kpMemCompleteFarBtn">' + SVG.check + '<span>تمت المراجعة</span></button>' +
-        '      </div>' +
-        '    </div>'
-      ) : ''),
+      '  <div class="kp-subtabs" id="kpHifzSubTabs">',
+      '    <button type="button" class="kp-subtab ' + (hifzSubTab === "today" ? "active" : "") + '" data-hsub="today">📋 ورد اليوم والروتين</button>',
+      '    <button type="button" class="kp-subtab ' + (hifzSubTab === "schedule" ? "active" : "") + '" data-hsub="schedule">🗓️ جدول الأيام (30)</button>',
+      '    <button type="button" class="kp-subtab ' + (hifzSubTab === "map" ? "active" : "") + '" data-hsub="map">🗺️ الخريطة والـ 114 سورة</button>',
+      '    <button type="button" class="kp-subtab ' + (hifzSubTab === "weak" ? "active" : "") + '" data-hsub="weak">🧠 المتفلتات (' + weakBank.length + ')</button>',
+      '    <button type="button" class="kp-subtab ' + (hifzSubTab === "stats" ? "active" : "") + '" data-hsub="stats">📊 الإحصائيات والمنهج</button>',
       '  </div>',
 
-      (weakPages.length ? (
-        '<div class="kp-field">' +
-          '<span class="kp-field-lbl">صفحات تحتاج تثبيتاً إضافياً (' + weakPages.length + ') — اضغط بعد الإتقان لإزالتها</span>' +
-          '<div class="kp-chips">' +
-            weakPages.map((wp) => '<button type="button" class="kp-chip rest-on" data-mem-weak-p="' + wp + '">ص ' + wp + ' (' + esc(getSurahNameForPage(wp)) + ') ✕</button>').join("") +
-          '</div>' +
-        '</div>'
-      ) : ''),
-
-      '  <div class="kp-field">',
-      '    <span class="kp-field-lbl">خريطة حفظك عبر الثلاثين جزءاً</span>',
-      '    <div class="kp-juz-grid">' +
-             JUZ_START_PAGES.map((jp, idx) => {
-               const jNum = idx + 1;
-               const curJ = getJuzForPage(newFirstPage);
-               const isDone = plan.direction === "reverse" ? (jNum > curJ) : (jNum < curJ);
-               return '<div class="kp-juz-cell ' + (jNum === curJ ? "cur" : (isDone ? "done" : "")) + '">ج ' + jNum + '</div>';
-             }).join("") +
-      '    </div>',
-      '  </div>',
+      subHtml,
       '</div>'
     ].join("\n");
 
-    document.getElementById("kpEditMemPlanBtn").onclick = () => { hifzEditMode = true; hifzWizardStep = "memorize_setup"; renderActiveTab(); };
-    document.getElementById("kpResetMemPlanBtn").onclick = () => {
-      if (!confirm("هل تريد العودة لاختيار المسار (ختمة حفظ أو ختمة مراجعة للخاتمين)؟")) return;
+    // ==================== ج) ربط أحداث لوحة الحفظ والمراجعة ====================
+    document.getElementById("kpEditHifzPlanBtn").onclick = () => {
+      hifzEditMode = true;
+      hifzWizardStep = isRevMode ? "revision_setup" : "memorize_setup";
+      renderActiveTab();
+    };
+    document.getElementById("kpResetHifzPlanBtn").onclick = () => {
+      if (!confirm("هل تريد العودة لاختيار المسار (ختمة حفظ جديدة أو مراجعة للخاتمين)؟")) return;
       localStorage.removeItem(HIFZ_KEY);
       hifzWizardStep = "gate";
+      hifzSubTab = "today";
       renderHomeKhatmahStrip();
       renderActiveTab();
     };
-    document.getElementById("kpMemListenNewBtn").onclick = () => {
+    container.querySelectorAll("#kpHifzSubTabs [data-hsub]").forEach((b) => {
+      b.onclick = () => { hifzSubTab = b.dataset.hsub; renderActiveTab(); };
+    });
+
+    // أحداث معمل التثبيت التفاعلي
+    document.getElementById("kpStepListenBtn")?.addEventListener("click", () => {
+      plan.todayDone.listenCnt = Math.min(methodCfg.listenTarget, (plan.todayDone.listenCnt || 0) + 1);
+      saveHifzPlan(plan); renderActiveTab();
+    });
+    document.getElementById("kpStepReadBtn")?.addEventListener("click", () => {
+      plan.todayDone.readCnt = Math.min(methodCfg.readTarget, (plan.todayDone.readCnt || 0) + 1);
+      saveHifzPlan(plan); renderActiveTab();
+    });
+    document.getElementById("kpStepRepeatBtn")?.addEventListener("click", () => {
+      plan.todayDone.repeatCnt = Math.min(methodCfg.repeatTarget, (plan.todayDone.repeatCnt || 0) + 1);
+      saveHifzPlan(plan); renderActiveTab();
+    });
+    document.getElementById("kpStepTestBtn")?.addEventListener("click", () => {
+      plan.todayDone.tested = !plan.todayDone.tested;
+      saveHifzPlan(plan); renderActiveTab();
+    });
+
+    // الاستماع التمهيدي بصوت الشيخ المفضّل
+    document.getElementById("kpMemListenNewBtn")?.addEventListener("click", () => {
       const sId = getSurahIdForPage(newFirstPage);
       const b = getBridge();
-      const rec = getRecitersList()[0];
+      const recId = plan.reciterId || (reciters[0]?.id || "husr");
       if (b && typeof b.playListeningKhatmah === "function") {
-        b.playListeningKhatmah(rec ? rec.id : "yasser", sId, 0, "forward");
-        notify("تشغيل سورة " + getSurahNameForPage(newFirstPage) + " للتهيئة قبل الحفظ 🎧");
+        b.playListeningKhatmah(recId, sId, 0, "forward");
+        notify("تشغيل سورة " + getSurahNameForPage(newFirstPage) + " للتهيئة السمعية قبل الحفظ 🎧");
       }
-    };
-    document.getElementById("kpMemCompleteNewBtn").onclick = () => {
-      plan.progressPages = Math.min(TOTAL_PAGES, Number(((plan.progressPages || 0) + ppd).toFixed(2)));
-      plan.todayDone = { ...(plan.todayDone || {}), date: todayKey, newDone: true };
-      if (plan.lastDoneDate !== todayKey) {
-        plan.streak = (plan.streak || 0) + 1;
-        plan.lastDoneDate = todayKey;
-      }
-      saveHifzPlan(plan);
-      renderActiveTab();
-      if (plan.progressPages >= TOTAL_PAGES) {
-        notify("الله أكبر! أتممت حفظ كتاب الله الكريم — هنيئاً لك ولأهلك 🎉");
-      } else {
-        notify("بارك الله فيك! تم تسجيل ورد الحفظ الجديد اليوم (" + ppd + " صفحة) ✓");
-      }
-    };
-    document.getElementById("kpMemFlagWeakBtn").onclick = () => {
-      const setW = new Set(plan.weakPages || []);
-      setW.add(newFirstPage);
-      plan.weakPages = Array.from(setW).slice(0, 30);
-      saveHifzPlan(plan);
-      renderActiveTab();
-      notify("تمت إضافة صفحة " + newFirstPage + " إلى قائمة التثبيت الإضافي ✓");
-    };
-    document.getElementById("kpMemCompleteNearBtn")?.addEventListener("click", () => {
-      plan.todayDone = { ...(plan.todayDone || {}), date: todayKey, nearDone: true };
-      saveHifzPlan(plan);
-      renderActiveTab();
-      notify("ممتاز! تم إتمام ورد الربط القريب اليوم ✓");
     });
-    document.getElementById("kpMemCompleteFarBtn")?.addEventListener("click", () => {
-      plan.todayDone = { ...(plan.todayDone || {}), date: todayKey, farDone: true };
-      plan.farReviewCursor = farPoolLen > 0 ? ((farCursor + farBatchSize) % farPoolLen) : 0;
-      saveHifzPlan(plan);
-      renderActiveTab();
-      notify("أحسنت! تم تثبيت ورد المراجعة البعيدة وتحديث الدورة ✓");
-    });
-    container.querySelectorAll("[data-mem-weak-p]").forEach((btn) => {
+
+    // إتمام ورد الحفظ الجديد حسب مستوى الإتقان
+    container.querySelectorAll("[data-mem-done]").forEach((btn) => {
       btn.onclick = () => {
-        const wp = Number(btn.dataset.memWeakP);
-        if (confirm("هل أتقنت صفحة " + wp + " الآن وتريد إزالتها من التثبيت؟ (إلغاء لفتحها في المصحف)")) {
-          plan.weakPages = (plan.weakPages || []).filter((x) => x !== wp);
-          saveHifzPlan(plan);
-          renderActiveTab();
+        const q = btn.dataset.memDone;
+        plan.lastUndoProg = prog;
+        plan.progressPages = Math.min(TOTAL_PAGES, Number((prog + ppd).toFixed(2)));
+        plan.todayDone = { date: todayKey, newDone: true, nearDone: plan.todayDone.nearDone, farDone: plan.todayDone.farDone, listenCnt: 0, readCnt: 0, repeatCnt: 0, tested: false };
+        if (plan.lastDoneDate !== todayKey) { plan.streak = (plan.streak || 0) + 1; plan.lastDoneDate = todayKey; }
+        const qLbl = q === "excellent" ? "ممتاز ⭐" : (q === "good" ? "جيد 👍" : "يحتاج تثبيت ⚠️");
+        if (q === "weak") addWeakPageEntry(plan, newFirstPage, "أُضيفت تلقائياً عند الحفظ الجديد للتثبيت");
+        recordHifzActivity(plan, "حفظ جديد", newPortionLabel, qLbl);
+        saveHifzPlan(plan);
+        renderActiveTab();
+        if (plan.progressPages >= TOTAL_PAGES) {
+          notify("الله أكبر! أتممت حفظ كتاب الله الكريم — هنيئاً لك ولأهلك 🎉");
+          openKhatmahDuaModal();
         } else {
-          window.location.href = "mushaf.html?page=" + wp;
+          notify(q === "weak" ? "تم تسجيل الورد وإضافة الصفحة لبنك التكرار المتباعد ✓" : ("بارك الله فيك! تم تسجيل ورد الحفظ (" + qLbl + ") ✓"));
         }
       };
     });
+
+    // التراجع عن آخر ورد حفظ أو مراجعة
+    document.getElementById("kpHifzUndoBtn")?.addEventListener("click", () => {
+      if (plan.lastUndoProg === null || plan.lastUndoProg === undefined) return;
+      plan.progressPages = plan.lastUndoProg;
+      plan.lastUndoProg = null;
+      if (plan.todayDone) plan.todayDone.newDone = false;
+      saveHifzPlan(plan);
+      renderActiveTab();
+      notify("↩️ تم التراجع عن آخر ورد بنجاح ✓");
+    });
+
+    // الربط والمراجعة البعيدة
+    document.getElementById("kpMemCompleteNearBtn")?.addEventListener("click", () => {
+      plan.todayDone.nearDone = true;
+      recordHifzActivity(plan, "ربط قريب", formatPagesRangeLabel(nearPages), "ممتاز ✓");
+      saveHifzPlan(plan); renderActiveTab();
+      notify("ممتاز! تم إتمام ورد الربط القريب ✓");
+    });
+    document.getElementById("kpMemCompleteFarBtn")?.addEventListener("click", () => {
+      plan.todayDone.farDone = true;
+      const nextCur = farPoolLen > 0 ? (farCursor + farBatchSize) : 0;
+      if (farPoolLen > 0 && nextCur >= farPoolLen) {
+        plan.farCycles = (plan.farCycles || 0) + 1;
+        plan.farReviewCursor = 0;
+        notify("ما شاء الله! أتممت دورة المراجعة البعيدة #" + plan.farCycles + " كاملة 🎉");
+      } else {
+        plan.farReviewCursor = nextCur;
+        notify("أحسنت! تم تثبيت ورد المراجعة البعيدة ✓");
+      }
+      recordHifzActivity(plan, "مراجعة بعيدة", formatPagesRangeLabel(farPages), "متقن ✓");
+      saveHifzPlan(plan); renderActiveTab();
+    });
+
+    container.querySelectorAll("[data-jump-weak]").forEach((b) => {
+      b.onclick = () => { hifzSubTab = "weak"; renderActiveTab(); };
+    });
+
+    // ضبط التقدم يدوياً
+    const updateManualProg = (val) => {
+      const safe = Math.max(0, Math.min(TOTAL_PAGES, Number(val) || 0));
+      plan.lastUndoProg = prog;
+      plan.progressPages = Number(safe.toFixed(2));
+      saveHifzPlan(plan); renderActiveTab();
+      notify("تم تحديث رصيد الحفظ إلى " + plan.progressPages + " صفحة ✓");
+    };
+    document.getElementById("kpHifzProgMinusBtn")?.addEventListener("click", () => updateManualProg(prog - 1));
+    document.getElementById("kpHifzProgPlusBtn")?.addEventListener("click", () => updateManualProg(prog + 1));
+    document.getElementById("kpHifzProgSaveBtn")?.addEventListener("click", () => updateManualProg(document.getElementById("kpHifzProgInp").value));
+
+    // أحداث المراجعة للخاتمين
+    const completeRevWird = (markWeak) => {
+      plan.lastUndoProg = prog;
+      if (markWeak && newPages.length) {
+        addWeakPageEntry(plan, newPages[0], "تحتاج تثبيت إضافي من ورد المراجعة");
+      }
+      plan.progressPages = prog + ppd;
+      if (plan.lastDoneDate !== todayKey) { plan.streak = (plan.streak || 0) + 1; plan.lastDoneDate = todayKey; }
+      plan.prayerDone = { date: todayKey, keys: [] };
+      recordHifzActivity(plan, "ختمة مراجعة", formatPagesRangeLabel(newPages), markWeak ? "يحتاج تثبيت" : "متقن ⭐");
+      if (plan.progressPages >= TOTAL_PAGES) {
+        plan.completedCycles = (plan.completedCycles || 0) + 1;
+        plan.progressPages = 0;
+        notify("ما شاء الله! أتممت ختمة المراجعة كاملة وبدأت دورة جديدة 🎉");
+        openKhatmahDuaModal();
+      } else {
+        notify(markWeak ? "تم تسجيل الورد وإضافة الصفحة لبنك التثبيت ✓" : "أحسنت! تم تسجيل إتمام ورد المراجعة اليومي ✓");
+      }
+      saveHifzPlan(plan); renderActiveTab();
+    };
+    document.getElementById("kpRevDoneMasteredBtn")?.addEventListener("click", () => completeRevWird(false));
+    document.getElementById("kpRevDoneWeakBtn")?.addEventListener("click", () => completeRevWird(true));
+    container.querySelectorAll("[data-hprayer]").forEach((b) => {
+      b.onclick = () => {
+        const k = b.dataset.hprayer;
+        const arr = Array.isArray(plan.prayerDone.keys) ? [...plan.prayerDone.keys] : [];
+        const i = arr.indexOf(k);
+        if (i >= 0) arr.splice(i, 1); else arr.push(k);
+        plan.prayerDone = { date: todayKey, keys: arr };
+        saveHifzPlan(plan); renderActiveTab();
+      };
+    });
+
+    // أحداث جدول الأيام
+    document.getElementById("kpCopyWeekSchedBtn")?.addEventListener("click", async () => {
+      let simP = prog;
+      const lines = ["📅 خطتي الأسبوعية في " + (isRevMode ? "مراجعة" : "حفظ") + " القرآن الكريم (منصة تلاوات):"];
+      for (let dOff = 0; dOff < 7 && simP < TOTAL_PAGES; dOff++) {
+        const dt = new Date(Date.now() + dOff * DAY_MS);
+        const rest = Array.isArray(plan.restDays) && plan.restDays.includes(dt.getDay());
+        const lbl = dt.toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "short" });
+        if (rest) lines.push("• " + lbl + ": 🌿 يوم راحة وتثبيت المتفلتات");
+        else {
+          const dn = getPagesRangeSlice(Math.floor(simP), ppd, dir);
+          lines.push("• " + lbl + ": " + formatPagesRangeLabel(dn));
+          simP = Math.min(TOTAL_PAGES, simP + ppd);
+        }
+      }
+      try { await navigator.clipboard.writeText(lines.join("\n")); notify("📋 تم نسخ جدول الأسبوع بنجاح ✓"); } catch {}
+    });
+
+    // أحداث خريطة المصحف والـ 30 جزءاً
+    container.querySelectorAll("[data-inspect-juz]").forEach((b) => {
+      b.onclick = () => {
+        const jn = Number(b.dataset.inspectJuz);
+        hifzMapJuzInspect = hifzMapJuzInspect === jn ? 0 : jn;
+        renderActiveTab();
+      };
+    });
+    document.getElementById("kpCloseJuzInspectBtn")?.addEventListener("click", () => { hifzMapJuzInspect = 0; renderActiveTab(); });
+    container.querySelectorAll("[data-map-flag-p]").forEach((b) => {
+      b.onclick = () => {
+        const p = Number(b.dataset.mapFlagP);
+        addWeakPageEntry(plan, p, "");
+        saveHifzPlan(plan); renderActiveTab();
+        notify("⚠️ تمت إضافة صفحة " + p + " إلى بنك المتفلتات والتكرار المتباعد ✓");
+      };
+    });
+    container.querySelectorAll("[data-hsf]").forEach((b) => {
+      b.onclick = () => { hifzSurahFilter = b.dataset.hsf; renderActiveTab(); };
+    });
+
+    // أحداث بنك المتفلتات والتكرار المتباعد
+    document.getElementById("kpAddWeakSubmitBtn")?.addEventListener("click", () => {
+      const pVal = Number(document.getElementById("kpAddWeakPageInp").value);
+      const nVal = document.getElementById("kpAddWeakNoteInp").value;
+      if (!pVal || pVal < 1 || pVal > TOTAL_PAGES) return notify("اكتب رقم صفحة صحيحاً بين 1 و 604.");
+      addWeakPageEntry(plan, pVal, nVal);
+      saveHifzPlan(plan); renderActiveTab();
+      notify("🧠 تمت إضافة صفحة " + pVal + " (سورة " + getSurahNameForPage(pVal) + ") إلى بنك المتفلتات ✓");
+    });
+    container.querySelectorAll("[data-weak-review]").forEach((b) => {
+      b.onclick = () => {
+        const wp = Number(b.dataset.weakReview);
+        const item = (plan.weakBank || []).find((x) => x.page === wp);
+        if (!item) return;
+        item.reviews = (item.reviews || 0) + 1;
+        item.level = Math.min(5, (item.level || 1) + 1);
+        const gaps = [1, 3, 7, 14, 30];
+        const nextDays = gaps[Math.min(gaps.length - 1, item.level - 1)];
+        item.nextReview = getTodayKey(nextDays);
+        recordHifzActivity(plan, "تثبيت متفلتة", "صفحة " + wp + " (" + getSurahNameForPage(wp) + ")", "مستوى " + item.level + "/5");
+        saveHifzPlan(plan); renderActiveTab();
+        notify("✓ ممتاز! ارتفع مستوى تثبيت ص " + wp + " — المراجعة القادمة بعد " + nextDays + " أيام");
+      };
+    });
+    container.querySelectorAll("[data-weak-note]").forEach((b) => {
+      b.onclick = () => {
+        const wp = Number(b.dataset.weakNote);
+        const item = (plan.weakBank || []).find((x) => x.page === wp);
+        if (!item) return;
+        const txt = prompt("اكتب ملاحظتك على صفحة " + wp + " (متشابهات أو تنبيهات):", item.note || "");
+        if (txt === null) return;
+        item.note = txt.trim();
+        saveHifzPlan(plan); renderActiveTab();
+      };
+    });
+    container.querySelectorAll("[data-weak-master]").forEach((b) => {
+      b.onclick = () => {
+        const wp = Number(b.dataset.weakMaster);
+        plan.weakBank = (plan.weakBank || []).filter((x) => x.page !== wp);
+        saveHifzPlan(plan); renderActiveTab();
+        notify("🏆 ما شاء الله! تمت إزالة ص " + wp + " بعد إتقانها ✓");
+      };
+    });
+
+    // أحداث الإحصائيات والنسخ الاحتياطي وتقرير الإنجاز
+    document.getElementById("kpShareProgressCardBtn")?.addEventListener("click", async () => {
+      const report = [
+        "🏆 تقرير إنجازي في " + (isRevMode ? "مراجعة" : "حفظ") + " القرآن الكريم",
+        "📖 المحفوظ/المراجع: " + Number(prog.toFixed(2)) + " / 604 صفحة (" + pct + "%)",
+        "📚 السور المكتملة: " + fullSurahsDone + " / 114 سورة",
+        "🔥 سلسلة الالتزام: " + (plan.streak || 0) + " يوم متواصل",
+        "📅 الختم المتوقع بإذن الله: " + est.dateText,
+        "— منصة تلاوات للقرآن الكريم 🌿"
+      ].join("\n");
+      if (navigator.share) { try { await navigator.share({ title: "تقرير إنجازي في القرآن", text: report }); return; } catch {} }
+      try { await navigator.clipboard.writeText(report); notify("📜 تم نسخ تقرير إنجازك للمشاركة ✓"); } catch {}
+    });
+    document.getElementById("kpExportHifzBackupBtn")?.addEventListener("click", () => {
+      const payload = { version: "v178", exportedAt: new Date().toISOString(), hifz: plan, read: loadReadPlan(), listen: loadListenPlan() };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "tilawat_khatmah_backup_" + todayKey + ".json";
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 2000);
+      notify("💾 تم تنزيل ملف النسخة الاحتياطية لختماتك ✓");
+    });
+    document.getElementById("kpImportHifzBackupBtn")?.addEventListener("click", () => document.getElementById("kpImportHifzFile")?.click());
+    document.getElementById("kpImportHifzFile")?.addEventListener("change", (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const rd = new FileReader();
+      rd.onload = () => {
+        try {
+          const data = JSON.parse(String(rd.result || "{}"));
+          if (data.hifz) saveHifzPlan(data.hifz);
+          if (data.read) saveReadPlan(data.read);
+          if (data.listen) saveListenPlan(data.listen);
+          renderActiveTab();
+          notify("📥 تم استعادة بيانات ختماتك بنجاح ✓");
+        } catch { notify("❌ ملف النسخة الاحتياطية غير صالح."); }
+      };
+      rd.readAsText(f);
+    });
   }
 
-  // ================= 6. عرض التبويب النشط + الشريط المختصر على الرئيسية =================
+  // ==================== 6. التبديل والشريط المختصر على الرئيسية والتركيب ====================
   function renderActiveTab() {
     const body = document.getElementById("kpSuiteBody");
     if (!body) return;
@@ -1421,16 +2045,12 @@
     else renderHifzTab(body);
   }
 
-  function openKhatmahCenter(tabKey = "listen") {
-    activeTab = ["listen", "read", "hifz"].includes(tabKey) ? tabKey : "listen";
+  function openKhatmahCenter(tabKey = "hifz") {
+    activeTab = ["listen", "read", "hifz"].includes(tabKey) ? tabKey : "hifz";
     const b = getBridge();
-    if (b && typeof b.openLibraryKhatmah === "function") {
-      b.openLibraryKhatmah();
-    } else {
-      document.querySelector('[data-tab="library"]')?.click();
-      setTimeout(() => document.querySelector('[data-subtab="khatmah"]')?.click(), 80);
-    }
-    setTimeout(renderActiveTab, 120);
+    if (b && typeof b.switchTab === "function") b.switchTab("khatmah");
+    else document.querySelector('.nav-btn[data-tab="library"]')?.click();
+    renderActiveTab();
   }
 
   function renderHomeKhatmahStrip() {
@@ -1440,84 +2060,58 @@
     const rp = syncReadingPlanFromMushaf();
     const hp = loadHifzPlan();
     const existing = document.getElementById("kpHomeStrip");
+    if (!lp && !rp && !hp) { if (existing) existing.remove(); return; }
 
-    if (!lp && !rp && !hp) {
-      if (existing) existing.remove();
-      return;
-    }
-
-    let wrap = existing;
-    if (!wrap) {
+    let strip = existing;
+    if (!strip) {
+      strip = document.createElement("section");
+      strip.id = "kpHomeStrip";
+      strip.className = "kp-home-strip";
       const anchor = document.getElementById("twsDailyKhashiaWrap") || tabHome.querySelector(".home-hero");
-      if (!anchor) return;
-      wrap = document.createElement("div");
-      wrap.id = "kpHomeStrip";
-      wrap.className = "kp-home-strip";
-      anchor.insertAdjacentElement("afterend", wrap);
+      if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(strip, anchor.nextSibling);
+      else tabHome.insertBefore(strip, tabHome.firstChild);
     }
 
     const items = [];
-    if (lp) {
-      const sm = getSurahMeta(lp.currentSurahId || 1);
-      items.push(
-        '<div class="kp-home-mini-item" data-kp-jump="listen">' +
-          '<div><strong>🎧 ختمة السماع (' + Math.round(((lp.completedSurahs || []).length / 114) * 100) + '%)</strong>' +
-          '<small>' + esc(lp.reciterName) + ' • سورة ' + esc(sm[1]) + ' (' + fmtSec(lp.currentSec || 0) + ')</small></div>' +
-          '<span class="kp-badge">متابعة</span>' +
-        '</div>'
-      );
+    if (hp) {
+      const done = Math.floor(hp.progressPages || 0);
+      items.push('<button type="button" class="kp-home-pill" data-kp-open="hifz"><div><b>' + (hp.mode === "revision" ? "ختمة المراجعة" : "ختمة الحفظ المتكاملة") + '</b><span>' + done + ' / 604 ص • التزام ' + (hp.streak || 0) + ' يوم</span></div><span class="kp-badge">' + Math.round((done / TOTAL_PAGES) * 100) + '%</span></button>');
     }
     if (rp) {
       const p = rp.currentPage || 1;
-      items.push(
-        '<div class="kp-home-mini-item" data-kp-jump="read">' +
-          '<div><strong>📖 ختمة القراءة (ص ' + p + ')</strong>' +
-          '<small>سورة ' + esc(getSurahNameForPage(p)) + ' • الجزء ' + getJuzForPage(p) + '</small></div>' +
-          '<span class="kp-badge gold">افتح</span>' +
-        '</div>'
-      );
+      items.push('<button type="button" class="kp-home-pill" data-kp-open="read"><div><b>ختمة القراءة</b><span>ص ' + p + ' (' + esc(getSurahNameForPage(p)) + ') • ' + (rp.pagesPerDay || 20) + ' ص/يوم</span></div><span class="kp-badge gold">' + Math.round((p / TOTAL_PAGES) * 100) + '%</span></button>');
     }
-    if (hp) {
-      const done = Math.floor(hp.progressPages || 0);
-      items.push(
-        '<div class="kp-home-mini-item" data-kp-jump="hifz">' +
-          '<div><strong>' + (hp.mode === "revision" ? "⭐ ختمة المراجعة" : "🧠 ختمة الحفظ") + ' (' + Math.round((done / TOTAL_PAGES) * 100) + '%)</strong>' +
-          '<small>' + done + ' / 604 صفحة • ورد ' + (hp.pagesPerDay || 1) + ' ص/يوم</small></div>' +
-          '<span class="kp-badge">الورد</span>' +
-        '</div>'
-      );
+    if (lp) {
+      const sm = getSurahMeta(lp.currentSurahId || 1);
+      items.push('<button type="button" class="kp-home-pill" data-kp-open="listen"><div><b>ختمة السماع • ' + esc(lp.reciterName) + '</b><span>سورة ' + esc(sm[1]) + ' • ' + fmtSec(lp.currentSec || 0) + '</span></div><span class="kp-badge">' + Math.round((((lp.completedSurahs || []).length) / 114) * 100) + '%</span></button>');
     }
 
-    wrap.innerHTML =
-      '<div class="kp-stage-hd">' +
-        '<strong style="color:var(--gold);font-size:0.9rem;">ختماتك الجارية الآن</strong>' +
-        '<button type="button" class="kp-btn" id="kpHomeOpenCenterBtn" style="min-height:28px;padding:3px 10px;font-size:0.74rem;">مركز الختمات ←</button>' +
-      '</div>' +
-      '<div class="kp-home-mini-grid">' + items.join("") + '</div>';
+    strip.innerHTML =
+      '<div class="kp-home-strip-hd"><strong>ختماتك الجارية الآن</strong><button type="button" class="kp-btn" id="kpOpenAllFromHomeBtn" style="padding:4px 10px;font-size:0.74rem;">فتح المركز ←</button></div>' +
+      '<div class="kp-home-pills">' + items.join("") + '</div>';
 
-    document.getElementById("kpHomeOpenCenterBtn").onclick = () => openKhatmahCenter("listen");
-    wrap.querySelectorAll("[data-kp-jump]").forEach((el) => {
-      el.onclick = () => openKhatmahCenter(el.dataset.kpJump);
+    document.getElementById("kpOpenAllFromHomeBtn").onclick = () => openKhatmahCenter("hifz");
+    strip.querySelectorAll("[data-kp-open]").forEach((btn) => {
+      btn.onclick = () => openKhatmahCenter(btn.dataset.kpOpen);
     });
   }
 
   function mountKhatmahProSuite() {
     injectStyles();
-
     const pane = document.getElementById("pane-khatmah");
     if (pane && !document.getElementById("kpSuiteRoot")) {
-      // إخفاء الواجهة القديمة البسيطة واستبدالها بمركز الختمات الشامل
-      document.getElementById("khatmahSetupView")?.classList.add("hidden");
-      document.getElementById("khatmahActiveView")?.classList.add("hidden");
+      // حذف أي بقايا للختمة القديمة المكررة تماماً
+      document.getElementById("khatmahSetupView")?.remove();
+      document.getElementById("khatmahActiveView")?.remove();
 
       const root = document.createElement("div");
       root.id = "kpSuiteRoot";
       root.className = "kp-shell";
       root.innerHTML = [
         '<div class="kp-hero-tabs" id="kpHeroTabs">',
-        '  <button type="button" class="kp-tab-btn active" data-kptab="listen">' + SVG.headphones + '<strong>ختمة السماع</strong><small>اختر الشيخ وحفظ تلقائي</small></button>',
-        '  <button type="button" class="kp-tab-btn" data-kptab="read">' + SVG.bookOpen + '<strong>ختمة القراءة</strong><small>حفظ تلقائي للصفحة</small></button>',
-        '  <button type="button" class="kp-tab-btn" data-kptab="hifz">' + SVG.award + '<strong>الحفظ والمراجعة</strong><small>خطة مخصصة وربط</small></button>',
+        '  <button type="button" class="kp-tab-btn" data-kptab="listen">' + SVG.headphones + '<strong>ختمة السماع</strong><small>الشيخ + المدة + حفظ تلقائي</small></button>',
+        '  <button type="button" class="kp-tab-btn" data-kptab="read">' + SVG.bookOpen + '<strong>ختمة القراءة</strong><small>الصلوات الخمس + تزامن المصحف</small></button>',
+        '  <button type="button" class="kp-tab-btn active" data-kptab="hifz">' + SVG.award + '<strong>الحفظ والمراجعة</strong><small>الحصون الخمسة + تكرار متباعد</small></button>',
         '</div>',
         '<div id="kpSuiteBody"></div>'
       ].join("\n");
@@ -1534,7 +2128,6 @@
       });
     }
 
-    // زر سريع في الرئيسية (#homeQuickHub) للوصول لمركز الختمات الشامل
     const hub = document.getElementById("homeQuickHub");
     if (hub && !hub.querySelector('[data-qh-khatmah-pro="1"]')) {
       hub.insertAdjacentHTML("afterbegin",
@@ -1549,7 +2142,6 @@
     renderActiveTab();
     renderHomeKhatmahStrip();
 
-    // مزامنة تلقائية عند العودة من صفحة المصحف
     window.addEventListener("focus", () => {
       syncReadingPlanFromMushaf();
       renderHomeKhatmahStrip();
@@ -1561,7 +2153,6 @@
         renderHomeKhatmahStrip();
       }
     });
-
     window.openTilawatKhatmahSuite = openKhatmahCenter;
   }
 
