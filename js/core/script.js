@@ -3966,12 +3966,7 @@ document.querySelectorAll("[data-start-khatmah]").forEach((btn) => {
   });
 });
 
-document.getElementById("resetKhatmahBtn").addEventListener("click", async () => {
-if (!(await appConfirm("هل تريد إلغاء الخطة الحالية واختيار خطة جديدة؟", "تغيير الخطة", "تغيير"))) return;
-  khatmahPlan = null;
-  await saveKhatmahState();
-  renderKhatmah();
-});
+
 
 // ================= 13. PERSONAL PLAYLISTS =================
 function escapeSafe(str = "") {
