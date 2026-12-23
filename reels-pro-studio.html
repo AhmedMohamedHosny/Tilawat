@@ -789,9 +789,9 @@
 
         <!-- وضع الجودة وسرعة التصدير الذكي (v168) -->
         <select id="qualityModeSelect" class="sel" style="font-size:12px; padding:7px 9px;">
-          <option value="turbo">⚡ تصدير صاروخي فائق السرعة (480p • ناعم بلا تقطيع)</option>
-          <option value="eco" selected>📱 جودة متوازنة للريلز (544p • الأفضل والأسرع)</option>
-          <option value="hd">🖥️ جودة عالية HD (720p • فائق النقاء)</option>
+          <option value="fhd">💎 جودة سينمائية فائقة Full HD (1080p • 30fps • 9Mbps)</option>
+          <option value="hd" selected>🖥️ جودة عالية HD (720p • 30fps • الأنقى والأسرع)</option>
+          <option value="eco">📱 جودة متوازنة للموبايل (544p • 25fps • حجم أخف)</option>
         </select>
 
         <div id="exportProgWrap" class="hidden" style="display:flex; flex-direction:column; gap:5px;">
@@ -2608,16 +2608,16 @@ const TAFSIR_LABELS = {
     };
 
 const READY_VIDEOS = [
-      { id: 1, label: "شلال", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:good,ac_none,f_mp4/v1796373831/j1yxlwgs70cclte8mqmz.mp4" },
-      { id: 2, label: "بحر وغروب", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:good,ac_none,f_mp4/v1796373835/xykpkyjv2tkduxp5viby.mp4" },
-      { id: 3, label: "مطر حقيقي", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:good,ac_none,f_mp4/v1796373842/uuy6mmuwdhuyhe6ttcex.mp4" },
-      { id: 4, label: "سحاب وسماء", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:good,ac_none,f_mp4/v1796373848/yfjt2ns2vavnkgcbgexq.mp4" },
-      { id: 5, label: "غابة وأشجار", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:good,ac_none,f_mp4/v1796373852/ohcknmg9ety7fugvemv1.mp4" },
-      { id: 6, label: "ليل ونجوم", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:good,ac_none,f_mp4/v1796373861/y0nhmdlp9wdiumtebzmc.mp4" },
-      { id: 7, label: "جبال وضباب", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:good,ac_none,f_mp4/v1796373870/allr5u8dkxvfmcbaja25.mp4" },
-      { id: 8, label: "صحراء وغسق", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:good,ac_none,f_mp4/v1796373875/a5kwkcpxcukcb6olvcnc.mp4" },
-      { id: 9, label: "خريف وورق", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:good,ac_none,f_mp4/v1796373881/m9ydy4qrschjv5p66nfo.mp4" },
-      { id: 10, label: "أجواء هادئة", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:good,ac_none,f_mp4/v1796373887/s2pqng8kz2gwsgvc3ax4.mp4" }
+      { id: 1, label: "شلال", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_1080,q_auto:good,ac_none,f_mp4/v1796373831/j1yxlwgs70cclte8mqmz.mp4" },
+      { id: 2, label: "بحر وغروب", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_1080,q_auto:good,ac_none,f_mp4/v1796373835/xykpkyjv2tkduxp5viby.mp4" },
+      { id: 3, label: "مطر حقيقي", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_1080,q_auto:good,ac_none,f_mp4/v1796373842/uuy6mmuwdhuyhe6ttcex.mp4" },
+      { id: 4, label: "سحاب وسماء", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_1080,q_auto:good,ac_none,f_mp4/v1796373848/yfjt2ns2vavnkgcbgexq.mp4" },
+      { id: 5, label: "غابة وأشجار", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_1080,q_auto:good,ac_none,f_mp4/v1796373852/ohcknmg9ety7fugvemv1.mp4" },
+      { id: 6, label: "ليل ونجوم", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_1080,q_auto:good,ac_none,f_mp4/v1796373861/y0nhmdlp9wdiumtebzmc.mp4" },
+      { id: 7, label: "جبال وضباب", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_1080,q_auto:good,ac_none,f_mp4/v1796373870/allr5u8dkxvfmcbaja25.mp4" },
+      { id: 8, label: "صحراء وغسق", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_1080,q_auto:good,ac_none,f_mp4/v1796373875/a5kwkcpxcukcb6olvcnc.mp4" },
+      { id: 9, label: "خريف وورق", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_1080,q_auto:good,ac_none,f_mp4/v1796373881/m9ydy4qrschjv5p66nfo.mp4" },
+      { id: 10, label: "أجواء هادئة", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_1080,q_auto:good,ac_none,f_mp4/v1796373887/s2pqng8kz2gwsgvc3ax4.mp4" }
     ];
     const videoCacheMap = new Map();
     let mediaPool = []; // [{ name, type: "video"|"image", el, url }]
@@ -4500,14 +4500,18 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
     }
 
     function getCanvasDims() {
-      const q = document.getElementById("qualityModeSelect")?.value || "eco";
-      const isTurbo = q === "turbo";
-      const isEco = q === "eco" || isTurbo;
+      const q = document.getElementById("qualityModeSelect")?.value || "hd";
+      const isFhd = q === "fhd";
+      const isEco = q === "eco" || q === "turbo";
       const logicalW = ratio === "wide" ? 1920 : 1080;
       const logicalH = ratio === "story" ? 1920 : 1080;
-      const W = ratio === "wide" ? (isTurbo ? 854 : (isEco ? 960 : 1280)) : (isTurbo ? 480 : (isEco ? 544 : 720));
-      const H = ratio === "story" ? (isTurbo ? 854 : (isEco ? 960 : 1280)) : (isTurbo ? 480 : (isEco ? 544 : 720));
-      return { logicalW, logicalH, W, H, scaleX: W / logicalW, scaleY: H / logicalH, isEco, isTurbo };
+      const W = ratio === "wide"
+        ? (isFhd ? 1920 : (isEco ? 960 : 1280))
+        : (isFhd ? 1080 : (isEco ? 544 : 720));
+      const H = ratio === "story"
+        ? (isFhd ? 1920 : (isEco ? 960 : 1280))
+        : (isFhd ? 1080 : (isEco ? 544 : 720));
+      return { logicalW, logicalH, W, H, scaleX: W / logicalW, scaleY: H / logicalH, isEco, isFhd, isTurbo: false };
     }
 
     function toArabicDigitsV176(num) {
@@ -4860,7 +4864,7 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
         return vidEl.__lastFrameCanvas;
       }
       try {
-        const cw = Math.min(720, vidEl.videoWidth);
+        const cw = Math.min(1080, vidEl.videoWidth);
         const ch = Math.max(2, Math.round((vidEl.videoHeight / vidEl.videoWidth) * cw));
         if (!vidEl.__lastFrameCanvas) vidEl.__lastFrameCanvas = document.createElement("canvas");
         const fc = vidEl.__lastFrameCanvas;
@@ -4921,6 +4925,8 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
       if (hasColorFx && "filter" in ctx) {
         ctx.filter = `brightness(${opts.lightBright}%) contrast(${opts.lightContrast}%) saturate(${opts.lightSat}%)` + (opts.lightBlur > 0 ? ` blur(${opts.lightBlur}px)` : "");
       }
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
       try {
         ctx.drawImage(drawSource, (W - mw * sc) / 2 + px + extraDx, (H - mh * sc) / 2 + py, mw * sc, mh * sc);
       } catch {
@@ -5280,7 +5286,8 @@ if (window.ReelsAddons) {
       let lineH = Math.round(fSize * lsMul);
       let wordLines = [];
       while (fSize >= 20) {
-        ctx.font = (opts.boldText ? "bold " : "") + fSize + "px " + fontStack;
+        const useBoldAyah = opts.boldText && opts.fontFamily !== "kfgqpc_hafs" && opts.fontFamily !== "amiri_quran";
+        ctx.font = (useBoldAyah ? "bold " : "400 ") + fSize + "px " + fontStack;
         wordLines = wrapWordsIntoLines(ctx, displayWords, maxTextW, fSize);
         lineH = Math.round(fSize * lsMul);
         if (wordLines.length * lineH <= targetAyahH) break;
@@ -5321,7 +5328,8 @@ if (window.ReelsAddons) curY += window.ReelsAddons.getTextOffsetY();
           ctx.translate(W / 2, curY); ctx.scale(scT, scT); ctx.translate(-W / 2, -curY);
         }
       }
-      ctx.font = `${opts.boldText ? "bold " : ""}${fSize}px ${fontStack}`;
+      const useBoldAyahDraw = opts.boldText && opts.fontFamily !== "kfgqpc_hafs" && opts.fontFamily !== "amiri_quran";
+      ctx.font = `${useBoldAyahDraw ? "bold " : "400 "}${fSize}px ${fontStack}`;
       ctx.direction = "rtl";
       const spaceW = ctx.measureText(" ").width;
       let flatIdx = -1;
@@ -5657,10 +5665,12 @@ window.ReelsAddons?.drawPreviewOverlay(ctx, W, H, accent, opts.brand);
         const totalDur = speechDur + outroDur;
         const clipBuffer = slicePcmToAudioBuffer(loadedPcm, clipStartSec, clipEndSec);
         const ambientBuf = opts.ambientSound !== "none" ? createAmbientNatureBuffer(actx, opts.ambientSound, totalDur + 0.5) : null;
-        // للفيديوهات الطويلة (أكثر من 90 ثانية) نستخدم 20fps ناعم جداً لتسريع التصدير وتخفيف حرارة الموبايل
-        const isTurboQ = (document.getElementById("qualityModeSelect")?.value === "turbo");
-        const fps = isTurboQ ? 20 : (totalDur > 90 ? 20 : 24);
-        const vBitrate = isTurboQ ? 1_300_000 : (isEco ? 1_800_000 : 2_800_000);
+        // إعدادات التصدير السينمائي النقي v182 (30fps ناعم + بت-ريت عالٍ يمنع البكسلة والتشويه نهائياً)
+        const qVal = document.getElementById("qualityModeSelect")?.value || "hd";
+        const isFhdQ = qVal === "fhd";
+        const isEcoQ = qVal === "eco" || qVal === "turbo";
+        const fps = isEcoQ ? 25 : 30;
+        const vBitrate = isFhdQ ? 9_000_000 : (isEcoQ ? 3_200_000 : 5_500_000);
 
         const getAyahAtRel = (relSec) => {
           const absSec = clipStartSec + relSec;
@@ -5808,14 +5818,17 @@ window.ReelsAddons?.drawPreviewOverlay(ctx, W, H, accent, opts.brand);
         // ===== المسار الرئيسي الفائق (WebCodecs + Mp4Muxer) — يعمل الآن مع الصور ومع خلفيات الفيديو MP4 أيضاً! =====
         if (window.Mp4Muxer && typeof VideoEncoder !== "undefined" && typeof AudioEncoder !== "undefined") {
           const sampleRate = 44100;
-          const codecCandidates = ["avc1.4d0028", "avc1.420028", "avc1.42001f", "avc1.42e01e"];
+          const codecCandidates = ["avc1.640029", "avc1.640028", "avc1.4d0029", "avc1.4d0028", "avc1.420028", "avc1.42001f", "avc1.42e01e"];
           let vConfig = null;
           for (const c of codecCandidates) {
+            const tryCfgVbr = { codec: c, width: encW, height: encH, bitrate: vBitrate, bitrateMode: "variable", framerate: fps, hardwareAcceleration: "prefer-hardware" };
+            const resV = await VideoEncoder.isConfigSupported(tryCfgVbr).catch(() => null);
+            if (resV?.supported) { vConfig = tryCfgVbr; break; }
             const tryCfg = { codec: c, width: encW, height: encH, bitrate: vBitrate, framerate: fps, hardwareAcceleration: "prefer-hardware" };
             const res = await VideoEncoder.isConfigSupported(tryCfg).catch(() => null);
             if (res?.supported) { vConfig = tryCfg; break; }
           }
-          const aConfig = { codec: "mp4a.40.2", sampleRate, numberOfChannels: 2, bitrate: 96_000 };
+          const aConfig = { codec: "mp4a.40.2", sampleRate, numberOfChannels: 2, bitrate: 128_000 };
           const as = await AudioEncoder.isConfigSupported(aConfig).catch(() => null);
 
           if (vConfig && as?.supported) {
@@ -5884,46 +5897,78 @@ window.ReelsAddons?.drawPreviewOverlay(ctx, W, H, accent, opts.brand);
             mediaPool.forEach((m) => { if (m.type === "video" && m.el) { try { m.el.pause(); } catch {} } });
             Object.values(perAyahMedia).forEach((m) => { if (m && m.type === "video" && m.el) { try { m.el.pause(); } catch {} } });
 
-            // 2) تشفير إطارات الفيديو بنعومة سينمائية 100% وموضع دقيق لكل مشهد بدون أي رعشة
+            // 2) محرك التشفير السينمائي النقي v182:
+            // عند وجود فيديو خلفية، نشغّله بسلاسة طبيعية متصلة (Sequential Hardware Decode) بدون Seek متكرر فيمنع التهنيج والتجمّد 100%!
+            // وعند الصور/الثيمات فقط، ينطلق التصدير الصاروخي الأوفلاين بأقصى سرعة!
+            const hasRealBgVideos = uniqueExportVideos.length > 0;
             const totalFrames = Math.max(1, Math.ceil(totalDur * fps));
             const frameDurUs = Math.round(1e6 / fps);
-            const expStartMs = performance.now();
-
-            for (let f = 0; f < totalFrames; f++) {
-              if (cancelExportFlag) throw new Error("CANCELLED");
-              if (vEncErr) throw vEncErr;
-              while (vEnc.encodeQueueSize >= 5) await new Promise((r) => setTimeout(r, 4));
-
-              const relSec = f / fps;
-              const { idx, absSec, aObj } = getAyahAtRel(relSec);
-              const expLocalSec = aObj ? Math.max(0, absSec - aObj.startSec) : 0;
-              const activeBg = getActiveBgForAyahIdx(idx, opts);
-              const prevBg = idx > 0 ? getActiveBgForAyahIdx(idx - 1, opts) : null;
-              const sameVideoContinues = Boolean(prevBg && activeBg && prevBg.el === activeBg.el);
-              const activeVidTargetT = sameVideoContinues ? relSec : (opts.mediaSeq === "single" ? relSec : expLocalSec);
-
-              if (activeBg && activeBg.type === "video" && activeBg.el) {
-                await seekBgVideoForExport(activeBg.el, activeVidTargetT);
+            let playingExpVid = null;
+            const startExportVideoSmoothly = async (vidEl) => {
+              if (!vidEl || playingExpVid === vidEl) return;
+              if (playingExpVid && playingExpVid !== vidEl) {
+                try { playingExpVid.pause(); } catch {}
               }
-              const activeTransType = perAyahTrans[idx] || opts.sceneTrans || "crossfade";
-              if (idx > 0 && activeTransType !== "none" && expLocalSec < (Number(opts.sceneTransDur) || 0.85)) {
-                if (prevBg && prevBg.type === "video" && prevBg.el && prevBg.el !== activeBg?.el) {
-                  await seekBgVideoForExport(prevBg.el, relSec);
+              playingExpVid = vidEl;
+              try {
+                vidEl.muted = true;
+                vidEl.loop = true;
+                vidEl.playbackRate = 1.0;
+                await seekBgVideoForExport(vidEl, 0.02);
+                await vidEl.play();
+                await new Promise((r) => requestAnimationFrame(() => r()));
+              } catch {}
+            };
+
+            if (hasRealBgVideos) {
+              const firstBg = getActiveBgForAyahIdx(0, opts);
+              if (firstBg && firstBg.type === "video" && firstBg.el) {
+                await startExportVideoSmoothly(firstBg.el);
+              }
+            }
+
+            const expStartMs = performance.now();
+            try {
+              for (let f = 0; f < totalFrames; f++) {
+                if (cancelExportFlag) throw new Error("CANCELLED");
+                if (vEncErr) throw vEncErr;
+                while (vEnc.encodeQueueSize >= 6) await new Promise((r) => setTimeout(r, 4));
+
+                const relSec = f / fps;
+                const { idx, absSec, aObj } = getAyahAtRel(relSec);
+                const activeBg = getActiveBgForAyahIdx(idx, opts);
+
+                if (hasRealBgVideos) {
+                  if (activeBg && activeBg.type === "video" && activeBg.el) {
+                    if (playingExpVid !== activeBg.el) {
+                      await startExportVideoSmoothly(activeBg.el);
+                    } else if (activeBg.el.paused) {
+                      activeBg.el.play().catch(() => {});
+                    }
+                  }
+                  const targetWallMs = expStartMs + relSec * 1000;
+                  const waitMs = targetWallMs - performance.now();
+                  if (waitMs > 3) {
+                    await new Promise((r) => setTimeout(r, Math.min(waitMs, 45)));
+                  }
+                }
+
+                drawAtRelSec(relSec);
+                const vf = new VideoFrame(previewCanvas, { timestamp: Math.round(relSec * 1e6), duration: frameDurUs });
+                vEnc.encode(vf, { keyFrame: f % fps === 0 });
+                vf.close();
+
+                if (f % 10 === 0 || f === totalFrames - 1) {
+                  const elapsedS = (performance.now() - expStartMs) / 1000;
+                  const remS = f > 8 ? Math.max(1, Math.round((elapsedS / f) * (totalFrames - f))) : Math.max(1, Math.ceil(totalDur));
+                  const etaStr = remS > 0 ? ` • متبقي ~${remS}ث` : "";
+                  const modeTag = hasRealBgVideos ? "🎬 تصدير MP4 HD ناعم بلا تجمّد" : "🚀 تصدير MP4 سريع";
+                  setProg(Math.round(12 + (f / totalFrames) * 86), `${modeTag} (${f + 1}/${totalFrames})${etaStr}`);
+                  if (!hasRealBgVideos) await new Promise((r) => setTimeout(r, 0));
                 }
               }
-
-              drawAtRelSec(relSec);
-              const vf = new VideoFrame(previewCanvas, { timestamp: Math.round(relSec * 1e6), duration: frameDurUs });
-              vEnc.encode(vf, { keyFrame: f % (fps * 2) === 0 });
-              vf.close();
-
-              if (f % 10 === 0 || f === totalFrames - 1) {
-                const elapsedS = (performance.now() - expStartMs) / 1000;
-                const remS = f > 8 ? Math.max(1, Math.round((elapsedS / f) * (totalFrames - f))) : 0;
-                const etaStr = remS > 0 ? ` • متبقي ~${remS}ث` : "";
-                setProg(Math.round(12 + (f / totalFrames) * 86), `🚀 تصدير MP4 سريع (${f + 1}/${totalFrames})${etaStr}`);
-                await new Promise((r) => setTimeout(r, 0));
-              }
+            } finally {
+              uniqueExportVideos.forEach((v) => { try { v.pause(); } catch {} });
             }
             await vEnc.flush(); vEnc.close();
             muxer.finalize();
@@ -7229,6 +7274,43 @@ document.getElementById("btnWaveSlowToggle")?.addEventListener("click", (e) => {
       updateLoadBtnLabel();
       drawWaveform();
       document.fonts?.ready.then(renderStaticPreview);
+      // تحميل فوري مضمون لخط مصحف المدينة المنورة الأصلي (KFGQPC Uthmanic Hafs) بـ 3 سيرفرات احتياطية + كاش أوفلاين (v182)
+      (async function preloadMadinahMushafFont() {
+        const urls = [
+          "https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2",
+          "https://cdn.jsdelivr.net/gh/thetruetruth/quran-data-kfgqpc@main/hafs/font/hafs.18.woff2",
+          "https://cdn.jsdelivr.net/gh/mustafa0x/qpc-fonts@master/mushaf-woff2/UthmanicHafs1Ver18.woff2"
+        ];
+        for (const u of urls) {
+          try {
+            let buf = null;
+            if ("caches" in window) {
+              try {
+                const c = await caches.open("tilawat-mushaf-fonts-v1");
+                let hit = await c.match(u);
+                if (!hit) {
+                  const fr = await fetch(u, { mode: "cors" });
+                  if (fr.ok) { c.put(u, fr.clone()); hit = fr; }
+                }
+                if (hit) buf = await hit.arrayBuffer();
+              } catch {}
+            }
+            if (!buf) {
+              const r = await fetch(u, { mode: "cors" });
+              if (!r.ok) continue;
+              buf = await r.arrayBuffer();
+            }
+            if (buf && buf.byteLength > 20000) {
+              const face = new FontFace("KFGQPC Uthmanic Hafs", buf, { weight: "400", style: "normal" });
+              await face.load();
+              document.fonts.add(face);
+              window.__MADINAH_FONT_READY__ = true;
+              renderStaticPreview();
+              return;
+            }
+          } catch {}
+        }
+      })();
 
       // لو قارئ فوري (آية بآية) يحمّل الآية والصوت علطول في ثانية؛ لو سورة كاملة يجيب النص بس والتحميل اختياري!
       if (initRec?.everyAyah) {
