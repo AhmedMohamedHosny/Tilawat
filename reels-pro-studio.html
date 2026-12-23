@@ -2608,16 +2608,16 @@ const TAFSIR_LABELS = {
     };
 
 const READY_VIDEOS = [
-      { id: 1, label: "شلال", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_1080,q_auto:good,ac_none,f_mp4/v1796373831/j1yxlwgs70cclte8mqmz.mp4" },
-      { id: 2, label: "بحر وغروب", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_1080,q_auto:good,ac_none,f_mp4/v1796373835/xykpkyjv2tkduxp5viby.mp4" },
-      { id: 3, label: "مطر حقيقي", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_1080,q_auto:good,ac_none,f_mp4/v1796373842/uuy6mmuwdhuyhe6ttcex.mp4" },
-      { id: 4, label: "سحاب وسماء", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_1080,q_auto:good,ac_none,f_mp4/v1796373848/yfjt2ns2vavnkgcbgexq.mp4" },
-      { id: 5, label: "غابة وأشجار", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_1080,q_auto:good,ac_none,f_mp4/v1796373852/ohcknmg9ety7fugvemv1.mp4" },
-      { id: 6, label: "ليل ونجوم", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_1080,q_auto:good,ac_none,f_mp4/v1796373861/y0nhmdlp9wdiumtebzmc.mp4" },
-      { id: 7, label: "جبال وضباب", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_1080,q_auto:good,ac_none,f_mp4/v1796373870/allr5u8dkxvfmcbaja25.mp4" },
-      { id: 8, label: "صحراء وغسق", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_1080,q_auto:good,ac_none,f_mp4/v1796373875/a5kwkcpxcukcb6olvcnc.mp4" },
-      { id: 9, label: "خريف وورق", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_1080,q_auto:good,ac_none,f_mp4/v1796373881/m9ydy4qrschjv5p66nfo.mp4" },
-      { id: 10, label: "أجواء هادئة", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_1080,q_auto:good,ac_none,f_mp4/v1796373887/s2pqng8kz2gwsgvc3ax4.mp4" }
+      { id: 1, label: "شلال", url: "https://res.cloudinary.com/ng39glhi/video/upload/c_limit,w_720,q_auto:good,ac_none,f_mp4/v1796373831/j1yxlwgs70cclte8mqmz.mp4" },
+      { id: 2, label: "بحر وغروب", url: "https://res.cloudinary.com/ng39glhi/video/upload/c_limit,w_720,q_auto:good,ac_none,f_mp4/v1796373835/xykpkyjv2tkduxp5viby.mp4" },
+      { id: 3, label: "مطر حقيقي", url: "https://res.cloudinary.com/ng39glhi/video/upload/c_limit,w_720,q_auto:good,ac_none,f_mp4/v1796373842/uuy6mmuwdhuyhe6ttcex.mp4" },
+      { id: 4, label: "سحاب وسماء", url: "https://res.cloudinary.com/ng39glhi/video/upload/c_limit,w_720,q_auto:good,ac_none,f_mp4/v1796373848/yfjt2ns2vavnkgcbgexq.mp4" },
+      { id: 5, label: "غابة وأشجار", url: "https://res.cloudinary.com/ng39glhi/video/upload/c_limit,w_720,q_auto:good,ac_none,f_mp4/v1796373852/ohcknmg9ety7fugvemv1.mp4" },
+      { id: 6, label: "ليل ونجوم", url: "https://res.cloudinary.com/ng39glhi/video/upload/c_limit,w_720,q_auto:good,ac_none,f_mp4/v1796373861/y0nhmdlp9wdiumtebzmc.mp4" },
+      { id: 7, label: "جبال وضباب", url: "https://res.cloudinary.com/ng39glhi/video/upload/c_limit,w_720,q_auto:good,ac_none,f_mp4/v1796373870/allr5u8dkxvfmcbaja25.mp4" },
+      { id: 8, label: "صحراء وغسق", url: "https://res.cloudinary.com/ng39glhi/video/upload/c_limit,w_720,q_auto:good,ac_none,f_mp4/v1796373875/a5kwkcpxcukcb6olvcnc.mp4" },
+      { id: 9, label: "خريف وورق", url: "https://res.cloudinary.com/ng39glhi/video/upload/c_limit,w_720,q_auto:good,ac_none,f_mp4/v1796373881/m9ydy4qrschjv5p66nfo.mp4" },
+      { id: 10, label: "أجواء هادئة", url: "https://res.cloudinary.com/ng39glhi/video/upload/c_limit,w_720,q_auto:good,ac_none,f_mp4/v1796373887/s2pqng8kz2gwsgvc3ax4.mp4" }
     ];
     const videoCacheMap = new Map();
     let mediaPool = []; // [{ name, type: "video"|"image", el, url }]
@@ -2819,6 +2819,7 @@ const READY_VIDEOS = [
       return new Promise((resolve, reject) => {
         const v = document.createElement("video");
         v.crossOrigin = "anonymous"; v.muted = true; v.loop = true; v.playsInline = true; v.preload = "auto";
+        attachLiveHiddenVideo(v);
         v.dataset.origUrl = url;
         v.dataset.isLocalBlob = playSrc.startsWith("blob:") ? "1" : "0";
         const tm = setTimeout(() => reject(new Error("timeout")), 28000);
@@ -2844,7 +2845,28 @@ const READY_VIDEOS = [
       });
     }
 
+    // حاوية DOM حية ومخفية (2×2px بشفافية 0.01) تمنع كروم وأندرويد من تجميد فك تشفير فيديوهات الخلفية أبداً (v183)
+    function attachLiveHiddenVideo(vidEl) {
+      if (!vidEl) return vidEl;
+      try {
+        let host = document.getElementById("tilawatLiveVideoDecodeHost");
+        if (!host) {
+          host = document.createElement("div");
+          host.id = "tilawatLiveVideoDecodeHost";
+          host.setAttribute("aria-hidden", "true");
+          host.style.cssText = "position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0.01;pointer-events:none;overflow:hidden;z-index:-1;";
+          document.body.appendChild(host);
+        }
+        if (vidEl.parentNode !== host) {
+          vidEl.style.cssText = "width:2px;height:2px;object-fit:cover;";
+          host.appendChild(vidEl);
+        }
+      } catch {}
+      return vidEl;
+    }
+
     async function ensureVideoReadyInRamForExport(vidEl) {
+      attachLiveHiddenVideo(vidEl);
       if (!vidEl) return;
       const origUrl = vidEl.dataset?.origUrl || vidEl.currentSrc || vidEl.src || "";
       if (origUrl && !origUrl.startsWith("blob:") && vidEl.dataset?.isLocalBlob !== "1") {
@@ -4901,7 +4923,7 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
       if (isVidType) {
         if (vidReadyNow) {
           if (bgMedia.el.paused && !isExporting) bgMedia.el.play().catch(() => {});
-          if (isExporting) captureLastGoodVideoFrame(bgMedia.el);
+          if (!isExporting && !bgMedia.el.__lastFrameCanvas) captureLastGoodVideoFrame(bgMedia.el);
           drawSource = bgMedia.el;
         } else {
           drawSource = vidCachedFrame;
@@ -5670,7 +5692,7 @@ window.ReelsAddons?.drawPreviewOverlay(ctx, W, H, accent, opts.brand);
         const isFhdQ = qVal === "fhd";
         const isEcoQ = qVal === "eco" || qVal === "turbo";
         const fps = isEcoQ ? 25 : 30;
-        const vBitrate = isFhdQ ? 9_000_000 : (isEcoQ ? 3_200_000 : 5_500_000);
+        const vBitrate = isFhdQ ? 10_000_000 : (isEcoQ ? 3_800_000 : 6_500_000);
 
         const getAyahAtRel = (relSec) => {
           const absSec = clipStartSec + relSec;
@@ -5683,7 +5705,7 @@ window.ReelsAddons?.drawPreviewOverlay(ctx, W, H, accent, opts.brand);
           const { idx, absSec, aObj } = getAyahAtRel(relSec);
           const localSec = Math.max(0, absSec - aObj.startSec);
           const lv = computeAudioLevelsAt(loadedPcm, absSec, 36);
-          ctx.save(); ctx.scale(encW / logicalW, encH / logicalH);
+          ctx.save(); ctx.scale(previewCanvas.width / logicalW, previewCanvas.height / logicalH);
           drawReelFrame(ctx, logicalW, logicalH, aObj, idx, localSec, relSec / totalDur, relSec * 1000, lv, relSec);
           if (outroDur > 0 && relSec >= speechDur) {
             window.ReelsAddons.drawOutroOverlay(ctx, logicalW, logicalH, (relSec - speechDur) / outroDur, accentColor !== "auto" ? accentColor : (THEMES[bgThemeId]?.accent || "#e0be74"), opts.brand);
@@ -5731,7 +5753,7 @@ window.ReelsAddons?.drawPreviewOverlay(ctx, W, H, accent, opts.brand);
 
           vidEl.src = lastExportedBlobUrl;
           const mb = (blob.size / (1024 * 1024)).toFixed(1);
-          if (badge) badge.textContent = (savedFolder ? ("✓ " + savedFolder + " • ") : "") + mb + " MB • " + fmtTime(totalDur);
+          if (badge) badge.textContent = (savedFolder ? ("✓ " + savedFolder + " • ") : "") + (cleanMime.includes("mp4") ? "MP4" : "WebM") + " • " + previewCanvas.width + "×" + previewCanvas.height + " • " + mb + " MB • " + fmtTime(totalDur);
 
           acts.innerHTML =
             (browserUrl ? '<a class="btn green" href="' + browserUrl + '" target="_blank" rel="noopener" style="flex:1;text-decoration:none;">⬇️ تنزيل الفيديو عبر المتصفح ↗</a>' : '') +
@@ -5815,36 +5837,72 @@ window.ReelsAddons?.drawPreviewOverlay(ctx, W, H, accent, opts.brand);
           showToast(`✅ تم تصدير وتنزيل الفيديو (${fmtTime(totalDur)}) — يمكنك معاينته من البطاقة الخضراء ✓`);
         };
 
-        // ===== المسار الرئيسي الفائق (WebCodecs + Mp4Muxer) — يعمل الآن مع الصور ومع خلفيات الفيديو MP4 أيضاً! =====
+        // ===== المسار الرئيسي الفائق (WebCodecs + Mp4Muxer v183) — Baseline بدون B-Frames نهائياً + مدة حقيقية 100% + نقاء عالٍ! =====
         if (window.Mp4Muxer && typeof VideoEncoder !== "undefined" && typeof AudioEncoder !== "undefined") {
           const sampleRate = 44100;
-          const codecCandidates = ["avc1.640029", "avc1.640028", "avc1.4d0029", "avc1.4d0028", "avc1.420028", "avc1.42001f", "avc1.42e01e"];
-          let vConfig = null;
-          for (const c of codecCandidates) {
-            const tryCfgVbr = { codec: c, width: encW, height: encH, bitrate: vBitrate, bitrateMode: "variable", framerate: fps, hardwareAcceleration: "prefer-hardware" };
-            const resV = await VideoEncoder.isConfigSupported(tryCfgVbr).catch(() => null);
-            if (resV?.supported) { vConfig = tryCfgVbr; break; }
-            const tryCfg = { codec: c, width: encW, height: encH, bitrate: vBitrate, framerate: fps, hardwareAcceleration: "prefer-hardware" };
-            const res = await VideoEncoder.isConfigSupported(tryCfg).catch(() => null);
-            if (res?.supported) { vConfig = tryCfg; break; }
+          // Constrained Baseline / Baseline أولاً + latencyMode: "realtime" لمنع B-Frames التي تخرّب مدة الـ MP4 في mp4-muxer نهائياً!
+          const codecCandidates = ["avc1.42e02a", "avc1.42002a", "avc1.420028", "avc1.4d002a", "avc1.4d0028", "avc1.42001f", "avc1.42e01e"];
+          const findValidVideoConfig = async (wTry, hTry, brTry) => {
+            for (const c of codecCandidates) {
+              const cfgRtConst = { codec: c, width: wTry, height: hTry, bitrate: brTry, bitrateMode: "constant", framerate: fps, latencyMode: "realtime", hardwareAcceleration: "no-preference" };
+              const r1 = await VideoEncoder.isConfigSupported(cfgRtConst).catch(() => null);
+              if (r1?.supported) return cfgRtConst;
+              const cfgRt = { codec: c, width: wTry, height: hTry, bitrate: brTry, framerate: fps, latencyMode: "realtime", hardwareAcceleration: "no-preference" };
+              const r2 = await VideoEncoder.isConfigSupported(cfgRt).catch(() => null);
+              if (r2?.supported) return cfgRt;
+              const cfgBasic = { codec: c, width: wTry, height: hTry, bitrate: brTry, framerate: fps };
+              const r3 = await VideoEncoder.isConfigSupported(cfgBasic).catch(() => null);
+              if (r3?.supported) return cfgBasic;
+            }
+            return null;
+          };
+
+          let finalEncW = encW, finalEncH = encH;
+          let vConfig = await findValidVideoConfig(finalEncW, finalEncH, vBitrate);
+          // إذا رفض الجهاز 1080p نهبط تلقائياً لـ 720p MP4 سليم بدلاً من السقوط إلى WebM بدون ثواني!
+          if (!vConfig && finalEncW > 720) {
+            finalEncW = ratio === "wide" ? 1280 : 720;
+            finalEncH = ratio === "story" ? 1280 : 720;
+            previewCanvas.width = finalEncW; previewCanvas.height = finalEncH;
+            vConfig = await findValidVideoConfig(finalEncW, finalEncH, 5_500_000);
           }
-          const aConfig = { codec: "mp4a.40.2", sampleRate, numberOfChannels: 2, bitrate: 128_000 };
-          const as = await AudioEncoder.isConfigSupported(aConfig).catch(() => null);
+
+          let aConfig = { codec: "mp4a.40.2", sampleRate, numberOfChannels: 2, bitrate: 128_000 };
+          let as = await AudioEncoder.isConfigSupported(aConfig).catch(() => null);
+          if (!as?.supported) {
+            aConfig = { codec: "mp4a.40.2", sampleRate, numberOfChannels: 2, bitrate: 96_000 };
+            as = await AudioEncoder.isConfigSupported(aConfig).catch(() => null);
+          }
 
           if (vConfig && as?.supported) {
             setProg(4, `🎙️ جاري تجهيز الصوت الكامل (${fmtTime(totalDur)})...`);
             const muxer = new Mp4Muxer.Muxer({
               target: new Mp4Muxer.ArrayBufferTarget(),
-              video: { codec: "avc", width: encW, height: encH },
+              video: { codec: "avc", width: finalEncW, height: finalEncH, frameRate: fps },
               audio: { codec: "aac", numberOfChannels: 2, sampleRate },
               fastStart: "in-memory",
               firstTimestampBehavior: "offset"
             });
 
             let vEncErr = null;
-            const vEnc = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: (e) => { vEncErr = e; } });
+            let aEncErr = null;
+            let encodedVideoChunks = 0;
+            let lastOutVideoTs = -1;
+            const vEnc = new VideoEncoder({
+              output: (c, m) => {
+                // حماية قصوى: منع أي إطار غير مرتب زمنياً من إفساد مدة الملف (stts/mvhd)
+                if (c.timestamp <= lastOutVideoTs) return;
+                lastOutVideoTs = c.timestamp;
+                encodedVideoChunks++;
+                muxer.addVideoChunk(c, m);
+              },
+              error: (e) => { vEncErr = e; }
+            });
             vEnc.configure(vConfig);
-            const aEnc = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: console.error });
+            const aEnc = new AudioEncoder({
+              output: (c, m) => muxer.addAudioChunk(c, m),
+              error: (e) => { aEncErr = e; console.error("AudioEncoder error:", e); }
+            });
             aEnc.configure(aConfig);
 
             // 1) تشفير الصوت كاملاً بأعلى سرعة
@@ -5897,72 +5955,93 @@ window.ReelsAddons?.drawPreviewOverlay(ctx, W, H, accent, opts.brand);
             mediaPool.forEach((m) => { if (m.type === "video" && m.el) { try { m.el.pause(); } catch {} } });
             Object.values(perAyahMedia).forEach((m) => { if (m && m.type === "video" && m.el) { try { m.el.pause(); } catch {} } });
 
-            // 2) محرك التشفير السينمائي النقي v182:
-            // عند وجود فيديو خلفية، نشغّله بسلاسة طبيعية متصلة (Sequential Hardware Decode) بدون Seek متكرر فيمنع التهنيج والتجمّد 100%!
-            // وعند الصور/الثيمات فقط، ينطلق التصدير الصاروخي الأوفلاين بأقصى سرعة!
+            // 2) محرك التصدير السينمائي المستقر 100% (v183):
+            // فيديوهات الخلفية مربوطة فعلياً بالـ DOM (2×2px حي) مع ساعة مستقلة لكل مشهد + توقيت إطارات دقيق بالميكروثانية!
             const hasRealBgVideos = uniqueExportVideos.length > 0;
             const totalFrames = Math.max(1, Math.ceil(totalDur * fps));
-            const frameDurUs = Math.round(1e6 / fps);
+            const frameMs = 1000 / fps;
             let playingExpVid = null;
-            const startExportVideoSmoothly = async (vidEl) => {
+            let segWallStartMs = performance.now();
+            let segStartFrame = 0;
+
+            const waitNextPaint = () => new Promise((r) => requestAnimationFrame(() => r()));
+
+            const startExportVideoSmoothly = async (vidEl, frameIdx) => {
               if (!vidEl || playingExpVid === vidEl) return;
               if (playingExpVid && playingExpVid !== vidEl) {
                 try { playingExpVid.pause(); } catch {}
               }
               playingExpVid = vidEl;
+              attachLiveHiddenVideo(vidEl);
               try {
                 vidEl.muted = true;
                 vidEl.loop = true;
                 vidEl.playbackRate = 1.0;
-                await seekBgVideoForExport(vidEl, 0.02);
+                if (vidEl.currentTime > 0.25) {
+                  await seekBgVideoForExport(vidEl, 0.02);
+                }
                 await vidEl.play();
-                await new Promise((r) => requestAnimationFrame(() => r()));
+                await waitNextPaint();
               } catch {}
+              segWallStartMs = performance.now();
+              segStartFrame = frameIdx;
             };
 
             if (hasRealBgVideos) {
               const firstBg = getActiveBgForAyahIdx(0, opts);
               if (firstBg && firstBg.type === "video" && firstBg.el) {
-                await startExportVideoSmoothly(firstBg.el);
+                await startExportVideoSmoothly(firstBg.el, 0);
               }
             }
 
             const expStartMs = performance.now();
+            segWallStartMs = expStartMs;
+            segStartFrame = 0;
+
             try {
               for (let f = 0; f < totalFrames; f++) {
                 if (cancelExportFlag) throw new Error("CANCELLED");
                 if (vEncErr) throw vEncErr;
+                if (aEncErr) throw aEncErr;
                 while (vEnc.encodeQueueSize >= 6) await new Promise((r) => setTimeout(r, 4));
 
                 const relSec = f / fps;
-                const { idx, absSec, aObj } = getAyahAtRel(relSec);
+                const { idx } = getAyahAtRel(relSec);
                 const activeBg = getActiveBgForAyahIdx(idx, opts);
 
                 if (hasRealBgVideos) {
                   if (activeBg && activeBg.type === "video" && activeBg.el) {
                     if (playingExpVid !== activeBg.el) {
-                      await startExportVideoSmoothly(activeBg.el);
-                    } else if (activeBg.el.paused) {
-                      activeBg.el.play().catch(() => {});
+                      await startExportVideoSmoothly(activeBg.el, f);
+                    } else {
+                      if (activeBg.el.ended || (isFinite(activeBg.el.duration) && activeBg.el.duration > 0.5 && activeBg.el.currentTime >= activeBg.el.duration - 0.04)) {
+                        try { activeBg.el.currentTime = 0; } catch {}
+                      }
+                      if (activeBg.el.paused) activeBg.el.play().catch(() => {});
                     }
-                  }
-                  const targetWallMs = expStartMs + relSec * 1000;
-                  const waitMs = targetWallMs - performance.now();
-                  if (waitMs > 3) {
-                    await new Promise((r) => setTimeout(r, Math.min(waitMs, 45)));
+                    // مزامنة الإطار بساعة المشهد الحالية مع انتظار رسم المتصفح لتحديث إطار الفيديو في كارت الشاشة
+                    const targetMs = segWallStartMs + (f - segStartFrame) * frameMs;
+                    while (performance.now() < targetMs - 4) {
+                      if (cancelExportFlag) throw new Error("CANCELLED");
+                      const rem = targetMs - performance.now();
+                      if (rem > 14) await waitNextPaint();
+                      else await new Promise((r) => setTimeout(r, Math.max(2, rem)));
+                    }
                   }
                 }
 
                 drawAtRelSec(relSec);
-                const vf = new VideoFrame(previewCanvas, { timestamp: Math.round(relSec * 1e6), duration: frameDurUs });
-                vEnc.encode(vf, { keyFrame: f % fps === 0 });
+                const tsUs = Math.round((f * 1_000_000) / fps);
+                const nextTsUs = Math.round(((f + 1) * 1_000_000) / fps);
+                const vf = new VideoFrame(previewCanvas, { timestamp: tsUs, duration: Math.max(1000, nextTsUs - tsUs) });
+                vEnc.encode(vf, { keyFrame: f === 0 || (f % fps === 0) });
                 vf.close();
 
                 if (f % 10 === 0 || f === totalFrames - 1) {
                   const elapsedS = (performance.now() - expStartMs) / 1000;
                   const remS = f > 8 ? Math.max(1, Math.round((elapsedS / f) * (totalFrames - f))) : Math.max(1, Math.ceil(totalDur));
                   const etaStr = remS > 0 ? ` • متبقي ~${remS}ث` : "";
-                  const modeTag = hasRealBgVideos ? "🎬 تصدير MP4 HD ناعم بلا تجمّد" : "🚀 تصدير MP4 سريع";
+                  const modeTag = hasRealBgVideos ? `🎬 تصدير MP4 (${finalEncW}×${finalEncH})` : `🚀 تصدير MP4 سريع (${finalEncW}×${finalEncH})`;
                   setProg(Math.round(12 + (f / totalFrames) * 86), `${modeTag} (${f + 1}/${totalFrames})${etaStr}`);
                   if (!hasRealBgVideos) await new Promise((r) => setTimeout(r, 0));
                 }
@@ -5971,8 +6050,12 @@ window.ReelsAddons?.drawPreviewOverlay(ctx, W, H, accent, opts.brand);
               uniqueExportVideos.forEach((v) => { try { v.pause(); } catch {} });
             }
             await vEnc.flush(); vEnc.close();
+            if (vEncErr) throw vEncErr;
+            if (encodedVideoChunks < Math.max(2, Math.floor(totalFrames * 0.5))) {
+              throw new Error("Incomplete MP4 video chunks: " + encodedVideoChunks + "/" + totalFrames);
+            }
             muxer.finalize();
-            setProg(100, `تم تصدير MP4 كامل (${fmtTime(totalDur)}) ✓`);
+            setProg(100, `✅ تم تصدير MP4 سليم (${finalEncW}×${finalEncH} • ${fmtTime(totalDur)}) ✓`);
             await deliver(new Blob([muxer.target.buffer], { type: "video/mp4" }), "mp4");
             return;
           }

@@ -17,16 +17,16 @@ const PRIMARY_DOC = doc(db, "settings", "studio_media");
 const FALLBACK_DOC = doc(db, "settings", "tv_channel");
 
 const BUILTIN_10_VIDEOS = [
-  { id: 1,  label: "شلال",         url: "https://res.cloudinary.com/ng39glhi/video/upload/w_1080,q_auto:good,ac_none,f_mp4/v1796373831/j1yxlwgs70cclte8mqmz.mp4" },
-  { id: 2,  label: "بحر وغروب",    url: "https://res.cloudinary.com/ng39glhi/video/upload/w_1080,q_auto:good,ac_none,f_mp4/v1796373835/xykpkyjv2tkduxp5viby.mp4" },
-  { id: 3,  label: "مطر حقيقي",    url: "https://res.cloudinary.com/ng39glhi/video/upload/w_1080,q_auto:good,ac_none,f_mp4/v1796373842/uuy6mmuwdhuyhe6ttcex.mp4" },
-  { id: 4,  label: "سحاب وسماء",   url: "https://res.cloudinary.com/ng39glhi/video/upload/w_1080,q_auto:good,ac_none,f_mp4/v1796373848/yfjt2ns2vavnkgcbgexq.mp4" },
-  { id: 5,  label: "غابة وأشجار",  url: "https://res.cloudinary.com/ng39glhi/video/upload/w_1080,q_auto:good,ac_none,f_mp4/v1796373852/ohcknmg9ety7fugvemv1.mp4" },
-  { id: 6,  label: "ليل ونجوم",    url: "https://res.cloudinary.com/ng39glhi/video/upload/w_1080,q_auto:good,ac_none,f_mp4/v1796373861/y0nhmdlp9wdiumtebzmc.mp4" },
-  { id: 7,  label: "جبال وضباب",   url: "https://res.cloudinary.com/ng39glhi/video/upload/w_1080,q_auto:good,ac_none,f_mp4/v1796373870/allr5u8dkxvfmcbaja25.mp4" },
-  { id: 8,  label: "صحراء وغسق",   url: "https://res.cloudinary.com/ng39glhi/video/upload/w_1080,q_auto:good,ac_none,f_mp4/v1796373875/a5kwkcpxcukcb6olvcnc.mp4" },
-  { id: 9,  label: "خريف وورق",    url: "https://res.cloudinary.com/ng39glhi/video/upload/w_1080,q_auto:good,ac_none,f_mp4/v1796373881/m9ydy4qrschjv5p66nfo.mp4" },
-  { id: 10, label: "أجواء هادئة",  url: "https://res.cloudinary.com/ng39glhi/video/upload/w_1080,q_auto:good,ac_none,f_mp4/v1796373887/s2pqng8kz2gwsgvc3ax4.mp4" }
+  { id: 1,  label: "شلال",         url: "https://res.cloudinary.com/ng39glhi/video/upload/c_limit,w_720,q_auto:good,ac_none,f_mp4/v1796373831/j1yxlwgs70cclte8mqmz.mp4" },
+  { id: 2,  label: "بحر وغروب",    url: "https://res.cloudinary.com/ng39glhi/video/upload/c_limit,w_720,q_auto:good,ac_none,f_mp4/v1796373835/xykpkyjv2tkduxp5viby.mp4" },
+  { id: 3,  label: "مطر حقيقي",    url: "https://res.cloudinary.com/ng39glhi/video/upload/c_limit,w_720,q_auto:good,ac_none,f_mp4/v1796373842/uuy6mmuwdhuyhe6ttcex.mp4" },
+  { id: 4,  label: "سحاب وسماء",   url: "https://res.cloudinary.com/ng39glhi/video/upload/c_limit,w_720,q_auto:good,ac_none,f_mp4/v1796373848/yfjt2ns2vavnkgcbgexq.mp4" },
+  { id: 5,  label: "غابة وأشجار",  url: "https://res.cloudinary.com/ng39glhi/video/upload/c_limit,w_720,q_auto:good,ac_none,f_mp4/v1796373852/ohcknmg9ety7fugvemv1.mp4" },
+  { id: 6,  label: "ليل ونجوم",    url: "https://res.cloudinary.com/ng39glhi/video/upload/c_limit,w_720,q_auto:good,ac_none,f_mp4/v1796373861/y0nhmdlp9wdiumtebzmc.mp4" },
+  { id: 7,  label: "جبال وضباب",   url: "https://res.cloudinary.com/ng39glhi/video/upload/c_limit,w_720,q_auto:good,ac_none,f_mp4/v1796373870/allr5u8dkxvfmcbaja25.mp4" },
+  { id: 8,  label: "صحراء وغسق",   url: "https://res.cloudinary.com/ng39glhi/video/upload/c_limit,w_720,q_auto:good,ac_none,f_mp4/v1796373875/a5kwkcpxcukcb6olvcnc.mp4" },
+  { id: 9,  label: "خريف وورق",    url: "https://res.cloudinary.com/ng39glhi/video/upload/c_limit,w_720,q_auto:good,ac_none,f_mp4/v1796373881/m9ydy4qrschjv5p66nfo.mp4" },
+  { id: 10, label: "أجواء هادئة",  url: "https://res.cloudinary.com/ng39glhi/video/upload/c_limit,w_720,q_auto:good,ac_none,f_mp4/v1796373887/s2pqng8kz2gwsgvc3ax4.mp4" }
 ];
 
 // خريطة توحيد مفاتيح القوائم المنسدلة بين استوديو المصحف والاستوديو الاحترافي
@@ -142,7 +142,7 @@ function uploadFileToCloudinary(file, resourceType, onProgress) {
           let finalUrl = res.secure_url;
           if (endpoint === "video") {
             finalUrl = finalUrl
-              .replace("/video/upload/", "/video/upload/w_1080,q_auto:good,ac_none,f_mp4/")
+              .replace("/video/upload/", "/video/upload/c_limit,w_1080,q_auto:good,ac_none,f_mp4/")
               .replace(/\.(mov|webm|mkv|avi)$/i, ".mp4");
           } else {
             finalUrl = finalUrl.replace("/image/upload/", "/image/upload/w_1080,q_auto:good,f_auto/");
