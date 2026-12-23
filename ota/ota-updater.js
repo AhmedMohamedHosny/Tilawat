@@ -176,7 +176,7 @@
         } catch {}
       }
 
-      if (updatedCount > 0) {
+      if (updatedCount === files.filter((x) => x && !String(x).startsWith("offline-bundle/")).length && updatedCount > 0) {
         if (otaPlugin && typeof otaPlugin.setVersion === "function") {
           await otaPlugin.setVersion({ version: remoteVer }).catch(() => {});
         }

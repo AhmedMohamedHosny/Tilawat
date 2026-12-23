@@ -11,6 +11,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Lateef:wght@400;600;700&family=Noto+Naskh+Arabic:wght@400;600;700&family=Reem+Kufi:wght@500;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
   <style>
+    @font-face {
+      font-family: 'KFGQPC Uthmanic Hafs';
+      src: url('https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2') format('woff2'),
+           url('https://cdn.jsdelivr.net/gh/thetruetruth/quran-data-kfgqpc@main/hafs/font/hafs.18.woff2') format('woff2');
+      font-display: swap;
+    }
     :root {
       --bg: #05110d;
       --bg2: #0a1f17;
@@ -1409,6 +1415,7 @@
             <div class="field">
               <label>نوع خط المصحف للآية (8 خطوط):</label>
               <select id="fontFamilySelect" class="sel">
+                <option value="kfgqpc_hafs">👑 مصحف المدينة الأصلي (KFGQPC Hafs)</option>
                 <option value="amiri_quran" selected>📜 العثماني المصحفي (Amiri Quran)</option>
                 <option value="scheherazade">🕌 مصحف شهرزاد المكي (Scheherazade — تشكيل نقي)</option>
                 <option value="noto_naskh">📖 النسخ المدني الصافي (Noto Naskh)</option>
@@ -1422,6 +1429,7 @@
           </div>
           <!-- معاينة حية سريعة لخطوط المصحف بضغطة واحدة (v177) -->
           <div id="mushafFontQuickChips" style="display:flex; gap:5px; overflow-x:auto; padding-bottom:2px; scrollbar-width:thin;">
+            <button type="button" class="btn" data-qfont="kfgqpc_hafs" style="font-family:'KFGQPC Uthmanic Hafs','Amiri Quran',serif; font-size:14px; padding:5px 10px; white-space:nowrap;">👑 مصحف المدينة</button>
             <button type="button" class="btn gold" data-qfont="amiri_quran" style="font-family:'Amiri Quran','Amiri',serif; font-size:13px; padding:5px 10px; white-space:nowrap;">العثماني</button>
             <button type="button" class="btn" data-qfont="scheherazade" style="font-family:'Scheherazade New',serif; font-size:14px; padding:5px 10px; white-space:nowrap;">شهرزاد المكي</button>
             <button type="button" class="btn" data-qfont="noto_naskh" style="font-family:'Noto Naskh Arabic',serif; font-size:12.5px; padding:5px 10px; white-space:nowrap;">النسخ المدني</button>
@@ -2600,16 +2608,16 @@ const TAFSIR_LABELS = {
     };
 
 const READY_VIDEOS = [
-      { id: 1, label: "شلال", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373831/j1yxlwgs70cclte8mqmz.mp4" },
-      { id: 2, label: "بحر وغروب", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373835/xykpkyjv2tkduxp5viby.mp4" },
-      { id: 3, label: "مطر حقيقي", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373842/uuy6mmuwdhuyhe6ttcex.mp4" },
-      { id: 4, label: "سحاب وسماء", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373848/yfjt2ns2vavnkgcbgexq.mp4" },
-      { id: 5, label: "غابة وأشجار", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373852/ohcknmg9ety7fugvemv1.mp4" },
-      { id: 6, label: "ليل ونجوم", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373861/y0nhmdlp9wdiumtebzmc.mp4" },
-      { id: 7, label: "جبال وضباب", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373870/allr5u8dkxvfmcbaja25.mp4" },
-      { id: 8, label: "صحراء وغسق", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373875/a5kwkcpxcukcb6olvcnc.mp4" },
-      { id: 9, label: "خريف وورق", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373881/m9ydy4qrschjv5p66nfo.mp4" },
-      { id: 10, label: "أجواء هادئة", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:eco,ac_none,f_mp4/v1796373887/s2pqng8kz2gwsgvc3ax4.mp4" }
+      { id: 1, label: "شلال", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:good,ac_none,f_mp4/v1796373831/j1yxlwgs70cclte8mqmz.mp4" },
+      { id: 2, label: "بحر وغروب", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:good,ac_none,f_mp4/v1796373835/xykpkyjv2tkduxp5viby.mp4" },
+      { id: 3, label: "مطر حقيقي", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:good,ac_none,f_mp4/v1796373842/uuy6mmuwdhuyhe6ttcex.mp4" },
+      { id: 4, label: "سحاب وسماء", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:good,ac_none,f_mp4/v1796373848/yfjt2ns2vavnkgcbgexq.mp4" },
+      { id: 5, label: "غابة وأشجار", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:good,ac_none,f_mp4/v1796373852/ohcknmg9ety7fugvemv1.mp4" },
+      { id: 6, label: "ليل ونجوم", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:good,ac_none,f_mp4/v1796373861/y0nhmdlp9wdiumtebzmc.mp4" },
+      { id: 7, label: "جبال وضباب", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:good,ac_none,f_mp4/v1796373870/allr5u8dkxvfmcbaja25.mp4" },
+      { id: 8, label: "صحراء وغسق", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:good,ac_none,f_mp4/v1796373875/a5kwkcpxcukcb6olvcnc.mp4" },
+      { id: 9, label: "خريف وورق", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:good,ac_none,f_mp4/v1796373881/m9ydy4qrschjv5p66nfo.mp4" },
+      { id: 10, label: "أجواء هادئة", url: "https://res.cloudinary.com/ng39glhi/video/upload/w_720,q_auto:good,ac_none,f_mp4/v1796373887/s2pqng8kz2gwsgvc3ax4.mp4" }
     ];
     const videoCacheMap = new Map();
     let mediaPool = []; // [{ name, type: "video"|"image", el, url }]
@@ -4889,7 +4897,7 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
       if (isVidType) {
         if (vidReadyNow) {
           if (bgMedia.el.paused && !isExporting) bgMedia.el.play().catch(() => {});
-          captureLastGoodVideoFrame(bgMedia.el);
+          if (isExporting) captureLastGoodVideoFrame(bgMedia.el);
           drawSource = bgMedia.el;
         } else {
           drawSource = vidCachedFrame;
@@ -4935,6 +4943,7 @@ function applyFocusedAyahBoundary(field, rawSec, finalize = true) {
       const isWide = ratio === "wide";
       const avgEnergy = audioLevels ? audioLevels.reduce((a, b) => a + b, 0) / audioLevels.length : 0.25;
       const FONT_MAP_V176 = {
+        kfgqpc_hafs: "'KFGQPC Uthmanic Hafs', 'Amiri Quran', serif",
         amiri_quran: "'Amiri Quran', 'Amiri', serif",
         scheherazade: "'Scheherazade New', 'Amiri Quran', serif",
         noto_naskh: "'Noto Naskh Arabic', 'Amiri', serif",
@@ -5497,7 +5506,7 @@ window.ReelsAddons?.drawPreviewOverlay(ctx, W, H, accent, opts.brand);
 
     function renderPreviewAtAudioSec(absSec, elapsedMs) {
       const { logicalW, logicalH, W, H, scaleX, scaleY } = getCanvasDims();
-      previewCanvas.width = W; previewCanvas.height = H;
+      if (previewCanvas.width !== W) previewCanvas.width = W; if (previewCanvas.height !== H) previewCanvas.height = H;
       const ctx = previewCanvas.getContext("2d");
       let idx = projectAyat.findIndex((a) => absSec >= a.startSec && absSec < a.endSec);
       if (idx < 0) idx = Math.max(0, projectAyat.length - 1);
@@ -5531,7 +5540,7 @@ window.ReelsAddons?.drawPreviewOverlay(ctx, W, H, accent, opts.brand);
       const aObj = projectAyat[wbwSelectedAyahIdx] || projectAyat[0] || null;
       const sampleLocal = aObj && aObj.wordTimes.length ? (aObj.wordTimes[Math.min(1, aObj.wordTimes.length - 1)] + 0.05) : 0;
       const { logicalW, logicalH, W, H, scaleX, scaleY } = getCanvasDims();
-      previewCanvas.width = W; previewCanvas.height = H;
+      if (previewCanvas.width !== W) previewCanvas.width = W; if (previewCanvas.height !== H) previewCanvas.height = H;
       const ctx = previewCanvas.getContext("2d");
       ctx.save(); ctx.scale(scaleX, scaleY);
       drawReelFrame(ctx, logicalW, logicalH, aObj, wbwSelectedAyahIdx, sampleLocal, 0.35, performance.now(), null, -1);
@@ -5542,8 +5551,12 @@ window.ReelsAddons?.drawPreviewOverlay(ctx, W, H, accent, opts.brand);
       cancelAnimationFrame(bgVidPreviewRaf);
       const hasLiveVid = (bgMode === "video" && ((customBgVideo && customBgVideo.readyState >= 2) || mediaPool.some((m) => m.type === "video"))) || Object.values(perAyahMedia).some((m) => m && m.type === "video");
       if (!hasLiveVid) { renderStaticPreview(); return; }
-      const tick = () => {
-        if (!isExporting && playMode !== "reel_preview" && playMode !== "single_ayah") renderStaticPreview();
+      let lastVidTick = 0;
+      const tick = (now) => {
+        if (now - lastVidTick >= 33) {
+          lastVidTick = now;
+          if (!isExporting && playMode !== "reel_preview" && playMode !== "single_ayah") renderStaticPreview();
+        }
         bgVidPreviewRaf = requestAnimationFrame(tick);
       };
       bgVidPreviewRaf = requestAnimationFrame(tick);
@@ -6671,6 +6684,7 @@ document.getElementById("btnWaveSlowToggle")?.addEventListener("click", (e) => {
     document.getElementById("fontFamilySelect")?.addEventListener("change", (e) => syncFontChipsActive(e.target.value));
     document.getElementById("fontFamilySelect")?.addEventListener("change", async (e) => {
       const fMap = {
+        kfgqpc_hafs: "400 42px 'KFGQPC Uthmanic Hafs'",
         amiri_quran: "400 42px 'Amiri Quran'",
         scheherazade: "700 42px 'Scheherazade New'",
         noto_naskh: "700 42px 'Noto Naskh Arabic'",
