@@ -970,6 +970,58 @@
             <button type="button" class="btn green" id="btnPlayClipOnly" style="margin-right:auto;">🎧 المقطع كاملاً</button>
           </div>
 
+          <!-- ✂️ استوديو قصّ وحذف ومونتاج الصوت الاحترافي v184 (يعمل مع الملفات المرفوعة وكل القراء) -->
+          <div id="proAudioCutterBox" style="display:flex; flex-direction:column; gap:8px; padding:11px; border-radius:14px; background:linear-gradient(155deg, rgba(224,190,116,0.11), rgba(15,23,42,0.72)); border:1.5px solid rgba(224,190,116,0.42);">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+              <strong style="font-size:12.6px; color:var(--gold);">✂️ استوديو قصّ ومونتاج الصوت (حذف أي جزء + قصّ البداية والنهاية)</strong>
+              <span class="pill-badge" id="audioCutStatusBadge">مدة الصوت: 00:00</span>
+            </div>
+
+            <!-- شريط القص السريع من مكان الإبرة الحمراء مباشرة -->
+            <div class="grid-2">
+              <button type="button" class="btn" id="btnAudioTrimBefore" style="padding:8px; font-size:11.8px; border-color:rgba(245,158,11,0.5); color:#fde68a;" title="احذف كل الصوت الذي يسبق الإبرة الحمراء الحالية">✂️ قصّ البداية (حذف قبل المؤشر)</button>
+              <button type="button" class="btn" id="btnAudioTrimAfter" style="padding:8px; font-size:11.8px; border-color:rgba(245,158,11,0.5); color:#fde68a;" title="احذف كل الصوت الذي يلي الإبرة الحمراء الحالية">✂️ قصّ النهاية (حذف بعد المؤشر)</button>
+            </div>
+
+            <!-- تحديد أي جزء من المنتصف أو الأطراف [A ← B] لحذفه أو الإبقاء عليه أو كتمه -->
+            <div style="display:flex; flex-direction:column; gap:6px; padding:8px 9px; border-radius:11px; background:rgba(0,0,0,0.28); border:1px dashed rgba(248,113,113,0.45);">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+                <span style="font-size:11.3px; color:#fca5a5; font-weight:700;">🎯 تحديد منطقة بالصوت [A ← B] (لحذفها من المنتصف أو قصّها):</span>
+                <span id="audioCutRangeTxt" style="font-size:11px; color:#fde68a; font-variant-numeric:tabular-nums;">غير محدد</span>
+              </div>
+              <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
+                <button type="button" class="btn" id="btnCutMarkA" style="padding:6px 9px; font-size:11.2px; border-color:rgba(248,113,113,0.55); color:#fecaca;">📍 بداية [A]</button>
+                <input type="number" id="cutRangeAInput" class="inp" value="0" min="0" step="0.1" style="width:68px; text-align:center; padding:5px; font-size:11.5px;" title="بداية منطقة القص بالثانية" />
+                <button type="button" class="btn" id="btnCutMarkB" style="padding:6px 9px; font-size:11.2px; border-color:rgba(248,113,113,0.55); color:#fecaca;">🏁 نهاية [B]</button>
+                <input type="number" id="cutRangeBInput" class="inp" value="0" min="0" step="0.1" style="width:68px; text-align:center; padding:5px; font-size:11.5px;" title="نهاية منطقة القص بالثانية" />
+                <button type="button" class="btn green" id="btnCutPreviewAB" style="padding:6px 9px; font-size:11.2px;" title="سماع الجزء المحدد قبل حذفه">🎧 اسمع</button>
+                <button type="button" class="btn" id="btnCutClearAB" style="padding:6px 8px; font-size:11.2px;" title="إلغاء التحديد">✕</button>
+              </div>
+              <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                <button type="button" class="btn red" id="btnAudioDeleteRegion" style="flex:1; min-width:140px; padding:8px 10px; font-size:11.8px; font-weight:800; background:linear-gradient(135deg,#dc2626,#991b1b); color:#fff; border:none;">🗑️ حذف الجزء المحدد [A←B]</button>
+                <button type="button" class="btn gold" id="btnAudioKeepRegion" style="flex:1; min-width:130px; padding:8px 10px; font-size:11.8px;">🎯 إبقاء المحدد فقط</button>
+                <button type="button" class="btn" id="btnAudioSilenceRegion" style="padding:8px 10px; font-size:11.5px;" title="كتم الصوت في المنطقة المحددة بدون تغيير المدة">🔇 كتم</button>
+              </div>
+            </div>
+
+            <!-- أدوات هندسة وتحسين الصوت + التراجع والاسترجاع وحفظ WAV -->
+            <div style="display:flex; gap:5px; flex-wrap:wrap;">
+              <button type="button" class="btn" id="btnAudioAutoTrimSilence" style="padding:6px 9px; font-size:11.2px; color:#a7f3d0;" title="إزالة الفراغ الصامت في أول وآخر الملف تلقائياً">✨ قصّ الصمت</button>
+              <button type="button" class="btn" id="btnAudioNormalize" style="padding:6px 9px; font-size:11.2px; color:#7dd3fc;" title="تضخيم وموازنة الصوت الضعيف تلقائياً بدون تشويش">🔊 موازنة الصوت</button>
+              <button type="button" class="btn" id="btnAudioApplyFade" style="padding:6px 9px; font-size:11.2px; color:#fde68a;" title="تطبيق دخول وخروج ناعم (Fade In/Out) لبداية ونهاية الملف">🎚️ تلاشي ناعم</button>
+              <button type="button" class="btn" id="btnAudioPcmUndo" disabled style="padding:6px 9px; font-size:11.2px;" title="تراجع عن آخر قص أو تعديل في الصوت">↩️ تراجع الصوت</button>
+              <button type="button" class="btn red" id="btnAudioPcmReset" disabled style="padding:6px 9px; font-size:11.2px;" title="إرجاع الملف الصوتي الأصلي بالكامل قبل أي قص">↺ الأصلي</button>
+              <button type="button" class="btn" id="btnExportEditedWav" style="padding:6px 9px; font-size:11.2px; color:#6ee7b7;" title="تنزيل الملف الصوتي بعد القص والمونتاج بصيغة WAV">💾 حفظ الصوت</button>
+            </div>
+
+            <!-- شريط تضخيم قوة الصوت (يعمل في المعاينة والتصدير MP4) -->
+            <div style="display:flex; align-items:center; gap:8px; padding:5px 8px; border-radius:9px; background:rgba(0,0,0,0.22);">
+              <span style="font-size:11.2px; color:var(--muted); white-space:nowrap;">🔊 قوة الصوت:</span>
+              <input type="range" id="audioGainSlider" min="0.5" max="2.2" step="0.05" value="1" style="flex:1; accent-color:var(--gold);" />
+              <span id="audioGainVal" style="font-size:11.2px; color:var(--gold); font-weight:800; min-width:40px; text-align:left;">100%</span>
+            </div>
+          </div>
+
                     <!-- 🎬 المساعد السهل للمزامنة (يدعم تكرار الشيخ للآيات) -->
           <div id="easyLiveSyncBox" style="display:flex; flex-direction:column; gap:8px; padding:12px; border-radius:14px; background:linear-gradient(145deg, rgba(16,185,129,0.14), rgba(7,24,18,0.92)); border:1.5px solid rgba(52,211,153,0.52);">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
@@ -1453,18 +1505,18 @@
             </div>
             <div class="field">
               <label><span>تباعد سطور الآية:</span><span id="lineSpacingVal">2.1x</span></label>
-              <input type="range" id="lineSpacingSlider" min="1.5" max="2.8" step="0.05" value="2.1" style="accent-color:var(--gold);" />
+              <input type="range" id="lineSpacingSlider" min="1.35" max="3.2" step="0.05" value="2.1" style="accent-color:var(--gold);" />
             </div>
           </div>
 
           <div class="grid-2">
             <div class="field">
-              <label><span>حجم خط الآية:</span><span id="fontSizeVal">100%</span></label>
-              <input type="range" id="fontSizeSlider" min="0.7" max="1.45" step="0.05" value="1" style="accent-color:var(--gold);" />
+              <label><span>حجم خط الآية (حتى 250%):</span><span id="fontSizeVal">100%</span></label>
+              <input type="range" id="fontSizeSlider" min="0.55" max="2.5" step="0.05" value="1" style="accent-color:var(--gold);" />
             </div>
             <div class="field">
-              <label><span>حجم خط التفسير:</span><span id="tafsirSizeVal">100%</span></label>
-              <input type="range" id="tafsirSizeSlider" min="0.8" max="1.4" step="0.05" value="1" style="accent-color:var(--gold);" />
+              <label><span>حجم خط التفسير (حتى 250%):</span><span id="tafsirSizeVal">100%</span></label>
+              <input type="range" id="tafsirSizeSlider" min="0.6" max="2.5" step="0.05" value="1" style="accent-color:var(--gold);" />
             </div>
           </div>
 
@@ -1970,9 +2022,19 @@ const FULL_RECITERS = {
       const s0 = Math.max(0, Math.floor(startSec * sr));
       const s1 = Math.min(pcm.length, Math.max(s0 + Math.floor(sr * 0.25), Math.floor(endSec * sr)));
       const len = s1 - s0;
+      const gainVal = Math.max(0.4, Math.min(2.5, Number(document.getElementById("audioGainSlider")?.value || 1)));
       const out = actx.createBuffer(pcm.channels.length, len, sr);
       for (let c = 0; c < pcm.channels.length; c++) {
-        out.copyToChannel(pcm.channels[c].subarray(s0, s1), c, 0);
+        const sub = pcm.channels[c].subarray(s0, s1);
+        if (Math.abs(gainVal - 1) < 0.01) {
+          out.copyToChannel(sub, c, 0);
+        } else {
+          const dst = out.getChannelData(c);
+          for (let i = 0; i < len; i++) {
+            const v = sub[i] * gainVal;
+            dst[i] = v > 0.96 ? (0.96 + Math.tanh((v - 0.96) * 2) * 0.035) : (v < -0.96 ? (-0.96 + Math.tanh((v + 0.96) * 2) * 0.035) : v);
+          }
+        }
       }
       return out;
     }
@@ -2089,6 +2151,35 @@ let activeFocusAyahIdx = 0;
         ctx.fillRect(Math.max(0, fx1), 0, Math.min(W, fx2) - Math.max(0, fx1), H);
       }
 
+      // 2B) تظليل منطقة القصّ المحددة [A ← B] باللون الأحمر الواضح (v184)
+      if (typeof audioCutB === "number" && typeof audioCutA === "number" && audioCutB > audioCutA + 0.04) {
+        const cx1 = toX(audioCutA), cx2 = toX(audioCutB);
+        const rx1 = Math.max(0, cx1), rx2 = Math.min(W, cx2);
+        if (rx2 > rx1) {
+          ctx.fillStyle = "rgba(239, 68, 68, 0.30)";
+          ctx.fillRect(rx1, 0, rx2 - rx1, H);
+        }
+        const drawCutTag = (sec, tag) => {
+          const tx = toX(sec);
+          if (tx < -16 * dpr || tx > W + 16 * dpr) return;
+          ctx.fillStyle = "#ef4444";
+          ctx.fillRect(tx - 1.5 * dpr, 0, 3 * dpr, H);
+          const rw = 18 * dpr, rh = 18 * dpr;
+          ctx.beginPath();
+          ctx.roundRect?.(tx - rw / 2, 4 * dpr, rw, rh, 5 * dpr);
+          ctx.fill();
+          ctx.fillStyle = "#fff";
+          ctx.font = `bold ${Math.round(10 * dpr)}px sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(tag, tx, 4 * dpr + rh / 2);
+          ctx.textBaseline = "alphabetic";
+          ctx.textAlign = "start";
+        };
+        drawCutTag(audioCutA, "A");
+        drawCutTag(audioCutB, "B");
+      }
+
       // 3) رسم الأعمدة الصوتية
       const bars = Math.floor(W / (3.6 * dpr));
       const bw = (W / bars) * 0.64;
@@ -2163,7 +2254,18 @@ let activeFocusAyahIdx = 0;
 
       const focusA = getFocusedAyah();
       waveDragTarget = "cursor";
-      if (focusA) {
+      if (typeof audioCutB === "number" && typeof audioCutA === "number" && audioCutB > audioCutA + 0.04) {
+        const dCutA = Math.abs(px - secToCssX(audioCutA));
+        const dCutB = Math.abs(px - secToCssX(audioCutB));
+        if (dCutA <= 18 && dCutA <= dCutB) {
+          waveDragTarget = "cut_a";
+          dragT0 = audioCutA;
+        } else if (dCutB <= 18) {
+          waveDragTarget = "cut_b";
+          dragT0 = audioCutB;
+        }
+      }
+      if (waveDragTarget === "cursor" && focusA) {
         const dStart = Math.abs(px - secToCssX(focusA.startSec));
         const dEnd = Math.abs(px - secToCssX(focusA.endSec));
         if (dStart <= 18 && dStart <= dEnd) {
@@ -2190,6 +2292,12 @@ let activeFocusAyahIdx = 0;
       if (waveDragTarget === "cursor") {
         waveCursorSec = Math.max(0, Math.min(loadedPcm.duration, dragT0 - dt));
         drawWaveform();
+      } else if (waveDragTarget === "cut_a" || waveDragTarget === "cut_b") {
+        const nextVal = Number(Math.max(0, Math.min(loadedPcm.duration, dragT0 + dt)).toFixed(2));
+        if (waveDragTarget === "cut_a") audioCutA = Math.min(nextVal, Math.max(0, audioCutB - 0.1));
+        else audioCutB = Math.max(nextVal, Math.min(loadedPcm.duration, audioCutA + 0.1));
+        if (typeof syncAudioCutterUI === "function") syncAudioCutterUI();
+        drawWaveform();
       } else {
         const a = getFocusedAyah();
         if (!a) return;
@@ -2202,7 +2310,7 @@ let activeFocusAyahIdx = 0;
       if (!waveDragging) return;
       waveDragging = false;
       waveCanvas.releasePointerCapture?.(e.pointerId);
-      if (waveDragTarget !== "cursor") {
+      if (waveDragTarget === "ayah_start" || waveDragTarget === "ayah_end") {
         const a = getFocusedAyah();
         if (a && document.getElementById("optAutoSnapSilence")?.checked) {
           const fld = waveDragTarget === "ayah_start" ? "startSec" : "endSec";
@@ -2223,6 +2331,7 @@ let activeFocusAyahIdx = 0;
       const dur = Math.max(0, clipEndSec - clipStartSec);
       document.getElementById("clipRangeBadge").textContent = `${fmtTime(clipStartSec)} ← ${fmtTime(clipEndSec)}`;
       document.getElementById("previewDurBadge").textContent = fmtTime(dur);
+      if (typeof syncAudioCutterUI === "function") syncAudioCutterUI();
       drawWaveform();
     }
 
@@ -3178,6 +3287,7 @@ let audioFetchAbort = null;
 
           loadedPcm = { sampleRate: sr, length: totalLen, duration: totalLen / sr, channels: mergedChannels };
           buildPeaks(loadedPcm, 40);
+          if (typeof resetAudioCutterHistoryForNewAudio === "function") resetAudioCutterHistoryForNewAudio(loadedPcm);
           projectAyat = ayatArr;
           document.getElementById("customAyatTextarea").value = projectAyat.map((a) => a.text).join("\n");
           clipStartSec = 0;
@@ -3225,6 +3335,10 @@ let audioFetchAbort = null;
         }
         loadedPcm = { sampleRate: decoded.sampleRate, length: decoded.length, duration: decoded.duration, channels };
         buildPeaks(loadedPcm, 40);
+        if (typeof resetAudioCutterHistoryForNewAudio === "function") resetAudioCutterHistoryForNewAudio(loadedPcm);
+        if (srcKey === "custom_file") {
+          waveZoomWindowSec = Math.max(10, Math.min(180, Math.ceil(loadedPcm.duration * 1.05)));
+        }
         loadedAudioSig = `${srcKey}_${surahNum}`;
 
         projectAyat = ayatArr;
@@ -5245,11 +5359,11 @@ if (window.ReelsAddons) {
         ctx.restore();
       }
 
-      // 5) الآية + الترجمة الإنجليزية + التفسير الكامل
+      // 5) الآية + الترجمة الإنجليزية + التفسير الكامل (مساحة مرنة تدعم تكبير الخط حتى 250% v184)
       const footerY = H - (isStory ? 74 : 52);
-      const bottomLimit = footerY - 110;
-      const availH = Math.max(200, bottomLimit - topY);
-      const maxTextW = W - (isWide ? 280 : 185);
+      const bottomLimit = footerY - (opts.eqStyle === "none" ? 54 : 96);
+      const availH = Math.max(240, bottomLimit - topY);
+      const maxTextW = W - (isWide ? 190 : 112);
       const words = ayahObj && ayahObj.words && ayahObj.words.length ? ayahObj.words : ["جاري", "تحميل", "الآية..."];
       const ornMode = opts.ayahOrnament || "brackets";
       const isLastPartOfAyah = !ayahObj || !ayahObj.isPart || ayahObj.isLastPart !== false;
@@ -5279,19 +5393,22 @@ if (window.ReelsAddons) {
         enH = enLines.length * Math.round(enFont * 1.42) + 18;
       }
 
-      // التفسير الكامل بدون قطع (...)
+      // التفسير الكامل بدون قطع (...) مع دعم حقيقي لتكبير خط التفسير حتى 250% (v184)
       let tafsirLines = [], tafsirBoxH = 0;
-      let tafsirFont = Math.round((isStory ? 24 : 19) * opts.tafsirScale);
-      let tafsirLH = Math.round(tafsirFont * 1.56);
+      const effTafScale = Math.max(0.6, Math.min(2.5, Number(opts.tafsirScale) || 1));
+      let tafsirFont = Math.round((isStory ? 26 : 21) * effTafScale);
+      let tafsirLH = Math.round(tafsirFont * 1.52);
+      const tafBoxPadX = isWide ? 104 : 56;
       if (opts.showTafsir && ayahObj?.tafsir) {
-        const wrapW = W - (isWide ? 340 : 230);
-        const maxAllowedH = isStory ? 340 : (isWide ? 145 : 210);
+        const wrapW = W - tafBoxPadX * 2 - 42;
+        const maxAllowedH = Math.min(Math.round(availH * 0.58), Math.round((isStory ? 440 : (isWide ? 210 : 300)) * Math.max(1, effTafScale * 0.92)));
         let curF = tafsirFont;
         while (curF >= 13) {
           ctx.font = `${opts.boldText ? "700" : "500"} ${curF}px 'IBM Plex Sans Arabic', sans-serif`;
           const allT = wrapTextLines(ctx, ayahObj.tafsir.trim(), wrapW);
-          const curLH = Math.round(curF * 1.54);
-          const bH = allT.length * curLH + 54;
+          const curLH = Math.round(curF * 1.5);
+          const headSpace = Math.max(54, Math.round(curF * 1.85));
+          const bH = allT.length * curLH + headSpace;
           if (bH <= maxAllowedH || curF <= 14) {
             tafsirFont = curF; tafsirLH = curLH; tafsirLines = allT; tafsirBoxH = bH; break;
           }
@@ -5300,11 +5417,12 @@ if (window.ReelsAddons) {
       }
 
       const capH = opts.caption ? 52 : 0;
-      const metaH = 80;
-      const targetAyahH = Math.max(105, availH - tafsirBoxH - enH - capH - metaH - 28);
+      const metaH = (opts.showAyahMeta || opts.showReciterMeta) ? 74 : 18;
+      const targetAyahH = Math.max(120, availH - tafsirBoxH - enH - capH - metaH - 16);
 
-      const lsMul = Math.max(1.45, Math.min(2.85, Number(opts.lineSpacing) || 2.1));
-      let fSize = Math.round((isStory ? (tafsirBoxH ? 46 : 56) : (tafsirBoxH ? 34 : 44)) * opts.fontScale);
+      const lsMul = Math.max(1.32, Math.min(3.25, Number(opts.lineSpacing) || 2.1));
+      const effFontScale = Math.max(0.55, Math.min(2.5, Number(opts.fontScale) || 1));
+      let fSize = Math.round((isStory ? (tafsirBoxH ? 50 : 62) : (tafsirBoxH ? 38 : 48)) * effFontScale);
       let lineH = Math.round(fSize * lsMul);
       let wordLines = [];
       while (fSize >= 20) {
@@ -5423,14 +5541,15 @@ if (window.ReelsAddons) curY += window.ReelsAddons.getTextOffsetY();
       }
 
       if (tafsirBoxH > 0) {
-        const bx = isWide ? 140 : 84, bw = W - bx * 2, by = curY + 14;
+        const bx = tafBoxPadX, bw = W - bx * 2, by = curY + 14;
+        const tafTitleSz = Math.max(isStory ? 20 : 17, Math.min(34, Math.round(tafsirFont * 0.78)));
         ctx.save();
         ctx.fillStyle = theme.tafsirBg; ctx.strokeStyle = accent; ctx.lineWidth = 1.4;
         ctx.beginPath(); ctx.roundRect?.(bx, by, bw, tafsirBoxH, 16); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = accent; ctx.font = `bold ${isStory ? 20 : 17}px 'IBM Plex Sans Arabic', sans-serif`;
-        ctx.fillText(TAFSIR_LABELS[opts.tafsirEdition] || "التفسير", W / 2, by + 28);
+        ctx.fillStyle = accent; ctx.font = `bold ${tafTitleSz}px 'IBM Plex Sans Arabic', sans-serif`;
+        ctx.fillText(TAFSIR_LABELS[opts.tafsirEdition] || "التفسير", W / 2, by + Math.max(28, Math.round(tafTitleSz * 1.25)));
         ctx.fillStyle = theme.tafsirText; ctx.font = `${opts.boldText ? "700" : "500"} ${tafsirFont}px 'IBM Plex Sans Arabic', sans-serif`;
-        let ty = by + 58;
+        let ty = by + Math.max(58, Math.round(tafTitleSz * 1.45 + tafsirFont * 0.92));
         tafsirLines.forEach((tl) => { ctx.fillText(tl, W / 2, ty); ty += tafsirLH; });
         ctx.restore();
       }
@@ -6365,6 +6484,401 @@ document.getElementById("btnWaveSlowToggle")?.addEventListener("click", (e) => {
     document.getElementById("btnPlayClipOnly").addEventListener("click", () => {
       if (!loadedPcm || clipEndSec <= clipStartSec + 0.3) return showToast("حدّد البداية والنهاية أولاً.");
       startPcmPlayback(clipStartSec, clipEndSec, "clip", 1);
+    });
+
+    // ================= ✂️ محرك قصّ ومونتاج وهندسة الصوت الاحترافي (v184) =================
+    let audioCutA = 0;
+    let audioCutB = 0;
+    let audioOriginalPcmBackup = null;
+    const audioPcmUndoStack = [];
+
+    function clonePcmObject(pcm) {
+      if (!pcm || !pcm.channels) return null;
+      return {
+        sampleRate: pcm.sampleRate,
+        length: pcm.length,
+        duration: pcm.duration,
+        channels: pcm.channels.map((ch) => new Float32Array(ch))
+      };
+    }
+
+    function resetAudioCutterHistoryForNewAudio(pcm) {
+      audioOriginalPcmBackup = clonePcmObject(pcm);
+      audioPcmUndoStack.length = 0;
+      audioCutA = 0;
+      audioCutB = 0;
+      syncAudioCutterUI();
+    }
+
+    function pushAudioPcmUndo() {
+      if (!loadedPcm) return;
+      audioPcmUndoStack.push({
+        pcm: clonePcmObject(loadedPcm),
+        clipStartSec,
+        clipEndSec,
+        waveCursorSec,
+        ayatTimes: projectAyat.map((a) => ({ startSec: a.startSec, endSec: a.endSec, wordTimes: Array.isArray(a.wordTimes) ? a.wordTimes.slice() : [] }))
+      });
+      if (audioPcmUndoStack.length > 8) audioPcmUndoStack.shift();
+      syncAudioCutterUI();
+    }
+
+    function syncAudioCutterUI() {
+      const stBadge = document.getElementById("audioCutStatusBadge");
+      const rngTxt = document.getElementById("audioCutRangeTxt");
+      const inpA = document.getElementById("cutRangeAInput");
+      const inpB = document.getElementById("cutRangeBInput");
+      const btnUndo = document.getElementById("btnAudioPcmUndo");
+      const btnReset = document.getElementById("btnAudioPcmReset");
+      if (stBadge) stBadge.textContent = loadedPcm ? `مدة الصوت: ${fmtTime(loadedPcm.duration)}` : "لا يوجد صوت";
+      if (inpA && document.activeElement !== inpA) inpA.value = Number(audioCutA || 0).toFixed(1);
+      if (inpB && document.activeElement !== inpB) inpB.value = Number(audioCutB || 0).toFixed(1);
+      if (rngTxt) {
+        if (audioCutB > audioCutA + 0.05) {
+          rngTxt.textContent = `${fmtTime(audioCutA)} ← ${fmtTime(audioCutB)} (${(audioCutB - audioCutA).toFixed(1)}ث)`;
+        } else {
+          rngTxt.textContent = "حرّك الإبرة واضغط [A] ثم [B]";
+        }
+      }
+      if (btnUndo) btnUndo.disabled = audioPcmUndoStack.length === 0;
+      if (btnReset) btnReset.disabled = !audioOriginalPcmBackup || audioPcmUndoStack.length === 0;
+    }
+
+    function commitEditedPcm(newChannels, sr, shiftMapperFn, toastMessage) {
+      stopAllPlayback();
+      const totalLen = newChannels[0]?.length || 0;
+      if (totalLen < Math.floor(sr * 0.25)) {
+        return showToast("⚠️ لا يمكن قصّ الصوت ليصبح أقل من ربع ثانية.");
+      }
+      loadedPcm = { sampleRate: sr, length: totalLen, duration: totalLen / sr, channels: newChannels };
+      buildPeaks(loadedPcm, 40);
+
+      if (typeof shiftMapperFn === "function") {
+        clipStartSec = Number(Math.max(0, Math.min(loadedPcm.duration - 0.25, shiftMapperFn(clipStartSec))).toFixed(2));
+        clipEndSec = Number(Math.max(clipStartSec + 0.25, Math.min(loadedPcm.duration, shiftMapperFn(clipEndSec))).toFixed(2));
+        projectAyat.forEach((a) => {
+          a.startSec = Number(Math.max(0, Math.min(loadedPcm.duration - 0.15, shiftMapperFn(a.startSec))).toFixed(2));
+          a.endSec = Number(Math.max(a.startSec + 0.15, Math.min(loadedPcm.duration, shiftMapperFn(a.endSec))).toFixed(2));
+          autoDistributeWordsForAyah(a);
+        });
+      } else {
+        clipStartSec = 0;
+        clipEndSec = Number(loadedPcm.duration.toFixed(2));
+        distributeAyatInsideClip(true);
+      }
+
+      if (clipEndSec - clipStartSec < 0.35) {
+        clipStartSec = 0;
+        clipEndSec = Number(loadedPcm.duration.toFixed(2));
+        distributeAyatInsideClip(true);
+      }
+
+      waveCursorSec = Math.max(0, Math.min(loadedPcm.duration, waveCursorSec));
+      audioCutA = 0;
+      audioCutB = 0;
+      syncClipInputsUI();
+      renderAyatListUI();
+      populateWbwAyahSelector();
+      renderStaticPreview();
+      saveProjectTimings();
+      if (toastMessage) showToast(toastMessage);
+    }
+
+    // لحم ناعم (Crossfade 15ms) عند نقطة القص حتى لا يحدث أي صوت طقطقة أو فرقعة
+    function spliceRemovePcmRange(startSec, endSec) {
+      if (!loadedPcm) return showToast("حمّل الصوت أو ارفع ملفك أولاً.");
+      const sr = loadedPcm.sampleRate;
+      const s0 = Math.max(0, Math.min(loadedPcm.length, Math.floor(startSec * sr)));
+      const s1 = Math.max(s0, Math.min(loadedPcm.length, Math.floor(endSec * sr)));
+      const removedLen = s1 - s0;
+      if (removedLen < Math.floor(sr * 0.08)) return showToast("حدّد جزءاً واضحاً أولاً (أكثر من 0.1 ثانية).");
+      const newLen = loadedPcm.length - removedLen;
+      if (newLen < Math.floor(sr * 0.3)) return showToast("⚠️ لا يمكن حذف الصوت بالكامل — اترك على الأقل 0.3 ثانية.");
+
+      pushAudioPcmUndo();
+      const xfade = Math.min(Math.floor(sr * 0.015), s0, loadedPcm.length - s1);
+      const newChannels = loadedPcm.channels.map((ch) => {
+        const out = new Float32Array(newLen);
+        if (s0 > 0) out.set(ch.subarray(0, s0), 0);
+        if (s1 < ch.length) out.set(ch.subarray(s1), s0);
+        if (xfade > 4 && s0 >= xfade && s1 + xfade <= ch.length) {
+          for (let i = 0; i < xfade; i++) {
+            const p = i / xfade;
+            const leftSample = ch[s0 - xfade + i];
+            const rightSample = ch[s1 + i];
+            out[s0 - Math.floor(xfade / 2) + Math.floor(i / 2)] = leftSample * (1 - p) + rightSample * p;
+          }
+        }
+        return out;
+      });
+      const removedSec = removedLen / sr;
+      const cutStartS = s0 / sr;
+      const cutEndS = s1 / sr;
+      waveCursorSec = Math.max(0, Math.min(newLen / sr, cutStartS));
+      commitEditedPcm(
+        newChannels,
+        sr,
+        (t) => (t <= cutStartS ? t : (t <= cutEndS ? cutStartS : t - removedSec)),
+        `✂️ تم حذف ${removedSec.toFixed(1)}ث من الصوت بسلاسة ✓ (المدة الجديدة: ${fmtTime(newLen / sr)})`
+      );
+    }
+
+    function cropKeepOnlyPcmRange(startSec, endSec) {
+      if (!loadedPcm) return showToast("حمّل الصوت أو ارفع ملفك أولاً.");
+      const sr = loadedPcm.sampleRate;
+      const s0 = Math.max(0, Math.min(loadedPcm.length, Math.floor(startSec * sr)));
+      const s1 = Math.max(s0, Math.min(loadedPcm.length, Math.floor(endSec * sr)));
+      const newLen = s1 - s0;
+      if (newLen < Math.floor(sr * 0.3)) return showToast("⚠️ الجزء المحدد قصير جداً (أقل من 0.3 ثانية).");
+      pushAudioPcmUndo();
+      const newChannels = loadedPcm.channels.map((ch) => new Float32Array(ch.subarray(s0, s1)));
+      const shiftS = s0 / sr;
+      waveCursorSec = 0;
+      clipStartSec = 0;
+      clipEndSec = Number((newLen / sr).toFixed(2));
+      commitEditedPcm(
+        newChannels,
+        sr,
+        (t) => Math.max(0, Math.min(newLen / sr, t - shiftS)),
+        `🎯 تم قصّ الصوت والإبقاء على المحدد فقط (${fmtTime(newLen / sr)}) ✓`
+      );
+    }
+
+    function encodePcmToWavBlob(pcm) {
+      const numCh = Math.min(2, pcm.channels.length);
+      const sr = pcm.sampleRate;
+      const len = pcm.length;
+      const gainVal = Math.max(0.4, Math.min(2.5, Number(document.getElementById("audioGainSlider")?.value || 1)));
+      const dataSize = len * numCh * 2;
+      const buf = new ArrayBuffer(44 + dataSize);
+      const dv = new DataView(buf);
+      const wrStr = (off, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(off + i, s.charCodeAt(i)); };
+      wrStr(0, "RIFF"); dv.setUint32(4, 36 + dataSize, true); wrStr(8, "WAVE");
+      wrStr(12, "fmt "); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true);
+      dv.setUint16(22, numCh, true); dv.setUint32(24, sr, true);
+      dv.setUint32(28, sr * numCh * 2, true); dv.setUint16(32, numCh * 2, true); dv.setUint16(34, 16, true);
+      wrStr(36, "data"); dv.setUint32(40, dataSize, true);
+      let pos = 44;
+      for (let i = 0; i < len; i++) {
+        for (let c = 0; c < numCh; c++) {
+          let s = (pcm.channels[c][i] || 0) * gainVal;
+          s = Math.max(-1, Math.min(1, s));
+          dv.setInt16(pos, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+          pos += 2;
+        }
+      }
+      return new Blob([buf], { type: "audio/wav" });
+    }
+
+    document.getElementById("btnCutMarkA")?.addEventListener("click", () => {
+      if (!loadedPcm) return showToast("حمّل الصوت أولاً.");
+      audioCutA = Number(waveCursorSec.toFixed(2));
+      if (audioCutB <= audioCutA + 0.05) audioCutB = Number(Math.min(loadedPcm.duration, audioCutA + 3).toFixed(2));
+      syncAudioCutterUI();
+      drawWaveform();
+      showToast(`📍 تم تحديد بداية القص [A] عند ${fmtTime(audioCutA)}`);
+    });
+
+    document.getElementById("btnCutMarkB")?.addEventListener("click", () => {
+      if (!loadedPcm) return showToast("حمّل الصوت أولاً.");
+      audioCutB = Number(waveCursorSec.toFixed(2));
+      if (audioCutB < audioCutA) { const tmp = audioCutA; audioCutA = audioCutB; audioCutB = tmp; }
+      syncAudioCutterUI();
+      drawWaveform();
+      showToast(`🏁 تم تحديد نهاية القص [B] عند ${fmtTime(audioCutB)}`);
+    });
+
+    document.getElementById("cutRangeAInput")?.addEventListener("change", (e) => {
+      if (!loadedPcm) return;
+      audioCutA = Math.max(0, Math.min(loadedPcm.duration, Number(e.target.value) || 0));
+      if (audioCutB < audioCutA) audioCutB = Math.min(loadedPcm.duration, audioCutA + 1);
+      syncAudioCutterUI(); drawWaveform();
+    });
+
+    document.getElementById("cutRangeBInput")?.addEventListener("change", (e) => {
+      if (!loadedPcm) return;
+      audioCutB = Math.max(0, Math.min(loadedPcm.duration, Number(e.target.value) || 0));
+      if (audioCutB < audioCutA) audioCutA = Math.max(0, audioCutB - 1);
+      syncAudioCutterUI(); drawWaveform();
+    });
+
+    document.getElementById("btnCutPreviewAB")?.addEventListener("click", () => {
+      if (!loadedPcm) return showToast("حمّل الصوت أولاً.");
+      if (audioCutB <= audioCutA + 0.08) return showToast("حدّد النقطتين [A] و [B] أولاً لسماع الجزء.");
+      startPcmPlayback(audioCutA, audioCutB, "clip", wavePlaybackRate);
+    });
+
+    document.getElementById("btnCutClearAB")?.addEventListener("click", () => {
+      audioCutA = 0; audioCutB = 0;
+      syncAudioCutterUI(); drawWaveform();
+    });
+
+    document.getElementById("btnAudioTrimBefore")?.addEventListener("click", () => {
+      if (!loadedPcm) return showToast("حمّل الصوت أو ارفع ملفك أولاً.");
+      if (waveCursorSec < 0.15) return showToast("حرّك الإبرة الحمراء أولاً للنقطة التي تريد قصّ ما قبلها.");
+      spliceRemovePcmRange(0, waveCursorSec);
+    });
+
+    document.getElementById("btnAudioTrimAfter")?.addEventListener("click", () => {
+      if (!loadedPcm) return showToast("حمّل الصوت أو ارفع ملفك أولاً.");
+      if (loadedPcm.duration - waveCursorSec < 0.15) return showToast("حرّك الإبرة الحمراء أولاً للنقطة التي تريد قصّ ما بعدها.");
+      spliceRemovePcmRange(waveCursorSec, loadedPcm.duration);
+    });
+
+    document.getElementById("btnAudioDeleteRegion")?.addEventListener("click", () => {
+      if (!loadedPcm) return showToast("حمّل الصوت أو ارفع ملفك أولاً.");
+      if (audioCutB <= audioCutA + 0.08) return showToast("حدّد الجزء المراد حذفه أولاً بالزرين [A] و [B] على الموجة.");
+      spliceRemovePcmRange(audioCutA, audioCutB);
+    });
+
+    document.getElementById("btnAudioKeepRegion")?.addEventListener("click", () => {
+      if (!loadedPcm) return showToast("حمّل الصوت أو ارفع ملفك أولاً.");
+      if (audioCutB > audioCutA + 0.25) {
+        cropKeepOnlyPcmRange(audioCutA, audioCutB);
+      } else if (clipEndSec > clipStartSec + 0.3 && (clipStartSec > 0.05 || clipEndSec < loadedPcm.duration - 0.05)) {
+        cropKeepOnlyPcmRange(clipStartSec, clipEndSec);
+      } else {
+        showToast("حدّد الجزء المراد الإبقاء عليه أولاً بالزرين [A] و [B] على الموجة.");
+      }
+    });
+
+    document.getElementById("btnAudioSilenceRegion")?.addEventListener("click", () => {
+      if (!loadedPcm) return showToast("حمّل الصوت أولاً.");
+      if (audioCutB <= audioCutA + 0.08) return showToast("حدّد المنطقة المراد كتمها أولاً بـ [A] و [B].");
+      pushAudioPcmUndo();
+      const sr = loadedPcm.sampleRate;
+      const s0 = Math.max(0, Math.floor(audioCutA * sr));
+      const s1 = Math.min(loadedPcm.length, Math.floor(audioCutB * sr));
+      const ramp = Math.min(Math.floor(sr * 0.015), Math.floor((s1 - s0) / 3));
+      const newChannels = loadedPcm.channels.map((ch) => {
+        const out = new Float32Array(ch);
+        for (let i = s0; i < s1; i++) {
+          if (i - s0 < ramp) out[i] *= 1 - (i - s0) / Math.max(1, ramp);
+          else if (s1 - i < ramp) out[i] *= 1 - (s1 - i) / Math.max(1, ramp);
+          else out[i] = 0;
+        }
+        return out;
+      });
+      commitEditedPcm(newChannels, sr, (t) => t, `🔇 تم كتم الجزء (${fmtTime(audioCutA)} ← ${fmtTime(audioCutB)}) بدون تغيير المدة ✓`);
+    });
+
+    document.getElementById("btnAudioAutoTrimSilence")?.addEventListener("click", () => {
+      if (!loadedPcm) return showToast("حمّل الصوت أولاً.");
+      const ch = loadedPcm.channels[0];
+      const sr = loadedPcm.sampleRate;
+      const thresh = 0.014;
+      let firstIdx = 0;
+      while (firstIdx < ch.length && Math.abs(ch[firstIdx]) < thresh) firstIdx++;
+      let lastIdx = ch.length - 1;
+      while (lastIdx > firstIdx && Math.abs(ch[lastIdx]) < thresh) lastIdx--;
+      const pad = Math.floor(sr * 0.08);
+      firstIdx = Math.max(0, firstIdx - pad);
+      lastIdx = Math.min(ch.length, lastIdx + pad);
+      if (firstIdx < Math.floor(sr * 0.12) && (ch.length - lastIdx) < Math.floor(sr * 0.12)) {
+        return showToast("الصوت نظيف بالفعل ولا يوجد صمت زائد في البداية أو النهاية ✓");
+      }
+      cropKeepOnlyPcmRange(firstIdx / sr, lastIdx / sr);
+    });
+
+    document.getElementById("btnAudioNormalize")?.addEventListener("click", () => {
+      if (!loadedPcm) return showToast("حمّل الصوت أولاً.");
+      let peak = 0;
+      for (const ch of loadedPcm.channels) {
+        for (let i = 0; i < ch.length; i += 2) {
+          const a = Math.abs(ch[i]);
+          if (a > peak) peak = a;
+        }
+      }
+      if (peak < 0.001) return showToast("الملف صامت بالكامل.");
+      const targetPeak = 0.94;
+      const mult = Math.min(4.5, targetPeak / peak);
+      if (Math.abs(mult - 1) < 0.04) return showToast("مستوى الصوت متوازن وممتاز بالفعل ✓");
+      pushAudioPcmUndo();
+      const newChannels = loadedPcm.channels.map((ch) => {
+        const out = new Float32Array(ch.length);
+        for (let i = 0; i < ch.length; i++) out[i] = Math.max(-0.98, Math.min(0.98, ch[i] * mult));
+        return out;
+      });
+      commitEditedPcm(newChannels, loadedPcm.sampleRate, (t) => t, `🔊 تم موازنة وتضخيم الصوت تلقائياً (×${mult.toFixed(2)}) بنقاء تام ✓`);
+    });
+
+    document.getElementById("btnAudioApplyFade")?.addEventListener("click", () => {
+      if (!loadedPcm) return showToast("حمّل الصوت أولاً.");
+      pushAudioPcmUndo();
+      const sr = loadedPcm.sampleRate;
+      const fadeInN = Math.min(Math.floor(sr * 0.6), Math.floor(loadedPcm.length * 0.2));
+      const fadeOutN = Math.min(Math.floor(sr * 1.0), Math.floor(loadedPcm.length * 0.25));
+      const newChannels = loadedPcm.channels.map((ch) => {
+        const out = new Float32Array(ch);
+        for (let i = 0; i < fadeInN; i++) out[i] *= (i / Math.max(1, fadeInN));
+        for (let i = 0; i < fadeOutN; i++) {
+          const idx = out.length - 1 - i;
+          out[idx] *= (i / Math.max(1, fadeOutN));
+        }
+        return out;
+      });
+      commitEditedPcm(newChannels, sr, (t) => t, "🎚️ تم تطبيق تلاشي ناعم (Fade In/Out) لبداية ونهاية الصوت ✓");
+    });
+
+    document.getElementById("btnAudioPcmUndo")?.addEventListener("click", () => {
+      if (!audioPcmUndoStack.length) return;
+      stopAllPlayback();
+      const prev = audioPcmUndoStack.pop();
+      loadedPcm = prev.pcm;
+      buildPeaks(loadedPcm, 40);
+      clipStartSec = prev.clipStartSec;
+      clipEndSec = prev.clipEndSec;
+      waveCursorSec = prev.waveCursorSec;
+      if (Array.isArray(prev.ayatTimes)) {
+        projectAyat.forEach((a, i) => {
+          if (prev.ayatTimes[i]) {
+            a.startSec = prev.ayatTimes[i].startSec;
+            a.endSec = prev.ayatTimes[i].endSec;
+            a.wordTimes = prev.ayatTimes[i].wordTimes;
+          }
+        });
+      }
+      audioCutA = 0; audioCutB = 0;
+      syncClipInputsUI();
+      renderAyatListUI();
+      populateWbwAyahSelector();
+      renderStaticPreview();
+      showToast("↩️ تم التراجع عن آخر تعديل في الصوت ✓");
+    });
+
+    document.getElementById("btnAudioPcmReset")?.addEventListener("click", () => {
+      if (!audioOriginalPcmBackup) return;
+      stopAllPlayback();
+      audioPcmUndoStack.length = 0;
+      loadedPcm = clonePcmObject(audioOriginalPcmBackup);
+      buildPeaks(loadedPcm, 40);
+      clipStartSec = 0;
+      clipEndSec = Number(loadedPcm.duration.toFixed(2));
+      waveCursorSec = 0;
+      audioCutA = 0; audioCutB = 0;
+      distributeAyatInsideClip(true);
+      syncClipInputsUI();
+      renderAyatListUI();
+      populateWbwAyahSelector();
+      renderStaticPreview();
+      showToast("↺ تم استرجاع الملف الصوتي الأصلي بالكامل ✓");
+    });
+
+    document.getElementById("btnExportEditedWav")?.addEventListener("click", () => {
+      if (!loadedPcm) return showToast("حمّل الصوت أو ارفع ملفك أولاً.");
+      const wavBlob = encodePcmToWavBlob(loadedPcm);
+      const url = URL.createObjectURL(wavBlob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `tilawat_edited_audio_${Date.now().toString(36).slice(-4)}.wav`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      showToast("💾 تم تنزيل الصوت المعدّل (WAV) بنجاح ✓");
+    });
+
+    document.getElementById("audioGainSlider")?.addEventListener("input", (e) => {
+      const lbl = document.getElementById("audioGainVal");
+      if (lbl) lbl.textContent = `${Math.round(Number(e.target.value) * 100)}%`;
     });
 
     // التبويب 2 و 3
