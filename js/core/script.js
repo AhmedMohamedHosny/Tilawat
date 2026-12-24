@@ -967,6 +967,12 @@ const SURAHS = [
 ].map(([id, name, ayahs, type]) => ({ id, name, ayahs, type }));
 window.TILAWAT_RECITERS = RECITERS;
 window.TILAWAT_SURAHS = SURAHS;
+window.__TILAWAT_UI_BRIDGE__ = {
+  switchTab: (tab, sub) => switchTab(tab, sub),
+  applyTheme: (mode) => applyTheme(mode),
+  openReciterProfile: (id) => { switchTab("reciters"); openReciterProfile(id, true); },
+  openSurahDetail: (id) => openSurahDetail(id)
+};
 // مصفوفات الصفحة الرئيسية في الأعلى لتفادي أخطاء التحميل
 const CURATED_PLAYLISTS = [
   {
