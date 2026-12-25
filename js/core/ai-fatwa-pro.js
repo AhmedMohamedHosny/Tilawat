@@ -631,73 +631,206 @@
     return qToks.length >= 2 && hit === qToks.length && Math.abs(tToks.size - qToks.length) <= 4;
   }
 
+  const liveFatwaSearchCache = new Map();
+  const liveFatwaReadCache = new Map();
+
+  function getFatwaApiBases() {
+    const bases = [];
+    const orig = String(window.location.origin || "");
+    if (orig && !orig.startsWith("file:") && !orig.includes("localhost") && !orig.includes("127.0.0.1")) {
+      bases.push(orig);
+    }
+    bases.push("https://tilawat-quran-eight.vercel.app");
+    if (orig && (orig.includes("localhost") || orig.includes("127.0.0.1"))) {
+      bases.push(orig);
+    }
+    return Array.from(new Set(bases));
+  }
+
+  async function fetchLiveFatwaSearch(query, siteFilter = "all") {
+    const q = String(query || "").trim();
+    if (!q || !navigator.onLine) return [];
+    const cacheKey = siteFilter + "::" + normAr(q);
+    if (liveFatwaSearchCache.has(cacheKey)) return liveFatwaSearchCache.get(cacheKey);
+
+    const bases = getFatwaApiBases();
+    for (const base of bases) {
+      try {
+        const url = base + "/api/faqih-ai?action=search&q=" + encodeURIComponent(q) + "&site=" + encodeURIComponent(siteFilter);
+        const r = await fetch(url);
+        if (!r.ok) continue;
+        const j = await r.json();
+        if (j && j.ok && Array.isArray(j.items)) {
+          liveFatwaSearchCache.set(cacheKey, j.items);
+          return j.items;
+        }
+      } catch {}
+    }
+    return [];
+  }
+
+  async function fetchLiveFatwaFullText(targetUrl) {
+    if (!targetUrl || !navigator.onLine) return { ok: false, blocked: true, url: targetUrl };
+    if (liveFatwaReadCache.has(targetUrl)) return liveFatwaReadCache.get(targetUrl);
+    const bases = getFatwaApiBases();
+    for (const base of bases) {
+      try {
+        const url = base + "/api/faqih-ai?action=read&url=" + encodeURIComponent(targetUrl);
+        const r = await fetch(url);
+        if (!r.ok) continue;
+        const j = await r.json();
+        if (j) {
+          liveFatwaReadCache.set(targetUrl, j);
+          return j;
+        }
+      } catch {}
+    }
+    return { ok: false, blocked: true, url: targetUrl };
+  }
+
+  function buildDirectSiteButtonsHtml(query) {
+    const qEnc = encodeURIComponent(String(query || "").trim());
+    return '<div class="fpro-verify-bar" style="margin-top:6px;">' +
+      '<a class="fpro-vlink" href="https://www.islamweb.net/ar/fatwa/index.php?page=search&searchtype=all&txt=' + qEnc + '" target="_blank" rel="noopener"><span>بحث إسلام ويب</span>' + SVG.ext + '</a>' +
+      '<a class="fpro-vlink" href="https://islamqa.info/ar/search?q=' + qEnc + '" target="_blank" rel="noopener"><span>الإسلام سؤال وجواب</span>' + SVG.ext + '</a>' +
+      '<a class="fpro-vlink" href="https://binbaz.org.sa/search?q=' + qEnc + '" target="_blank" rel="noopener"><span>فتاوى ابن باز</span>' + SVG.ext + '</a>' +
+      '<a class="fpro-vlink" href="https://dorar.net/feqhia/search?q=' + qEnc + '" target="_blank" rel="noopener"><span>الدرر السنية</span>' + SVG.ext + '</a>' +
+    '</div>';
+  }
+
+  function buildLiveFatwaCardsHtml(items, query, prefixKey) {
+    if (!Array.isArray(items) || !items.length) {
+      return '<div style="padding:10px 12px;border-radius:12px;background:rgba(212,175,100,0.08);border:1px solid rgba(212,175,100,0.28);font-size:0.79rem;color:var(--muted);">' +
+        '<div>اضغط على أي مصدر بالأسفل لفتح نتائج البحث المباشرة في الموقع الرسمي فوراً:</div>' +
+        buildDirectSiteButtonsHtml(query) +
+      '</div>';
+    }
+    const siteColors = {
+      islamweb: "#10b981",
+      islamqa: "#38bdf8",
+      binbaz: "#e0be74",
+      dorar: "#c084fc"
+    };
+    return '<div class="fpro-live-list">' +
+      items.map((it, idx) => {
+        const col = siteColors[it.siteKey] || "#e0be74";
+        const numTag = it.fatwaNum ? (' • فتوى #' + esc(it.fatwaNum)) : '';
+        return '<div class="fpro-live-card" data-live-card="' + prefixKey + '_' + idx + '">' +
+          '<div class="fpro-live-top">' +
+            '<span class="fpro-live-site" style="color:' + col + ';border-color:' + col + '55;background:' + col + '18;">' + esc(it.siteName) + numTag + '</span>' +
+          '</div>' +
+          '<div class="fpro-live-title">' + esc(it.title) + '</div>' +
+          (it.snippet ? '<div class="fpro-live-snip">' + esc(it.snippet.slice(0, 210)) + '</div>' : '') +
+          '<div class="fpro-live-acts">' +
+            '<button type="button" class="fpro-mini" data-live-read-url="' + esc(it.url) + '" data-live-read-title="' + esc(it.title) + '" data-live-read-site="' + esc(it.siteName) + '" style="color:#6ee7b7;border-color:rgba(16,185,129,0.45);">📖 قراءة الفتوى هنا</button>' +
+            '<a class="fpro-mini" href="' + esc(it.url) + '" target="_blank" rel="noopener" style="text-decoration:none;color:var(--gold);border-color:rgba(224,190,116,0.45);">' + SVG.ext + '<span>فتح في ' + esc(it.siteName) + '</span></a>' +
+          '</div>' +
+          '<div class="fpro-live-reader hidden"></div>' +
+        '</div>';
+      }).join("") +
+    '</div>' + buildDirectSiteButtonsHtml(query);
+  }
+
+  function bindLiveFatwaCardEvents(rootEl) {
+    if (!rootEl) return;
+    rootEl.querySelectorAll("[data-live-read-url]").forEach((btn) => {
+      if (btn.__boundLiveRead) return;
+      btn.__boundLiveRead = true;
+      btn.addEventListener("click", async () => {
+        const card = btn.closest(".fpro-live-card");
+        const reader = card?.querySelector(".fpro-live-reader");
+        if (!reader) return;
+        if (!reader.classList.contains("hidden") && reader.dataset.loaded === "1") {
+          reader.classList.add("hidden");
+          btn.textContent = "📖 قراءة الفتوى هنا";
+          return;
+        }
+        const targetUrl = btn.dataset.liveReadUrl;
+        const fallbackTitle = btn.dataset.liveReadTitle || "فتوى شرعية";
+        const siteLbl = btn.dataset.liveReadSite || "المصدر الأصلي";
+        reader.classList.remove("hidden");
+        reader.innerHTML = '<div style="padding:10px;text-align:center;color:var(--gold);font-size:0.78rem;">⏳ جاري جلب نص الفتوى الكامل من ' + esc(siteLbl) + '...</div>';
+        btn.textContent = "⏳ جاري التحميل...";
+
+        const data = await fetchLiveFatwaFullText(targetUrl);
+        if (data && data.ok && data.content) {
+          reader.dataset.loaded = "1";
+          btn.textContent = "▴ إخفاء النص";
+          const formattedHtml = data.content
+            .split(/\n{2,}/)
+            .map((p) => '<p style="margin:0 0 8px;line-height:1.85;">' + esc(p.trim()) + '</p>')
+            .join("");
+          reader.innerHTML =
+            '<div style="font-weight:800;color:var(--gold);margin-bottom:6px;font-size:0.86rem;">' + esc(data.title || fallbackTitle) + '</div>' +
+            '<div style="font-size:0.82rem;color:var(--text);">' + formattedHtml + '</div>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.1);">' +
+              '<button type="button" class="fpro-mini" data-lr-copy="1">' + SVG.copy + '<span>نسخ النص</span></button>' +
+              '<button type="button" class="fpro-mini" data-lr-save="1">' + SVG.bookmark + '<span>حفظ أوفلاين</span></button>' +
+              '<a class="fpro-mini" href="' + esc(targetUrl) + '" target="_blank" rel="noopener" style="text-decoration:none;color:var(--gold);">' + SVG.ext + '<span>الصفحة الأصلية</span></a>' +
+            '</div>';
+          reader.querySelector("[data-lr-copy]")?.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText((data.title || fallbackTitle) + "\n\n" + data.content + "\n\nالمصدر: " + siteLbl + " — " + targetUrl);
+              notify("تم نسخ نص الفتوى ✓");
+            } catch {}
+          });
+          reader.querySelector("[data-lr-save]")?.addEventListener("click", () => {
+            const qTitle = data.title || fallbackTitle;
+            if (!savedFatwas.some((x) => x.question === qTitle)) {
+              savedFatwas.unshift({ question: qTitle, answer: "[[الحكم]]\n" + data.content + "\n[[المصادر]]\n" + siteLbl, ts: Date.now() });
+              saveBookmarks();
+              notify("تم حفظ الفتوى في المحفوظات أوفلاين ✓");
+            } else {
+              notify("الفتوى محفوظة بالفعل ✓");
+            }
+          });
+        } else {
+          btn.textContent = "📖 قراءة الفتوى هنا";
+          reader.innerHTML =
+            '<div style="padding:8px;font-size:0.78rem;color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+              '<span>الموقع يمنع القراءة المضمّنة لهذه الصفحة — افتحها مباشرة الآن:</span>' +
+              '<a class="fpro-mini" href="' + esc(targetUrl) + '" target="_blank" rel="noopener" style="text-decoration:none;background:var(--gold);color:#071510;font-weight:800;">فتح الفتوى في ' + esc(siteLbl) + ' ↗</a>' +
+            '</div>';
+        }
+      });
+    });
+  }
+
+  // محرك البحث الفوري في الفتاوى بدون AI (v189): يعرض فتاوى الموسوعة الأوفلاين + فتاوى إسلام ويب والمواقع المعتمدة مباشرة
   async function resolveUserQuestion(question) {
     const ranked = rankBankForQuery(question);
-    const top = ranked[0] || null;
-    const exactTitleHit = Boolean(top && isStrongExactTitleMatch(question, top.item));
+    const offlineMatches = ranked.filter((x) => x.score >= 22).slice(0, 4);
+    const liveItems = navigator.onLine ? await fetchLiveFatwaSearch(question, "all") : [];
 
-    if (exactTitleHit) {
+    if (offlineMatches.length) {
+      const top = offlineMatches[0];
       return {
         text: formatItemAsText(top.item),
-        badge: "موسوعة الفتاوى الموثّقة ✓",
+        badge: "موسوعة تلاوات (أوفلاين) + إسلام ويب الحي ✓",
         matchedItem: top.item,
-        related: ranked.slice(1, 4).map((x) => x.item.q)
+        liveResults: liveItems.slice(0, 10),
+        liveQuery: question,
+        related: ranked.slice(1, 5).map((x) => x.item.q)
       };
     }
 
-    if (navigator.onLine) {
-      const qToks = Array.from(extractCoreTokens(normAr(question)));
-      let refItem = null;
-      if (top && top.score >= 50 && qToks.length > 0) {
-        const tToks = extractCoreTokens(normAr(top.item.q));
-        const covered = qToks.filter((tk) => tToks.has(tk)).length;
-        if (covered / qToks.length >= 0.65) refItem = top.item;
-      }
-
-      window.__TILAWAT_FAQIH_LAST_SOURCE__ = "";
-      window.__TILAWAT_FAQIH_LAST_URL__ = "";
-      window.__TILAWAT_FAQIH_LAST_LINKS__ = [];
-      const live = await tryLiveSmartAnswer(question, refItem, false);
-      if (live) {
-        const isFatwa = /\[\[(الحكم|الدليل|التفصيل)\]\]/.test(live);
-        const srcTag = window.__TILAWAT_FAQIH_LAST_SOURCE__ || "";
-        const badgeLbl = srcTag === "gemini-grounded" ? "مستند لمصادر موثّقة (بحث حي) ✓"
-          : (srcTag === "binbaz-live" ? "فتاوى ابن باز (بث حي) ✓"
-          : (srcTag === "islamqa-live" ? "الإسلام سؤال وجواب (حي) ✓"
-          : (srcTag === "sunni-live-search" ? "المصادر السنية الموثّقة (حي) ✓"
-          : (isFatwa ? "الفقيه الذكي • مصادر موثّقة ✓" : "محادثة ذكية 💬"))));
-        return {
-          text: live,
-          badge: badgeLbl,
-          directUrl: window.__TILAWAT_FAQIH_LAST_URL__ || "",
-          sourceLinks: Array.isArray(window.__TILAWAT_FAQIH_LAST_LINKS__) ? window.__TILAWAT_FAQIH_LAST_LINKS__.slice(0, 4) : [],
-          related: isFatwa ? ranked.filter((x) => x.score >= 28).slice(0, 3).map((x) => x.item.q) : []
-        };
-      }
-    }
-
-    const quickChat = tryLocalSmartChat(question);
-    if (quickChat) return { text: quickChat, badge: "تفاعل ذكي 💬", related: [] };
-
-    if (top && top.score >= 26) {
+    if (liveItems.length) {
+      const first = liveItems[0];
       return {
-        text: formatItemAsText(top.item),
-        badge: "أقرب فتوى موثّقة في الموسوعة ✓",
-        matchedItem: top.item,
-        related: ranked.slice(1, 4).map((x) => x.item.q)
+        text: "[[الحكم]]\nعثرنا على **" + liveItems.length + " فتوى مباشرة** من إسلام ويب والمصادر السنية المعتمدة حول سؤالك. يمكنك قراءة أي فتوى كاملة بالداخل بضغطة زر أو فتحها على الموقع الأصلي مباشرة.\n[[المصادر]]\n" + Array.from(new Set(liveItems.slice(0, 4).map((x) => x.siteName))).join(" • "),
+        badge: "بحث حي مباشر: إسلام ويب والموسوعات ✓",
+        directUrl: first.url,
+        liveResults: liveItems.slice(0, 12),
+        liveQuery: question,
+        related: ranked.slice(0, 4).map((x) => x.item.q)
       };
     }
-
-    const diagInfo = (window.__TILAWAT_IS_ADMIN__ && window.__TILAWAT_FAQIH_LAST_DIAG__)
-      ? ("\n\n⚙️ **تشخيص المشرف:** " + window.__TILAWAT_FAQIH_LAST_DIAG__ + " — تأكد من إضافة GROQ_API_KEY أو GEMINI_API_KEY في إعدادات Vercel ثم Redeploy.")
-      : (window.__TILAWAT_IS_ADMIN__ && window.__TILAWAT_FAQIH_NEEDS_KEY__
-        ? "\n\n⚙️ **ملاحظة للمشرف:** أضف GROQ_API_KEY (مجاني تماماً من console.groq.com) في Environment Variables على Vercel ثم اضغط Redeploy."
-        : "");
 
     return {
-      text: "[[الحكم]]\nلم تتوفر إجابة فورية كاملة لهذه المسألة الدقيقة الآن، لكن يمكنك فتح الفتوى مباشرةً من المصادر السنية الموثوقة بالأسفل أو اختيار أقرب مسألة من الموسوعة (التي تعمل أوفلاين 100%)." + diagInfo + "\n[[المصادر]]\nإسلام ويب • الإسلام سؤال وجواب • فتاوى ابن باز وابن عثيمين • الدرر السنية",
+      text: "[[الحكم]]\nلم نجد تطابقاً نصياً في الفتاوى المحفوظة أوفلاين (763 فتوى). استخدم أزرار البحث المباشر بالأسفل لفتح الفتوى فوراً على **إسلام ويب** أو **الإسلام سؤال وجواب** أو **فتاوى ابن باز**.\n[[المصادر]]\nإسلام ويب • الإسلام سؤال وجواب • فتاوى ابن باز • الدرر السنية",
       badge: "بحث مباشر في المصادر 🔎",
-      retryQuery: question,
+      liveResults: [],
+      liveQuery: question,
       related: ranked.slice(0, 4).map((x) => x.item.q)
     };
   }
@@ -762,10 +895,10 @@
     const qEnc = encodeURIComponent(questionText || "");
     const verify = (questionText && hasMarkers)
       ? '<div class="fpro-verify-bar">' +
-          '<a class="fpro-vlink" href="https://www.google.com/search?q=site:islamweb.net+' + qEnc + '" target="_blank" rel="noopener"><span>إسلام ويب</span>' + SVG.ext + '</a>' +
-          '<a class="fpro-vlink" href="https://www.google.com/search?q=site:islamqa.info+' + qEnc + '" target="_blank" rel="noopener"><span>الإسلام سؤال وجواب</span>' + SVG.ext + '</a>' +
-          '<a class="fpro-vlink" href="https://www.google.com/search?q=site:binbaz.org.sa+OR+site:binothaimeen.net+' + qEnc + '" target="_blank" rel="noopener"><span>ابن باز وابن عثيمين</span>' + SVG.ext + '</a>' +
-          '<a class="fpro-vlink" href="https://www.google.com/search?q=site:dorar.net+' + qEnc + '" target="_blank" rel="noopener"><span>الدرر السنية</span>' + SVG.ext + '</a>' +
+          '<a class="fpro-vlink" href="https://www.islamweb.net/ar/fatwa/index.php?page=search&searchtype=all&txt=' + qEnc + '" target="_blank" rel="noopener"><span>فتح في إسلام ويب</span>' + SVG.ext + '</a>' +
+          '<a class="fpro-vlink" href="https://islamqa.info/ar/search?q=' + qEnc + '" target="_blank" rel="noopener"><span>الإسلام سؤال وجواب</span>' + SVG.ext + '</a>' +
+          '<a class="fpro-vlink" href="https://binbaz.org.sa/search?q=' + qEnc + '" target="_blank" rel="noopener"><span>فتاوى ابن باز</span>' + SVG.ext + '</a>' +
+          '<a class="fpro-vlink" href="https://dorar.net/feqhia/search?q=' + qEnc + '" target="_blank" rel="noopener"><span>الدرر السنية</span>' + SVG.ext + '</a>' +
         '</div>'
       : "";
 
@@ -1063,6 +1196,18 @@
       "}",
       "[data-theme='light'] .fpro-vlink { color: #047857; }",
       ".fpro-vlink svg { width: 11px; height: 11px; }",
+      ".fpro-live-wrap { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; padding: 10px; border-radius: 14px; background: rgba(16,185,129,0.06); border: 1px solid rgba(16,185,129,0.28); }",
+      ".fpro-live-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }",
+      ".fpro-live-tabs { display: flex; gap: 5px; flex-wrap: wrap; }",
+      ".fpro-live-tab { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-family: inherit; font-size: 0.72rem; font-weight: 700; cursor: pointer; }",
+      ".fpro-live-tab.active { background: var(--gold); color: #071510; border-color: transparent; }",
+      ".fpro-live-list { display: flex; flex-direction: column; gap: 7px; }",
+      ".fpro-live-card { display: flex; flex-direction: column; gap: 5px; padding: 10px 11px; border-radius: 12px; background: color-mix(in srgb, var(--surface) 92%, var(--bg)); border: 1px solid var(--border); }",
+      ".fpro-live-site { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; border: 1px solid; font-size: 0.68rem; font-weight: 800; }",
+      ".fpro-live-title { font-size: 0.84rem; font-weight: 800; color: var(--text); line-height: 1.5; }",
+      ".fpro-live-snip { font-size: 0.76rem; color: var(--muted); line-height: 1.65; }",
+      ".fpro-live-acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }",
+      ".fpro-live-reader { margin-top: 7px; padding: 10px 11px; border-radius: 11px; background: color-mix(in srgb, var(--bg) 55%, var(--surface)); border: 1px solid rgba(212,175,100,0.32); }",
       ".fpro-actions {",
       "  display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;",
       "  padding-top: 8px; border-top: 1px dashed var(--border);",
@@ -1192,19 +1337,34 @@
 
       if (!list.length) {
         body.innerHTML =
-          '<div class="fpro-msg bot" style="text-align:center;">' +
-            '<strong>لم نجد هذا السؤال نصياً في الموسوعة</strong>' +
-            '<span style="font-size:0.8rem;color:var(--muted);">يمكنك طرح سؤالك بحرية في تبويب «اسأل سؤالك» بالأسفل</span>' +
-            '<div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:6px;">' +
-              '<button type="button" class="fpro-send-btn" id="fproAskCustomNowBtn">اسأل هذا السؤال الآن ←</button>' +
+          '<div class="fpro-live-wrap" id="fproEncLiveBox">' +
+            '<div class="fpro-live-head">' +
+              '<strong style="font-size:0.84rem;color:#6ee7b7;">🌐 نتائج حيّة من إسلام ويب والمواقع المعتمدة لـ «' + esc(qTrim) + '»</strong>' +
+              '<div class="fpro-live-tabs" id="fproEncLiveSiteTabs">' +
+                '<button type="button" class="fpro-live-tab active" data-lsite="all">الكل</button>' +
+                '<button type="button" class="fpro-live-tab" data-lsite="islamweb">إسلام ويب</button>' +
+                '<button type="button" class="fpro-live-tab" data-lsite="islamqa">الإسلام سؤال وجواب</button>' +
+                '<button type="button" class="fpro-live-tab" data-lsite="binbaz">ابن باز</button>' +
+              '</div>' +
             '</div>' +
+            '<div id="fproEncLiveBody" style="padding:14px;text-align:center;color:var(--gold);font-size:0.8rem;">⏳ جاري البحث الفوري في فتاوى إسلام ويب والمواقع الشرعية...</div>' +
           '</div>';
-        document.getElementById("fproAskCustomNowBtn")?.addEventListener("click", () => {
-          const q = qTrim;
-          activeMode = "ask";
-          syncModeTabsUI();
-          askCustomQuestion(q);
+        const runEncLive = async (siteKey) => {
+          const outEl = document.getElementById("fproEncLiveBody");
+          if (!outEl) return;
+          outEl.innerHTML = '<div style="padding:14px;text-align:center;color:var(--gold);font-size:0.8rem;">⏳ جاري جلب الفتاوى المباشرة...</div>';
+          const hits = await fetchLiveFatwaSearch(qTrim, siteKey);
+          if (searchFilter.trim() !== qTrim) return;
+          outEl.innerHTML = buildLiveFatwaCardsHtml(hits, qTrim, "enc0_" + siteKey);
+          bindLiveFatwaCardEvents(outEl);
+        };
+        document.querySelectorAll("#fproEncLiveSiteTabs [data-lsite]").forEach((tb) => {
+          tb.onclick = () => {
+            document.querySelectorAll("#fproEncLiveSiteTabs [data-lsite]").forEach((x) => x.classList.toggle("active", x === tb));
+            runEncLive(tb.dataset.lsite || "all");
+          };
         });
+        runEncLive("all");
         return;
       }
 
@@ -1326,6 +1486,20 @@
         }).join("") +
         (remaining > 0
           ? '<button type="button" class="fpro-more-btn" id="fproLoadMoreBtn">عرض المزيد من الفتاوى (+' + Math.min(30, remaining) + ' من أصل ' + remaining + ' متبقية) ▾</button>'
+          : '') +
+        (qTrim.length >= 2
+          ? ('<div class="fpro-live-wrap" id="fproEncLiveUnderWrap">' +
+              '<div class="fpro-live-head">' +
+                '<strong style="font-size:0.82rem;color:#6ee7b7;">🌐 فتاوى إضافية مباشرة من إسلام ويب والمواقع المعتمدة</strong>' +
+                '<div class="fpro-live-tabs" id="fproEncUnderSiteTabs">' +
+                  '<button type="button" class="fpro-live-tab active" data-usite="all">الكل</button>' +
+                  '<button type="button" class="fpro-live-tab" data-usite="islamweb">إسلام ويب</button>' +
+                  '<button type="button" class="fpro-live-tab" data-usite="islamqa">الإسلام سؤال وجواب</button>' +
+                  '<button type="button" class="fpro-live-tab" data-usite="binbaz">ابن باز</button>' +
+                '</div>' +
+              '</div>' +
+              '<div id="fproEncUnderBody"><button type="button" class="fpro-more-btn" id="fproTriggerLiveUnderBtn" style="margin:0;">🔎 جلب الفتاوى المشابهة من إسلام ويب والمواقع الآن</button></div>' +
+            '</div>')
           : '');
 
       document.getElementById("fproDailyPickCard")?.addEventListener("click", (e) => {
@@ -1345,6 +1519,26 @@
         visibleLimit += 30;
         renderDrawerContent();
       });
+
+      if (qTrim.length >= 2) {
+        const loadUnderLive = async (siteKey) => {
+          const box = document.getElementById("fproEncUnderBody");
+          if (!box) return;
+          box.innerHTML = '<div style="padding:12px;text-align:center;color:var(--gold);font-size:0.78rem;">⏳ جاري جلب الفتاوى المشابهة من إسلام ويب والمواقع المعتمدة...</div>';
+          const hits = await fetchLiveFatwaSearch(qTrim, siteKey);
+          if (searchFilter.trim() !== qTrim) return;
+          box.innerHTML = buildLiveFatwaCardsHtml(hits, qTrim, "encU_" + siteKey);
+          bindLiveFatwaCardEvents(box);
+        };
+        document.getElementById("fproTriggerLiveUnderBtn")?.addEventListener("click", () => loadUnderLive("all"));
+        document.querySelectorAll("#fproEncUnderSiteTabs [data-usite]").forEach((tb) => {
+          tb.onclick = () => {
+            document.querySelectorAll("#fproEncUnderSiteTabs [data-usite]").forEach((x) => x.classList.toggle("active", x === tb));
+            loadUnderLive(tb.dataset.usite || "all");
+          };
+        });
+        if (list.length <= 3) loadUnderLive("all");
+      }
 
       body.querySelectorAll("[data-acc-toggle]").forEach((btn) => {
         btn.onclick = () => {
@@ -1433,14 +1627,19 @@
     body.innerHTML = chatHistory.map((m, idx) => {
       if (m.role === "user") return '<div class="fpro-msg user">' + esc(m.text) + '</div>';
       const prevQ = (idx > 0 && chatHistory[idx - 1].role === "user") ? chatHistory[idx - 1].text : "";
-      const verifiedLinksHtml = (Array.isArray(m.sourceLinks) && m.sourceLinks.length)
-        ? ('<div style="display:flex;flex-direction:column;gap:5px;padding:8px 10px;border-radius:12px;background:rgba(16,185,129,0.09);border:1px solid rgba(16,185,129,0.32);">' +
-            '<span style="font-size:0.72rem;font-weight:800;color:#6ee7b7;">🔗 المصادر الموثّقة المستند إليها:</span>' +
-            '<div class="fpro-verify-bar">' +
-              m.sourceLinks.map((lk) => '<a class="fpro-vlink" href="' + esc(lk.url) + '" target="_blank" rel="noopener">' + SVG.ext + '<span>' + esc(lk.title) + '</span></a>').join("") +
-            '</div>' +
+      const verifiedLinksHtml = (Array.isArray(m.liveResults) && m.liveResults.length)
+        ? ('<div class="fpro-live-wrap">' +
+            '<div class="fpro-live-head"><strong style="font-size:0.78rem;color:#6ee7b7;">🌐 فتاوى مشابهة ومباشرة من إسلام ويب والمواقع المعتمدة (' + m.liveResults.length + '):</strong></div>' +
+            buildLiveFatwaCardsHtml(m.liveResults, m.liveQuery || prevQ, "ask_" + idx) +
           '</div>')
-        : '';
+        : ((Array.isArray(m.sourceLinks) && m.sourceLinks.length)
+          ? ('<div style="display:flex;flex-direction:column;gap:5px;padding:8px 10px;border-radius:12px;background:rgba(16,185,129,0.09);border:1px solid rgba(16,185,129,0.32);">' +
+              '<span style="font-size:0.72rem;font-weight:800;color:#6ee7b7;">🔗 المصادر الموثّقة المستند إليها:</span>' +
+              '<div class="fpro-verify-bar">' +
+                m.sourceLinks.map((lk) => '<a class="fpro-vlink" href="' + esc(lk.url) + '" target="_blank" rel="noopener">' + SVG.ext + '<span>' + esc(lk.title) + '</span></a>').join("") +
+              '</div>' +
+            '</div>')
+          : '');
       return '<div class="fpro-msg bot">' +
         renderStructuredHtml(m.text, prevQ) +
         verifiedLinksHtml +
@@ -1552,6 +1751,7 @@
         if (it && it.retryQuery) askCustomQuestion(it.retryQuery);
       };
     });
+    bindLiveFatwaCardEvents(body);
     body.querySelectorAll("[data-c-rel]").forEach((b) => { b.onclick = () => askCustomQuestion(b.dataset.cRel); });
     body.scrollTop = body.scrollHeight;
   }
@@ -1589,7 +1789,7 @@
     try {
       const res = await resolveUserQuestion(q);
       typing.remove();
-      chatHistory.push({ role: "bot", text: res.text, badge: res.badge, directUrl: res.directUrl || "", sourceLinks: res.sourceLinks || [], retryQuery: res.retryQuery || "", related: res.related || [], ts: Date.now() });
+      chatHistory.push({ role: "bot", text: res.text, badge: res.badge, directUrl: res.directUrl || "", sourceLinks: res.sourceLinks || [], liveResults: res.liveResults || [], liveQuery: res.liveQuery || q, retryQuery: res.retryQuery || "", related: res.related || [], ts: Date.now() });
       saveHistory();
       renderDrawerContent();
     } catch {
@@ -1688,7 +1888,7 @@
       '      </div>',
       '      <div class="fpro-mode-tabs">',
       '        <button type="button" class="fpro-mtab active" data-fmode="browse">' + SVG.bookOpen + '<span>الموسوعة (' + totalCount + ')</span></button>',
-      '        <button type="button" class="fpro-mtab" data-fmode="ask">' + SVG.chat + '<span>اسأل سؤالك</span></button>',
+      '        <button type="button" class="fpro-mtab" data-fmode="ask">' + SVG.search + '<span>بحث الفتاوى المباشر</span></button>',
       '        <button type="button" class="fpro-mtab" data-fmode="saved">' + SVG.bookmark + '<span>المحفوظات <b class="fpro-cnt" id="fproSavedCnt"></b></span></button>',
       '      </div>',
       '    </div>',
@@ -1714,8 +1914,8 @@
       '    <div class="fpro-foot">',
       '      <form class="fpro-input-row" id="fproForm">',
       '        <button type="button" class="fpro-mic-btn" id="fproMicBtn" title="اسأل بصوتك">' + SVG.mic + '</button>',
-      '        <textarea id="fproInput" rows="1" placeholder="اكتب سؤالك الشرعي هنا..."></textarea>',
-      '        <button type="submit" class="fpro-send-btn" id="fproSendBtn"><span>اسأل</span>' + SVG.send + '</button>',
+      '        <textarea id="fproInput" rows="1" placeholder="اكتب سؤالك لتظهر فتاوى الموسوعة + فتاوى إسلام ويب المشابهة فوراً..."></textarea>',
+      '        <button type="submit" class="fpro-send-btn" id="fproSendBtn"><span>بحث</span>' + SVG.search + '</button>',
       '      </form>',
       '      <div class="fpro-disclaimer">المصادر المعتمدة: إسلام ويب • الإسلام سؤال وجواب • فتاوى ابن باز وابن عثيمين • اللجنة الدائمة • الدرر السنية</div>',
       '    </div>',

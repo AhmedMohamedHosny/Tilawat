@@ -665,6 +665,301 @@ async function tryOtherProviders(messages, wantDeepExpand, diag) {
   return null;
 }
 
+// ==================== 4B. محرك البحث والقراءة الحي المباشر لفتاوى إسلام ويب والمواقع السنية (v189) ====================
+const ALLOWED_READ_HOSTS = ["islamweb.net", "islamqa.info", "binbaz.org.sa", "dorar.net", "islamhouse.com"];
+
+function detectSiteInfo(url) {
+  const u = String(url || "").toLowerCase();
+  if (u.includes("islamweb.net")) return { siteKey: "islamweb", siteName: "إسلام ويب" };
+  if (u.includes("islamqa.info")) return { siteKey: "islamqa", siteName: "الإسلام سؤال وجواب" };
+  if (u.includes("binbaz.org.sa")) return { siteKey: "binbaz", siteName: "فتاوى ابن باز" };
+  if (u.includes("dorar.net")) return { siteKey: "dorar", siteName: "الدرر السنية" };
+  if (u.includes("islamhouse.com")) return { siteKey: "islamhouse", siteName: "دار الإسلام" };
+  return { siteKey: "other", siteName: "مصدر شرعي موثّق" };
+}
+
+function extractFatwaNumberFromUrl(url) {
+  const m = String(url || "").match(/(?:fatwa|answers|fatwas)\/(\d{2,8})/i);
+  return m ? m[1] : "";
+}
+
+async function searchBinBazList(question) {
+  try {
+    const res = await fetchWithTimeout(
+      "https://binbaz.org.sa/search?q=" + encodeURIComponent(question),
+      { headers: { "User-Agent": UA, "Accept-Language": "ar" } },
+      5200
+    );
+    if (!res || !res.ok) return [];
+    const html = await res.text();
+    const rx = /<a[^>]+href="(https?:\/\/binbaz\.org\.sa\/fatwas\/\d+[^"]*|\/fatwas\/\d+[^"]*)"[^>]*>([\s\S]*?)<\/a>/gi;
+    const out = [];
+    const seen = new Set();
+    let m;
+    while ((m = rx.exec(html)) !== null && out.length < 8) {
+      let u = m[1];
+      if (u.startsWith("/")) u = "https://binbaz.org.sa" + u;
+      u = u.split("#")[0];
+      const title = decodeHtml(m[2] || "").trim();
+      if (!title || title.length < 8 || seen.has(u)) continue;
+      seen.add(u);
+      out.push({
+        title,
+        snippet: "فتوى موثّقة من الموقع الرسمي لسماحة الإمام عبد العزيز بن باز رحمه الله.",
+        url: u,
+        siteKey: "binbaz",
+        siteName: "فتاوى ابن باز",
+        fatwaNum: extractFatwaNumberFromUrl(u)
+      });
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+async function searchIslamQaList(question) {
+  try {
+    const res = await fetchWithTimeout(
+      "https://islamqa.info/ar/search?q=" + encodeURIComponent(question),
+      { headers: { "User-Agent": UA, "Accept-Language": "ar" } },
+      5200
+    );
+    if (!res || !res.ok) return [];
+    const html = await res.text();
+    const rx = /<a[^>]+href="(https:\/\/islamqa\.info\/ar\/answers\/\d+[^"]*)"[^>]*>([\s\S]*?)<\/a>/gi;
+    const out = [];
+    const seen = new Set();
+    let m;
+    while ((m = rx.exec(html)) !== null && out.length < 8) {
+      const u = m[1].split("#")[0];
+      const title = decodeHtml(m[2] || "").trim();
+      if (!title || title.length < 8 || seen.has(u)) continue;
+      seen.add(u);
+      out.push({
+        title,
+        snippet: "فتوى شرعية مفصّلة بالأدلة من موقع الإسلام سؤال وجواب.",
+        url: u,
+        siteKey: "islamqa",
+        siteName: "الإسلام سؤال وجواب",
+        fatwaNum: extractFatwaNumberFromUrl(u)
+      });
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+async function searchDuckDuckGoSite(question, siteExpr, maxItems = 8) {
+  try {
+    const qFull = question + " " + siteExpr;
+    const res = await fetchWithTimeout(
+      "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(qFull),
+      { headers: { "User-Agent": UA, "Accept-Language": "ar,en;q=0.5" } },
+      5500
+    );
+    if (!res || !res.ok) return [];
+    const html = await res.text();
+    const blocks = html.split(/class="result__body"/i).slice(1, maxItems + 6);
+    const out = [];
+    const seen = new Set();
+    for (const b of blocks) {
+      const aM = b.match(/class="result__a"[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
+      const sM = b.match(/class="result__snippet"[^>]*>([\s\S]*?)<\/a>|class="result__snippet"[^>]*>([\s\S]*?)<\/div>/i);
+      if (!aM) continue;
+      let href = aM[1] || "";
+      const uddg = href.match(/uddg=([^&]+)/);
+      if (uddg) { try { href = decodeURIComponent(uddg[1]); } catch {} }
+      if (!/^https?:\/\//i.test(href)) continue;
+      const lower = href.toLowerCase();
+      if (!ALLOWED_READ_HOSTS.some((h) => lower.includes(h))) continue;
+      if (seen.has(href)) continue;
+      seen.add(href);
+      const ttl = decodeHtml(aM[2] || "").replace(/\s*[-|–]\s*(إسلام ويب|الإسلام سؤال وجواب|اسلام ويب).*$/i, "").trim();
+      const snip = decodeHtml((sM && (sM[1] || sM[2])) || "").trim();
+      if (!ttl || ttl.length < 6) continue;
+      const info = detectSiteInfo(href);
+      out.push({
+        title: ttl,
+        snippet: snip || "فتوى موثّقة من " + info.siteName,
+        url: href,
+        siteKey: info.siteKey,
+        siteName: info.siteName,
+        fatwaNum: extractFatwaNumberFromUrl(href)
+      });
+      if (out.length >= maxItems) break;
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+async function searchBingSite(question, siteExpr, maxItems = 8) {
+  try {
+    const qFull = question + " " + siteExpr;
+    const res = await fetchWithTimeout(
+      "https://www.bing.com/search?q=" + encodeURIComponent(qFull) + "&setlang=ar&cc=SA",
+      { headers: { "User-Agent": UA, "Accept-Language": "ar,en;q=0.6" } },
+      5200
+    );
+    if (!res || !res.ok) return [];
+    const html = await res.text();
+    const blocks = html.split(/<li[^>]+class="b_algo"[^>]*>/i).slice(1, maxItems + 5);
+    const out = [];
+    const seen = new Set();
+    for (const b of blocks) {
+      const aM = b.match(/<h2[^>]*>[\s\S]*?<a[^>]+href="(https?:\/\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
+      if (!aM) continue;
+      const href = aM[1];
+      const lower = href.toLowerCase();
+      if (!ALLOWED_READ_HOSTS.some((h) => lower.includes(h))) continue;
+      if (seen.has(href)) continue;
+      seen.add(href);
+      const pM = b.match(/<p[^>]*>([\s\S]*?)<\/p>/i);
+      const ttl = decodeHtml(aM[2] || "").replace(/\s*[-|–]\s*(إسلام ويب|الإسلام سؤال وجواب|اسلام ويب).*$/i, "").trim();
+      const snip = decodeHtml(pM ? pM[1] : "").trim();
+      if (!ttl || ttl.length < 6) continue;
+      const info = detectSiteInfo(href);
+      out.push({
+        title: ttl,
+        snippet: snip || "فتوى موثّقة من " + info.siteName,
+        url: href,
+        siteKey: info.siteKey,
+        siteName: info.siteName,
+        fatwaNum: extractFatwaNumberFromUrl(href)
+      });
+      if (out.length >= maxItems) break;
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+async function searchLiveFatwaDirectory(question, siteFilter = "all") {
+  const cleanQ = String(question || "").replace(/[؟?!.،,]+/g, " ").trim();
+  if (!cleanQ) return [];
+
+  const tasks = [];
+  if (siteFilter === "all" || siteFilter === "islamweb") {
+    tasks.push(searchDuckDuckGoSite(cleanQ, "site:islamweb.net/ar/fatwa", 9));
+    tasks.push(searchBingSite(cleanQ, "site:islamweb.net/ar/fatwa", 7));
+  }
+  if (siteFilter === "all" || siteFilter === "islamqa") {
+    tasks.push(searchIslamQaList(cleanQ));
+    if (siteFilter === "islamqa") tasks.push(searchDuckDuckGoSite(cleanQ, "site:islamqa.info/ar/answers", 8));
+  }
+  if (siteFilter === "all" || siteFilter === "binbaz") {
+    tasks.push(searchBinBazList(cleanQ));
+    if (siteFilter === "binbaz") tasks.push(searchDuckDuckGoSite(cleanQ, "site:binbaz.org.sa/fatwas", 8));
+  }
+  if (siteFilter === "all" || siteFilter === "dorar") {
+    tasks.push(searchDuckDuckGoSite(cleanQ, "site:dorar.net", 6));
+  }
+  if (siteFilter === "all") {
+    tasks.push(searchDuckDuckGoSite(cleanQ, "(site:islamweb.net OR site:islamqa.info OR site:binbaz.org.sa)", 6));
+  }
+
+  const buckets = await Promise.all(tasks);
+  const qToks = extractCoreTokensServer(cleanQ);
+  const seen = new Set();
+  const merged = [];
+
+  for (const arr of buckets) {
+    for (const item of (arr || [])) {
+      const key = String(item.url || "").replace(/\/+$/, "").toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      const hay = normArServer(item.title + " " + item.snippet);
+      let score = item.siteKey === "islamweb" ? 5 : (item.siteKey === "islamqa" ? 3 : 2);
+      for (const tk of qToks) {
+        if (hay.includes(tk)) score += 10;
+      }
+      if (item.fatwaNum) score += 2;
+      merged.push({ ...item, _score: score });
+    }
+  }
+
+  merged.sort((a, b) => b._score - a._score);
+  return merged.slice(0, 18).map(({ _score, ...rest }) => rest);
+}
+
+async function readLiveFatwaPage(rawUrl) {
+  const url = String(rawUrl || "").trim();
+  if (!/^https?:\/\//i.test(url)) return { ok: false, error: "رابط غير صالح" };
+  let parsed;
+  try { parsed = new URL(url); } catch { return { ok: false, error: "رابط غير صالح" }; }
+  const host = parsed.hostname.toLowerCase();
+  if (!ALLOWED_READ_HOSTS.some((h) => host === h || host.endsWith("." + h))) {
+    return { ok: false, error: "الموقع خارج المصادر الشرعية المعتمدة" };
+  }
+
+  const info = detectSiteInfo(url);
+  try {
+    const res = await fetchWithTimeout(
+      url,
+      { headers: { "User-Agent": UA, "Accept-Language": "ar,en;q=0.5" } },
+      8500
+    );
+    if (!res || !res.ok) return { ok: false, blocked: true, url, siteName: info.siteName };
+    const html = await res.text();
+    if (!html || html.length < 400) return { ok: false, blocked: true, url, siteName: info.siteName };
+
+    const titleM = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    const pageTitle = decodeHtml(titleM ? titleM[1] : "").replace(/\s*[-|–]\s*(إسلام ويب|الإسلام سؤال وجواب|اسلام ويب).*$/i, "").trim();
+
+    let cleanHtml = html
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<nav[\s\S]*?<\/nav>/gi, " ")
+      .replace(/<header[\s\S]*?<\/header>/gi, " ")
+      .replace(/<footer[\s\S]*?<\/footer>/gi, " ")
+      .replace(/<aside[\s\S]*?<\/aside>/gi, " ")
+      .replace(/<!--[\s\S]*?-->/g, " ");
+
+    const mainM = cleanHtml.match(/<article[^>]*>([\s\S]*?)<\/article>/i)
+      || cleanHtml.match(/<main[^>]*>([\s\S]*?)<\/main>/i)
+      || cleanHtml.match(/class="[^"]*(?:fatwa|answer|content-body|post-content|mainitem)[^"]*"[^>]*>([\s\S]*?)<\/div>/i);
+    const scope = mainM ? mainM[1] : cleanHtml;
+
+    const pRx = /<(?:p|div|li|h2|h3)[^>]*>([\s\S]*?)<\/(?:p|div|li|h2|h3)>/gi;
+    const paras = [];
+    const seenP = new Set();
+    let pm;
+    while ((pm = pRx.exec(scope)) !== null) {
+      const inner = pm[1];
+      if (/<(?:div|table|form|ul|ol)\b/i.test(inner)) continue;
+      const txt = decodeHtml(inner).trim();
+      if (txt.length < 24 || txt.length > 2600) continue;
+      if (/^(?:طباعة|مشاركة|أضف تعليق|فتاوى ذات صلة|جميع الحقوق|شارك هذه الفتوى|تسجيل الدخول)/i.test(txt)) continue;
+      const key = txt.slice(0, 60);
+      if (seenP.has(key)) continue;
+      seenP.add(key);
+      paras.push(txt);
+      if (paras.join("\n\n").length > 5500) break;
+    }
+
+    const fullText = paras.join("\n\n").trim();
+    if (fullText.length < 90) {
+      return { ok: false, blocked: true, url, siteName: info.siteName, title: pageTitle };
+    }
+
+    return {
+      ok: true,
+      url,
+      siteName: info.siteName,
+      siteKey: info.siteKey,
+      fatwaNum: extractFatwaNumberFromUrl(url),
+      title: pageTitle || "فتوى من " + info.siteName,
+      content: fullText
+    };
+  } catch {
+    return { ok: false, blocked: true, url, siteName: info.siteName };
+  }
+}
+
 // ==================== 5. نقطة النهاية الرئيسية /api/faqih-ai ====================
 module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -685,6 +980,28 @@ module.exports = async (req, res) => {
     deepseek: Boolean((process.env.DEEPSEEK_API_KEY || "").trim())
   };
   const hasConfiguredKey = Object.values(keysStatus).some(Boolean);
+
+  const action = String(req.query?.action || "").trim().toLowerCase();
+
+  if (action === "search") {
+    const q = String(req.query?.q || "").trim();
+    const site = String(req.query?.site || "all").trim().toLowerCase();
+    if (!q) return res.status(400).json({ ok: false, items: [], error: "empty" });
+    const items = await searchLiveFatwaDirectory(q, site);
+    if (items.length > 0) {
+      res.setHeader("Cache-Control", "s-maxage=1800, stale-while-revalidate=86400");
+    }
+    return res.status(200).json({ ok: true, q, site, items });
+  }
+
+  if (action === "read") {
+    const targetUrl = String(req.query?.url || "").trim();
+    const out = await readLiveFatwaPage(targetUrl);
+    if (out.ok) {
+      res.setHeader("Cache-Control", "s-maxage=3600, stale-while-revalidate=86400");
+    }
+    return res.status(200).json(out);
+  }
 
   if (String(req.query?.health || "") === "1") {
     const hDiag = [];

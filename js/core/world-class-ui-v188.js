@@ -17,9 +17,9 @@
 
     // إزالة علامات الاستفهام المشوّهة المتكررة ورموز الترميز التالفة
     s = s.replace(/[\uFFFD]+/g, " ").replace(/[?؟]{2,}/g, " ");
-    // إزالة أرقام الترتيب المكررة في البداية مثل "046 46 " أو "001 - "
-    s = s.replace(/^\s*0*\d{1,3}\s+0*\d{1,3}\s+/, "");
-    s = s.replace(/^\s*0*\d{1,3}\s*[-_.|]+\s*/, "");
+    // إزالة أرقام الترتيب المكررة في البداية مثل "046s 46 " أو "046 46 " أو "001 - "
+    s = s.replace(/^\s*0*\d{1,3}[a-zA-Z]?\s+0*\d{1,3}[a-zA-Z]?\s+/, "");
+    s = s.replace(/^\s*0*\d{1,3}[a-zA-Z]?\s*[-_.|\s]+(?=[\u0600-\u06FF])/, "");
     // إزالة النصوص الإنجليزية الطويلة الملحقة بعنوان عربي (مثل | mustafa ismaeil أو Surah Al ahqaf)
     s = s.replace(/\s*\|\s*[A-Za-z0-9\s._'-]{3,}$/g, "");
     s = s.replace(/\b(?:Surah|Surat|Sura|Recitation|Tilawat|Quran|MP3|HD|HQ)\b[\sA-Za-z0-9'._-]*/gi, " ");
@@ -167,6 +167,40 @@
       }
     }
 
+    // 3) إضافة زري «القبلة» و«أقرب مسجد» مباشرة في الشريط السفلي لبطاقة الصلاة لوصول فوري مريح (v189)
+    const footerBar = card.querySelector(".tp-footer-bar");
+    if (footerBar && !document.getElementById("wc88QuickQiblaBtn")) {
+      const openIslamicSub = (sub) => {
+        if (window.__TILAWAT_UI_BRIDGE__?.switchTab) {
+          window.__TILAWAT_UI_BRIDGE__.switchTab(sub);
+        } else {
+          document.querySelector('[data-qh-islamic="' + sub + '"]')?.click();
+        }
+      };
+      const qiblaBtn = document.createElement("button");
+      qiblaBtn.type = "button";
+      qiblaBtn.id = "wc88QuickQiblaBtn";
+      qiblaBtn.className = "tp-action-chip";
+      qiblaBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg><span>القبلة</span>';
+      qiblaBtn.addEventListener("click", () => openIslamicSub("qibla"));
+
+      const mosqueBtn = document.createElement("button");
+      mosqueBtn.type = "button";
+      mosqueBtn.id = "wc88QuickMosqueBtn";
+      mosqueBtn.className = "tp-action-chip";
+      mosqueBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3c2 2.2 4 3.8 4 6.2V12H8V9.2C8 6.8 10 5.2 12 3z"/><path d="M4 21v-7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7"/><path d="M9 21v-4a3 3 0 0 1 6 0v4"/></svg><span>أقرب مسجد</span>';
+      mosqueBtn.addEventListener("click", () => openIslamicSub("mosque"));
+
+      const remBtn = document.getElementById("tpOpenRemindersQuickBtn");
+      if (remBtn && remBtn.parentNode === footerBar) {
+        footerBar.insertBefore(qiblaBtn, remBtn);
+        footerBar.insertBefore(mosqueBtn, remBtn);
+      } else {
+        footerBar.appendChild(qiblaBtn);
+        footerBar.appendChild(mosqueBtn);
+      }
+    }
+
     syncPrayerVisualState();
   }
 
@@ -221,7 +255,7 @@
     const strip = document.getElementById("kpHomeStrip");
     if (!strip) return;
     strip.querySelectorAll(".kp-home-pill").forEach((pill) => {
-      const pctEl = pill.querySelector(".kp-home-pct");
+      const pctEl = pill.querySelector(".kp-badge, .kp-home-pct");
       if (!pctEl || pill.querySelector(".wc88-kp-ring")) return;
       const num = Math.max(0, Math.min(100, parseInt(pctEl.textContent || "0", 10) || 0));
       const r = 17;

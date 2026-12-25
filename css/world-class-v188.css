@@ -92,8 +92,18 @@ body.wc88-fullscreen-open .fpro-fab {
 }
 
 #tilawatHomePrayerCard .tp-custom-bg-img.has-img {
-  opacity: 0.14 !important;
-  filter: saturate(0.7) contrast(1.05) blur(1px);
+  opacity: 0.48 !important;
+  filter: saturate(0.95) brightness(0.9) contrast(1.04) !important;
+  z-index: 0 !important;
+}
+
+#tilawatHomePrayerCard.has-custom-bg::before {
+  background: linear-gradient(180deg, rgba(4, 15, 11, 0.34) 0%, rgba(4, 15, 11, 0.48) 55%, rgba(3, 11, 8, 0.70) 100%) !important;
+  z-index: 1 !important;
+}
+
+#tilawatHomePrayerCard.has-custom-bg .wc88-prayer-lattice {
+  opacity: 0.02 !important;
 }
 
 #tilawatHomePrayerCard::before {
