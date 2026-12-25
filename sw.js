@@ -1,4 +1,4 @@
-const APP_CACHE = "tilawat-app-shell-v189";
+const APP_CACHE = "tilawat-app-shell-v190";
 const FONTS_CACHE = "tilawat-mushaf-fonts-v1";
 const HADITH_CACHE = "tilawat-hadith-books-v1";
 const OTA_CACHE = "tilawat-ota-live-v1";
@@ -9,6 +9,7 @@ const CORE_ASSETS = [
   './channel-admin.html',
   './channel.html',
   './css/style.css',
+  './css/global-flagship-v190.css',
   './css/world-class-v188.css',
   './css/editorial-craft-v186.css',
   './download.html',
@@ -46,6 +47,7 @@ const CORE_ASSETS = [
   './js/core/islamic-super-hub-v165.js',
   './js/core/tajweed-academy-pro.js',
   './js/core/anasheed-ibtihalat-hub.js',
+  './js/global-flagship-v190.js',
   './js/core/world-class-ui-v188.js',
   './js/core/editorial-craft-v186.js',
   './js/core/ui-overhaul-v185.js',

@@ -1,0 +1,380 @@
+/* css/global-flagship-v190.css — نظام التصميم الشامل الفاخر للمنصة بالكامل (index + hadith + mushaf + reels + channel) */
+
+/* ================= 1. متغيرات الحركة والعمق والتنعيم العام ================= */
+:root {
+  --v190-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --v190-border: rgba(16, 36, 28, 0.09);
+  --v190-border-strong: rgba(16, 36, 28, 0.15);
+  --v190-gold-line: rgba(184, 139, 58, 0.34);
+  --v190-glass: rgba(255, 253, 248, 0.82);
+  --v190-elev-1: 0 1px 2px rgba(10, 28, 22, 0.04), 0 6px 18px rgba(10, 28, 22, 0.045);
+  --v190-elev-2: 0 4px 10px rgba(10, 28, 22, 0.06), 0 18px 42px rgba(10, 28, 22, 0.08);
+}
+
+[data-theme="dark"],
+[data-theme="midnight"],
+[data-theme="amoled"] {
+  --v190-border: rgba(243, 239, 230, 0.08);
+  --v190-border-strong: rgba(243, 239, 230, 0.15);
+  --v190-gold-line: rgba(224, 190, 116, 0.30);
+  --v190-glass: rgba(10, 24, 19, 0.80);
+  --v190-elev-1: 0 2px 6px rgba(0, 0, 0, 0.24), 0 10px 24px rgba(0, 0, 0, 0.22);
+  --v190-elev-2: 0 8px 20px rgba(0, 0, 0, 0.34), 0 24px 56px rgba(0, 0, 0, 0.38);
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme="auto"] {
+    --v190-border: rgba(243, 239, 230, 0.08);
+    --v190-border-strong: rgba(243, 239, 230, 0.15);
+    --v190-gold-line: rgba(224, 190, 116, 0.30);
+    --v190-glass: rgba(10, 24, 19, 0.80);
+    --v190-elev-1: 0 2px 6px rgba(0, 0, 0, 0.24), 0 10px 24px rgba(0, 0, 0, 0.22);
+    --v190-elev-2: 0 8px 20px rgba(0, 0, 0, 0.34), 0 24px 56px rgba(0, 0, 0, 0.38);
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--gold, #d4af64) 28%, transparent);
+  color: inherit;
+}
+
+/* شريط التقدّم الشعري الذهبي أعلى الشاشة عند التمرير */
+.v190-scroll-rail {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  z-index: 9999;
+  pointer-events: none;
+  background: transparent;
+}
+.v190-scroll-rail-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #10b981, #e0be74);
+  box-shadow: 0 0 10px rgba(224, 190, 116, 0.55);
+  transition: width 0.08s linear;
+}
+
+/* ================= 2. الهيدر الفاخر والتبويبات العلوية (مع تدرج ارتفاع ناعم عند التمرير) ================= */
+.header {
+  background: var(--v190-glass) !important;
+  backdrop-filter: blur(20px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
+  border-bottom: 1px solid var(--v190-border) !important;
+  transition: box-shadow 0.25s ease, background 0.25s ease !important;
+}
+
+body.v190-scrolled .header {
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08) !important;
+}
+
+[data-theme="dark"] body.v190-scrolled .header,
+[data-theme="amoled"] body.v190-scrolled .header {
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.48) !important;
+}
+
+.header-inner {
+  min-height: 68px !important;
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
+}
+
+.brand {
+  cursor: pointer;
+  transition: opacity 0.16s ease;
+}
+.brand:hover { opacity: 0.88; }
+
+.brand-logo {
+  border-radius: 13px !important;
+  transition: transform 0.25s var(--v190-ease);
+}
+.brand:hover .brand-logo {
+  transform: rotate(-4deg) scale(1.04);
+}
+
+/* ================= 3. إصلاح وتجميل صف Bento (ختماتك الجارية + مختارات الخشوع) ================= */
+.wc88-bento-row > #kpHomeStrip,
+.wc88-bento-row > #twsDailyKhashiaWrap {
+  padding: 16px 18px !important;
+  justify-content: flex-start !important;
+  gap: 13px !important;
+}
+
+#kpHomeStrip .kp-home-strip-hd {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--v190-border);
+}
+
+#kpHomeStrip .kp-home-strip-hd strong {
+  font-family: "Amiri", serif !important;
+  font-size: 1.18rem !important;
+  color: var(--text) !important;
+}
+
+#kpHomeStrip .kp-home-pills {
+  flex: 1;
+  justify-content: center;
+}
+
+#kpHomeStrip .kp-home-pill {
+  padding: 13px 15px !important;
+  border-radius: 15px !important;
+  background: color-mix(in srgb, var(--bg) 52%, var(--surface)) !important;
+  border: 1px solid var(--v190-border) !important;
+  transition: transform 0.18s var(--v190-ease), border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+#kpHomeStrip .kp-home-pill:hover {
+  transform: translateY(-2px);
+  border-color: var(--v190-gold-line) !important;
+  box-shadow: var(--v190-elev-1);
+}
+
+.v190-kp-meta-bar {
+  width: 100%;
+  height: 4px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--gold, #d4af64) 16%, transparent);
+  overflow: hidden;
+  margin-top: 7px;
+}
+
+.v190-kp-meta-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #10b981, #e0be74);
+  transition: width 0.5s var(--v190-ease);
+}
+
+/* مختارات الخشوع بروح Apple Podcasts */
+#twsDailyKhashiaWrap .tws-sec-head {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--v190-border);
+}
+
+#twsDailyKhashiaWrap .tws-sec-title h3 {
+  font-family: "Amiri", serif !important;
+  font-size: 1.18rem !important;
+  color: var(--text) !important;
+}
+
+#twsDailyKhashiaWrap .tws-kh-badge {
+  font-size: 0.67rem !important;
+  font-weight: 700 !important;
+  opacity: 0.85;
+}
+
+#twsDailyKhashiaWrap .tws-kh-play {
+  transition: transform 0.2s var(--v190-ease), box-shadow 0.2s ease !important;
+}
+
+#twsDailyKhashiaWrap .tws-kh-card:hover .tws-kh-play {
+  transform: scale(1.09);
+  box-shadow: 0 6px 18px rgba(212, 175, 100, 0.36);
+}
+
+/* ================= 4. ترقية المشغّل العائم (#audioPlayerBar) والجزيرة المصغّرة (#ambientMicroWidget) ================= */
+#audioPlayerBar.player-floating {
+  background: rgba(7, 22, 17, 0.88) !important;
+  backdrop-filter: blur(26px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(165%) !important;
+  border: 1px solid rgba(224, 190, 116, 0.26) !important;
+  box-shadow:
+    0 20px 54px rgba(0, 0, 0, 0.42),
+    0 4px 14px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  border-radius: 22px !important;
+}
+
+#audioPlayerBar .play-orb {
+  box-shadow: 0 6px 20px rgba(224, 190, 116, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
+  transition: transform 0.18s var(--v190-ease), box-shadow 0.2s ease !important;
+}
+
+#audioPlayerBar .play-orb:hover {
+  transform: scale(1.07);
+  box-shadow: 0 8px 26px rgba(224, 190, 116, 0.52) !important;
+}
+
+#audioPlayerBar .ghost-ctrl,
+#audioPlayerBar .ghost-pill {
+  transition: background 0.16s ease, color 0.16s ease, transform 0.15s ease !important;
+}
+
+#audioPlayerBar .ghost-ctrl:hover,
+#audioPlayerBar .ghost-pill:hover {
+  background: rgba(255, 255, 255, 0.10) !important;
+  transform: translateY(-1px);
+}
+
+#ambientMicroWidget.ambient-micro-widget {
+  background: rgba(8, 22, 17, 0.90) !important;
+  backdrop-filter: blur(22px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
+  border: 1px solid rgba(224, 190, 116, 0.32) !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+}
+
+/* ================= 5. تحسين كل التبويبات الداخلية (القرآن • القراء • الأذكار • مكتبتي • إسلاميات • المودالات) ================= */
+.tab-section.active {
+  animation: v190TabReveal 0.28s var(--v190-ease) both;
+}
+
+@keyframes v190TabReveal {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* شريط التبويبات الفرعية الموحّد (Segmented Control) */
+.lib-sub-nav,
+.islamic-sub-nav,
+.adhkar-mode-switch {
+  background: color-mix(in srgb, var(--surface) 75%, var(--bg)) !important;
+  border: 1px solid var(--v190-border-strong) !important;
+  border-radius: 14px !important;
+  padding: 5px !important;
+  gap: 5px !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+}
+
+.lib-sub-btn,
+.adhkar-mode-btn {
+  border-radius: 10px !important;
+  font-weight: 700 !important;
+  transition: all 0.18s var(--v190-ease) !important;
+}
+
+.lib-sub-btn.active,
+.adhkar-mode-btn.active {
+  background: var(--accent) !important;
+  color: var(--accent-text) !important;
+  border-color: transparent !important;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 26%, transparent) !important;
+}
+
+/* حبوب الفلترة والترتيب */
+.pill {
+  border-radius: 10px !important;
+  border: 1px solid var(--v190-border-strong) !important;
+  background: var(--surface) !important;
+  font-weight: 600 !important;
+  transition: all 0.16s ease !important;
+}
+
+.pill:hover {
+  border-color: var(--v190-gold-line) !important;
+  background: var(--surface-hover) !important;
+}
+
+.pill.active {
+  background: var(--accent) !important;
+  color: var(--accent-text) !important;
+  border-color: transparent !important;
+}
+
+/* بطاقات السور والقراء والأذكار */
+.surah-card,
+.reciter-dir-card,
+.home-reciter-card,
+.home-daily-card,
+.home-featured-pl-card,
+.adhkar-item-card,
+.dhikr-card,
+.radio-card {
+  border-radius: 16px !important;
+  border: 1px solid var(--v190-border) !important;
+  background: var(--surface) !important;
+  box-shadow: var(--v190-elev-1) !important;
+  transition: transform 0.2s var(--v190-ease), border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.surah-card:hover,
+.reciter-dir-card:hover,
+.home-reciter-card:hover,
+.home-daily-card:hover,
+.home-featured-pl-card:hover,
+.radio-card:hover {
+  transform: translateY(-2.5px) !important;
+  border-color: var(--v190-gold-line) !important;
+  box-shadow: var(--v190-elev-2) !important;
+}
+
+/* تنعيم شريط القراء في تبويب القرآن */
+.reciters-bar {
+  padding: 6px 2px 10px !important;
+  gap: 8px !important;
+}
+
+/* المودالات ولوحة الإعدادات والأكشن شيت والتوست */
+.modal-backdrop {
+  backdrop-filter: blur(12px) saturate(130%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(130%) !important;
+}
+
+.modal,
+.settings-sheet,
+.action-sheet,
+.sheet-card {
+  border: 1px solid var(--v190-border-strong) !important;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  animation: v190ModalIn 0.24s var(--v190-ease) both;
+}
+
+@keyframes v190ModalIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.toast {
+  border-radius: 14px !important;
+  border: 1px solid var(--v190-gold-line) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34) !important;
+  font-weight: 700 !important;
+  padding: 11px 18px !important;
+}
+
+/* ================= 6. صقل الصفحات المستقلة (hadith.html • reels-pro-studio.html • channel.html • mushaf.html) ================= */
+.topbar {
+  backdrop-filter: blur(18px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(145%) !important;
+  border-bottom: 1px solid var(--v190-border-strong) !important;
+}
+
+.book-card,
+.hadith-card,
+.dept-tab,
+.acc-card {
+  transition: transform 0.2s var(--v190-ease), border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.book-card:hover,
+.dept-tab:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--v190-elev-2);
+}
+
+/* سلايدر موحّد وأنيق في الاستوديوهات والإعدادات */
+input[type="range"] {
+  cursor: pointer;
+}
+
+/* احترام تفضيل تقليل الحركة */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
