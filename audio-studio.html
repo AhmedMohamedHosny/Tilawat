@@ -24,7 +24,7 @@
         </div>
         <div>
           <h1>استوديو الهندسة الصوتية</h1>
-          <p>تسجيل • عزل موسيقى وضوضاء STFT داخلي • صدى الحرمين • دمج الفيديو</p>
+          <p>تسجيل • محسّن صوت حقيقي • عزل خارج المسجد • STFT • تصدير MP3 و WAV</p>
         </div>
       </div>
 
@@ -37,21 +37,26 @@
   </header>
 
   <main class="as-main">
-    <!-- 1. منصة الموجة الصوتية الرئيسية (Hero DAW Deck — دائماً أمام عينك) -->
+    <!-- 1. منصة الموجة والتحليل الطيفي الحي (Hero DAW Deck) -->
     <section class="as-deck">
       <div class="as-deck-head">
         <div class="as-track-meta">
           <span class="as-track-pill" id="loadedSourceBadge">بلا ملف — سجّل أو ارفع صوت/فيديو</span>
-          <span style="font-size:0.75rem;color:var(--muted);font-variant-numeric:tabular-nums;" id="waveDurationBadge">00:00.0</span>
+          <div class="as-diag-strip" id="audioDiagStrip">
+            <span class="as-diag-chip" id="diagDur">00:00.0</span>
+            <span class="as-diag-chip" id="diagSr">— kHz</span>
+            <span class="as-diag-chip" id="diagCh">—</span>
+            <span class="as-diag-chip hi" id="diagLufs">— LUFS</span>
+          </div>
         </div>
 
         <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
-          <div class="as-ab-switch" title="بدّل لحظياً بين الصوت الأصلي قبل المعالجة والمحسّن">
+          <div class="as-ab-switch" title="بدّل لحظياً بين الصوت الأصلي قبل المعالجة والمحسّن (اختصار: M)">
             <button type="button" class="as-ab-btn active" id="btnAbProcessed">✨ بعد التحسين</button>
             <button type="button" class="as-ab-btn orig" id="btnAbOriginal">الأصلي (قبل)</button>
           </div>
-          <button type="button" class="as-btn sm" id="btnUndoEdit" disabled title="تراجع عن آخر تعديل">↩️ تراجع</button>
-          <button type="button" class="as-btn sm danger" id="btnResetOriginal" disabled title="إرجاع الملف الأصلي بالكامل">↺ الأصلي</button>
+          <button type="button" class="as-btn sm" id="btnUndoEdit" disabled title="تراجع (Ctrl+Z)">↩️ تراجع</button>
+          <button type="button" class="as-btn sm danger" id="btnResetOriginal" disabled title="استرجاع الملف الأصلي">↺ الأصلي</button>
         </div>
       </div>
 
@@ -64,9 +69,21 @@
         </div>
       </div>
 
+      <!-- محلل الطيف الترددي الحي + عداد الستيريو L/R -->
+      <div class="as-meter-row">
+        <div class="as-spec-box">
+          <canvas id="liveSpectrumCanvas"></canvas>
+          <span class="as-spec-lbl">الطيف الترددي الحي (Spectrum)</span>
+        </div>
+        <div class="as-lr-meters">
+          <div class="as-lr-line"><span>L</span><div class="as-lr-track"><div class="as-lr-fill" id="meterFillL"></div></div></div>
+          <div class="as-lr-line"><span>R</span><div class="as-lr-track"><div class="as-lr-fill" id="meterFillR"></div></div></div>
+        </div>
+      </div>
+
       <div class="as-prog-wrap hidden" id="exportProgWrap">
         <div style="display:flex;justify-content:space-between;font-size:0.77rem;color:var(--gold);font-weight:700;">
-          <span id="exportProgTxt">جاري المعالجة الطيفية (STFT)...</span>
+          <span id="exportProgTxt">جاري المعالجة...</span>
           <span id="exportProgPct">0%</span>
         </div>
         <div class="as-prog-track"><div class="as-prog-fill" id="exportProgFill"></div></div>
@@ -74,7 +91,7 @@
 
       <div class="as-transport-bar">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="as-play-main" id="btnPlayToggle" title="تشغيل / إيقاف">
+          <button type="button" class="as-play-main" id="btnPlayToggle" title="تشغيل / إيقاف (Space)">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
           </button>
           <div class="as-capsule-grp">
@@ -82,6 +99,7 @@
             <button type="button" class="as-btn sm" id="btnSeekBack5">-5ث</button>
             <button type="button" class="as-btn sm" id="btnSeekFwd5">+5ث</button>
             <button type="button" class="as-btn sm" id="btnPlaySelection">🎧 المحدد</button>
+            <button type="button" class="as-btn sm" id="btnLoopToggle" title="تكرار التشغيل تلقائياً أثناء ضبط المؤثرات (L)">🔁 تكرار</button>
           </div>
           <span style="font-size:0.74rem;color:var(--gold);font-weight:700;" id="selectionInfoTxt">اسحب الموجة أو حدّد [A ← B]</span>
         </div>
@@ -100,14 +118,21 @@
           <button type="button" class="as-btn sm" id="btnAutoNormalize">🔊 موازنة</button>
         </div>
       </div>
+
+      <div class="as-kbd-hint">
+        <span><kbd>Space</kbd> تشغيل/إيقاف</span>
+        <span><kbd>M</kbd> مقارنة قبل/بعد</span>
+        <span><kbd>L</kbd> تكرار أثناء الضبط</span>
+        <span><kbd>Ctrl+Z</kbd> تراجع</span>
+      </div>
     </section>
 
-    <!-- 2. شريط التبويبات المركّز (4 مساحات عمل نظيفة) -->
+    <!-- 2. شريط التبويبات المركّز (4 مساحات عمل متكاملة) -->
     <nav class="as-tabs-bar" id="studioTabsBar">
       <button type="button" class="as-tab-btn active" data-st-tab="ingest">🎙️ التسجيل والاستيراد</button>
+      <button type="button" class="as-tab-btn" data-st-tab="master">✨ المحسّن وعزل المسجد</button>
       <button type="button" class="as-tab-btn" data-st-tab="clean">🔇 عزل الموسيقى والضوضاء</button>
-      <button type="button" class="as-tab-btn" data-st-tab="master">🎛️ الصدى والإيكولايزر</button>
-      <button type="button" class="as-tab-btn" data-st-tab="export">💾 التصدير وتسجيلاتي</button>
+      <button type="button" class="as-tab-btn" data-st-tab="export">💾 التصدير (MP3 / WAV)</button>
     </nav>
 
     <!-- تبويب 1: التسجيل المباشر + رفع صوت أو فيديو -->
@@ -115,7 +140,7 @@
       <div class="as-grid-2">
         <div class="as-card">
           <div class="as-card-hd">
-            <h3>🎙️ التسجيل من الميكروفون</h3>
+            <h3>🎙️ التسجيل المباشر من الميكروفون</h3>
             <span class="as-track-pill" id="recStateBadge">جاهز</span>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -145,14 +170,14 @@
 
         <div class="as-card">
           <div class="as-card-hd">
-            <h3>📁 استيراد صوت أو فيديو</h3>
+            <h3>📁 استيراد صوت أو فيديو للتحسين</h3>
             <small>MP3 • WAV • M4A • MP4 • MOV</small>
           </div>
           <input type="file" id="studioMediaFileInput" accept="audio/*,video/*" class="hidden" />
           <div class="as-dropzone" id="studioDropzone">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
             <strong style="font-size:0.88rem;">اضغط أو اسحب ملف الصوت أو الفيديو هنا</strong>
-            <span style="font-size:0.74rem;color:var(--muted);">يسحب الصوت للموجة فوراً — ولو رفعت فيديو تقدر ترجّع عليه الصوت المحسّن وتنزّله!</span>
+            <span style="font-size:0.74rem;color:var(--muted);">يسحب الصوت للموجة فوراً — وتقدر تصدّره MP3 أو WAV أو ترجّعه على الفيديو!</span>
           </div>
           <div class="as-video-bar hidden" id="loadedVideoBar">
             <video id="loadedVideoPreview" muted playsinline></video>
@@ -166,80 +191,18 @@
       </div>
     </section>
 
-    <!-- تبويب 2: العزل الحقيقي للموسيقى وتنظيف الضوضاء داخل الاستوديو (STFT Spectral Engine — بدون مواقع خارجية!) -->
-    <section class="as-pane" id="pane-clean">
-      <div class="as-grid-2">
-        <!-- محرك تقليل الموسيقى وعزل الصوت البشري الحقيقي (STFT Coherence + Harmonic Suppression) -->
-        <div class="as-dsp-hero-card">
-          <div class="as-card-hd">
-            <h3>🔇 عزل الصوت البشري وإضعاف الموسيقى (STFT)</h3>
-            <span class="as-track-pill" style="background:var(--emerald-soft);color:var(--emerald);">يعمل أوفلاين داخلياً 100%</span>
-          </div>
-          <p style="font-size:0.78rem;color:var(--muted);line-height:1.65;">
-            محرك طيفي حقيقي (FFT 2048) يحلّل كل تردد على حدة لعزل الصوت البشري في المنتصف وإضعاف الموسيقى والإيقاعات المنخفضة والخلفيات الثابتة (يعمل على الستيريو والمونو)، ثم يطبّق النتيجة مباشرة على الموجة لتسمع الفرق بوضوح!
-          </p>
-
-          <div class="as-slider-row">
-            <div class="as-slider-top"><span>قوة عزل الموسيقى وإبراز الصوت البشري</span><b id="valStftVocalStr">80%</b></div>
-            <input type="range" id="stftVocalStrength" min="25" max="100" step="5" value="80" />
-          </div>
-
-          <div class="as-slider-row">
-            <div class="as-slider-top"><span>تصفية ترددات الإيقاع والطبول المنخفضة (Sub-Bass Cut)</span><b id="valStftBassCut">135 Hz</b></div>
-            <input type="range" id="stftBassCut" min="80" max="240" step="5" value="135" />
-          </div>
-
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
-            <button type="button" class="as-btn emerald" id="btnRunStftVocalIso" style="flex:1;padding:11px;">⚡ نفّذ عزل الموسيقى على الموجة الآن</button>
-          </div>
-        </div>
-
-        <!-- محرك إزالة الضوضاء والهواء والوشّ الحقيقي (STFT Spectral Subtraction) -->
-        <div class="as-dsp-hero-card gold-tint">
-          <div class="as-card-hd">
-            <h3>🧹 إزالة الضوضاء والوشّ والهواء (Spectral Clean)</h3>
-            <span class="as-track-pill" id="noiseProfileStatus">تلقائي ذكي</span>
-          </div>
-          <p style="font-size:0.78rem;color:var(--muted);line-height:1.65;">
-            يلتقط بصمة الضوضاء (وشّ المايك، صوت المروحة أو التكييف) تلقائياً من أهدأ لحظات الملف — أو حدّد ثانية فارغة فيها الوشّ بـ <b>[A←B]</b> واضغط «التقاط البصمة» — ثم يزيل الضوضاء من كامل التلاوة بنقاء!
-          </p>
-
-          <div class="as-slider-row">
-            <div class="as-slider-top"><span>قوة تنظيف الضوضاء (Noise Reduction)</span><b id="valStftNoiseStr">70%</b></div>
-            <input type="range" id="stftNoiseStrength" min="20" max="100" step="5" value="70" />
-          </div>
-
-          <div class="as-slider-row">
-            <div class="as-slider-top"><span>بوابة سكتات النفس الحية (Live Noise Gate)</span><b id="valNoiseGate">0%</b></div>
-            <input type="range" id="fxNoiseGate" min="0" max="100" step="2" value="0" />
-          </div>
-
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
-            <button type="button" class="as-btn" id="btnCaptureNoiseSample" title="حدّد ثانية صامتة بها ضوضاء بـ A و B ثم اضغط هنا">🎯 التقط بصمة الضوضاء [A←B]</button>
-            <button type="button" class="as-btn gold" id="btnRunStftDenoise" style="flex:1;padding:11px;">🧹 نظّف الضوضاء من الموجة الآن</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- بطاقة التحسين الفوري بضغطة واحدة -->
-      <div class="as-card" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;">
-        <div>
-          <h3 style="font-family:'Amiri',serif;font-size:1.14rem;color:var(--gold);">✨ التحسين الشامل الفوري (بضغطة زر واحدة)</h3>
-          <p style="font-size:0.76rem;color:var(--muted);">يزيل الضوضاء والهمهمة ويوازن مستوى الصوت ويعطي دفء الاستوديو وتوضيح الحروف تلقائياً.</p>
-        </div>
-        <button type="button" class="as-btn gold" id="btnOneClickMagicEnhance" style="padding:11px 18px;">✨ حسّن الصوت الآن (Magic Enhance)</button>
-      </div>
-    </section>
-
-    <!-- تبويب 3: الصدى والتضخيم والإيكولايزر (Live Mastering Rack) -->
+    <!-- تبويب 2: محسّن الصوت الحقيقي + بار العزل من خارج المسجد + الصدى والإيكولايزر + الأجواء -->
     <section class="as-pane" id="pane-master">
+      <!-- القوالب الصوتية الجاهزة -->
       <div class="as-card">
         <div class="as-card-hd">
-          <h3>🎛️ قوالب صوتية احترافية جاهزة</h3>
-          <button type="button" class="as-btn sm" id="btnResetFx">↺ تصفير المؤثرات</button>
+          <h3>🎛️ قوالب صوتية جاهزة بضغطة زر</h3>
+          <button type="button" class="as-btn sm" id="btnResetFx">↺ تصفير كل المؤثرات</button>
         </div>
         <div class="as-presets-strip" id="fxPresetsStrip">
           <button type="button" class="as-preset-chip active" data-preset="flat">الأصلي الصافي</button>
+          <button type="button" class="as-preset-chip" data-preset="studio_master">✨ صوت فل الفل (ماسترينج)</button>
+          <button type="button" class="as-preset-chip" data-preset="outside_mosque">🌙 تلاوة من خارج المسجد</button>
           <button type="button" class="as-preset-chip" data-preset="haram_makkah">🕋 صدى المسجد الحرام</button>
           <button type="button" class="as-preset-chip" data-preset="nabawi_madinah">🕌 صدى المسجد النبوي</button>
           <button type="button" class="as-preset-chip" data-preset="warm_studio">🎙️ تلاوة استوديو دافئة</button>
@@ -248,94 +211,255 @@
         </div>
       </div>
 
+      <!-- البطاقتان الأهم: 1) محسّن الصوت الحقيقي  2) بار العزل من خارج المسجد -->
       <div class="as-grid-2">
-        <!-- التضخيم والضاغط والمرشحات -->
+        <!-- أ) مزوّد ومحسّن الصوت الحقيقي (Pro Vocal Enhancer & Tube Polish) -->
+        <div class="as-dsp-hero-card gold-tint">
+          <div class="as-card-hd">
+            <h3>✨ محسّن وفخامة الصوت الحقيقي</h3>
+            <span class="as-track-pill" id="enhancerBadge">Tube + Presence</span>
+          </div>
+          <p style="font-size:0.76rem;color:var(--muted);line-height:1.6;">
+            يضيف دفء ميكروفونات الاستوديو الاحترافية (Tube Harmonics)، ويزيل كتمة الغرفة (360Hz)، ويوضح مخارج الحروف ويجعل الصوت غنياً وممتلئاً بدون أي تشويش.
+          </p>
+
+          <div class="as-slider-row">
+            <div class="as-slider-top"><span>✨ قوة محسّن الصوت الشامل (Voice Exciter & Clarity)</span><b id="valEnhancer">0%</b></div>
+            <input type="range" id="fxEnhancer" min="0" max="100" step="2" value="0" />
+          </div>
+
+          <div class="as-slider-row">
+            <div class="as-slider-top"><span>🎙️ عمق وفخامة النبرة (Chest Warmth 165Hz)</span><b id="valWarmth">0%</b></div>
+            <input type="range" id="fxWarmth" min="0" max="100" step="2" value="0" />
+          </div>
+
+          <div class="as-slider-row">
+            <div class="as-slider-top"><span>💎 بريق ولمعان الحروف (Studio Air 9.5kHz)</span><b id="valAir">0%</b></div>
+            <input type="range" id="fxAir" min="0" max="100" step="2" value="0" />
+          </div>
+
+          <div class="as-slider-row">
+            <div class="as-slider-top"><span>🚀 تعلية وتوازن الجهارة الاحترافي (Loudness Maximizer)</span><b id="valMaximizer">0%</b></div>
+            <input type="range" id="fxMaximizer" min="0" max="100" step="2" value="0" />
+          </div>
+        </div>
+
+        <!-- ب) بار العزل وبُعد المسجد (كأنك تسجّل من خارج المسجد / الساحة!) -->
+        <div class="as-dsp-hero-card">
+          <div class="as-card-hd">
+            <h3>🕌 بار العزل وبُعد المسجد (من خارج المسجد)</h3>
+            <span class="as-track-pill" id="outsideMosqueStageLbl" style="background:var(--emerald-soft);color:var(--emerald);">مباشر أمام المايك</span>
+          </div>
+          <p style="font-size:0.76rem;color:var(--muted);line-height:1.6;">
+            كلما زوّدت هذا البار يتحول الصوت تدريجياً من أمام الميكروفون ← داخل صحن المسجد ← ساحة المسجد ← كأنك تسجّل الصوت من خارج المسجد بصدى القبة وامتصاص الجدران ودفء الليل!
+          </p>
+
+          <div class="as-slider-row">
+            <div class="as-slider-top"><span>🕌 درجة العزل والبُعد عن المسجد (Outside Mosque Depth)</span><b id="valOutsideMosque">0%</b></div>
+            <input type="range" id="fxOutsideMosque" min="0" max="100" step="2" value="0" />
+          </div>
+
+          <div class="as-slider-row">
+            <div class="as-slider-top"><span>🌌 أجواء خلفية خاشعة مع التلاوة (تُدمج في التصدير!)</span><b id="valAmbVol">0%</b></div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <select id="fxAmbientType" class="as-select" style="padding:5px 8px;font-size:0.74rem;">
+                <option value="none">بدون خلفية</option>
+                <option value="night_courtyard">🌌 سكون ساحة المسجد ليلاً</option>
+                <option value="soft_rain">🌧️ مطر ناعم هادئ</option>
+                <option value="fajr_breeze">🍃 نسيم الفجر العليل</option>
+              </select>
+              <input type="range" id="fxAmbientVol" min="0" max="35" step="1" value="14" style="flex:1;" />
+            </div>
+          </div>
+
+          <div class="as-grid-2" style="gap:10px;">
+            <div class="as-slider-row">
+              <div class="as-slider-top"><span>قاعة الصدى (Reverb)</span><b id="valReverbMix">0%</b></div>
+              <input type="range" id="fxReverbMix" min="0" max="65" step="1" value="0" />
+            </div>
+            <div class="as-slider-row">
+              <div class="as-slider-top"><span>نوع القاعة</span><b id="valReverbDecay">2.2s</b></div>
+              <select id="fxReverbRoom" class="as-select" style="padding:5px 8px;font-size:0.73rem;">
+                <option value="studio">استوديو دافئ</option>
+                <option value="mosque">مسجد هادئ</option>
+                <option value="nabawi">المسجد النبوي</option>
+                <option value="haram" selected>المسجد الحرام</option>
+              </select>
+            </div>
+          </div>
+          <div class="as-slider-row">
+            <div class="as-slider-top"><span>طول ذيل الصدى (Decay)</span><b id="valReverbDecaySub">2.2s</b></div>
+            <input type="range" id="fxReverbDecay" min="0.5" max="4.8" step="0.1" value="2.2" />
+          </div>
+        </div>
+      </div>
+
+      <!-- التضخيم التفصيلي + الإيكولايزر 5 نطاقات -->
+      <div class="as-grid-2">
         <div class="as-card">
           <div class="as-card-hd">
-            <h3>🔊 التضخيم والديناميكا</h3>
+            <h3>🔊 التضخيم والتحكم الدقيق (Amp & Tone)</h3>
             <span class="as-track-pill" style="background:var(--emerald-soft);color:var(--emerald);">Soft Limiter مفعّل</span>
           </div>
           <div class="as-slider-row">
-            <div class="as-slider-top"><span>تضخيم قوة الصوت (حتى 300%)</span><b id="valGain">100%</b></div>
+            <div class="as-slider-top"><span>تضخيم قوة الصوت (Gain Boost حتى 300%)</span><b id="valGain">100%</b></div>
             <input type="range" id="fxGain" min="50" max="300" step="5" value="100" />
           </div>
           <div class="as-slider-row">
-            <div class="as-slider-top"><span>الضاغط الذكي لموازنة العالي والواطي (Compressor)</span><b id="valComp">0%</b></div>
+            <div class="as-slider-top"><span>الضاغط الذكي (Compressor)</span><b id="valComp">0%</b></div>
             <input type="range" id="fxComp" min="0" max="100" step="5" value="0" />
-          </div>
-          <div class="as-slider-row">
-            <div class="as-slider-top"><span>إزالة همهمة المايك (High-Pass Filter)</span><b id="valHighPass">20 Hz</b></div>
-            <input type="range" id="fxHighPass" min="20" max="220" step="5" value="20" />
-          </div>
-          <div class="as-slider-row">
-            <div class="as-slider-top"><span>تخفيف حدة السين والصفير (De-Esser)</span><b id="valDeEsser">0 dB</b></div>
-            <input type="range" id="fxDeEsser" min="0" max="12" step="0.5" value="0" />
           </div>
           <div class="as-grid-2" style="gap:10px;">
             <div class="as-slider-row">
-              <div class="as-slider-top"><span>السرعة</span><b id="valSpeed">1.00x</b></div>
+              <div class="as-slider-top"><span>إزالة الهمهمة (HPF)</span><b id="valHighPass">20 Hz</b></div>
+              <input type="range" id="fxHighPass" min="20" max="220" step="5" value="20" />
+            </div>
+            <div class="as-slider-row">
+              <div class="as-slider-top"><span>تخفيف الصفير (De-Esser)</span><b id="valDeEsser">0 dB</b></div>
+              <input type="range" id="fxDeEsser" min="0" max="12" step="0.5" value="0" />
+            </div>
+          </div>
+          <div class="as-grid-2" style="gap:10px;">
+            <div class="as-slider-row">
+              <div class="as-slider-top"><span>السرعة (Speed)</span><b id="valSpeed">1.00x</b></div>
               <input type="range" id="fxSpeed" min="0.7" max="1.6" step="0.05" value="1" />
             </div>
             <div class="as-slider-row">
-              <div class="as-slider-top"><span>النغمة (Pitch)</span><b id="valPitch">0</b></div>
+              <div class="as-slider-top"><span>تعميق/رفع النغمة (Pitch)</span><b id="valPitch">0</b></div>
               <input type="range" id="fxPitch" min="-300" max="300" step="10" value="0" />
             </div>
           </div>
         </div>
 
-        <!-- صدى المساجد + الإيكولايزر -->
         <div class="as-card">
           <div class="as-card-hd">
-            <h3>🕌 صدى الحرمين والإيكولايزر</h3>
-            <select id="fxReverbRoom" class="as-select" style="padding:4px 8px;font-size:0.73rem;">
-              <option value="studio">استوديو دافئ</option>
-              <option value="mosque">مسجد هادئ</option>
-              <option value="nabawi">المسجد النبوي</option>
-              <option value="haram" selected>المسجد الحرام</option>
-            </select>
-          </div>
-          <div class="as-slider-row">
-            <div class="as-slider-top"><span>نسبة الصدى (Reverb Mix)</span><b id="valReverbMix">0%</b></div>
-            <input type="range" id="fxReverbMix" min="0" max="65" step="1" value="0" />
-          </div>
-          <div class="as-grid-2" style="gap:10px;">
-            <div class="as-slider-row">
-              <div class="as-slider-top"><span>طول الصدى</span><b id="valReverbDecay">2.2s</b></div>
-              <input type="range" id="fxReverbDecay" min="0.5" max="4.5" step="0.1" value="2.2" />
-            </div>
-            <div class="as-slider-row">
-              <div class="as-slider-top"><span>اتساع الصوت</span><b id="valWidth">100%</b></div>
-              <input type="range" id="fxWidth" min="0" max="160" step="5" value="100" />
-            </div>
-          </div>
-
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px;">
-            <strong style="font-size:0.8rem;color:var(--gold);">إيكولايزر 5 نطاقات (EQ)</strong>
+            <h3>🎚️ الإيكولايزر الاحترافي (5-Band EQ)</h3>
             <button type="button" class="as-btn sm" id="btnEqFlat">تصفير EQ</button>
           </div>
           <div class="as-eq-grid">
-            <div class="as-eq-col"><small>عمق</small><input type="range" id="eq80" min="-12" max="12" step="0.5" value="0" /><b id="valEq80">0</b></div>
-            <div class="as-eq-col"><small>دفء</small><input type="range" id="eq250" min="-12" max="12" step="0.5" value="0" /><b id="valEq250">0</b></div>
-            <div class="as-eq-col"><small>وسط</small><input type="range" id="eq1000" min="-12" max="12" step="0.5" value="0" /><b id="valEq1000">0</b></div>
-            <div class="as-eq-col"><small>وضوح</small><input type="range" id="eq3500" min="-12" max="12" step="0.5" value="0" /><b id="valEq3500">0</b></div>
-            <div class="as-eq-col"><small>لمعان</small><input type="range" id="eq10000" min="-12" max="12" step="0.5" value="0" /><b id="valEq10000">0</b></div>
+            <div class="as-eq-col"><small>عمق 80</small><input type="range" id="eq80" min="-12" max="12" step="0.5" value="0" /><b id="valEq80">0</b></div>
+            <div class="as-eq-col"><small>دفء 250</small><input type="range" id="eq250" min="-12" max="12" step="0.5" value="0" /><b id="valEq250">0</b></div>
+            <div class="as-eq-col"><small>وسط 1k</small><input type="range" id="eq1000" min="-12" max="12" step="0.5" value="0" /><b id="valEq1000">0</b></div>
+            <div class="as-eq-col"><small>وضوح 3.5k</small><input type="range" id="eq3500" min="-12" max="12" step="0.5" value="0" /><b id="valEq3500">0</b></div>
+            <div class="as-eq-col"><small>لمعان 10k</small><input type="range" id="eq10000" min="-12" max="12" step="0.5" value="0" /><b id="valEq10000">0</b></div>
+          </div>
+          <div class="as-slider-row" style="margin-top:6px;">
+            <div class="as-slider-top"><span>اتساع الصوت المجسّم (Stereo Width)</span><b id="valWidth">100%</b></div>
+            <input type="range" id="fxWidth" min="0" max="160" step="5" value="100" />
           </div>
         </div>
       </div>
     </section>
 
-    <!-- تبويب 4: التصدير + دمج الفيديو + مكتبة تسجيلاتي -->
+    <!-- تبويب 3: العزل الطيفي الداخلي للموسيقى وتنظيف الضوضاء (STFT) -->
+    <section class="as-pane" id="pane-clean">
+      <div class="as-grid-2">
+        <div class="as-dsp-hero-card">
+          <div class="as-card-hd">
+            <h3>🔇 عزل الصوت البشري وإضعاف الموسيقى (STFT)</h3>
+            <span class="as-track-pill" style="background:var(--emerald-soft);color:var(--emerald);">داخلي أوفلاين 100%</span>
+          </div>
+          <p style="font-size:0.78rem;color:var(--muted);line-height:1.65;">
+            محرك طيفي (FFT 2048) يحلّل الترددات لعزل الصوت البشري وإضعاف الموسيقى والإيقاعات والخلفيات، ويطبّق النتيجة مباشرة على الموجة.
+          </p>
+          <div class="as-slider-row">
+            <div class="as-slider-top"><span>قوة عزل الموسيقى وإبراز الصوت</span><b id="valStftVocalStr">80%</b></div>
+            <input type="range" id="stftVocalStrength" min="25" max="100" step="5" value="80" />
+          </div>
+          <div class="as-slider-row">
+            <div class="as-slider-top"><span>قص ترددات الإيقاع والطبول المنخفضة</span><b id="valStftBassCut">135 Hz</b></div>
+            <input type="range" id="stftBassCut" min="80" max="240" step="5" value="135" />
+          </div>
+          <button type="button" class="as-btn emerald" id="btnRunStftVocalIso" style="padding:11px;">⚡ نفّذ عزل الموسيقى على الموجة الآن</button>
+        </div>
+
+        <div class="as-dsp-hero-card gold-tint">
+          <div class="as-card-hd">
+            <h3>🧹 إزالة الضوضاء والوشّ والهواء (Spectral Clean)</h3>
+            <span class="as-track-pill" id="noiseProfileStatus">تلقائي ذكي</span>
+          </div>
+          <p style="font-size:0.78rem;color:var(--muted);line-height:1.65;">
+            يلتقط بصمة الوشّ والمروحة تلقائياً أو من ثانية صامتة تحددها بـ <b>[A←B]</b> ثم يزيل الضوضاء من كامل الملف.
+          </p>
+          <div class="as-slider-row">
+            <div class="as-slider-top"><span>قوة تنظيف الضوضاء</span><b id="valStftNoiseStr">70%</b></div>
+            <input type="range" id="stftNoiseStrength" min="20" max="100" step="5" value="70" />
+          </div>
+          <div class="as-slider-row">
+            <div class="as-slider-top"><span>بوابة سكتات النفس الحية (Noise Gate)</span><b id="valNoiseGate">0%</b></div>
+            <input type="range" id="fxNoiseGate" min="0" max="100" step="2" value="0" />
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="as-btn" id="btnCaptureNoiseSample">🎯 التقط البصمة [A←B]</button>
+            <button type="button" class="as-btn gold" id="btnRunStftDenoise" style="flex:1;padding:11px;">🧹 نظّف الضوضاء الآن</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="as-card" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;">
+        <div>
+          <h3 style="font-family:'Amiri',serif;font-size:1.15rem;color:var(--gold);">✨ التحسين الشامل بضغطة واحدة (Magic Studio Master)</h3>
+          <p style="font-size:0.76rem;color:var(--muted);">ينظّف الضوضاء طيفياً ويطبّق قالب «صوت فل الفل» (دفء + وضوح + توازن جهارة) تلقائياً!</p>
+        </div>
+        <button type="button" class="as-btn gold" id="btnOneClickMagicEnhance" style="padding:11px 18px;">✨ خلّي الصوت فل الفل الآن</button>
+      </div>
+    </section>
+
+    <!-- تبويب 4: التصدير الاحترافي (MP3 + WAV + دمج الفيديو + الريلز + تسجيلاتي) -->
     <section class="as-pane" id="pane-export">
       <div class="as-card">
         <div class="as-card-hd">
-          <h3>💾 تصدير الصوت والفيديو المحسّن</h3>
-          <span class="as-track-pill" style="background:var(--emerald-soft);color:var(--emerald);">معالجة محلية 100%</span>
+          <h3>💾 تصدير الملف المحسّن (اختار MP3 أو WAV أو فيديو)</h3>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:0.76rem;color:var(--muted);">اسم الملف:</span>
+            <input type="text" id="exportFileNameInput" class="as-inp" placeholder="اسم التلاوة..." style="min-width:190px;padding:6px 10px;" />
+          </div>
         </div>
-        <div style="display:flex;gap:9px;flex-wrap:wrap;">
-          <button type="button" class="as-btn gold" id="btnExportWav" style="padding:11px 18px;">⬇️ تنزيل صوت نقي (WAV)</button>
-          <button type="button" class="as-btn emerald" id="btnSendToReels" style="padding:11px 18px;">🎬 إرسال لصانع الريلز الحر ←</button>
-          <button type="button" class="as-btn hidden" id="btnExportMergedVideo" style="padding:11px 18px;border-color:rgba(16,185,129,0.55);color:#6ee7b7;">🎥 تنزيل الفيديو بالصوت المحسّن</button>
-          <button type="button" class="as-btn" id="btnSaveLocalTake" style="padding:11px 16px;">📌 حفظ في تسجيلاتي</button>
+
+        <div class="as-export-grid">
+          <!-- بطاقة تصدير MP3 -->
+          <div class="as-exp-card featured">
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;">
+                <strong style="font-size:0.94rem;color:var(--gold);">🎵 تصدير MP3 عالمي (خفيف وممتاز)</strong>
+                <span class="as-diag-chip hi" id="estMp3Size">~0 MB</span>
+              </div>
+              <p style="font-size:0.74rem;color:var(--muted);line-height:1.55;">مناسب للمشاركة الفورية على واتساب وتليجرام ويوتيوب وبحجم خفيف جداً مع كامل المؤثرات.</p>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <select id="mp3BitrateSelect" class="as-select" style="width:100%;">
+                <option value="320">💎 جودة استوديو فائقة (320 kbps)</option>
+                <option value="192" selected>✨ جودة عالية متوازنة (192 kbps • الأفضل)</option>
+                <option value="128">📱 حجم خفيف لواتساب (128 kbps)</option>
+              </select>
+              <button type="button" class="as-btn gold" id="btnExportMp3" style="width:100%;padding:11px;">🎵 تنزيل كـ MP3 الآن</button>
+            </div>
+          </div>
+
+          <!-- بطاقة تصدير WAV -->
+          <div class="as-exp-card">
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;">
+                <strong style="font-size:0.94rem;">🎼 تصدير WAV خام (بدون ضغط)</strong>
+                <span class="as-diag-chip" id="estWavSize">~0 MB</span>
+              </div>
+              <p style="font-size:0.74rem;color:var(--muted);line-height:1.55;">أعلى دقة ممكنة (16-bit PCM Stereo) للمونتاج الاحترافي والاحتفاظ بالنسخة الأصلية النقية.</p>
+            </div>
+            <button type="button" class="as-btn" id="btnExportWav" style="width:100%;padding:11px;">⬇️ تنزيل كـ WAV</button>
+          </div>
+
+          <!-- بطاقة الإرسال للريلز ودمج الفيديو والحفظ -->
+          <div class="as-exp-card">
+            <div>
+              <strong style="font-size:0.94rem;display:block;margin-bottom:5px;">🎬 استخدام فوري داخل المنصة</strong>
+              <p style="font-size:0.74rem;color:var(--muted);line-height:1.55;">أرسل الصوت المحسّن مباشرة لصانع الريلز، أو ادمجه على الفيديو المرفق، أو احفظه أوفلاين.</p>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:7px;">
+              <button type="button" class="as-btn emerald" id="btnSendToReels" style="width:100%;padding:10px;">🎬 إرسال لصانع الريلز الحر ←</button>
+              <button type="button" class="as-btn hidden" id="btnExportMergedVideo" style="width:100%;padding:10px;border-color:rgba(16,185,129,0.55);color:#6ee7b7;">🎥 تنزيل الفيديو بالصوت المحسّن</button>
+              <button type="button" class="as-btn" id="btnSaveLocalTake" style="width:100%;padding:9px;">📌 حفظ في تسجيلاتي أوفلاين</button>
+            </div>
+          </div>
         </div>
       </div>
 
