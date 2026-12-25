@@ -1,4 +1,4 @@
-const APP_CACHE = "tilawat-app-shell-v192";
+const APP_CACHE = "tilawat-app-shell-v193";
 const FONTS_CACHE = "tilawat-mushaf-fonts-v1";
 const HADITH_CACHE = "tilawat-hadith-books-v1";
 const OTA_CACHE = "tilawat-ota-live-v1";
@@ -50,6 +50,7 @@ const CORE_ASSETS = [
   './js/core/islamic-super-hub-v165.js',
   './js/core/tajweed-academy-pro.js',
   './js/core/anasheed-ibtihalat-hub.js',
+  './js/core/mobile-polish-v193.js',
   './js/core/audio-studio-pro.js',
   './js/core/khushoo-focus-cinema-v191.js',
   './js/global-flagship-v190.js',
