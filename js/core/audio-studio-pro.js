@@ -1,5 +1,5 @@
-// js/core/audio-studio-pro.js — استوديو الهندسة الصوتية الاحترافي v194
-// يضم: تصدير MP3 (128/192/320kbps) و WAV + بار عزل وبُعد المسجد (خارج المسجد) + محسّن الصوت الحقيقي (Tube/Warmth/Air/Maximizer) + STFT FFT 2048 + محلل الطيف الحي + تكرار Loop + أجواء خلفية
+// js/core/audio-studio-pro.js — استوديو الهندسة الصوتية الاحترافي v195
+// ميكسر المطر والأجواء متعدد الطبقات (6 أصوات أوفلاين + خلفية مخصصة + Auto-Ducking) + محسّن الصوت + بار خارج المسجد + صدى التكرار Echo + الصوت المزدوج + ضغط السكتات + العلامات + قوالبي + MP3/WAV
 (function () {
   "use strict";
 
@@ -44,6 +44,17 @@
   let loadedVideoFile = null;
   let loadedVideoUrl = "";
 
+  // طبقات الأجواء المدمجة (6 أصوات أوفلاين قابلة للدمج معاً!) + خلفية مخصصة من الجهاز
+  const AMB_KEYS = ["rain", "thunder", "courtyard", "breeze", "ocean", "fireplace"];
+  const ambEnabled = { rain: false, thunder: false, courtyard: false, breeze: false, ocean: false, fireplace: false };
+  let customAmbBuffer = null; // AudioBuffer لملف الخلفية المخصص من جهاز المستخدم
+  let customAmbName = "";
+  let ambientPreviewNodes = [];
+  let isAmbientSoloPreview = false;
+
+  // علامات الفصول/الآيات على الموجة
+  let waveMarkers = [];
+
   let waveCursorSec = 0;
   let waveZoomWindowSec = 30;
   let selA = 0;
@@ -52,8 +63,7 @@
   let loopEnabled = false;
 
   let playSource = null;
-  let playAmbientSource = null;
-  let playAmbientGain = null;
+  let playAmbNodes = [];
   let playGraph = null;
   let playAnalyser = null;
   let playAnalyserL = null;
@@ -78,64 +88,45 @@
   let isRecPaused = false;
 
   const irCache = new Map();
+  const ambLoopCache = new Map();
 
   // ================= 1. محرك Radix-2 FFT + STFT الحقيقي =================
   function buildFftTables(N) {
-    const cosT = new Float32Array(N / 2);
-    const sinT = new Float32Array(N / 2);
-    for (let i = 0; i < N / 2; i++) {
-      const ang = (-2 * Math.PI * i) / N;
-      cosT[i] = Math.cos(ang);
-      sinT[i] = Math.sin(ang);
-    }
-    const rev = new Uint32Array(N);
-    const bits = Math.round(Math.log2(N));
-    for (let i = 0; i < N; i++) {
-      let x = i, r = 0;
-      for (let b = 0; b < bits; b++) { r = (r << 1) | (x & 1); x >>= 1; }
-      rev[i] = r;
-    }
+    const cosT = new Float32Array(N / 2), sinT = new Float32Array(N / 2);
+    for (let i = 0; i < N / 2; i++) { const ang = (-2 * Math.PI * i) / N; cosT[i] = Math.cos(ang); sinT[i] = Math.sin(ang); }
+    const rev = new Uint32Array(N), bits = Math.round(Math.log2(N));
+    for (let i = 0; i < N; i++) { let x = i, r = 0; for (let b = 0; b < bits; b++) { r = (r << 1) | (x & 1); x >>= 1; } rev[i] = r; }
     const hann = new Float32Array(N);
     for (let i = 0; i < N; i++) hann[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (N - 1)));
     return { N, cosT, sinT, rev, hann };
   }
-
   const FFT_2048 = buildFftTables(2048);
 
   function fftInPlace(re, im, tbl, inverse = false) {
     const N = tbl.N, rev = tbl.rev;
     for (let i = 0; i < N; i++) {
       const j = rev[i];
-      if (j > i) {
-        let tr = re[i]; re[i] = re[j]; re[j] = tr;
-        let ti = im[i]; im[i] = im[j]; im[j] = ti;
-      }
+      if (j > i) { let tr = re[i]; re[i] = re[j]; re[j] = tr; let ti = im[i]; im[i] = im[j]; im[j] = ti; }
     }
     const cosT = tbl.cosT, sinT = tbl.sinT, sign = inverse ? -1 : 1;
     for (let len = 2; len <= N; len <<= 1) {
       const half = len >> 1, step = N / len;
       for (let i = 0; i < N; i += len) {
         for (let k = 0; k < half; k++) {
-          const idx = k * step, wr = cosT[idx], wi = sign * sinT[idx];
-          const u = i + k, v = u + half;
+          const idx = k * step, wr = cosT[idx], wi = sign * sinT[idx], u = i + k, v = u + half;
           const vr = re[v] * wr - im[v] * wi, vi = re[v] * wi + im[v] * wr;
-          re[v] = re[u] - vr; im[v] = im[u] - vi;
-          re[u] += vr; im[u] += vi;
+          re[v] = re[u] - vr; im[v] = im[u] - vi; re[u] += vr; im[u] += vi;
         }
       }
     }
-    if (inverse) {
-      const invN = 1 / N;
-      for (let i = 0; i < N; i++) { re[i] *= invN; im[i] *= invN; }
-    }
+    if (inverse) { const invN = 1 / N; for (let i = 0; i < N; i++) { re[i] *= invN; im[i] *= invN; } }
   }
 
   function estimateNoiseProfile(leftCh, sr, fromSec = -1, toSec = -1) {
     const tbl = FFT_2048, N = tbl.N, hop = N >> 2, bins = (N >> 1) + 1;
     const re = new Float32Array(N), im = new Float32Array(N), profile = new Float32Array(bins);
     if (fromSec >= 0 && toSec > fromSec + 0.12) {
-      const s0 = Math.max(0, Math.floor(fromSec * sr));
-      const s1 = Math.min(leftCh.length - N, Math.floor(toSec * sr));
+      const s0 = Math.max(0, Math.floor(fromSec * sr)), s1 = Math.min(leftCh.length - N, Math.floor(toSec * sr));
       let frames = 0;
       for (let pos = s0; pos <= s1; pos += hop) {
         for (let i = 0; i < N; i++) { re[i] = leftCh[pos + i] * tbl.hann[i]; im[i] = 0; }
@@ -147,8 +138,7 @@
     }
     const frameStarts = [], energies = [];
     for (let pos = 0; pos + N <= leftCh.length; pos += hop * 2) {
-      let e = 0;
-      for (let i = 0; i < N; i += 8) e += leftCh[pos + i] * leftCh[pos + i];
+      let e = 0; for (let i = 0; i < N; i += 8) e += leftCh[pos + i] * leftCh[pos + i];
       if (e > 1e-10) { frameStarts.push(pos); energies.push(e); }
     }
     if (!frameStarts.length) return profile;
@@ -169,13 +159,9 @@
     stopPlayback();
     const strength = Math.max(0.25, Math.min(1.0, Number($("stftVocalStrength")?.value || 80) / 100));
     const bassCutHz = Math.max(80, Math.min(260, Number($("stftBassCut")?.value || 135)));
-    const sr = pcm.sampleRate, len = pcm.length;
-    const leftIn = pcm.channels[0], rightIn = pcm.channels[1] || pcm.channels[0];
+    const sr = pcm.sampleRate, len = pcm.length, leftIn = pcm.channels[0], rightIn = pcm.channels[1] || pcm.channels[0];
     let diffE = 0, sumE = 1e-9;
-    for (let i = 0; i < len; i += 32) {
-      const d = leftIn[i] - rightIn[i], s = leftIn[i] + rightIn[i];
-      diffE += d * d; sumE += s * s;
-    }
+    for (let i = 0; i < len; i += 32) { const d = leftIn[i] - rightIn[i], s = leftIn[i] + rightIn[i]; diffE += d * d; sumE += s * s; }
     const isRealStereo = (diffE / sumE) > 0.008;
     setProgress(true, 6, isRealStereo ? "🔇 تحليل طيفي ستيريو لعزل الصوت البشري..." : "🔇 تحليل طيفي مونو لإضعاف الموسيقى...");
     await new Promise((r) => setTimeout(r, 25));
@@ -204,8 +190,7 @@
           mr = 0.5 * (lr + rr); mi = 0.5 * (li + ri);
           const sr2 = 0.5 * (lr - rr), si2 = 0.5 * (li - ri);
           const midPow = mr * mr + mi * mi, sidePow = sr2 * sr2 + si2 * si2;
-          const ratio = midPow / (midPow + sidePow * (1.2 + strength * 4.5) + 1e-12);
-          stereoMask = Math.pow(Math.max(0, Math.min(1, ratio)), 0.75 + strength * 1.85);
+          stereoMask = Math.pow(Math.max(0, Math.min(1, midPow / (midPow + sidePow * (1.2 + strength * 4.5) + 1e-12))), 0.75 + strength * 1.85);
         } else { mr = reL[k]; mi = imL[k]; }
         const mag = Math.hypot(mr, mi);
         runningFloor[k] = mag < runningFloor[k] ? (runningFloor[k] * 0.85 + mag * 0.15) : (runningFloor[k] * 0.992 + mag * 0.008);
@@ -223,23 +208,17 @@
       for (let i = 0; i < N; i++) { const w = tbl.hann[i]; outArr[pos + i] += reM[i] * w; normArr[pos + i] += w * w; }
       step++;
       if (step % 45 === 0) {
-        setProgress(true, 8 + (step / totalSteps) * 86, "🔇 عزل الصوت البشري وإضعاف الموسيقى (" + Math.round((step / totalSteps) * 100) + "%)...");
+        setProgress(true, 8 + (step / totalSteps) * 86, "🔇 عزل الصوت البشري (" + Math.round((step / totalSteps) * 100) + "%)...");
         await new Promise((r) => setTimeout(r, 0));
       }
     }
     let peak = 0;
-    for (let i = 0; i < len; i++) {
-      outArr[i] = normArr[i] > 1e-6 ? (outArr[i] / normArr[i]) : leftIn[i];
-      const a = Math.abs(outArr[i]); if (a > peak) peak = a;
-    }
-    if (peak > 0.01) {
-      const gainRec = Math.min(3.0, 0.90 / peak);
-      for (let i = 0; i < len; i++) outArr[i] = Math.max(-0.98, Math.min(0.98, outArr[i] * gainRec));
-    }
+    for (let i = 0; i < len; i++) { outArr[i] = normArr[i] > 1e-6 ? (outArr[i] / normArr[i]) : leftIn[i]; const a = Math.abs(outArr[i]); if (a > peak) peak = a; }
+    if (peak > 0.01) { const g = Math.min(3.0, 0.90 / peak); for (let i = 0; i < len; i++) outArr[i] = Math.max(-0.98, Math.min(0.98, outArr[i] * g)); }
     pushUndo();
     loadNewPcmIntoStudio({ sampleRate: sr, length: len, duration: len / sr, channels: [outArr, new Float32Array(outArr)] }, sourceTitle, false);
-    setProgress(true, 100, "✅ تم عزل الصوت البشري وإضعاف الموسيقى بنجاح ✓");
-    showToast("✅ تم عزل الصوت — اضغط تشغيل وقارن بـ «الأصلي (قبل)» ✓");
+    setProgress(true, 100, "✅ تم عزل الصوت وإضعاف الموسيقى بنجاح ✓");
+    showToast("✅ تم عزل الصوت — شغّل وقارن بـ «الأصلي (قبل)» ✓");
     setTimeout(() => setProgress(false), 1600);
   }
 
@@ -248,7 +227,7 @@
     stopPlayback();
     const strength = customStrength !== null ? customStrength : Math.max(0.2, Math.min(1.0, Number($("stftNoiseStrength")?.value || 70) / 100));
     const sr = pcm.sampleRate, len = pcm.length, numCh = Math.min(2, pcm.channels.length);
-    setProgress(true, 8, "🧹 تحليل بصمة الضوضاء والوشّ وإزالتها طيفياً...");
+    setProgress(true, 8, "🧹 تحليل بصمة الضوضاء وإزالتها طيفياً...");
     await new Promise((r) => setTimeout(r, 20));
     const tbl = FFT_2048, N = tbl.N, hop = N >> 2, bins = (N >> 1) + 1;
     const noiseSpec = capturedNoiseProfile || estimateNoiseProfile(pcm.channels[0], sr);
@@ -273,7 +252,7 @@
         for (let i = 0; i < N; i++) { const w = tbl.hann[i]; out[pos + i] += re[i] * w; norm[pos + i] += w * w; }
         doneWork++;
         if (doneWork % 55 === 0) {
-          setProgress(true, 10 + (doneWork / totalWork) * 86, "🧹 إزالة الضوضاء والوشّ (" + Math.round((doneWork / totalWork) * 100) + "%)...");
+          setProgress(true, 10 + (doneWork / totalWork) * 86, "🧹 إزالة الضوضاء (" + Math.round((doneWork / totalWork) * 100) + "%)...");
           await new Promise((r) => setTimeout(r, 0));
         }
       }
@@ -287,27 +266,314 @@
     setTimeout(() => setProgress(false), 1500);
   }
 
-  // ================= 2. القوالب وحالة المؤثرات (شامل محسّن الصوت + بار خارج المسجد + الأجواء) =================
+  // ضغط واختصار السكتات الطويلة تلقائياً مع Crossfade 15ms (NEW v195!)
+  async function runSmartSilenceCompactor() {
+    if (!pcm) return showToast("حمّل ملفاً أو سجّل صوتك أولاً.");
+    stopPlayback();
+    const minPauseSec = Math.max(0.6, Math.min(3.5, Number($("silenceMinDurSlider")?.value || 1.4)));
+    const keepPauseSec = 0.45;
+    const sr = pcm.sampleRate, ch0 = pcm.channels[0], len = pcm.length;
+    const winN = Math.max(128, Math.floor(sr * 0.025)); // 25ms windows
+    const thresh = 0.014;
+    const silenceRegions = [];
+    let inSil = false, silStart = 0;
+
+    for (let pos = 0; pos < len; pos += winN) {
+      let peak = 0;
+      const end = Math.min(len, pos + winN);
+      for (let i = pos; i < end; i += 4) { const a = Math.abs(ch0[i]); if (a > peak) peak = a; }
+      if (peak < thresh) {
+        if (!inSil) { inSil = true; silStart = pos; }
+      } else {
+        if (inSil) {
+          inSil = false;
+          if ((pos - silStart) / sr >= minPauseSec) {
+            silenceRegions.push([silStart, pos]);
+          }
+        }
+      }
+    }
+    if (inSil && (len - silStart) / sr >= minPauseSec) silenceRegions.push([silStart, len]);
+
+    if (!silenceRegions.length) {
+      return showToast("لا توجد سكتات طويلة أطول من " + minPauseSec.toFixed(1) + "ث في هذا التسجيل ✓");
+    }
+
+    // بناء مقاطع الإبقاء (Keep Segments) مع إبقاء 0.45ث من كل سكتة طويلة
+    const keepSegs = [];
+    const halfKeep = Math.floor((keepPauseSec * sr) / 2);
+    let cursor = 0;
+    let totalRemovedSamples = 0;
+    for (const [s0, s1] of silenceRegions) {
+      const cutStart = s0 + halfKeep;
+      const cutEnd = s1 - halfKeep;
+      if (cutEnd > cutStart + Math.floor(sr * 0.1)) {
+        keepSegs.push([cursor, cutStart]);
+        totalRemovedSamples += (cutEnd - cutStart);
+        cursor = cutEnd;
+      }
+    }
+    if (cursor < len) keepSegs.push([cursor, len]);
+
+    const newLen = keepSegs.reduce((acc, [a, b]) => acc + (b - a), 0);
+    if (newLen < Math.floor(sr * 0.3) || totalRemovedSamples < Math.floor(sr * 0.2)) {
+      return showToast("التسجيل منضبط ولا يحتاج اختصار سكتات ✓");
+    }
+
+    pushUndo();
+    const xfade = Math.floor(sr * 0.015);
+    const outChannels = pcm.channels.map((ch) => {
+      const out = new Float32Array(newLen);
+      let dst = 0;
+      keepSegs.forEach(([a, b], segIdx) => {
+        const segLen = b - a;
+        out.set(ch.subarray(a, b), dst);
+        if (segIdx > 0 && xfade > 4 && dst >= xfade && segLen > xfade) {
+          for (let i = 0; i < xfade; i++) {
+            const p = i / xfade;
+            out[dst + i] = out[dst - xfade + i] * (1 - p) + out[dst + i] * p;
+          }
+        }
+        dst += segLen;
+      });
+      return out;
+    });
+
+    waveCursorSec = 0;
+    loadNewPcmIntoStudio({ sampleRate: sr, length: newLen, duration: newLen / sr, channels: outChannels }, sourceTitle, false);
+    showToast("✂️ تم اختصار " + silenceRegions.length + " سكتة طويلة (وفّرت " + (totalRemovedSamples / sr).toFixed(1) + "ث) بسلاسة ✓");
+  }
+
+  // ================= 2. مولّدات الأجواء الطبيعية الستة (100% أوفلاين + واقعية فائقة) =================
+  function createNatureLayerBuffer(context, key, durationSec = 10.0) {
+    const cacheKey = context.sampleRate + "_" + key + "_" + Math.round(durationSec);
+    if (context === actx && ambLoopCache.has(cacheKey)) return ambLoopCache.get(cacheKey);
+
+    const sr = context.sampleRate;
+    const len = Math.max(sr * 4, Math.ceil(durationSec * sr));
+    const buf = context.createBuffer(2, len, sr);
+
+    // لمولد الرعد نجهز 2-3 نوبات رعد بعيدة ناعمة موزعة طبيعياً
+    const thunderPeaks = [];
+    if (key === "thunder") {
+      const nBursts = Math.max(1, Math.floor(durationSec / 6.5));
+      for (let b = 0; b < nBursts; b++) {
+        const startT = 1.4 + b * (durationSec / nBursts) + Math.random() * 1.6;
+        thunderPeaks.push({ t0: startT, dur: 2.6 + Math.random() * 1.4 });
+      }
+    }
+
+    for (let c = 0; c < 2; c++) {
+      const out = buf.getChannelData(c);
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, lp = 0, lp2 = 0;
+      let crackleEnv = 0;
+
+      for (let i = 0; i < len; i++) {
+        const t = i / sr;
+        const w = Math.random() * 2 - 1;
+
+        if (key === "rain") {
+          // مطر ناعم واقعي (Pink-filtered sheet rain + قطرات عشوائية خفيفة)
+          b0 = 0.996 * b0 + w * 0.032;
+          b1 = 0.985 * b1 + w * 0.036;
+          b2 = 0.950 * b2 + w * 0.044;
+          b3 = 0.860 * b3 + w * 0.025;
+          const drop = Math.random() < 0.00075 ? (Math.random() * 0.35 - 0.175) : 0;
+          const mod = 0.86 + 0.14 * Math.sin(t * 0.55 + c * 1.1);
+          out[i] = ((b0 + b1 + b2 + b3) * 0.36 + drop) * mod;
+        } else if (key === "thunder") {
+          // رعد بعيد عميق ومهيب (Sub-bass filtered rumble bursts)
+          lp = lp * 0.988 + w * 0.012;
+          lp2 = lp2 * 0.975 + lp * 0.025;
+          let env = 0.04;
+          for (const tp of thunderPeaks) {
+            const dt = t - tp.t0;
+            if (dt > 0 && dt < tp.dur) {
+              const p = dt / tp.dur;
+              const rise = Math.min(1, p * 4.5);
+              const decay = Math.pow(1 - p, 1.7);
+              const flutter = 0.65 + 0.35 * Math.sin(dt * 7.5 + c * 0.9);
+              env = Math.max(env, rise * decay * flutter);
+            }
+          }
+          out[i] = lp2 * 13.5 * env;
+        } else if (key === "courtyard") {
+          // سكون ساحة المسجد ليلاً (دفء هواء خفيف جداً وهادئ)
+          lp = lp * 0.993 + w * 0.007;
+          const drift = 0.62 + 0.38 * Math.sin(t * 0.28 + c * 1.3);
+          out[i] = lp * 2.1 * drift;
+        } else if (key === "breeze") {
+          // نسيم الفجر العليل (موجات هواء لطيفة متبدّلة)
+          lp = lp * 0.985 + w * 0.015;
+          lp2 = lp2 * 0.96 + lp * 0.04;
+          const swell = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t * 0.45 + c * 0.7), 1.4);
+          out[i] = (lp * 1.4 + lp2 * 2.2) * swell;
+        } else if (key === "ocean") {
+          // أمواج البحر الهادئة
+          lp = lp * 0.982 + w * 0.018;
+          const waveCycle = Math.pow(0.5 + 0.5 * Math.sin(t * 0.68 + c * 0.35), 2.0);
+          const foam = (w * 0.045) * waveCycle;
+          out[i] = lp * 2.6 * (0.28 + 0.72 * waveCycle) + foam;
+        } else {
+          // دفء المدفأة الليلية (حرارة منخفضة + طقطقة خشب ناعمة جداً)
+          lp = lp * 0.991 + w * 0.009;
+          if (Math.random() < 0.00045) crackleEnv = 0.25 + Math.random() * 0.45;
+          crackleEnv *= 0.965;
+          const crack = crackleEnv > 0.01 ? (w * crackleEnv * 0.55) : 0;
+          out[i] = lp * 2.3 + crack;
+        }
+      }
+
+      // تنعيم بداية ونهاية الحلقة (Loop Crossfade) لمنع أي نقرة عند التكرار
+      const fadeN = Math.min(Math.floor(sr * 0.35), Math.floor(len / 6));
+      for (let i = 0; i < fadeN; i++) {
+        const p = i / fadeN;
+        out[i] *= p;
+        out[len - 1 - i] *= p;
+      }
+    }
+
+    if (context === actx) ambLoopCache.set(cacheKey, buf);
+    return buf;
+  }
+
+  function getActiveAmbientLayers() {
+    const list = [];
+    AMB_KEYS.forEach((k) => {
+      if (ambEnabled[k]) {
+        list.push({ key: k, vol: Math.max(0.01, Number($("ambVol_" + k)?.value || 20) / 100) });
+      }
+    });
+    return list;
+  }
+
+  function applyAutoDuckingCurve(gainParam, srcPcm, startSec, endSec, baseGain, duckAmt, startTimeCtx, rate = 1) {
+    gainParam.setValueAtTime(baseGain, startTimeCtx);
+    if (!srcPcm || duckAmt <= 0.01) return;
+    const ch = srcPcm.channels[0], sr = srcPcm.sampleRate;
+    const stepSec = 0.09; // تحديث سلس كل 90ms
+    const dur = Math.max(0.1, endSec - startSec);
+    let smoothGain = baseGain;
+
+    for (let tRel = 0; tRel <= dur; tRel += stepSec) {
+      const s0 = Math.max(0, Math.floor((startSec + tRel) * sr));
+      const s1 = Math.min(srcPcm.length, s0 + Math.floor(stepSec * sr));
+      let rms = 0, cnt = 0;
+      for (let i = s0; i < s1; i += 8) { rms += ch[i] * ch[i]; cnt++; }
+      rms = Math.sqrt(rms / Math.max(1, cnt));
+      // عندما يتكلم القارئ (rms > 0.02) تنخفض الخلفية بنعومة؛ وعند السكتة ترتفع تدريجياً
+      const voiceFactor = Math.max(0, Math.min(1, (rms - 0.016) / 0.065));
+      const target = baseGain * (1 - voiceFactor * duckAmt);
+      smoothGain = target < smoothGain ? (smoothGain * 0.35 + target * 0.65) : (smoothGain * 0.78 + target * 0.22);
+      const tCtx = startTimeCtx + (tRel / Math.max(0.5, rate));
+      try { gainParam.linearRampToValueAtTime(Math.max(0.0005, smoothGain), tCtx); } catch {}
+    }
+  }
+
+  function stopAmbientSoloPreview() {
+    isAmbientSoloPreview = false;
+    ambientPreviewNodes.forEach((n) => { try { n.stop?.(); n.disconnect?.(); } catch {} });
+    ambientPreviewNodes = [];
+    const btn = $("btnPreviewAmbientOnly");
+    if (btn) { btn.textContent = "🎧 اسمع الأجواء فقط"; btn.classList.remove("danger"); btn.classList.add("emerald"); }
+  }
+
+  async function toggleAmbientSoloPreview() {
+    if (isAmbientSoloPreview) { stopAmbientSoloPreview(); return; }
+    const layers = getActiveAmbientLayers();
+    if (!layers.length && !customAmbBuffer) {
+      return showToast("فعّل طبقة مطر أو أجواء واحدة على الأقل (أو اختر مشهداً جاهزاً) لسماعها.");
+    }
+    stopPlayback();
+    if (actx.state === "suspended") await actx.resume();
+    isAmbientSoloPreview = true;
+    const btn = $("btnPreviewAmbientOnly");
+    if (btn) { btn.textContent = "⏹ إيقاف معاينة الأجواء"; btn.classList.remove("emerald"); btn.classList.add("danger"); }
+
+    layers.forEach((ly) => {
+      const src = actx.createBufferSource();
+      src.buffer = createNatureLayerBuffer(actx, ly.key, ly.key === "thunder" ? 14 : 9);
+      src.loop = true;
+      const g = actx.createGain();
+      g.gain.value = ly.vol;
+      src.connect(g); g.connect(actx.destination);
+      src.start();
+      ambientPreviewNodes.push(src, g);
+      src._ambKey = ly.key; g._ambKey = ly.key;
+    });
+    if (customAmbBuffer) {
+      const cSrc = actx.createBufferSource();
+      cSrc.buffer = customAmbBuffer; cSrc.loop = true;
+      const cG = actx.createGain();
+      cG.gain.value = Number($("customAmbVolSlider")?.value || 22) / 100;
+      cSrc.connect(cG); cG.connect(actx.destination);
+      cSrc.start();
+      ambientPreviewNodes.push(cSrc, cG);
+      cG._ambKey = "__custom";
+    }
+  }
+
+  function updateAmbientGainsLive() {
+    const duckBypass = abBypass;
+    playAmbNodes.forEach((n) => {
+      if (n._ambGainNode && n._ambKey) {
+        if (duckBypass) { n._ambGainNode.gain.value = 0.0001; return; }
+        const v = n._ambKey === "__custom"
+          ? (Number($("customAmbVolSlider")?.value || 22) / 100)
+          : (ambEnabled[n._ambKey] ? (Number($("ambVol_" + n._ambKey)?.value || 20) / 100) : 0.0001);
+        try { n._ambGainNode.gain.cancelScheduledValues(actx.currentTime); n._ambGainNode.gain.setValueAtTime(v, actx.currentTime); } catch {}
+      }
+    });
+    ambientPreviewNodes.forEach((n) => {
+      if (n.gain && n._ambKey) {
+        n.gain.value = n._ambKey === "__custom"
+          ? (Number($("customAmbVolSlider")?.value || 22) / 100)
+          : (ambEnabled[n._ambKey] ? (Number($("ambVol_" + n._ambKey)?.value || 20) / 100) : 0.0001);
+      }
+    });
+  }
+
+  function syncAmbientTilesUI() {
+    AMB_KEYS.forEach((k) => {
+      const tile = document.querySelector('[data-amb-card="' + k + '"]');
+      const btn = document.querySelector('[data-amb-toggle="' + k + '"]');
+      const lbl = $("valAmb_" + k);
+      if (tile) tile.classList.toggle("is-on", Boolean(ambEnabled[k]));
+      if (btn) btn.textContent = ambEnabled[k] ? "مفعّل ✓" : "مغلق";
+      if (lbl) lbl.textContent = ($("ambVol_" + k)?.value || 20) + "%";
+    });
+    if ($("valAutoDuck")) $("valAutoDuck").textContent = ($("fxAutoDuck")?.value || 45) + "%";
+    if ($("valCustomAmbVol")) $("valCustomAmbVol").textContent = ($("customAmbVolSlider")?.value || 22) + "%";
+  }
+
+  // ================= 3. القوالب وحالة المؤثرات + حفظ قوالبي الخاصة =================
+  const USER_PRESETS_KEY = "tilawat_audio_studio_user_presets_v1";
+
   const PRESETS = {
-    flat: { enhancer: 0, warmth: 0, air: 0, maximizer: 0, outsideMosque: 0, ambType: "none", ambVol: 14, noiseGate: 0, highPass: 20, deEsser: 0, gain: 100, comp: 0, speed: 1, pitch: 0, room: "haram", reverbMix: 0, reverbDecay: 2.2, width: 100, eq: [0, 0, 0, 0, 0] },
-    studio_master: { enhancer: 72, warmth: 48, air: 42, maximizer: 58, outsideMosque: 0, ambType: "none", ambVol: 10, noiseGate: 22, highPass: 80, deEsser: 4.5, gain: 118, comp: 38, speed: 1, pitch: 0, room: "studio", reverbMix: 14, reverbDecay: 1.4, width: 112, eq: [1.5, 1, 0, 2, 1.5] },
-    outside_mosque: { enhancer: 38, warmth: 52, air: 0, maximizer: 35, outsideMosque: 78, ambType: "night_courtyard", ambVol: 14, noiseGate: 12, highPass: 75, deEsser: 4, gain: 128, comp: 35, speed: 1, pitch: 0, room: "haram", reverbMix: 18, reverbDecay: 3.8, width: 135, eq: [2, 2.5, -1, -1.5, -3] },
-    haram_makkah: { enhancer: 58, warmth: 42, air: 32, maximizer: 45, outsideMosque: 18, ambType: "none", ambVol: 10, noiseGate: 18, highPass: 75, deEsser: 3.5, gain: 118, comp: 40, speed: 1, pitch: 0, room: "haram", reverbMix: 34, reverbDecay: 3.8, width: 130, eq: [2, 1.5, 0, 2, 1.5] },
-    nabawi_madinah: { enhancer: 54, warmth: 46, air: 28, maximizer: 40, outsideMosque: 14, ambType: "none", ambVol: 10, noiseGate: 18, highPass: 75, deEsser: 3, gain: 116, comp: 36, speed: 1, pitch: 0, room: "nabawi", reverbMix: 28, reverbDecay: 2.9, width: 125, eq: [2, 2, 0.5, 1.5, 1] },
-    warm_studio: { enhancer: 64, warmth: 58, air: 35, maximizer: 42, outsideMosque: 0, ambType: "none", ambVol: 10, noiseGate: 22, highPass: 85, deEsser: 4, gain: 116, comp: 45, speed: 1, pitch: 0, room: "studio", reverbMix: 12, reverbDecay: 1.2, width: 110, eq: [2.5, 2, -0.5, 2.5, 1.5] },
-    broadcast: { enhancer: 82, warmth: 44, air: 52, maximizer: 72, outsideMosque: 0, ambType: "none", ambVol: 10, noiseGate: 28, highPass: 95, deEsser: 5, gain: 124, comp: 55, speed: 1, pitch: 0, room: "studio", reverbMix: 5, reverbDecay: 0.7, width: 100, eq: [2, -1, 1.5, 4, 2] },
-    clean_phone: { enhancer: 62, warmth: 38, air: 24, maximizer: 55, outsideMosque: 0, ambType: "none", ambVol: 10, noiseGate: 40, highPass: 120, deEsser: 5.5, gain: 128, comp: 55, speed: 1, pitch: 0, room: "studio", reverbMix: 8, reverbDecay: 1.0, width: 100, eq: [-1.5, 1.5, 1.5, 3.5, -1.5] }
+    flat: { enhancer: 0, warmth: 0, air: 0, maximizer: 0, doubler: 0, outsideMosque: 0, echoMix: 0, echoTime: 280, noiseGate: 0, highPass: 20, deEsser: 0, gain: 100, comp: 0, speed: 1, pitch: 0, room: "haram", reverbMix: 0, reverbDecay: 2.2, width: 100, eq: [0, 0, 0, 0, 0], amb: {} },
+    studio_master: { enhancer: 74, warmth: 50, air: 44, maximizer: 60, doubler: 14, outsideMosque: 0, echoMix: 0, echoTime: 260, noiseGate: 22, highPass: 80, deEsser: 4.5, gain: 118, comp: 38, speed: 1, pitch: 0, room: "studio", reverbMix: 14, reverbDecay: 1.4, width: 112, eq: [1.5, 1, 0, 2, 1.5] },
+    outside_mosque: { enhancer: 38, warmth: 54, air: 0, maximizer: 36, doubler: 12, outsideMosque: 78, echoMix: 16, echoTime: 360, noiseGate: 12, highPass: 75, deEsser: 4, gain: 128, comp: 35, speed: 1, pitch: 0, room: "haram", reverbMix: 18, reverbDecay: 3.8, width: 135, eq: [2, 2.5, -1, -1.5, -3], amb: { courtyard: 16 } },
+    rainy_tahajjud: { enhancer: 58, warmth: 56, air: 20, maximizer: 44, doubler: 15, outsideMosque: 42, echoMix: 14, echoTime: 320, noiseGate: 16, highPass: 78, deEsser: 4, gain: 122, comp: 36, speed: 1, pitch: 0, room: "nabawi", reverbMix: 26, reverbDecay: 3.2, width: 128, eq: [2, 2, 0, 1.5, 0], amb: { rain: 22, thunder: 16, courtyard: 10 } },
+    haram_makkah: { enhancer: 58, warmth: 42, air: 32, maximizer: 45, doubler: 16, outsideMosque: 18, echoMix: 15, echoTime: 340, noiseGate: 18, highPass: 75, deEsser: 3.5, gain: 118, comp: 40, speed: 1, pitch: 0, room: "haram", reverbMix: 34, reverbDecay: 3.8, width: 130, eq: [2, 1.5, 0, 2, 1.5] },
+    nabawi_madinah: { enhancer: 54, warmth: 46, air: 28, maximizer: 40, doubler: 12, outsideMosque: 14, echoMix: 10, echoTime: 290, noiseGate: 18, highPass: 75, deEsser: 3, gain: 116, comp: 36, speed: 1, pitch: 0, room: "nabawi", reverbMix: 28, reverbDecay: 2.9, width: 125, eq: [2, 2, 0.5, 1.5, 1] },
+    warm_studio: { enhancer: 64, warmth: 58, air: 35, maximizer: 42, doubler: 10, outsideMosque: 0, echoMix: 0, echoTime: 250, noiseGate: 22, highPass: 85, deEsser: 4, gain: 116, comp: 45, speed: 1, pitch: 0, room: "studio", reverbMix: 12, reverbDecay: 1.2, width: 110, eq: [2.5, 2, -0.5, 2.5, 1.5] },
+    broadcast: { enhancer: 82, warmth: 44, air: 52, maximizer: 72, doubler: 0, outsideMosque: 0, echoMix: 0, echoTime: 240, noiseGate: 28, highPass: 95, deEsser: 5, gain: 124, comp: 55, speed: 1, pitch: 0, room: "studio", reverbMix: 5, reverbDecay: 0.7, width: 100, eq: [2, -1, 1.5, 4, 2] },
+    clean_phone: { enhancer: 62, warmth: 38, air: 24, maximizer: 55, doubler: 0, outsideMosque: 0, echoMix: 0, echoTime: 250, noiseGate: 40, highPass: 120, deEsser: 5.5, gain: 128, comp: 55, speed: 1, pitch: 0, room: "studio", reverbMix: 8, reverbDecay: 1.0, width: 100, eq: [-1.5, 1.5, 1.5, 3.5, -1.5] }
   };
 
   function getFxState() {
+    const ambSnap = {};
+    AMB_KEYS.forEach((k) => { if (ambEnabled[k]) ambSnap[k] = Number($("ambVol_" + k)?.value || 20); });
     return {
       enhancer: Number($("fxEnhancer")?.value || 0),
       warmth: Number($("fxWarmth")?.value || 0),
       air: Number($("fxAir")?.value || 0),
       maximizer: Number($("fxMaximizer")?.value || 0),
+      doubler: Number($("fxDoubler")?.value || 0),
       outsideMosque: Number($("fxOutsideMosque")?.value || 0),
-      ambType: $("fxAmbientType")?.value || "none",
-      ambVol: Number($("fxAmbientVol")?.value || 14),
+      echoMix: Number($("fxEchoMix")?.value || 0),
+      echoTime: Number($("fxEchoTime")?.value || 280),
+      autoDuck: Number($("fxAutoDuck")?.value || 45),
       noiseGate: Number($("fxNoiseGate")?.value || 0),
       highPass: Number($("fxHighPass")?.value || 20),
       deEsser: Number($("fxDeEsser")?.value || 0),
@@ -325,7 +591,8 @@
         Number($("eq1000")?.value || 0),
         Number($("eq3500")?.value || 0),
         Number($("eq10000")?.value || 0)
-      ]
+      ],
+      amb: ambSnap
     };
   }
 
@@ -336,9 +603,11 @@
     setV("fxWarmth", p.warmth ?? 0);
     setV("fxAir", p.air ?? 0);
     setV("fxMaximizer", p.maximizer ?? 0);
+    setV("fxDoubler", p.doubler ?? 0);
     setV("fxOutsideMosque", p.outsideMosque ?? 0);
-    setV("fxAmbientType", p.ambType ?? "none");
-    setV("fxAmbientVol", p.ambVol ?? 14);
+    setV("fxEchoMix", p.echoMix ?? 0);
+    setV("fxEchoTime", p.echoTime ?? 280);
+    if (p.autoDuck !== undefined) setV("fxAutoDuck", p.autoDuck);
     setV("fxNoiseGate", p.noiseGate ?? 0);
     setV("fxHighPass", p.highPass ?? 20);
     setV("fxDeEsser", p.deEsser ?? 0);
@@ -351,7 +620,14 @@
     setV("fxReverbDecay", p.reverbDecay ?? 2.2);
     setV("fxWidth", p.width ?? 100);
     ["eq80", "eq250", "eq1000", "eq3500", "eq10000"].forEach((id, i) => setV(id, (p.eq || [0, 0, 0, 0, 0])[i]));
+    if (p.amb && typeof p.amb === "object") {
+      AMB_KEYS.forEach((k) => {
+        if (p.amb[k] > 0) { ambEnabled[k] = true; setV("ambVol_" + k, p.amb[k]); }
+        else ambEnabled[k] = false;
+      });
+    }
     syncFxLabels();
+    syncAmbientTilesUI();
     updateLiveGraphParams();
   }
 
@@ -361,15 +637,18 @@
     $("valWarmth").textContent = fx.warmth + "%";
     $("valAir").textContent = fx.air + "%";
     $("valMaximizer").textContent = fx.maximizer + "%";
+    $("valDoubler").textContent = fx.doubler + "%";
     $("valOutsideMosque").textContent = fx.outsideMosque + "%";
     const stageLbl = fx.outsideMosque === 0 ? "مباشر أمام المايك"
       : (fx.outsideMosque <= 35 ? "داخل صحن المسجد"
       : (fx.outsideMosque <= 70 ? "ساحة المسجد الخارجية" : "من خارج المسجد (أجواء ليلية)"));
     if ($("outsideMosqueStageLbl")) $("outsideMosqueStageLbl").textContent = stageLbl;
-    $("valAmbVol").textContent = fx.ambType === "none" ? "مغلق" : (fx.ambVol + "%");
+    $("valEchoMix").textContent = fx.echoMix + "%";
+    $("valEchoTime").textContent = fx.echoTime + "ms";
     $("valStftVocalStr").textContent = ($("stftVocalStrength")?.value || 80) + "%";
     $("valStftBassCut").textContent = ($("stftBassCut")?.value || 135) + " Hz";
     $("valStftNoiseStr").textContent = ($("stftNoiseStrength")?.value || 70) + "%";
+    if ($("valSilenceMinDur")) $("valSilenceMinDur").textContent = Number($("silenceMinDurSlider")?.value || 1.4).toFixed(1) + "ث";
     $("valNoiseGate").textContent = fx.noiseGate + "%";
     $("valHighPass").textContent = fx.highPass + " Hz";
     $("valDeEsser").textContent = "-" + fx.deEsser + " dB";
@@ -382,8 +661,7 @@
     if ($("valReverbDecaySub")) $("valReverbDecaySub").textContent = fx.reverbDecay.toFixed(1) + "s";
     $("valWidth").textContent = fx.width + "%";
     ["valEq80", "valEq250", "valEq1000", "valEq3500", "valEq10000"].forEach((id, i) => {
-      const v = fx.eq[i];
-      $(id).textContent = (v > 0 ? "+" : "") + v;
+      const v = fx.eq[i]; $(id).textContent = (v > 0 ? "+" : "") + v;
     });
     updateEstimatedExportSizes();
   }
@@ -397,19 +675,54 @@
     const fx = getFxState();
     const effDur = pcm.duration / Math.max(0.5, fx.speed || 1);
     const kbps = Number($("mp3BitrateSelect")?.value || 192);
-    const mp3Mb = ((effDur * kbps * 1000) / 8) / (1024 * 1024);
-    const wavMb = (effDur * pcm.sampleRate * 2 * 2) / (1024 * 1024);
-    if ($("estMp3Size")) $("estMp3Size").textContent = "~" + mp3Mb.toFixed(1) + " MB";
-    if ($("estWavSize")) $("estWavSize").textContent = "~" + wavMb.toFixed(1) + " MB";
+    if ($("estMp3Size")) $("estMp3Size").textContent = "~" + (((effDur * kbps * 1000) / 8) / 1048576).toFixed(1) + " MB";
+    if ($("estWavSize")) $("estWavSize").textContent = "~" + ((effDur * pcm.sampleRate * 4) / 1048576).toFixed(1) + " MB";
   }
 
-  // ================= 3. مولّد صدى القاعات وصدى «خارج المسجد» + مولّد الأجواء الخلفية =================
+  // قوالب المستخدم المحفوظة في localStorage
+  function loadUserPresets() {
+    try { return JSON.parse(localStorage.getItem(USER_PRESETS_KEY) || "[]"); } catch { return []; }
+  }
+  function saveUserPresets(arr) {
+    try { localStorage.setItem(USER_PRESETS_KEY, JSON.stringify(arr.slice(0, 12))); } catch {}
+  }
+  function renderUserPresets() {
+    const row = $("userPresetsRow");
+    if (!row) return;
+    const arr = loadUserPresets();
+    row.classList.toggle("hidden", arr.length === 0);
+    if (!arr.length) return;
+    row.innerHTML = '<span style="font-size:0.74rem;color:var(--muted);font-weight:700;">قوالبي:</span>' +
+      arr.map((p, i) =>
+        '<span class="as-user-preset-pill">' +
+          '<button type="button" data-up-apply="' + i + '">⭐ ' + p.name + '</button>' +
+          '<button type="button" data-up-del="' + i + '" style="color:#fca5a5;">×</button>' +
+        '</span>'
+      ).join("");
+    row.querySelectorAll("[data-up-apply]").forEach((b) => {
+      b.onclick = () => {
+        const p = loadUserPresets()[Number(b.dataset.upApply)];
+        if (!p) return;
+        applyFxToUI(p.fx);
+        if (isPlaying && pcm && !abBypass) startPlayback(waveCursorSec, pcm.duration);
+        showToast("⭐ تم تطبيق قالبك «" + p.name + "» ✓");
+      };
+    });
+    row.querySelectorAll("[data-up-del]").forEach((b) => {
+      b.onclick = () => {
+        const list = loadUserPresets();
+        list.splice(Number(b.dataset.upDel), 1);
+        saveUserPresets(list);
+        renderUserPresets();
+      };
+    });
+  }
+
+  // ================= 4. بناء سلسلة DSP (شامل المحسّن + خارج المسجد + صدى التكرار Echo + الصوت المزدوج Doubler + EQ + Limiter) =================
   function buildImpulseResponse(context, roomType, decaySec) {
     const key = context.sampleRate + "_" + roomType + "_" + decaySec.toFixed(1);
     if (irCache.has(key)) return irCache.get(key);
-    const sr = context.sampleRate;
-    const dur = Math.max(0.4, Math.min(5.5, decaySec));
-    const len = Math.floor(sr * dur);
+    const sr = context.sampleRate, dur = Math.max(0.4, Math.min(5.5, decaySec)), len = Math.floor(sr * dur);
     const buf = context.createBuffer(2, len, sr);
     const isOutside = roomType === "outside_courtyard";
     const preMs = isOutside ? 62 : (roomType === "haram" ? 44 : (roomType === "nabawi" ? 30 : (roomType === "mosque" ? 18 : 8)));
@@ -425,95 +738,46 @@
         lp = lp * (1 - damp) + (Math.random() * 2 - 1) * damp;
         ch[i] = lp * env * (isOutside ? 0.88 : 0.72);
       }
-      const taps = isOutside
-        ? [0.048, 0.095, 0.165, 0.245, 0.34]
-        : (roomType === "haram" ? [0.028, 0.054, 0.089, 0.135] : [0.015, 0.032, 0.058]);
-      taps.forEach((sec, ti) => {
-        const idx = Math.floor(sec * sr) + c * 47;
-        if (idx < len) ch[idx] += (0.30 / (ti + 1));
-      });
+      const taps = isOutside ? [0.048, 0.095, 0.165, 0.245, 0.34] : (roomType === "haram" ? [0.028, 0.054, 0.089, 0.135] : [0.015, 0.032, 0.058]);
+      taps.forEach((sec, ti) => { const idx = Math.floor(sec * sr) + c * 47; if (idx < len) ch[idx] += (0.30 / (ti + 1)); });
     }
     irCache.set(key, buf);
     return buf;
   }
 
-  function createAmbientBedBuffer(context, type, durationSec) {
-    const sr = context.sampleRate;
-    const len = Math.max(sr * 2, Math.ceil(durationSec * sr));
-    const buf = context.createBuffer(2, len, sr);
-    for (let c = 0; c < 2; c++) {
-      const out = buf.getChannelData(c);
-      let b0 = 0, b1 = 0, b2 = 0, last = 0;
-      for (let i = 0; i < len; i++) {
-        const w = Math.random() * 2 - 1;
-        if (type === "soft_rain") {
-          b0 = 0.996 * b0 + w * 0.028;
-          b1 = 0.984 * b1 + w * 0.030;
-          b2 = 0.945 * b2 + w * 0.040;
-          out[i] = (b0 + b1 + b2 + w * 0.02) * 0.30;
-        } else if (type === "fajr_breeze") {
-          last = (last + 0.010 * w) / 1.010;
-          const swell = 0.45 + 0.55 * Math.sin((i / sr) * 0.42 + c * 0.8);
-          out[i] = last * 1.9 * swell;
-        } else {
-          // سكون ساحة المسجد ليلاً (دفء هواء خفيف جداً وهادئ)
-          last = (last + 0.007 * w) / 1.007;
-          const drift = 0.65 + 0.35 * Math.sin((i / sr) * 0.25 + c * 1.1);
-          out[i] = last * 1.55 * drift;
-        }
-      }
-    }
-    return buf;
-  }
-
   function buildTubeSaturationCurve(amount) {
-    const n = 2048;
-    const curve = new Float32Array(n);
-    const k = Math.max(0.01, amount * 2.6);
+    const n = 2048, curve = new Float32Array(n), k = Math.max(0.01, amount * 2.6);
     for (let i = 0; i < n; i++) {
       const x = (i * 2) / n - 1;
-      // Soft asymmetric tube warmth (adds rich 2nd & 3rd harmonics without harsh clipping)
       curve[i] = Math.tanh((x + 0.04 * amount * x * x) * (1 + k)) / Math.tanh(1 + k);
     }
     return curve;
   }
 
-  // ================= 4. سلسلة DSP الاحترافية الشاملة (محسّن الصوت + بار خارج المسجد + EQ + صدى + Limiter) =================
   function buildProcessedInputBuffer(context, srcPcm, startSec, endSec, fx, bypass) {
     const sr = srcPcm.sampleRate;
-    const s0 = Math.max(0, Math.floor(startSec * sr));
-    const s1 = Math.min(srcPcm.length, Math.max(s0 + Math.floor(sr * 0.1), Math.floor(endSec * sr)));
-    const len = s1 - s0;
-    const out = context.createBuffer(2, len, sr);
-    const leftIn = srcPcm.channels[0].subarray(s0, s1);
-    const rightIn = (srcPcm.channels[1] || srcPcm.channels[0]).subarray(s0, s1);
-    const outL = out.getChannelData(0);
-    const outR = out.getChannelData(1);
-
+    const s0 = Math.max(0, Math.floor(startSec * sr)), s1 = Math.min(srcPcm.length, Math.max(s0 + Math.floor(sr * 0.1), Math.floor(endSec * sr)));
+    const len = s1 - s0, out = context.createBuffer(2, len, sr);
+    const leftIn = srcPcm.channels[0].subarray(s0, s1), rightIn = (srcPcm.channels[1] || srcPcm.channels[0]).subarray(s0, s1);
+    const outL = out.getChannelData(0), outR = out.getChannelData(1);
     if (bypass) { outL.set(leftIn); outR.set(rightIn); return out; }
 
     const widthMul = Math.max(0, Math.min(1.6, (fx.width || 100) / 100));
     const gateAmt = Math.max(0, Math.min(1, (fx.noiseGate || 0) / 100));
     const gateThresh = gateAmt > 0 ? (0.004 + gateAmt * 0.042) : 0;
-
     for (let i = 0; i < len; i++) {
-      const mid = (leftIn[i] + rightIn[i]) * 0.5;
-      const side = (leftIn[i] - rightIn[i]) * 0.5;
-      outL[i] = mid + side * widthMul;
-      outR[i] = mid - side * widthMul;
+      const mid = (leftIn[i] + rightIn[i]) * 0.5, side = (leftIn[i] - rightIn[i]) * 0.5;
+      outL[i] = mid + side * widthMul; outR[i] = mid - side * widthMul;
     }
-
     if (gateThresh > 0) {
-      const atk = 1 - Math.exp(-1 / (sr * 0.008));
-      const rel = 1 - Math.exp(-1 / (sr * 0.085));
+      const atk = 1 - Math.exp(-1 / (sr * 0.008)), rel = 1 - Math.exp(-1 / (sr * 0.085));
       let env = 0, gEnv = 1;
       for (let i = 0; i < len; i++) {
         const amp = Math.max(Math.abs(outL[i]), Math.abs(outR[i]));
         env = amp > env ? (env + (amp - env) * 0.25) : (env + (amp - env) * 0.003);
         const tgt = env >= gateThresh ? 1.0 : Math.max(0.03, (env / gateThresh) * 0.4);
         gEnv += (tgt - gEnv) * (tgt > gEnv ? atk : rel);
-        outL[i] *= gEnv;
-        outR[i] *= gEnv;
+        outL[i] *= gEnv; outR[i] *= gEnv;
       }
     }
     return out;
@@ -521,49 +785,48 @@
 
   function buildDspChain(context, destination, fx, bypass) {
     const input = context.createGain();
-    if (bypass) {
-      input.connect(destination);
-      return { input, update: () => {} };
-    }
+    if (bypass) { input.connect(destination); return { input, update: () => {} }; }
 
-    // 1) مرشح الهمهمة (High-Pass)
     const hp = context.createBiquadFilter(); hp.type = "highpass";
-
-    // 2) مرحلة «محسّن الصوت الحقيقي» (Chest Warmth + Mud-Cut 360Hz + Presence 3.2kHz + Air 9.5kHz + Tube Harmonics)
     const chestNode = context.createBiquadFilter(); chestNode.type = "peaking"; chestNode.frequency.value = 165; chestNode.Q.value = 0.85;
     const mudCutNode = context.createBiquadFilter(); mudCutNode.type = "peaking"; mudCutNode.frequency.value = 360; mudCutNode.Q.value = 1.25;
     const presenceNode = context.createBiquadFilter(); presenceNode.type = "peaking"; presenceNode.frequency.value = 3200; presenceNode.Q.value = 1.05;
     const airNode = context.createBiquadFilter(); airNode.type = "highshelf"; airNode.frequency.value = 9500;
     const tubeShaper = context.createWaveShaper(); tubeShaper.oversample = "2x";
 
-    // 3) الإيكولايزر 5 نطاقات + مخفف السين De-Esser
     const eqFreqs = [80, 250, 1000, 3500, 10000];
     const eqTypes = ["lowshelf", "peaking", "peaking", "peaking", "highshelf"];
-    const eqNodes = eqFreqs.map((f, i) => {
-      const n = context.createBiquadFilter();
-      n.type = eqTypes[i]; n.frequency.value = f; n.Q.value = 1.1;
-      return n;
-    });
-    const deEsser = context.createBiquadFilter();
-    deEsser.type = "peaking"; deEsser.frequency.value = 6500; deEsser.Q.value = 2.6;
+    const eqNodes = eqFreqs.map((f, i) => { const n = context.createBiquadFilter(); n.type = eqTypes[i]; n.frequency.value = f; n.Q.value = 1.1; return n; });
+    const deEsser = context.createBiquadFilter(); deEsser.type = "peaking"; deEsser.frequency.value = 6500; deEsser.Q.value = 2.6;
 
-    // 4) الضاغط الذكي + معزّز الجهارة (Compressor + Loudness Maximizer)
     const comp = context.createDynamicsCompressor();
     const makeupGain = context.createGain();
 
-    // 5) مرحلة «بار العزل وبُعد المسجد (خارج المسجد)» — امتصاص الجدران + رنين القبة + صدى الساحة الواسع
+    // Vocal Doubler (فخامة الصوت المزدوج المجسّم: 18ms L / 29ms R + warm filter)
+    const dblDelayL = context.createDelay(0.1); dblDelayL.delayTime.value = 0.017;
+    const dblDelayR = context.createDelay(0.1); dblDelayR.delayTime.value = 0.029;
+    const dblMerger = context.createChannelMerger(2);
+    const dblLp = context.createBiquadFilter(); dblLp.type = "lowpass"; dblLp.frequency.value = 4800;
+    const dblGain = context.createGain();
+
+    // بار العزل وبُعد المسجد (خارج المسجد)
     const outsideLp = context.createBiquadFilter(); outsideLp.type = "lowpass"; outsideLp.Q.value = 0.65;
     const outsideBody = context.createBiquadFilter(); outsideBody.type = "peaking"; outsideBody.frequency.value = 340; outsideBody.Q.value = 0.9;
     const outsideConv = context.createConvolver();
     const outsideWetG = context.createGain();
     let outsideIrBuilt = false;
 
-    // 6) صدى المساجد والقاعات المعتاد
+    // صدى التكرار الخاشع (Warm Echo Delay)
+    const echoDelay = context.createDelay(1.0);
+    const echoLp = context.createBiquadFilter(); echoLp.type = "lowpass"; echoLp.frequency.value = 3200;
+    const echoFeedback = context.createGain();
+    const echoWetG = context.createGain();
+
+    // صدى القاعة (Reverb)
     const dryG = context.createGain();
     const wetG = context.createGain();
     const conv = context.createConvolver();
 
-    // 7) المضخّم النهائي + Brickwall Soft Limiter
     const masterG = context.createGain();
     const limiter = context.createWaveShaper();
     const limCurve = new Float32Array(2048);
@@ -573,94 +836,69 @@
     }
     limiter.curve = limCurve; limiter.oversample = "2x";
 
-    // التوصيل المتسلسل
+    // التوصيل
     input.connect(hp);
-    hp.connect(chestNode);
-    chestNode.connect(mudCutNode);
-    mudCutNode.connect(presenceNode);
-    presenceNode.connect(airNode);
-    airNode.connect(tubeShaper);
-
+    hp.connect(chestNode); chestNode.connect(mudCutNode); mudCutNode.connect(presenceNode); presenceNode.connect(airNode); airNode.connect(tubeShaper);
     let cur = tubeShaper;
     eqNodes.forEach((n) => { cur.connect(n); cur = n; });
-    cur.connect(deEsser);
-    deEsser.connect(comp);
-    comp.connect(makeupGain);
+    cur.connect(deEsser); deEsser.connect(comp); comp.connect(makeupGain);
 
-    // فرع خارج المسجد + الصدى
+    // فرع الصوت المزدوج
+    makeupGain.connect(dblDelayL); dblDelayL.connect(dblMerger, 0, 0);
+    makeupGain.connect(dblDelayR); dblDelayR.connect(dblMerger, 0, 1);
+    dblMerger.connect(dblLp); dblLp.connect(dblGain); dblGain.connect(outsideLp);
+
     makeupGain.connect(outsideLp);
     outsideLp.connect(outsideBody);
 
-    outsideBody.connect(dryG);
-    dryG.connect(masterG);
+    outsideBody.connect(dryG); dryG.connect(masterG);
+    outsideBody.connect(conv); conv.connect(wetG); wetG.connect(masterG);
+    outsideBody.connect(outsideConv); outsideConv.connect(outsideWetG); outsideWetG.connect(masterG);
 
-    outsideBody.connect(conv);
-    conv.connect(wetG);
-    wetG.connect(masterG);
+    // حلقة صدى التكرار الدافئ
+    outsideBody.connect(echoDelay);
+    echoDelay.connect(echoLp);
+    echoLp.connect(echoFeedback);
+    echoFeedback.connect(echoDelay);
+    echoLp.connect(echoWetG);
+    echoWetG.connect(masterG);
 
-    outsideBody.connect(outsideConv);
-    outsideConv.connect(outsideWetG);
-    outsideWetG.connect(masterG);
+    masterG.connect(limiter); limiter.connect(destination);
 
-    masterG.connect(limiter);
-    limiter.connect(destination);
-
-    let lastIrKey = "";
-    let lastTubeAmt = -1;
-
+    let lastIrKey = "", lastTubeAmt = -1;
     const applyParams = (st) => {
-      const enh = (st.enhancer || 0) / 100;
-      const warm = (st.warmth || 0) / 100;
-      const air = (st.air || 0) / 100;
-      const maxm = (st.maximizer || 0) / 100;
-      const outM = (st.outsideMosque || 0) / 100;
-
-      // High-Pass يحمي العمق من الهمهمة تلقائياً عند تفعيل المحسّن
+      const enh = (st.enhancer || 0) / 100, warm = (st.warmth || 0) / 100, air = (st.air || 0) / 100, maxm = (st.maximizer || 0) / 100, outM = (st.outsideMosque || 0) / 100;
       hp.frequency.value = Math.max(st.highPass || 20, (enh > 0.1 || warm > 0.1) ? 68 : 20);
-
-      // محسّن الصوت الحقيقي
       chestNode.gain.value = warm * 7.2 + enh * 2.4;
       mudCutNode.gain.value = -enh * 4.2;
       presenceNode.gain.value = enh * 5.2;
       airNode.gain.value = air * 6.8 + enh * 1.8;
-
-      if (Math.abs(enh - lastTubeAmt) > 0.02) {
-        lastTubeAmt = enh;
-        tubeShaper.curve = buildTubeSaturationCurve(enh * 0.65);
-      }
+      if (Math.abs(enh - lastTubeAmt) > 0.02) { lastTubeAmt = enh; tubeShaper.curve = buildTubeSaturationCurve(enh * 0.65); }
 
       eqNodes.forEach((n, i) => { n.gain.value = (st.eq && st.eq[i]) || 0; });
       deEsser.gain.value = -(st.deEsser || 0);
 
-      // دمج Compressor اليدوي مع معزّز الجهارة (Maximizer)
       const cAmt = Math.min(1, ((st.comp || 0) / 100) + maxm * 0.72);
-      comp.threshold.value = -5 - cAmt * 29;
-      comp.knee.value = 16;
-      comp.ratio.value = 1 + cAmt * 9.5;
-      comp.attack.value = 0.006;
-      comp.release.value = 0.15;
+      comp.threshold.value = -5 - cAmt * 29; comp.knee.value = 16; comp.ratio.value = 1 + cAmt * 9.5; comp.attack.value = 0.006; comp.release.value = 0.15;
       makeupGain.gain.value = 1 + maxm * 1.25 + enh * 0.18;
 
-      // بار العزل وبُعد المسجد (كأنك خارج المسجد)
-      // يخفض الترددات العالية بسلاسة لوغاريتمية من 20kHz إلى ~2.15kHz ويضيف رنين القبة وصدى الساحة الواسع
+      dblGain.gain.value = Math.max(0, Math.min(0.45, (st.doubler || 0) / 100));
+
       outsideLp.frequency.value = outM <= 0.01 ? 20000 : (20000 * Math.pow(2150 / 20000, Math.pow(outM, 0.78)));
       outsideBody.gain.value = outM * 4.4;
-      if (outM > 0.02 && !outsideIrBuilt) {
-        outsideIrBuilt = true;
-        outsideConv.buffer = buildImpulseResponse(context, "outside_courtyard", 4.3);
-      }
+      if (outM > 0.02 && !outsideIrBuilt) { outsideIrBuilt = true; outsideConv.buffer = buildImpulseResponse(context, "outside_courtyard", 4.3); }
       outsideWetG.gain.value = outM * 0.72;
 
+      const eMix = (st.echoMix || 0) / 100;
+      echoDelay.delayTime.value = Math.max(0.1, Math.min(0.8, (st.echoTime || 280) / 1000));
+      echoFeedback.gain.value = Math.min(0.46, eMix * 0.72);
+      echoWetG.gain.value = eMix * 0.65;
+
       const mix = (st.reverbMix || 0) / 100;
-      // عند رفع «خارج المسجد» يتراجع الصوت المباشر القريب لصالح الصدى المحيطي الواسع
       dryG.gain.value = Math.max(0.28, (1 - mix * 0.35) * (1 - outM * 0.56));
       wetG.gain.value = mix;
       const irKey = st.room + "_" + st.reverbDecay.toFixed(1);
-      if (irKey !== lastIrKey && mix > 0) {
-        lastIrKey = irKey;
-        conv.buffer = buildImpulseResponse(context, st.room, st.reverbDecay);
-      }
-
+      if (irKey !== lastIrKey && mix > 0) { lastIrKey = irKey; conv.buffer = buildImpulseResponse(context, st.room, st.reverbDecay); }
       masterG.gain.value = Math.max(0.2, Math.min(3.4, (st.gain || 100) / 100));
     };
 
@@ -672,43 +910,27 @@
     const fx = getFxState();
     if (playGraph && !abBypass) playGraph.update(fx);
     if (playSource && !abBypass) {
-      try {
-        playSource.playbackRate.value = fx.speed;
-        if (playSource.detune) playSource.detune.value = fx.pitch;
-      } catch {}
+      try { playSource.playbackRate.value = fx.speed; if (playSource.detune) playSource.detune.value = fx.pitch; } catch {}
     }
-    if (playAmbientGain) {
-      playAmbientGain.gain.value = (abBypass || fx.ambType === "none") ? 0.0001 : ((fx.ambVol || 0) / 100);
-    }
+    updateAmbientGainsLive();
   }
 
-  // ================= 5. التحليل التقني للملف + الموجة + محلل الطيف الحي =================
+  // ================= 5. الموجة + العلامات + المحلل الطيفي + التشغيل مع الأجواء والـ Auto-Ducking =================
   function computeAudioDiagnostics(obj) {
     if (!obj || !obj.channels.length) return;
-    const ch = obj.channels[0];
-    let sumSq = 0;
-    const step = Math.max(1, Math.floor(ch.length / 80000));
-    let n = 0;
+    const ch = obj.channels[0], step = Math.max(1, Math.floor(ch.length / 80000));
+    let sumSq = 0, n = 0;
     for (let i = 0; i < ch.length; i += step) { sumSq += ch[i] * ch[i]; n++; }
     const rms = Math.sqrt(sumSq / Math.max(1, n));
-    const lufsEst = rms > 1e-5 ? (20 * Math.log10(rms) - 0.7).toFixed(1) : "-∞";
     if ($("diagDur")) $("diagDur").textContent = fmtTime(obj.duration);
     if ($("diagSr")) $("diagSr").textContent = (obj.sampleRate / 1000).toFixed(1) + " kHz";
     if ($("diagCh")) $("diagCh").textContent = obj.channels.length > 1 ? "Stereo" : "Mono";
-    if ($("diagLufs")) $("diagLufs").textContent = lufsEst + " LUFS";
+    if ($("diagLufs")) $("diagLufs").textContent = (rms > 1e-5 ? (20 * Math.log10(rms) - 0.7).toFixed(1) : "-∞") + " LUFS";
   }
 
   function buildPeaks(obj, pRate = 50) {
-    const ch = obj.channels[0];
-    const total = Math.max(1, Math.floor(obj.duration * pRate));
-    const step = Math.max(1, Math.floor(ch.length / total));
-    const peaks = new Float32Array(total);
-    for (let i = 0; i < total; i++) {
-      let m = 0;
-      const base = i * step, lim = Math.min(ch.length, base + step);
-      for (let k = base; k < lim; k += 6) { const v = Math.abs(ch[k] || 0); if (v > m) m = v; }
-      peaks[i] = Math.min(1, m);
-    }
+    const ch = obj.channels[0], total = Math.max(1, Math.floor(obj.duration * pRate)), step = Math.max(1, Math.floor(ch.length / total)), peaks = new Float32Array(total);
+    for (let i = 0; i < total; i++) { let m = 0, base = i * step, lim = Math.min(ch.length, base + step); for (let k = base; k < lim; k += 6) { const v = Math.abs(ch[k] || 0); if (v > m) m = v; } peaks[i] = Math.min(1, m); }
     obj.peaks = peaks; obj.peaksRate = pRate;
   }
 
@@ -722,6 +944,27 @@
     undoStack.push({ pcm: clonePcm(pcm), cursor: waveCursorSec });
     if (undoStack.length > 8) undoStack.shift();
     syncEditorButtons();
+  }
+
+  function renderMarkersStrip() {
+    const strip = $("waveMarkersStrip");
+    if (!strip) return;
+    strip.classList.toggle("hidden", waveMarkers.length === 0);
+    if (!waveMarkers.length) return;
+    strip.innerHTML = '<span style="font-size:0.72rem;color:var(--muted);font-weight:700;">العلامات:</span>' +
+      waveMarkers.map((mk, i) =>
+        '<span class="as-marker-chip" data-mk-jump="' + i + '">🔖 ' + mk.label + ' (' + fmtTime(mk.sec) + ')<button type="button" data-mk-del="' + i + '">×</button></span>'
+      ).join("");
+    strip.querySelectorAll("[data-mk-jump]").forEach((el) => {
+      el.addEventListener("click", (e) => {
+        if (e.target.closest("[data-mk-del]")) return;
+        const m = waveMarkers[Number(el.dataset.mkJump)];
+        if (m && pcm) { waveCursorSec = Math.min(pcm.duration, m.sec); drawWaveform(); if (isPlaying) startPlayback(waveCursorSec, pcm.duration); }
+      });
+    });
+    strip.querySelectorAll("[data-mk-del]").forEach((b) => {
+      b.addEventListener("click", () => { waveMarkers.splice(Number(b.dataset.mkDel), 1); renderMarkersStrip(); drawWaveform(); });
+    });
   }
 
   function syncEditorButtons() {
@@ -740,17 +983,21 @@
     if (resetHistory) {
       originalPcmBackup = clonePcm(pcm);
       capturedNoiseProfile = null;
+      waveMarkers = [];
       if ($("noiseProfileStatus")) $("noiseProfileStatus").textContent = "تلقائي ذكي";
       undoStack.length = 0;
       sourceTitle = titleLabel || "ملف_صوتي";
       if ($("exportFileNameInput")) $("exportFileNameInput").value = sourceTitle;
       waveCursorSec = 0;
       waveZoomWindowSec = Math.max(8, Math.min(180, Math.ceil(pcm.duration * 1.05)));
+    } else {
+      waveMarkers = waveMarkers.filter((m) => m.sec <= pcm.duration);
     }
     selA = 0; selB = 0;
     waveCursorSec = Math.max(0, Math.min(pcm.duration, waveCursorSec));
     $("loadedSourceBadge").textContent = sourceTitle.slice(0, 26);
     computeAudioDiagnostics(pcm);
+    renderMarkersStrip();
     syncEditorButtons();
     drawWaveform();
   }
@@ -763,15 +1010,14 @@
     const H = (cv.height = Math.max(120, Math.floor(cv.clientHeight * dpr)));
     const ctx = cv.getContext("2d");
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = "rgba(255,255,255,0.06)";
-    ctx.fillRect(0, H / 2, W, 1);
+    ctx.fillStyle = "rgba(255,255,255,0.06)"; ctx.fillRect(0, H / 2, W, 1);
 
     const activeViewPcm = (abBypass && originalPcmBackup) ? originalPcmBackup : pcm;
     if (!activeViewPcm) {
       ctx.fillStyle = "rgba(245,241,232,0.5)";
       ctx.font = Math.round(13.5 * dpr) + "px 'IBM Plex Sans Arabic', sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("سجّل بالمايك أو ارفع ملف صوت/فيديو للبدء في التحسين والهندسة الصوتية", W / 2, H / 2 - 4);
+      ctx.fillText("سجّل بالمايك أو ارفع ملف صوت/فيديو للبدء — يمكنك أيضاً سماع المطر والأجواء مباشرة", W / 2, H / 2 - 4);
       $("waveCursorTime").textContent = "00:00.0";
       return;
     }
@@ -797,16 +1043,24 @@
       ctx.fillRect(bx, (H - bh) / 2, bw, bh);
     }
 
+    // رسم العلامات المرجعية الذهبية
+    waveMarkers.forEach((mk) => {
+      const mx = toX(mk.sec);
+      if (mx < -10 || mx > W + 10) return;
+      ctx.strokeStyle = "rgba(224,190,116,0.75)";
+      ctx.lineWidth = 1.5 * dpr;
+      ctx.setLineDash([4 * dpr, 3 * dpr]);
+      ctx.beginPath(); ctx.moveTo(mx, 0); ctx.lineTo(mx, H); ctx.stroke();
+      ctx.setLineDash([]);
+    });
+
     if (selB > selA + 0.04) {
       const drawTag = (sec, ch) => {
-        const tx = toX(sec);
-        if (tx < -16 * dpr || tx > W + 16 * dpr) return;
+        const tx = toX(sec); if (tx < -16 * dpr || tx > W + 16 * dpr) return;
         ctx.fillStyle = "#ef4444"; ctx.fillRect(tx - 1.5 * dpr, 0, 3 * dpr, H);
-        const s = 19 * dpr;
-        ctx.beginPath(); ctx.roundRect?.(tx - s / 2, 6 * dpr, s, s, 5 * dpr); ctx.fill();
+        const s = 19 * dpr; ctx.beginPath(); ctx.roundRect?.(tx - s / 2, 6 * dpr, s, s, 5 * dpr); ctx.fill();
         ctx.fillStyle = "#fff"; ctx.font = "bold " + Math.round(10.5 * dpr) + "px sans-serif";
-        ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText(ch, tx, 6 * dpr + s / 2); ctx.textBaseline = "alphabetic";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ch, tx, 6 * dpr + s / 2); ctx.textBaseline = "alphabetic";
       };
       drawTag(selA, "A"); drawTag(selB, "B");
     }
@@ -823,37 +1077,28 @@
     const H = (cv.height = Math.max(30, Math.floor(cv.clientHeight * dpr)));
     const ctx = cv.getContext("2d");
     ctx.clearRect(0, 0, W, H);
-
     if (clearOnly || !playAnalyser) {
       if ($("meterFillL")) $("meterFillL").style.width = "0%";
       if ($("meterFillR")) $("meterFillR").style.width = "0%";
       return;
     }
-
     const freqData = new Uint8Array(playAnalyser.frequencyBinCount);
     playAnalyser.getByteFrequencyData(freqData);
-    const barCount = 44;
-    const barW = (W / barCount) * 0.72;
-    const gap = W / barCount;
+    const barCount = 44, barW = (W / barCount) * 0.72, gap = W / barCount;
     for (let i = 0; i < barCount; i++) {
-      // Logarithmic frequency sampling so vocal bass/mids/highs look balanced
       const idx = Math.min(freqData.length - 1, Math.floor(Math.pow(i / barCount, 1.55) * (freqData.length * 0.72)));
-      const v = freqData[idx] / 255;
-      const bh = Math.max(2 * dpr, v * H * 0.92);
+      const v = freqData[idx] / 255, bh = Math.max(2 * dpr, v * H * 0.92);
       ctx.fillStyle = v > 0.78 ? "#e0be74" : "#10b981";
       ctx.fillRect(i * gap, H - bh, barW, bh);
     }
-
-    const readPeakPct = (an) => {
+    const readPeak = (an) => {
       if (!an) return 0;
-      const td = new Float32Array(an.fftSize);
-      an.getFloatTimeDomainData(td);
-      let pk = 0;
-      for (let i = 0; i < td.length; i += 4) { const a = Math.abs(td[i]); if (a > pk) pk = a; }
+      const td = new Float32Array(an.fftSize); an.getFloatTimeDomainData(td);
+      let pk = 0; for (let i = 0; i < td.length; i += 4) { const a = Math.abs(td[i]); if (a > pk) pk = a; }
       return Math.min(100, Math.round(Math.pow(pk, 0.72) * 100));
     };
-    if ($("meterFillL")) $("meterFillL").style.width = readPeakPct(playAnalyserL) + "%";
-    if ($("meterFillR")) $("meterFillR").style.width = readPeakPct(playAnalyserR) + "%";
+    if ($("meterFillL")) $("meterFillL").style.width = readPeak(playAnalyserL) + "%";
+    if ($("meterFillR")) $("meterFillR").style.width = readPeak(playAnalyserR) + "%";
   }
 
   let dragging = false, dragMode = "cursor", dragX0 = 0, dragT0 = 0;
@@ -869,8 +1114,7 @@
       if (dA <= 18 && dA <= dB) { dragMode = "a"; dragT0 = selA; }
       else if (dB <= 18) { dragMode = "b"; dragT0 = selB; }
     }
-    dragging = true; dragX0 = e.clientX;
-    waveCv.setPointerCapture?.(e.pointerId);
+    dragging = true; dragX0 = e.clientX; waveCv.setPointerCapture?.(e.pointerId);
   });
   waveCv.addEventListener("pointermove", (e) => {
     if (!dragging || !pcm) return;
@@ -881,8 +1125,7 @@
     drawWaveform();
   });
   const endDrag = (e) => { if (!dragging) return; dragging = false; try { waveCv.releasePointerCapture?.(e.pointerId); } catch {} };
-  waveCv.addEventListener("pointerup", endDrag);
-  waveCv.addEventListener("pointercancel", endDrag);
+  waveCv.addEventListener("pointerup", endDrag); waveCv.addEventListener("pointercancel", endDrag);
 
   function syncPlayIcon() {
     $("btnPlayToggle").innerHTML = isPlaying
@@ -893,8 +1136,9 @@
   function stopPlayback() {
     isPlaying = false;
     if (playSource) { try { playSource.stop(); playSource.disconnect(); } catch {} playSource = null; }
-    if (playAmbientSource) { try { playAmbientSource.stop(); playAmbientSource.disconnect(); } catch {} playAmbientSource = null; }
-    playAmbientGain = null; playGraph = null; playAnalyser = null; playAnalyserL = null; playAnalyserR = null;
+    playAmbNodes.forEach((n) => { try { n.stop?.(); n.disconnect?.(); } catch {} });
+    playAmbNodes = [];
+    playGraph = null; playAnalyser = null; playAnalyserL = null; playAnalyserR = null;
     cancelAnimationFrame(playRaf); playRaf = null;
     const vid = $("loadedVideoPreview");
     if (vid && !vid.paused) { try { vid.pause(); } catch {} }
@@ -903,6 +1147,7 @@
   }
 
   async function startPlayback(startSec, endSec) {
+    stopAmbientSoloPreview();
     const srcPcm = (abBypass && originalPcmBackup) ? originalPcmBackup : pcm;
     if (!srcPcm) return showToast("سجّل صوتاً أو ارفع ملفاً أولاً.");
     stopPlayback();
@@ -913,16 +1158,13 @@
     const fx = getFxState();
     const buf = buildProcessedInputBuffer(actx, srcPcm, safeS, safeE, fx, abBypass);
 
-    // نقطة الإخراج والتحليل الطيفي الحي + Stereo L/R Splitter
     const masterOut = actx.createGain();
     playAnalyser = actx.createAnalyser(); playAnalyser.fftSize = 512; playAnalyser.smoothingTimeConstant = 0.78;
     const splitter = actx.createChannelSplitter(2);
     playAnalyserL = actx.createAnalyser(); playAnalyserL.fftSize = 256;
     playAnalyserR = actx.createAnalyser(); playAnalyserR.fftSize = 256;
-    masterOut.connect(playAnalyser);
-    masterOut.connect(splitter);
-    splitter.connect(playAnalyserL, 0);
-    splitter.connect(playAnalyserR, 1);
+    masterOut.connect(playAnalyser); masterOut.connect(splitter);
+    splitter.connect(playAnalyserL, 0); splitter.connect(playAnalyserR, 1);
     masterOut.connect(actx.destination);
 
     const src = actx.createBufferSource();
@@ -930,21 +1172,37 @@
     const rate = abBypass ? 1 : fx.speed;
     src.playbackRate.value = rate;
     if (src.detune) src.detune.value = abBypass ? 0 : fx.pitch;
-
     playGraph = buildDspChain(actx, masterOut, fx, abBypass);
     src.connect(playGraph.input);
-    src.start();
+    const tNow = actx.currentTime;
+    src.start(tNow);
 
-    // خلفية الأجواء الخاشعة الحية إن كانت مفعّلة
-    if (!abBypass && fx.ambType && fx.ambType !== "none" && fx.ambVol > 0) {
-      const aBuf = createAmbientBedBuffer(actx, fx.ambType, 5.0);
-      const aSrc = actx.createBufferSource();
-      aSrc.buffer = aBuf; aSrc.loop = true;
-      const aG = actx.createGain();
-      aG.gain.value = (fx.ambVol || 14) / 100;
-      aSrc.connect(aG); aG.connect(masterOut);
-      aSrc.start();
-      playAmbientSource = aSrc; playAmbientGain = aG;
+    // تشغيل جميع طبقات المطر والأجواء المفعّلة + الخلفية المخصصة مع الـ Auto-Ducking!
+    if (!abBypass) {
+      const duckAmt = Math.max(0, Math.min(0.88, (fx.autoDuck || 0) / 100));
+      const layers = getActiveAmbientLayers();
+      layers.forEach((ly) => {
+        const aSrc = actx.createBufferSource();
+        aSrc.buffer = createNatureLayerBuffer(actx, ly.key, ly.key === "thunder" ? 14 : 9);
+        aSrc.loop = true;
+        const aG = actx.createGain();
+        applyAutoDuckingCurve(aG.gain, srcPcm, safeS, safeE, ly.vol, duckAmt, tNow, rate);
+        aSrc.connect(aG); aG.connect(masterOut);
+        aSrc.start(tNow);
+        aSrc._ambKey = ly.key; aSrc._ambGainNode = aG;
+        playAmbNodes.push(aSrc, aG);
+      });
+      if (customAmbBuffer) {
+        const cVol = Math.max(0.01, Number($("customAmbVolSlider")?.value || 22) / 100);
+        const cSrc = actx.createBufferSource();
+        cSrc.buffer = customAmbBuffer; cSrc.loop = true;
+        const cG = actx.createGain();
+        applyAutoDuckingCurve(cG.gain, srcPcm, safeS, safeE, cVol, duckAmt, tNow, rate);
+        cSrc.connect(cG); cG.connect(masterOut);
+        cSrc.start(tNow);
+        cSrc._ambKey = "__custom"; cSrc._ambGainNode = cG;
+        playAmbNodes.push(cSrc, cG);
+      }
     }
 
     playSource = src; isPlaying = true;
@@ -958,13 +1216,8 @@
 
     src.onended = () => {
       if (playSource !== src) return;
-      if (loopEnabled && isPlaying) {
-        const loopS = selB > selA + 0.1 ? selA : safeS;
-        const loopE = selB > selA + 0.1 ? selB : safeE;
-        startPlayback(loopS, loopE);
-      } else {
-        stopPlayback();
-      }
+      if (loopEnabled && isPlaying) startPlayback(selB > selA + 0.1 ? selA : safeS, selB > selA + 0.1 ? selB : safeE);
+      else stopPlayback();
     };
 
     const tick = () => {
@@ -974,13 +1227,8 @@
       drawWaveform();
       drawLiveSpectrumAndMeters(false);
       if (cur >= playStopSec - 0.03) {
-        if (loopEnabled) {
-          const loopS = selB > selA + 0.1 ? selA : safeS;
-          const loopE = selB > selA + 0.1 ? selB : safeE;
-          startPlayback(loopS, loopE);
-        } else {
-          stopPlayback();
-        }
+        if (loopEnabled) startPlayback(selB > selA + 0.1 ? selA : safeS, selB > selA + 0.1 ? selB : safeE);
+        else stopPlayback();
         return;
       }
       playRaf = requestAnimationFrame(tick);
@@ -1003,8 +1251,7 @@
   }
 
   function startLiveVuMeter(stream) {
-    const cv = $("recLiveCanvas");
-    if (!cv) return;
+    const cv = $("recLiveCanvas"); if (!cv) return;
     const ctx = cv.getContext("2d");
     recSrcNode = actx.createMediaStreamSource(stream);
     recAnalyser = actx.createAnalyser(); recAnalyser.fftSize = 1024;
@@ -1014,19 +1261,16 @@
       if (!isRecording) return;
       recRaf = requestAnimationFrame(draw);
       const dpr = window.devicePixelRatio || 1;
-      const W = (cv.width = Math.max(240, Math.floor(cv.clientWidth * dpr)));
-      const H = (cv.height = Math.max(46, Math.floor(cv.clientHeight * dpr)));
+      const W = (cv.width = Math.max(240, Math.floor(cv.clientWidth * dpr))), H = (cv.height = Math.max(46, Math.floor(cv.clientHeight * dpr)));
       ctx.clearRect(0, 0, W, H);
       recAnalyser.getFloatTimeDomainData(data);
-      let peak = 0;
-      for (let i = 0; i < data.length; i++) { const a = Math.abs(data[i]); if (a > peak) peak = a; }
+      let peak = 0; for (let i = 0; i < data.length; i++) { const a = Math.abs(data[i]); if (a > peak) peak = a; }
       const db = peak > 0.0001 ? Math.round(20 * Math.log10(peak)) : -99;
       $("recPeakDbTxt").textContent = db > -90 ? (db + " dB" + (db >= -1 ? " ⚠️" : "")) : "-∞ dB";
       if (!isRecPaused) $("recTimerTxt").textContent = fmtTime((performance.now() - recStartWall - recPausedAccumMs) / 1000);
-      const meterW = Math.min(W, peak * W * 1.15);
       const grad = ctx.createLinearGradient(0, 0, W, 0);
       grad.addColorStop(0, "rgba(16,185,129,0.28)"); grad.addColorStop(0.75, "rgba(224,190,116,0.34)"); grad.addColorStop(1, "rgba(239,68,68,0.45)");
-      ctx.fillStyle = grad; ctx.fillRect(0, 0, meterW, H);
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, Math.min(W, peak * W * 1.15), H);
       ctx.strokeStyle = isRecPaused ? "#e0be74" : "#34d399"; ctx.lineWidth = 1.8 * dpr; ctx.beginPath();
       const step = Math.max(1, Math.floor(data.length / 180));
       let x = 0, dx = W / (data.length / step);
@@ -1044,14 +1288,11 @@
 
   async function startMicRecording() {
     if (isRecording) return;
-    stopPlayback();
+    stopPlayback(); stopAmbientSoloPreview();
     try {
       if (actx.state === "suspended") await actx.resume();
-      const devId = $("micDeviceSelect")?.value || "";
-      const ns = Boolean($("optMicNoiseSuppress")?.checked);
-      recStream = await navigator.mediaDevices.getUserMedia({
-        audio: { deviceId: devId ? { exact: devId } : undefined, noiseSuppression: ns, echoCancellation: ns, autoGainControl: false }
-      });
+      const devId = $("micDeviceSelect")?.value || "", ns = Boolean($("optMicNoiseSuppress")?.checked);
+      recStream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: devId ? { exact: devId } : undefined, noiseSuppression: ns, echoCancellation: ns, autoGainControl: false } });
       populateMicDevices();
       if ($("optRecCountdown")?.checked) {
         const ov = $("recCountdownOverlay"); ov.classList.remove("hidden");
@@ -1072,12 +1313,11 @@
         if (blob.size < 400) return showToast("التسجيل فارغ أو قصير جداً.");
         try {
           const dec = await actx.decodeAudioData(await blob.arrayBuffer());
-          const chs = [];
-          for (let c = 0; c < dec.numberOfChannels; c++) chs.push(new Float32Array(dec.getChannelData(c)));
+          const chs = []; for (let c = 0; c < dec.numberOfChannels; c++) chs.push(new Float32Array(dec.getChannelData(c)));
           detachLoadedVideo();
           loadNewPcmIntoStudio({ sampleRate: dec.sampleRate, length: dec.length, duration: dec.duration, channels: chs }, "تسجيل_" + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }).replace(":", ""), true);
           switchStudioTab("master");
-          showToast("🎙️ تسجيلك جاهز! جرّب «✨ صوت فل الفل» أو «🕌 بار خارج المسجد» الآن ✓");
+          showToast("🎙️ تسجيلك جاهز! جرّب «✨ صوت فل الفل» أو أضف المطر من تبويب «🌧️ المطر والأجواء» ✓");
         } catch { showToast("تعذر فك تشفير التسجيل."); }
       };
       mediaRecorder.start(250);
@@ -1099,31 +1339,24 @@
 
   async function importMediaFile(file) {
     if (!file) return;
-    stopPlayback();
+    stopPlayback(); stopAmbientSoloPreview();
     setProgress(true, 35, "⏳ جاري فك تشفير الملف واستخراج الموجة الصوتية...");
     try {
       if (actx.state === "suspended") await actx.resume();
       const dec = await actx.decodeAudioData(await file.arrayBuffer());
-      const chs = [];
-      for (let c = 0; c < dec.numberOfChannels; c++) chs.push(new Float32Array(dec.getChannelData(c)));
+      const chs = []; for (let c = 0; c < dec.numberOfChannels; c++) chs.push(new Float32Array(dec.getChannelData(c)));
       if (file.type.startsWith("video/")) {
-        detachLoadedVideo();
-        loadedVideoFile = file;
-        loadedVideoUrl = URL.createObjectURL(file);
+        detachLoadedVideo(); loadedVideoFile = file; loadedVideoUrl = URL.createObjectURL(file);
         $("loadedVideoPreview").src = loadedVideoUrl; $("loadedVideoPreview").load();
         $("loadedVideoTitle").textContent = file.name;
-        $("loadedVideoBar").classList.remove("hidden");
-        $("btnExportMergedVideo").classList.remove("hidden");
+        $("loadedVideoBar").classList.remove("hidden"); $("btnExportMergedVideo").classList.remove("hidden");
       } else detachLoadedVideo();
       const cleanName = file.name.replace(/\.[^.]+$/, "");
       loadNewPcmIntoStudio({ sampleRate: dec.sampleRate, length: dec.length, duration: dec.duration, channels: chs }, cleanName, true);
       setProgress(false);
       switchStudioTab("master");
-      showToast("✅ تم تحميل «" + cleanName + "» (" + fmtTime(dec.duration) + ") — جرّب المحسّن وبار خارج المسجد الآن ✓");
-    } catch {
-      setProgress(false);
-      showToast("تعذر قراءة هذا الملف — جرّب MP3 أو WAV أو MP4.");
-    }
+      showToast("✅ تم تحميل «" + cleanName + "» (" + fmtTime(dec.duration) + ") ✓");
+    } catch { setProgress(false); showToast("تعذر قراءة هذا الملف — جرّب MP3 أو WAV أو MP4."); }
   }
 
   function removePcmRange(sSec, eSec) {
@@ -1140,10 +1373,7 @@
       if (s0 > 0) out.set(ch.subarray(0, s0), 0);
       if (s1 < ch.length) out.set(ch.subarray(s1), s0);
       if (xfade > 4 && s0 >= xfade && s1 + xfade <= ch.length) {
-        for (let i = 0; i < xfade; i++) {
-          const p = i / xfade;
-          out[s0 - Math.floor(xfade / 2) + Math.floor(i / 2)] = ch[s0 - xfade + i] * (1 - p) + ch[s1 + i] * p;
-        }
+        for (let i = 0; i < xfade; i++) { const p = i / xfade; out[s0 - Math.floor(xfade / 2) + Math.floor(i / 2)] = ch[s0 - xfade + i] * (1 - p) + ch[s1 + i] * p; }
       }
       return out;
     });
@@ -1164,36 +1394,48 @@
     showToast("🎯 تم الإبقاء على المحدد فقط (" + fmtTime(newLen / sr) + ") ✓");
   }
 
-  // ================= 7. المعالجة الأوفلاين + مشفّر MP3 الحقيقي (lamejs) + WAV + دمج الفيديو =================
+  // ================= 7. المعالجة الأوفلاين (مع جميع طبقات المطر والأجواء والـ Auto-Ducking!) + MP3 + WAV + Video =================
   async function renderFullMasteredAudioBuffer() {
     if (!pcm) throw new Error("NO_AUDIO");
     const fx = getFxState();
     const sr = pcm.sampleRate;
     const preBuf = buildProcessedInputBuffer(actx, pcm, 0, pcm.duration, fx, false);
     const rate = Math.max(0.5, Math.min(2, fx.speed || 1));
-    const hasReverbTail = fx.reverbMix > 0 || fx.outsideMosque > 5;
-    const tailSec = hasReverbTail ? Math.min(2.8, Math.max(fx.reverbDecay * 0.55, fx.outsideMosque > 5 ? 1.8 : 0.4)) : 0.05;
+    const hasTail = fx.reverbMix > 0 || fx.outsideMosque > 5 || fx.echoMix > 5;
+    const tailSec = hasTail ? Math.min(3.0, Math.max(fx.reverbDecay * 0.55, fx.outsideMosque > 5 ? 1.8 : 0.6)) : 0.05;
     const totalDur = (pcm.duration / rate) + tailSec;
     const outFrames = Math.max(sr, Math.ceil(totalDur * sr));
 
     const offCtx = new OfflineAudioContext(2, outFrames, sr);
     const src = offCtx.createBufferSource();
-    src.buffer = preBuf;
-    src.playbackRate.value = rate;
+    src.buffer = preBuf; src.playbackRate.value = rate;
     if (src.detune) src.detune.value = fx.pitch || 0;
     const dsp = buildDspChain(offCtx, offCtx.destination, fx, false);
     src.connect(dsp.input);
     src.start(0);
 
-    // دمج صوت الأجواء الخاشعة في التصدير النهائي إن كان مفعّلاً
-    if (fx.ambType && fx.ambType !== "none" && fx.ambVol > 0) {
-      const aBuf = createAmbientBedBuffer(offCtx, fx.ambType, totalDur + 0.3);
+    // دمج كل طبقات المطر والأجواء + الخلفية المخصصة مع الخفض الذكي Auto-Ducking وتلاشي نهاية ناعم!
+    const duckAmt = Math.max(0, Math.min(0.88, (fx.autoDuck || 0) / 100));
+    const layers = getActiveAmbientLayers();
+    layers.forEach((ly) => {
+      const aBuf = createNatureLayerBuffer(offCtx, ly.key, Math.min(totalDur + 0.5, ly.key === "thunder" ? 18 : 10));
       const aSrc = offCtx.createBufferSource();
-      aSrc.buffer = aBuf;
+      aSrc.buffer = aBuf; aSrc.loop = true;
       const aG = offCtx.createGain();
-      aG.gain.value = fx.ambVol / 100;
+      applyAutoDuckingCurve(aG.gain, pcm, 0, pcm.duration, ly.vol, duckAmt, 0, rate);
+      try { aG.gain.linearRampToValueAtTime(0.0001, totalDur); } catch {}
       aSrc.connect(aG); aG.connect(offCtx.destination);
-      aSrc.start(0);
+      aSrc.start(0); aSrc.stop(totalDur);
+    });
+    if (customAmbBuffer) {
+      const cVol = Math.max(0.01, Number($("customAmbVolSlider")?.value || 22) / 100);
+      const cSrc = offCtx.createBufferSource();
+      cSrc.buffer = customAmbBuffer; cSrc.loop = true;
+      const cG = offCtx.createGain();
+      applyAutoDuckingCurve(cG.gain, pcm, 0, pcm.duration, cVol, duckAmt, 0, rate);
+      try { cG.gain.linearRampToValueAtTime(0.0001, totalDur); } catch {}
+      cSrc.connect(cG); cG.connect(offCtx.destination);
+      cSrc.start(0); cSrc.stop(totalDur);
     }
 
     return await offCtx.startRendering();
@@ -1216,26 +1458,16 @@
             try {
               const c = await caches.open("tilawat-mushaf-fonts-v1");
               let hit = await c.match(u);
-              if (!hit) {
-                const fr = await fetch(u, { mode: "cors" });
-                if (fr.ok) { c.put(u, fr.clone()); hit = fr; }
-              }
+              if (!hit) { const fr = await fetch(u, { mode: "cors" }); if (fr.ok) { c.put(u, fr.clone()); hit = fr; } }
               if (hit) jsText = await hit.text();
             } catch {}
           }
           if (jsText && jsText.length > 20000) {
-            const sc = document.createElement("script");
-            sc.textContent = jsText;
-            document.head.appendChild(sc);
-            if (window.lamejs && typeof window.lamejs.Mp3Encoder === "function") return resolve(true);
+            const sc = document.createElement("script"); sc.textContent = jsText; document.head.appendChild(sc);
+            if (window.lamejs?.Mp3Encoder) return resolve(true);
           }
-          await new Promise((res, rej) => {
-            const sc = document.createElement("script");
-            sc.src = u; sc.async = true;
-            sc.onload = () => res(); sc.onerror = () => rej();
-            document.head.appendChild(sc);
-          });
-          if (window.lamejs && typeof window.lamejs.Mp3Encoder === "function") return resolve(true);
+          await new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = u; sc.async = true; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+          if (window.lamejs?.Mp3Encoder) return resolve(true);
         } catch {}
       }
       resolve(false);
@@ -1246,40 +1478,22 @@
   async function encodeAudioBufferToMp3Blob(audioBuf, kbps = 192, onProgress = null) {
     const ok = await ensureLameJsLoaded();
     if (!ok || !window.lamejs?.Mp3Encoder) throw new Error("MP3_LIB_UNAVAILABLE");
-
-    const numCh = Math.min(2, audioBuf.numberOfChannels);
-    const sr = audioBuf.sampleRate;
-    const len = audioBuf.length;
-    const fL = audioBuf.getChannelData(0);
-    const fR = numCh > 1 ? audioBuf.getChannelData(1) : fL;
-
-    const enc = new window.lamejs.Mp3Encoder(numCh, sr, kbps);
-    const mp3Data = [];
-    const blockSize = 1152;
-    const i16L = new Int16Array(blockSize);
-    const i16R = new Int16Array(blockSize);
-
-    let chunkCounter = 0;
+    const numCh = Math.min(2, audioBuf.numberOfChannels), sr = audioBuf.sampleRate, len = audioBuf.length;
+    const fL = audioBuf.getChannelData(0), fR = numCh > 1 ? audioBuf.getChannelData(1) : fL;
+    const enc = new window.lamejs.Mp3Encoder(numCh, sr, kbps), mp3Data = [], blockSize = 1152;
+    const i16L = new Int16Array(blockSize), i16R = new Int16Array(blockSize);
+    let cc = 0;
     for (let off = 0; off < len; off += blockSize) {
       const n = Math.min(blockSize, len - off);
       for (let i = 0; i < n; i++) {
         let sL = fL[off + i]; if (sL > 1) sL = 1; else if (sL < -1) sL = -1;
         i16L[i] = sL < 0 ? sL * 0x8000 : sL * 0x7FFF;
-        if (numCh > 1) {
-          let sR = fR[off + i]; if (sR > 1) sR = 1; else if (sR < -1) sR = -1;
-          i16R[i] = sR < 0 ? sR * 0x8000 : sR * 0x7FFF;
-        }
+        if (numCh > 1) { let sR = fR[off + i]; if (sR > 1) sR = 1; else if (sR < -1) sR = -1; i16R[i] = sR < 0 ? sR * 0x8000 : sR * 0x7FFF; }
       }
-      const subL = n === blockSize ? i16L : i16L.subarray(0, n);
-      const subR = n === blockSize ? i16R : i16R.subarray(0, n);
-      const mp3buf = numCh > 1 ? enc.encodeBuffer(subL, subR) : enc.encodeBuffer(subL);
+      const mp3buf = numCh > 1 ? enc.encodeBuffer(n === blockSize ? i16L : i16L.subarray(0, n), n === blockSize ? i16R : i16R.subarray(0, n)) : enc.encodeBuffer(n === blockSize ? i16L : i16L.subarray(0, n));
       if (mp3buf && mp3buf.length > 0) mp3Data.push(mp3buf);
-
-      chunkCounter++;
-      if (chunkCounter % 45 === 0) {
-        if (typeof onProgress === "function") onProgress(off / len);
-        await new Promise((r) => setTimeout(r, 0));
-      }
+      cc++;
+      if (cc % 45 === 0) { if (onProgress) onProgress(off / len); await new Promise((r) => setTimeout(r, 0)); }
     }
     const endBuf = enc.flush();
     if (endBuf && endBuf.length > 0) mp3Data.push(endBuf);
@@ -1287,8 +1501,7 @@
   }
 
   function encodeAudioBufferToWav(audioBuf) {
-    const numCh = Math.min(2, audioBuf.numberOfChannels), sr = audioBuf.sampleRate, len = audioBuf.length;
-    const chData = [];
+    const numCh = Math.min(2, audioBuf.numberOfChannels), sr = audioBuf.sampleRate, len = audioBuf.length, chData = [];
     for (let c = 0; c < numCh; c++) chData.push(audioBuf.getChannelData(c));
     const dataSize = len * numCh * 2, ab = new ArrayBuffer(44 + dataSize), dv = new DataView(ab);
     const wr = (off, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(off + i, s.charCodeAt(i)); };
@@ -1299,10 +1512,7 @@
     wr(36, "data"); dv.setUint32(40, dataSize, true);
     let pos = 44;
     for (let i = 0; i < len; i++) {
-      for (let c = 0; c < numCh; c++) {
-        let s = chData[c][i] || 0; if (s > 1) s = 1; else if (s < -1) s = -1;
-        dv.setInt16(pos, s < 0 ? s * 0x8000 : s * 0x7FFF, true); pos += 2;
-      }
+      for (let c = 0; c < numCh; c++) { let s = chData[c][i] || 0; if (s > 1) s = 1; else if (s < -1) s = -1; dv.setInt16(pos, s < 0 ? s * 0x8000 : s * 0x7FFF, true); pos += 2; }
     }
     return new Blob([ab], { type: "audio/wav" });
   }
@@ -1313,17 +1523,15 @@
   }
 
   function triggerDownloadBlob(blob, filename) {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = filename;
-    document.body.appendChild(a); a.click(); a.remove();
+    const url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
 
   async function exportMergedVideoWithEnhancedAudio() {
     if (!pcm || !loadedVideoFile || !loadedVideoUrl) return showToast("ارفع فيديو أولاً.");
-    stopPlayback();
-    setProgress(true, 15, "🎛️ تجهيز الصوت المحسّن للدمج مع الفيديو...");
+    stopPlayback(); stopAmbientSoloPreview();
+    setProgress(true, 15, "🎛️ تجهيز الصوت المحسّن والأجواء للدمج مع الفيديو...");
     try {
       const masteredBuf = await renderFullMasteredAudioBuffer();
       setProgress(true, 35, "🎥 جاري دمج الصوت الجديد مع الفيديو...");
@@ -1331,24 +1539,19 @@
       const vid = document.createElement("video");
       vid.src = loadedVideoUrl; vid.muted = true; vid.playsInline = true;
       await new Promise((res, rej) => { vid.onloadedmetadata = res; vid.onerror = rej; setTimeout(res, 5000); });
-      const vw = Math.min(1280, vid.videoWidth || 720);
-      const vh = Math.round(((vid.videoHeight || 1280) / (vid.videoWidth || 720)) * vw);
+      const vw = Math.min(1280, vid.videoWidth || 720), vh = Math.round(((vid.videoHeight || 1280) / (vid.videoWidth || 720)) * vw);
       const cv = document.createElement("canvas");
       cv.width = vw % 2 === 0 ? vw : vw - 1; cv.height = vh % 2 === 0 ? vh : vh - 1;
       const ctx = cv.getContext("2d");
-
-      const dest = actx.createMediaStreamDestination();
-      const aSrc = actx.createBufferSource(); aSrc.buffer = masteredBuf; aSrc.connect(dest);
+      const dest = actx.createMediaStreamDestination(), aSrc = actx.createBufferSource();
+      aSrc.buffer = masteredBuf; aSrc.connect(dest);
       const stream = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
       const mime = ["video/mp4;codecs=avc1,mp4a.40.2", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find((t) => MediaRecorder.isTypeSupported(t)) || "video/webm";
       const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 5_000_000 });
-      const chunks = [];
-      rec.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
-
+      const chunks = []; rec.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
       const targetDur = Math.min(vid.duration || masteredBuf.duration, masteredBuf.duration);
       vid.currentTime = 0; vid.playbackRate = getFxState().speed || 1;
       await vid.play(); aSrc.start(); rec.start(500);
-
       const t0 = performance.now();
       await new Promise((resolve) => {
         let done = false;
@@ -1360,22 +1563,15 @@
           if (el >= targetDur || vid.ended) { done = true; try { vid.pause(); aSrc.stop(); rec.stop(); } catch {} return; }
           requestAnimationFrame(step);
         };
-        rec.onstop = resolve;
-        requestAnimationFrame(step);
+        rec.onstop = resolve; requestAnimationFrame(step);
       });
-
-      const ext = mime.includes("mp4") ? "mp4" : "webm";
-      triggerDownloadBlob(new Blob(chunks, { type: mime }), getExportBaseName() + "_enhanced." + ext);
+      triggerDownloadBlob(new Blob(chunks, { type: mime }), getExportBaseName() + "_enhanced." + (mime.includes("mp4") ? "mp4" : "webm"));
       setProgress(true, 100, "✅ تم تنزيل الفيديو بالصوت المحسّن ✓");
       showToast("🎥 تم تنزيل الفيديو بالصوت المحسّن بنجاح ✓");
       setTimeout(() => setProgress(false), 1800);
-    } catch {
-      setProgress(false);
-      showToast("تعذر دمج الفيديو — يمكنك تنزيل الصوت MP3 أو WAV.");
-    }
+    } catch { setProgress(false); showToast("تعذر دمج الفيديو — يمكنك تنزيل الصوت MP3 أو WAV."); }
   }
 
-  // IndexedDB
   const DB_NAME = "tilawat-audio-studio-db-v1";
   function openStudioDb() {
     return new Promise((resolve, reject) => {
@@ -1384,37 +1580,33 @@
         if (!req.result.objectStoreNames.contains("takes")) req.result.createObjectStore("takes", { keyPath: "id" });
         if (!req.result.objectStoreNames.contains("handoff")) req.result.createObjectStore("handoff");
       };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
+      req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error);
     });
   }
 
   async function sendCurrentToReels() {
     if (!pcm) return showToast("سجّل صوتاً أو ارفع ملفاً أولاً.");
-    setProgress(true, 35, "🎬 جاري تجهيز الصوت المحسّن لإرساله لصانع الريلز الحر...");
+    stopAmbientSoloPreview();
+    setProgress(true, 35, "🎬 جاري تجهيز الصوت المحسّن (مع المطر والمؤثرات) لصانع الريلز...");
     try {
       const rendered = await renderFullMasteredAudioBuffer();
       const wav = encodeAudioBufferToWav(rendered);
       const db = await openStudioDb();
-      await new Promise((resolve, reject) => {
+      await new Promise((res, rej) => {
         const tx = db.transaction("handoff", "readwrite");
         tx.objectStore("handoff").put({ blob: wav, name: getExportBaseName() + "_mastered.wav", ts: Date.now() }, "latest_reels_audio");
-        tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
+        tx.oncomplete = res; tx.onerror = () => rej(tx.error);
       });
       setProgress(true, 100, "✅ جاري فتح صانع الريلز...");
       window.location.href = "reels-pro-studio.html?fromAudioStudio=1";
-    } catch {
-      setProgress(false);
-      showToast("تعذر الإرسال — يمكنك تنزيل الصوت MP3 أو WAV ورفعه يدوياً.");
-    }
+    } catch { setProgress(false); showToast("تعذر الإرسال — يمكنك التنزيل MP3 أو WAV."); }
   }
 
   async function renderSavedTakesList() {
     try {
       const db = await openStudioDb();
       const items = await new Promise((resolve) => {
-        const tx = db.transaction("takes", "readonly");
-        const req = tx.objectStore("takes").getAll();
+        const tx = db.transaction("takes", "readonly"), req = tx.objectStore("takes").getAll();
         req.onsuccess = () => resolve((req.result || []).sort((a, b) => (b.ts || 0) - (a.ts || 0)));
         req.onerror = () => resolve([]);
       });
@@ -1435,24 +1627,13 @@
           '</div>' +
         '</div>'
       ).join("");
-      box.querySelectorAll("[data-load-take]").forEach((b) => {
-        b.onclick = () => { const it = items.find((x) => x.id === b.dataset.loadTake); if (it?.blob) importMediaFile(new File([it.blob], it.name + ".wav", { type: "audio/wav" })); };
-      });
-      box.querySelectorAll("[data-dl-take]").forEach((b) => {
-        b.onclick = () => { const it = items.find((x) => x.id === b.dataset.dlTake); if (it?.blob) triggerDownloadBlob(it.blob, it.name + ".wav"); };
-      });
-      box.querySelectorAll("[data-del-take]").forEach((b) => {
-        b.onclick = async () => {
-          const db2 = await openStudioDb();
-          const tx = db2.transaction("takes", "readwrite");
-          tx.objectStore("takes").delete(b.dataset.delTake);
-          tx.oncomplete = () => { renderSavedTakesList(); showToast("تم حذف التسجيل."); };
-        };
-      });
+      box.querySelectorAll("[data-load-take]").forEach((b) => { b.onclick = () => { const it = items.find((x) => x.id === b.dataset.loadTake); if (it?.blob) importMediaFile(new File([it.blob], it.name + ".wav", { type: "audio/wav" })); }; });
+      box.querySelectorAll("[data-dl-take]").forEach((b) => { b.onclick = () => { const it = items.find((x) => x.id === b.dataset.dlTake); if (it?.blob) triggerDownloadBlob(it.blob, it.name + ".wav"); }; });
+      box.querySelectorAll("[data-del-take]").forEach((b) => { b.onclick = async () => { const db2 = await openStudioDb(), tx = db2.transaction("takes", "readwrite"); tx.objectStore("takes").delete(b.dataset.delTake); tx.oncomplete = () => { renderSavedTakesList(); showToast("تم حذف التسجيل."); }; }; });
     } catch {}
   }
 
-  // ================= 8. التبويبات والأحداث واختصارات لوحة المفاتيح =================
+  // ================= 8. ربط كل الأزرار والأحداث =================
   function switchStudioTab(tabName) {
     document.querySelectorAll("#studioTabsBar [data-st-tab]").forEach((b) => b.classList.toggle("active", b.dataset.stTab === tabName));
     document.querySelectorAll(".as-pane").forEach((p) => p.classList.toggle("active", p.id === "pane-" + tabName));
@@ -1468,14 +1649,8 @@
   $("btnStartRec").addEventListener("click", startMicRecording);
   $("btnPauseRec").addEventListener("click", () => {
     if (!mediaRecorder || !isRecording) return;
-    if (!isRecPaused && mediaRecorder.state === "recording") {
-      mediaRecorder.pause(); isRecPaused = true; recPauseWall = performance.now();
-      $("btnPauseRec").textContent = "▶ استكمال"; $("recStateBadge").textContent = "⏸ متوقف";
-    } else if (isRecPaused && mediaRecorder.state === "paused") {
-      recPausedAccumMs += (performance.now() - recPauseWall);
-      mediaRecorder.resume(); isRecPaused = false;
-      $("btnPauseRec").textContent = "⏸ إيقاف مؤقت"; $("recStateBadge").textContent = "🔴 جاري التسجيل...";
-    }
+    if (!isRecPaused && mediaRecorder.state === "recording") { mediaRecorder.pause(); isRecPaused = true; recPauseWall = performance.now(); $("btnPauseRec").textContent = "▶ استكمال"; $("recStateBadge").textContent = "⏸ متوقف"; }
+    else if (isRecPaused && mediaRecorder.state === "paused") { recPausedAccumMs += (performance.now() - recPauseWall); mediaRecorder.resume(); isRecPaused = false; $("btnPauseRec").textContent = "⏸ إيقاف مؤقت"; $("recStateBadge").textContent = "🔴 جاري التسجيل..."; }
   });
   $("btnStopRec").addEventListener("click", () => { if (mediaRecorder && isRecording) try { mediaRecorder.stop(); } catch {} });
 
@@ -1495,14 +1670,14 @@
   $("btnSeekStart").addEventListener("click", () => { if (!pcm) return; stopPlayback(); waveCursorSec = 0; drawWaveform(); });
   $("btnSeekBack5").addEventListener("click", () => { if (!pcm) return; waveCursorSec = Math.max(0, waveCursorSec - 5); drawWaveform(); if (isPlaying) startPlayback(waveCursorSec, pcm.duration); });
   $("btnSeekFwd5").addEventListener("click", () => { if (!pcm) return; waveCursorSec = Math.min(pcm.duration, waveCursorSec + 5); drawWaveform(); if (isPlaying) startPlayback(waveCursorSec, pcm.duration); });
-  $("btnPlaySelection").addEventListener("click", () => {
-    if (!pcm || selB <= selA + 0.08) return showToast("حدّد [A←B] أولاً.");
-    startPlayback(selA, selB);
-  });
-  $("btnLoopToggle").addEventListener("click", () => {
-    loopEnabled = !loopEnabled;
-    $("btnLoopToggle").classList.toggle("active", loopEnabled);
-    showToast(loopEnabled ? "🔁 تم تفعيل التكرار المستمر أثناء ضبط المؤثرات" : "تم إيقاف التكرار");
+  $("btnPlaySelection").addEventListener("click", () => { if (!pcm || selB <= selA + 0.08) return showToast("حدّد [A←B] أولاً."); startPlayback(selA, selB); });
+  $("btnLoopToggle").addEventListener("click", () => { loopEnabled = !loopEnabled; $("btnLoopToggle").classList.toggle("active", loopEnabled); showToast(loopEnabled ? "🔁 تم تفعيل التكرار المستمر" : "تم إيقاف التكرار"); });
+  $("btnAddMarker").addEventListener("click", () => {
+    if (!pcm) return showToast("حمّل الصوت أولاً لإضافة علامة.");
+    waveMarkers.push({ sec: Number(waveCursorSec.toFixed(2)), label: "علامة " + (waveMarkers.length + 1) });
+    waveMarkers.sort((a, b) => a.sec - b.sec);
+    renderMarkersStrip(); drawWaveform();
+    showToast("🔖 تم تثبيت علامة عند " + fmtTime(waveCursorSec));
   });
   $("btnWaveZoomIn").addEventListener("click", () => { waveZoomWindowSec = Math.max(4, waveZoomWindowSec * 0.65); drawWaveform(); });
   $("btnWaveZoomOut").addEventListener("click", () => { waveZoomWindowSec = Math.min(300, waveZoomWindowSec * 1.45); drawWaveform(); });
@@ -1512,10 +1687,7 @@
     $("btnAbProcessed").classList.toggle("active", !abBypass);
     $("btnAbOriginal").classList.toggle("active", abBypass);
     drawWaveform();
-    if (isPlaying) {
-      const targetPcm = (abBypass && originalPcmBackup) ? originalPcmBackup : pcm;
-      if (targetPcm) startPlayback(Math.min(waveCursorSec, targetPcm.duration - 0.15), targetPcm.duration);
-    }
+    if (isPlaying) { const tgt = (abBypass && originalPcmBackup) ? originalPcmBackup : pcm; if (tgt) startPlayback(Math.min(waveCursorSec, tgt.duration - 0.15), tgt.duration); }
   };
   $("btnAbProcessed").addEventListener("click", () => toggleAbMode(false));
   $("btnAbOriginal").addEventListener("click", () => toggleAbMode(true));
@@ -1531,15 +1703,7 @@
     if (!pcm || selB <= selA + 0.08) return showToast("حدّد [A←B] أولاً.");
     pushUndo();
     const sr = pcm.sampleRate, s0 = Math.floor(selA * sr), s1 = Math.floor(selB * sr), ramp = Math.min(Math.floor(sr * 0.015), Math.floor((s1 - s0) / 3));
-    const chs = pcm.channels.map((ch) => {
-      const out = new Float32Array(ch);
-      for (let i = s0; i < s1; i++) {
-        if (i - s0 < ramp) out[i] *= 1 - (i - s0) / Math.max(1, ramp);
-        else if (s1 - i < ramp) out[i] *= 1 - (s1 - i) / Math.max(1, ramp);
-        else out[i] = 0;
-      }
-      return out;
-    });
+    const chs = pcm.channels.map((ch) => { const out = new Float32Array(ch); for (let i = s0; i < s1; i++) { if (i - s0 < ramp) out[i] *= 1 - (i - s0) / Math.max(1, ramp); else if (s1 - i < ramp) out[i] *= 1 - (s1 - i) / Math.max(1, ramp); else out[i] = 0; } return out; });
     loadNewPcmIntoStudio({ sampleRate: sr, length: pcm.length, duration: pcm.duration, channels: chs }, sourceTitle, false);
     showToast("🔇 تم كتم المحدد ✓");
   });
@@ -1548,8 +1712,7 @@
     const ch = pcm.channels[0], sr = pcm.sampleRate, th = 0.014;
     let a = 0; while (a < ch.length && Math.abs(ch[a]) < th) a++;
     let b = ch.length - 1; while (b > a && Math.abs(ch[b]) < th) b--;
-    const pad = Math.floor(sr * 0.08);
-    a = Math.max(0, a - pad); b = Math.min(ch.length, b + pad);
+    const pad = Math.floor(sr * 0.08); a = Math.max(0, a - pad); b = Math.min(ch.length, b + pad);
     if (a < Math.floor(sr * 0.12) && (ch.length - b) < Math.floor(sr * 0.12)) return showToast("لا يوجد صمت زائد ✓");
     keepOnlyRange(a / sr, b / sr);
   });
@@ -1557,45 +1720,109 @@
     if (!pcm) return;
     pushUndo();
     const sr = pcm.sampleRate, fi = Math.min(Math.floor(sr * 0.6), Math.floor(pcm.length * 0.2)), fo = Math.min(Math.floor(sr * 1.0), Math.floor(pcm.length * 0.25));
-    const chs = pcm.channels.map((ch) => {
-      const out = new Float32Array(ch);
-      for (let i = 0; i < fi; i++) out[i] *= i / Math.max(1, fi);
-      for (let i = 0; i < fo; i++) out[out.length - 1 - i] *= i / Math.max(1, fo);
-      return out;
-    });
+    const chs = pcm.channels.map((ch) => { const out = new Float32Array(ch); for (let i = 0; i < fi; i++) out[i] *= i / Math.max(1, fi); for (let i = 0; i < fo; i++) out[out.length - 1 - i] *= i / Math.max(1, fo); return out; });
     loadNewPcmIntoStudio({ sampleRate: sr, length: pcm.length, duration: pcm.duration, channels: chs }, sourceTitle, false);
     showToast("🎚️ تم تطبيق التلاشي الناعم ✓");
   });
   $("btnAutoNormalize").addEventListener("click", () => {
     if (!pcm) return;
-    let peak = 0;
-    for (const ch of pcm.channels) for (let i = 0; i < ch.length; i += 2) { const v = Math.abs(ch[i]); if (v > peak) peak = v; }
+    let peak = 0; for (const ch of pcm.channels) for (let i = 0; i < ch.length; i += 2) { const v = Math.abs(ch[i]); if (v > peak) peak = v; }
     if (peak < 0.001) return showToast("الملف صامت.");
     const mult = Math.min(5, 0.94 / peak);
     if (Math.abs(mult - 1) < 0.04) return showToast("الصوت متوازن بالفعل ✓");
     pushUndo();
-    const chs = pcm.channels.map((ch) => {
-      const out = new Float32Array(ch.length);
-      for (let i = 0; i < ch.length; i++) out[i] = Math.max(-0.98, Math.min(0.98, ch[i] * mult));
-      return out;
-    });
+    const chs = pcm.channels.map((ch) => { const out = new Float32Array(ch.length); for (let i = 0; i < ch.length; i++) out[i] = Math.max(-0.98, Math.min(0.98, ch[i] * mult)); return out; });
     loadNewPcmIntoStudio({ sampleRate: pcm.sampleRate, length: pcm.length, duration: pcm.duration, channels: chs }, sourceTitle, false);
     showToast("🔊 تمت موازنة الصوت تلقائياً ✓");
   });
-  $("btnUndoEdit").addEventListener("click", () => {
-    if (!undoStack.length) return;
-    const prev = undoStack.pop(); waveCursorSec = prev.cursor;
-    loadNewPcmIntoStudio(prev.pcm, sourceTitle, false);
-    showToast("↩️ تم التراجع عن آخر تعديل ✓");
-  });
-  $("btnResetOriginal").addEventListener("click", () => {
-    if (!originalPcmBackup) return;
-    undoStack.length = 0; waveCursorSec = 0;
-    loadNewPcmIntoStudio(clonePcm(originalPcmBackup), sourceTitle, false);
-    showToast("↺ تم استرجاع الملف الأصلي بالكامل ✓");
+  $("btnUndoEdit").addEventListener("click", () => { if (!undoStack.length) return; const prev = undoStack.pop(); waveCursorSec = prev.cursor; loadNewPcmIntoStudio(prev.pcm, sourceTitle, false); showToast("↩️ تم التراجع ✓"); });
+  $("btnResetOriginal").addEventListener("click", () => { if (!originalPcmBackup) return; undoStack.length = 0; waveCursorSec = 0; loadNewPcmIntoStudio(clonePcm(originalPcmBackup), sourceTitle, false); showToast("↺ تم استرجاع الملف الأصلي ✓"); });
+
+  // ميكسر المطر والأجواء متعددة الطبقات + مشاهد جاهزة + خلفية مخصصة من الجهاز
+  const AMB_SCENES = {
+    rain_thunder: { rain: 24, thunder: 18, courtyard: 10 },
+    soft_rain: { rain: 22 },
+    fajr_mosque: { breeze: 18, courtyard: 14 },
+    calm_ocean: { ocean: 22, courtyard: 8 },
+    cozy_fire: { fireplace: 20, rain: 12 }
+  };
+
+  document.querySelectorAll("[data-amb-toggle]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const k = btn.dataset.ambToggle;
+      ambEnabled[k] = !ambEnabled[k];
+      syncAmbientTilesUI();
+      if (isPlaying && pcm && !abBypass) startPlayback(waveCursorSec, pcm.duration);
+      else if (isAmbientSoloPreview) { stopAmbientSoloPreview(); toggleAmbientSoloPreview(); }
+    });
   });
 
-  // STFT & Magic Enhance
+  AMB_KEYS.forEach((k) => {
+    $("ambVol_" + k)?.addEventListener("input", () => {
+      if (!ambEnabled[k]) {
+        ambEnabled[k] = true;
+        syncAmbientTilesUI();
+        if (isPlaying && pcm && !abBypass) startPlayback(waveCursorSec, pcm.duration);
+      } else {
+        syncAmbientTilesUI();
+        updateAmbientGainsLive();
+      }
+    });
+  });
+
+  document.querySelectorAll("#ambScenePresets [data-ambscene]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const sc = AMB_SCENES[btn.dataset.ambscene] || {};
+      AMB_KEYS.forEach((k) => {
+        if (sc[k]) { ambEnabled[k] = true; $("ambVol_" + k).value = String(sc[k]); }
+        else ambEnabled[k] = false;
+      });
+      syncAmbientTilesUI();
+      if (isPlaying && pcm && !abBypass) startPlayback(waveCursorSec, pcm.duration);
+      else if (isAmbientSoloPreview) { stopAmbientSoloPreview(); toggleAmbientSoloPreview(); }
+      showToast("🌧️ تم تفعيل مشهد: " + btn.textContent.trim());
+    });
+  });
+
+  $("btnPreviewAmbientOnly").addEventListener("click", toggleAmbientSoloPreview);
+  $("btnClearAllAmbient").addEventListener("click", () => {
+    AMB_KEYS.forEach((k) => { ambEnabled[k] = false; });
+    customAmbBuffer = null; customAmbName = "";
+    $("customAmbBadge").textContent = "لا يوجد ملف";
+    $("btnRemoveCustomAmb").classList.add("hidden");
+    stopAmbientSoloPreview();
+    syncAmbientTilesUI();
+    if (isPlaying && pcm) startPlayback(waveCursorSec, pcm.duration);
+    showToast("🔇 تم إيقاف كل أصوات المطر والأجواء ✓");
+  });
+
+  $("btnPickCustomAmb").addEventListener("click", () => $("customAmbFileInput").click());
+  $("customAmbFileInput").addEventListener("change", async (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    e.target.value = "";
+    showToast("⏳ جاري تجهيز ملف الخلفية الصوتية...");
+    try {
+      if (actx.state === "suspended") await actx.resume();
+      customAmbBuffer = await actx.decodeAudioData(await f.arrayBuffer());
+      customAmbName = f.name.replace(/\.[^.]+$/, "");
+      $("customAmbBadge").textContent = customAmbName.slice(0, 20) + " ✓";
+      $("btnRemoveCustomAmb").classList.remove("hidden");
+      if (isPlaying && pcm && !abBypass) startPlayback(waveCursorSec, pcm.duration);
+      showToast("✅ تم دمج خلفيتك الخاصة «" + customAmbName + "» مع الصوت ✓");
+    } catch { showToast("تعذر قراءة ملف الخلفية — جرّب MP3 أو WAV."); }
+  });
+  $("btnRemoveCustomAmb").addEventListener("click", () => {
+    customAmbBuffer = null; customAmbName = "";
+    $("customAmbBadge").textContent = "لا يوجد ملف";
+    $("btnRemoveCustomAmb").classList.add("hidden");
+    if (isPlaying && pcm) startPlayback(waveCursorSec, pcm.duration);
+  });
+  $("customAmbVolSlider")?.addEventListener("input", () => { syncAmbientTilesUI(); updateAmbientGainsLive(); });
+  $("fxAutoDuck")?.addEventListener("input", syncAmbientTilesUI);
+  $("fxAutoDuck")?.addEventListener("change", () => { if (isPlaying && pcm && !abBypass) startPlayback(waveCursorSec, pcm.duration); });
+
+  // STFT + Silence Compactor + Magic Enhance
   $("btnRunStftVocalIso").addEventListener("click", runRealStftVocalIsolation);
   $("btnCaptureNoiseSample").addEventListener("click", () => {
     if (!pcm) return showToast("حمّل الصوت أولاً.");
@@ -1605,15 +1832,17 @@
     showToast("🎯 تم التقاط بصمة الضوضاء — اضغط «🧹 نظّف الضوضاء الآن» ✓");
   });
   $("btnRunStftDenoise").addEventListener("click", () => runRealStftNoiseReduction(null));
+  $("btnRunSilenceCompactor").addEventListener("click", runSmartSilenceCompactor);
   $("btnOneClickMagicEnhance").addEventListener("click", async () => {
     if (!pcm) return showToast("سجّل صوتاً أو ارفع ملفاً أولاً.");
     await runRealStftNoiseReduction(0.62);
     applyFxToUI(PRESETS.studio_master);
     document.querySelectorAll("#fxPresetsStrip [data-preset]").forEach((b) => b.classList.toggle("active", b.dataset.preset === "studio_master"));
     switchStudioTab("master");
-    showToast("✨ تم التحسين الشامل (تنظيف طيفي + محسّن الصوت + دفء استوديو) — اضغط تشغيل الآن ✓");
+    showToast("✨ تم التحسين الشامل (تنظيف طيفي + محسّن الصوت + دفء استوديو) ✓");
   });
 
+  // القوالب وحفظ قوالبي
   document.querySelectorAll("#fxPresetsStrip [data-preset]").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll("#fxPresetsStrip [data-preset]").forEach((b) => b.classList.toggle("active", b === btn));
@@ -1621,6 +1850,15 @@
       if (isPlaying && pcm && !abBypass) startPlayback(waveCursorSec, pcm.duration);
       showToast("🎛️ تم تطبيق: " + btn.textContent.trim());
     });
+  });
+  $("btnSaveUserPreset").addEventListener("click", () => {
+    const nm = prompt("اكتب اسماً لهذا القالب (مثال: تلاوتي الفجرية مع مطر):");
+    if (!nm || !nm.trim()) return;
+    const list = loadUserPresets();
+    list.unshift({ name: nm.trim().slice(0, 24), fx: getFxState() });
+    saveUserPresets(list);
+    renderUserPresets();
+    showToast("⭐ تم حفظ قالب «" + nm.trim() + "» في استوديوك ✓");
   });
   $("btnResetFx").addEventListener("click", () => {
     document.querySelectorAll("#fxPresetsStrip [data-preset]").forEach((b) => b.classList.toggle("active", b.dataset.preset === "flat"));
@@ -1632,22 +1870,20 @@
     syncFxLabels(); updateLiveGraphParams();
   });
 
-  ["fxEnhancer", "fxWarmth", "fxAir", "fxMaximizer", "fxOutsideMosque", "fxAmbientVol", "stftVocalStrength", "stftBassCut", "stftNoiseStrength", "fxNoiseGate", "fxHighPass", "fxDeEsser", "fxGain", "fxComp", "fxSpeed", "fxPitch", "fxReverbMix", "fxReverbDecay", "fxWidth", "eq80", "eq250", "eq1000", "eq3500", "eq10000"].forEach((id) => {
+  ["fxEnhancer", "fxWarmth", "fxAir", "fxMaximizer", "fxDoubler", "fxOutsideMosque", "fxEchoMix", "fxEchoTime", "stftVocalStrength", "stftBassCut", "stftNoiseStrength", "silenceMinDurSlider", "fxNoiseGate", "fxHighPass", "fxDeEsser", "fxGain", "fxComp", "fxSpeed", "fxPitch", "fxReverbMix", "fxReverbDecay", "fxWidth", "eq80", "eq250", "eq1000", "eq3500", "eq10000"].forEach((id) => {
     $(id)?.addEventListener("input", () => { syncFxLabels(); updateLiveGraphParams(); });
   });
-  ["fxNoiseGate", "fxWidth", "fxReverbRoom", "fxAmbientType"].forEach((id) => {
-    $(id)?.addEventListener("change", () => {
-      syncFxLabels();
-      if (isPlaying && pcm && !abBypass) startPlayback(waveCursorSec, pcm.duration);
-    });
+  ["fxNoiseGate", "fxWidth", "fxReverbRoom"].forEach((id) => {
+    $(id)?.addEventListener("change", () => { syncFxLabels(); if (isPlaying && pcm && !abBypass) startPlayback(waveCursorSec, pcm.duration); });
   });
   $("mp3BitrateSelect")?.addEventListener("change", updateEstimatedExportSizes);
 
-  // تصدير MP3 الحقيقي
+  // تصدير MP3 و WAV والفيديو والريلز والحفظ
   $("btnExportMp3").addEventListener("click", async () => {
     if (!pcm) return showToast("سجّل صوتاً أو ارفع ملفاً أولاً.");
+    stopAmbientSoloPreview();
     const kbps = Number($("mp3BitrateSelect")?.value || 192);
-    setProgress(true, 10, "🎛️ جاري تطبيق المؤثرات والمحسّن بجودة الاستوديو...");
+    setProgress(true, 10, "🎛️ جاري معالجة الصوت والمطر والمؤثرات بجودة الاستوديو...");
     try {
       const rendered = await renderFullMasteredAudioBuffer();
       setProgress(true, 32, "🎵 جاري تجهيز مشفّر MP3 (" + kbps + " kbps)...");
@@ -1658,17 +1894,16 @@
       setProgress(true, 100, "✅ تم تنزيل ملف MP3 بنجاح ✓");
       showToast("🎵 تم تنزيل الصوت المحسّن بصيغة MP3 (" + kbps + " kbps) بنجاح ✓");
       setTimeout(() => setProgress(false), 1800);
-    } catch (err) {
-      console.error(err);
+    } catch {
       setProgress(false);
       showToast("تعذر تحميل مشفّر MP3 بدون إنترنت — يمكنك التنزيل فوراً بصيغة WAV النقية.");
     }
   });
 
-  // تصدير WAV النقي
   $("btnExportWav").addEventListener("click", async () => {
     if (!pcm) return showToast("سجّل صوتاً أو ارفع ملفاً أولاً.");
-    setProgress(true, 30, "🎛️ جاري معالجة الصوت المحسّن بجودة الاستوديو...");
+    stopAmbientSoloPreview();
+    setProgress(true, 30, "🎛️ جاري معالجة الصوت والمطر والمؤثرات بجودة الاستوديو...");
     try {
       const rendered = await renderFullMasteredAudioBuffer();
       setProgress(true, 80, "💾 ترميز ملف WAV...");
@@ -1685,6 +1920,7 @@
 
   $("btnSaveLocalTake").addEventListener("click", async () => {
     if (!pcm) return showToast("سجّل صوتاً أو ارفع ملفاً أولاً.");
+    stopAmbientSoloPreview();
     setProgress(true, 45, "📌 جاري الحفظ في مكتبة تسجيلاتك...");
     try {
       const rendered = await renderFullMasteredAudioBuffer();
@@ -1701,18 +1937,20 @@
     } catch { setProgress(false); showToast("تعذر الحفظ."); }
   });
 
-  // اختصارات الكيبورد الاحترافية
   document.addEventListener("keydown", (e) => {
     const tag = (e.target?.tagName || "").toLowerCase();
     if (tag === "input" || tag === "textarea" || tag === "select") return;
     if (e.code === "Space") { e.preventDefault(); $("btnPlayToggle")?.click(); }
     else if (e.key.toLowerCase() === "m") { e.preventDefault(); toggleAbMode(!abBypass); }
     else if (e.key.toLowerCase() === "l") { e.preventDefault(); $("btnLoopToggle")?.click(); }
+    else if (e.key.toLowerCase() === "k") { e.preventDefault(); $("btnAddMarker")?.click(); }
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); $("btnUndoEdit")?.click(); }
   });
 
   window.addEventListener("resize", () => { drawWaveform(); if (!isPlaying) drawLiveSpectrumAndMeters(true); });
   syncFxLabels();
+  syncAmbientTilesUI();
+  renderUserPresets();
   drawWaveform();
   drawLiveSpectrumAndMeters(true);
   populateMicDevices();
