@@ -748,7 +748,7 @@
 <button type="button" class="dept-tab active" data-dept="all">
           <span class="dept-ico">🏛️</span>
           <span class="dept-name">كل المكتبة</span>
-          <span class="dept-cnt">37 كتاباً ومتناً</span>
+          <span class="dept-cnt">39 كتاباً ومتناً + شروح</span>
         </button>
         <button type="button" class="dept-tab" data-dept="hadith">
           <span class="dept-ico">📚</span>
@@ -763,17 +763,17 @@
         <button type="button" class="dept-tab" data-dept="fiqh">
           <span class="dept-ico">⚖️</span>
           <span class="dept-name">كتب الفقه</span>
-          <span class="dept-cnt">بلوغ المرام والرحبية والميسر</span>
+          <span class="dept-cnt">الفقه الميسر والورقات والقواعد</span>
         </button>
         <button type="button" class="dept-tab" data-dept="aqeedah">
           <span class="dept-ico">🌙</span>
           <span class="dept-name">العقيدة والأذكار</span>
-          <span class="dept-cnt">الأصول والنونية وحصن المسلم</span>
+          <span class="dept-cnt">الأصول الثلاثة والقواعد الأربع وشروط التوحيد</span>
         </button>
       </div>
 
       <div class="section-head">
-        <h2 id="deptSectionHeading">المكتبة الإسلامية الشاملة (37 كتاباً ومتناً)</h2>
+        <h2 id="deptSectionHeading">المكتبة الإسلامية الشاملة (39 كتاباً ومتناً + شروح المشايخ)</h2>
         <span style="font-size:12px; color:var(--muted);">متون التجويد والفقه والعقيدة تعمل أوفلاين 100% فوراً</span>
       </div>
 
@@ -998,14 +998,15 @@
   <div class="toast hidden" id="toast"></div>
 
   <script src="js/library/library-books-data.js"></script>
+  <script src="js/library/book-shuruh-engine.js"></script>
   <script>
     // ================= 1. دليل المكتبة الشاملة (21 كتاباً ومتناً في 4 أقسام) =================
 const DEPT_LABELS = {
-      all: "المكتبة الإسلامية الشاملة (37 كتاباً ومتناً)",
+      all: "المكتبة الإسلامية الشاملة (39 كتاباً ومتناً + شروح المشايخ)",
       hadith: "📚 قسم كتب الحديث والسنة النبوية (16 كتاباً ومتناً)",
       tajweed: "🎙️ قسم التجويد وعلوم القرآن واللغة (7 كتب أوفلاين)",
-      fiqh: "⚖️ قسم الفقه والقواعد والمواريث (5 كتب)",
-      aqeedah: "🌙 قسم العقيدة والسيرة والرقائق والأذكار (8 كتب)"
+      fiqh: "⚖️ قسم الفقه وأصوله والقواعد والمواريث (6 كتب)",
+      aqeedah: "🌙 قسم العقيدة والأصول والسيرة والأذكار (9 كتب)"
     };
 
     const DEPT_BADGE = {
@@ -1065,11 +1066,11 @@ const DEPT_LABELS = {
       // ===== قسم العقيدة والأذكار =====
       {
         id: "usul_three", dept: "aqeedah", builtin: true, isPoem: false,
-        name: "الأصول الثلاثة والقواعد الأربع", short: "أص",
-        author: "متن ميسّر بأدلته من الكتاب والسنة",
+        name: "الأصول الثلاثة والقواعد الأربع (مع نواقض الإسلام)", short: "أص",
+        author: "الإمام محمد بن عبد الوهاب • مع شرح الأبواب وشروح المشايخ",
         audioArchive: { id: "Koutoub_masmou3a", reciter: "الكتب المسموعة (الأصول الثلاثة)", filter: "003" },
-        desc: "معرفة العبد ربه ودينه ونبيه محمد ﷺ بالأدلة الشرعية، ومعها متن القواعد الأربع في التوحيد.",
-        approxCount: "17 فصلاً ومسألة", alwaysSahih: true
+        desc: "المتن التأسيسي الأشهر (المعروف أيضاً بالقواعد الثلاثة / الأصول الثلاثة) والقواعد الأربع ونواقض الإسلام العشرة والأصول الستة مع شرح كل باب أوفلاين.",
+        approxCount: "26 مسألة + شرح", alwaysSahih: true
       },
 {
         id: "hisn_muslim", dept: "aqeedah", builtin: false, isHisnJson: true, isPoem: false,
@@ -1231,10 +1232,24 @@ const DEPT_LABELS = {
       },
       {
         id: "fiqh_ibadat", dept: "fiqh", builtin: true, isPoem: false,
-        name: "الفقه الميسر في العبادات", short: "فق",
-        author: "خلاصة الفقه بالأدلة من الكتاب والسنة",
-        desc: "أحكام الطهارة والوضوء والصلاة وسجود السهو والزكاة والصيام ومفسداته والحج والعمرة باختصار متقن.",
-        approxCount: "22 مسألة أوفلاين", alwaysSahih: true
+        name: "الفقه الميسر في ضوء الكتاب والسنة (الشامل)", short: "فق",
+        author: "موسوعة فقه العبادات والمعاملات والأسرة والجنائز بالأدلة",
+        desc: "الطهارة والصلاة والزكاة والصيام والحج والجنائز والبيوع والربا والأطعمة والأضحية والنكاح والأيمان والنذور مع شرح ملخص لكل باب.",
+        approxCount: "9 أبواب • 38 مسألة", alwaysSahih: true
+      },
+      {
+        id: "waraqat_usul", dept: "fiqh", builtin: true, isPoem: false,
+        name: "متن الورقات في أصول الفقه", short: "ور",
+        author: "إمام الحرمين أبو المعالي الجويني (ت 478 هـ)",
+        desc: "أهم متن تأسيسي في أصول الفقه: الأحكام السبعة، الأمر والنهي، العام والخاص، النسخ، الإجماع، القياس والاجتهاد مع شرح كل باب أوفلاين.",
+        approxCount: "7 أبواب • 20 فصلاً", alwaysSahih: true
+      },
+      {
+        id: "shurut_la_ilaha", dept: "aqeedah", builtin: true, isPoem: false,
+        name: "شروط لا إله إلا الله الثمانية ومفاتيح التوحيد", short: "شط",
+        author: "خلاصة عقيدة التوحيد بالأدلة من الكتاب والسنة",
+        desc: "ركنا كلمة التوحيد، وشروطها الثمانية (العلم، اليقين، القبول، الانقياد، الصدق، الإخلاص، المحبة، الكفر بالطاغوت) بأدلتها الشرعية.",
+        approxCount: "12 مبحثاً + شرح", alwaysSahih: true
       },
       {
         id: "fiqh_qawaid", dept: "fiqh", builtin: true, isPoem: false,
@@ -1930,7 +1945,7 @@ if (!normalized && bookMeta.ahmedUrl) {
           <p style="font-size:12px; color:var(--muted); line-height:1.65;">${b.desc}</p>
           ${pct > 0 ? `<div class="book-prog-mini" title="نسبة الإنجاز ${pct}%"><div style="width:${pct}%"></div></div>` : ""}
           <div class="book-meta-row">
-            <span>${b.approxCount}</span>
+            <span>${b.approxCount} • 🎙️ شروح</span>
             ${isOfflineReady ? `<span class="offline-tag">${b.builtin ? "مدمج أوفلاين ✓" : "محفوظ أوفلاين ✓"}</span>` : `<span>تصفح الكتاب ←</span>`}
           </div>
         </article>`;
@@ -2006,6 +2021,7 @@ function showView(viewId) {
 
       showView("bookView");
       setupMatnHumanAudio(meta);
+      if (window.TilawatBookShuruh?.setup) window.TilawatBookShuruh.setup(meta);
       document.getElementById("activeBookTitle").textContent = meta.name;
       document.getElementById("activeBookSub").textContent = meta.author;
       document.getElementById("hadithSearchInput").value = "";
@@ -2533,7 +2549,7 @@ const headerTxt = item.isPoem
       document.getElementById("globalHadithSearchInput").value = "";
     });
 
-    document.getElementById("btnBackToBooks").addEventListener("click", () => { showView("homeView"); renderBooksGrid(); renderResumeCard(); });
+    document.getElementById("btnBackToBooks").addEventListener("click", () => { stopMatnHumanAudio(); window.TilawatBookShuruh?.stop?.(); showView("homeView"); renderBooksGrid(); renderResumeCard(); });
     document.getElementById("btnBackFromFavs").addEventListener("click", () => showView("homeView"));
     document.getElementById("btnFavoritesView").addEventListener("click", () => { renderFavoritesView(); showView("favoritesView"); });
     document.getElementById("btnClearFavs").addEventListener("click", () => {

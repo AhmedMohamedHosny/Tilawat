@@ -1,4 +1,4 @@
-const APP_CACHE = "tilawat-app-shell-v186";
+const APP_CACHE = "tilawat-app-shell-v187";
 const FONTS_CACHE = "tilawat-mushaf-fonts-v1";
 const HADITH_CACHE = "tilawat-hadith-books-v1";
 const OTA_CACHE = "tilawat-ota-live-v1";
@@ -57,6 +57,7 @@ const CORE_ASSETS = [
   './js/core/fatwa-bank-extra.js',
   './js/core/ai-fatwa-pro.js',
   './js/library/library-books-data.js',
+  './js/library/book-shuruh-engine.js',
   './js/mushaf/mushaf-asbab-nuzul.js',
   './js/mushaf/mushaf-pro-addons.js',
   './js/mushaf/mushaf-qiraat.js',
