@@ -5,7 +5,7 @@
   window.__TILAWAT_UI_OVERHAUL_V185__ = true;
 
   const PRIMARY_DESKTOP_TABS = new Set(["home", "quran", "reciters", "dashboard"]);
-  const PRIMARY_DESKTOP_HREFS = ["mushaf.html", "reels-pro-studio.html"];
+  const PRIMARY_DESKTOP_HREFS = ["mushaf.html", "reels-pro-studio.html", "audio-studio.html"];
   const PRIMARY_MOBILE_TABS = new Set(["home", "quran", "reciters"]);
   const PRIMARY_MOBILE_HREFS = ["mushaf.html"];
 
@@ -49,6 +49,7 @@
       color: "#c084fc",
       items: [
         { title: "صانع الريلز الحر", sub: "مونتاج وتصدير HD بالآيات", icon: "🎬", href: "reels-pro-studio.html", kw: "استوديو ريلز تصميم فيديو مونتاج" },
+        { title: "استوديو الهندسة الصوتية", sub: "تسجيل وتضخيم وصدى وعزل موسيقى", icon: "🎙️", href: "audio-studio.html", kw: "تسجيل مايك صوت هندسة صدى موسيقى تضخيم" },
         { title: "ريلز تلاوات", sub: "مقاطع قرآنية قصيرة متجددة", icon: "📱", tab: "reels", kw: "مقاطع قصيرة تيك توك" },
         { title: "الأناشيد والابتهالات", sub: "16 منشداً ومبتهلاً عالمياً", icon: "🎶", tab: "anasheed", kw: "اناشيد ابتهالات نقشبندي طوبار عفاسي" },
         { title: "قناة تلاوات المباشرة", sub: "بث قرآني متواصل 24 ساعة", icon: "🔴", href: "channel.html", kw: "قناة بث مباشر تلفزيون" },

@@ -7910,6 +7910,41 @@ document.getElementById("btnWaveSlowToggle")?.addEventListener("click", (e) => {
         }
       })();
 
+      // استقبال تلقائي للصوت المحسّن القادم من «استوديو الهندسة الصوتية» (?fromAudioStudio=1) (v192)
+      if (p.get("fromAudioStudio") === "1") {
+        (async () => {
+          try {
+            const db = await new Promise((res, rej) => {
+              const rq = indexedDB.open("tilawat-audio-studio-db-v1", 1);
+              rq.onupgradeneeded = () => {
+                if (!rq.result.objectStoreNames.contains("handoff")) rq.result.createObjectStore("handoff");
+              };
+              rq.onsuccess = () => res(rq.result);
+              rq.onerror = () => rej(rq.error);
+            });
+            const recObj = await new Promise((res) => {
+              const tx = db.transaction("handoff", "readonly");
+              const g = tx.objectStore("handoff").get("latest_reels_audio");
+              g.onsuccess = () => res(g.result || null);
+              g.onerror = () => res(null);
+            });
+            if (recObj && recObj.blob) {
+              audioSourceSel.value = "custom_file";
+              document.getElementById("customAudioUploadWrap")?.classList.remove("hidden");
+              const nm = document.getElementById("customAudioFileName");
+              if (nm) nm.textContent = recObj.name || "صوت_استوديو.wav";
+              customAudioFileBuffer = await recObj.blob.arrayBuffer();
+              showToast("🎙️ تم استلام صوتك المحسّن من استوديو الهندسة الصوتية تلقائياً ✓");
+              loadCurrentAudioAndVerses();
+              return;
+            }
+          } catch {}
+          if (initRec?.everyAyah) loadCurrentAudioAndVerses();
+          else loadVersesTextOnly();
+        })();
+        return;
+      }
+
       // لو قارئ فوري (آية بآية) يحمّل الآية والصوت علطول في ثانية؛ لو سورة كاملة يجيب النص بس والتحميل اختياري!
       if (initRec?.everyAyah) {
         loadCurrentAudioAndVerses();
