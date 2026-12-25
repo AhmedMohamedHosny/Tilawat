@@ -50,7 +50,7 @@
     if (document.getElementById("tilawatFeedbackFabCss")) return;
     const css = [
       ".fb-fab {",
-      "  position: fixed; left: 14px; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 142;",
+      "  position: fixed; left: 14px; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 94;",
       "  height: 46px; padding: 0 7px 0 14px; border-radius: 999px; direction: rtl;",
       "  display: inline-flex; align-items: center; gap: 8px; cursor: pointer;",
       "  background: linear-gradient(135deg, rgba(10,36,28,0.96), rgba(5,18,14,0.98));",
@@ -426,21 +426,28 @@
   }
 
   function watchHomeOnlyVisibility() {
+    const isOverlayOpen = () => {
+      const ids = ["fullPlayerModal", "reelsViewerModal", "driveModeModal", "ui85LauncherBackdrop", "ui85SearchBackdrop", "settingsModal"];
+      return ids.some((id) => {
+        const el = document.getElementById(id);
+        return Boolean(el && !el.classList.contains("hidden"));
+      });
+    };
     const sync = () => {
       const homeTab = document.getElementById("tab-home");
       const fab = document.getElementById("fbFabBtn");
       if (fab && homeTab) {
-        fab.classList.toggle("fb-home-hidden", !homeTab.classList.contains("active"));
+        const hide = !homeTab.classList.contains("active") || isOverlayOpen();
+        fab.classList.toggle("fb-home-hidden", hide);
       }
     };
     sync();
-    const homeTab = document.getElementById("tab-home");
-    if (homeTab) {
-      new MutationObserver(sync).observe(homeTab, { attributes: true, attributeFilter: ["class"] });
-    }
-    document.addEventListener("click", (e) => {
-      if (e.target.closest("[data-tab], [data-go-tab]")) setTimeout(sync, 30);
+    ["tab-home", "fullPlayerModal", "reelsViewerModal", "driveModeModal", "settingsModal"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) new MutationObserver(sync).observe(el, { attributes: true, attributeFilter: ["class"] });
     });
+    document.addEventListener("click", () => setTimeout(sync, 35));
+    window.addEventListener("wc88-overlay-changed", sync);
   }
 
   function mountFeedbackFab() {
