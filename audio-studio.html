@@ -132,6 +132,68 @@
       </div>
     </section>
 
+    <!-- ✨ محرك الاستوديو الحقيقي بضغطة واحدة (بدون لمس أي سلايدرات — v196) -->
+    <section class="as-oneclick-studio" id="realStudioOneClickCard">
+      <div class="as-oc-head">
+        <div class="as-oc-title">
+          <div class="as-oc-orb" aria-hidden="true">🎙️</div>
+          <div>
+            <h2>محرك الاستوديو الحقيقي (بضغطة واحدة — بدون سلايدرات)</h2>
+            <p>يحلّل صوتك تلقائياً: يزيل الضوضاء وصدى الغرفة (De-Reverb) • يضبط الجهير ووضوح المخارج (Auto-EQ) • يوازن العالي والواطي • ماسترينج -14 LUFS</p>
+          </div>
+        </div>
+        <span class="as-track-pill" style="background:var(--emerald-soft);color:var(--emerald);">5 مراحل DSP ذكية أوفلاين</span>
+      </div>
+
+      <div class="as-oc-modes" id="ocStudioModes">
+        <button type="button" class="as-oc-mode-btn active" data-oc-mode="pure_studio">
+          <span class="oc-m-ico">🎙️</span>
+          <div>
+            <strong>استوديو تلاوة نقي</strong>
+            <small>كأنك تسجّل أمام مايك استوديو احترافي بلا صدى غرفة</small>
+          </div>
+        </button>
+        <button type="button" class="as-oc-mode-btn" data-oc-mode="haram_studio">
+          <span class="oc-m-ico">🕋</span>
+          <div>
+            <strong>استوديو + صدى الحرمين</strong>
+            <small>تنقية استوديو كاملة + صدى الحرم الفخم الخاشع</small>
+          </div>
+        </button>
+        <button type="button" class="as-oc-mode-btn" data-oc-mode="broadcast_clear">
+          <span class="oc-m-ico">📻</span>
+          <div>
+            <strong>إذاعي وبودكاست فائق الوضوح</strong>
+            <small>عزل أقصى للوشّ وصدى الغرفة + إبراز حاد وناعم للحروف</small>
+          </div>
+        </button>
+      </div>
+
+      <div class="as-oc-action-row">
+        <div class="as-oc-strength-wrap">
+          <div class="as-slider-top">
+            <span>🎚️ قوة التنقية والتحويل للاستوديو (مقياس واحد فقط)</span>
+            <b id="valOcStrength">85%</b>
+          </div>
+          <input type="range" id="ocStudioStrength" min="25" max="100" step="5" value="85" />
+        </div>
+
+        <button type="button" class="as-btn gold as-oc-run-btn" id="btnRunRealStudioOneClick">
+          ✨ حوّل الصوت لاستوديو حقيقي الآن
+        </button>
+      </div>
+
+      <!-- تقرير المعالجة الذكي + أزرار فورية بعد الإتمام -->
+      <div class="as-oc-report hidden" id="ocStudioReportBar">
+        <div class="as-oc-report-chips" id="ocStudioReportChips"></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="as-btn sm emerald" id="btnOcQuickPlay">▶ اسمع النتيجة</button>
+          <button type="button" class="as-btn sm" id="btnOcQuickCompare">⇄ قارن بالأصلي</button>
+          <button type="button" class="as-btn sm gold" id="btnOcQuickMp3">🎵 تنزيل MP3</button>
+        </div>
+      </div>
+    </section>
+
     <!-- 2. شريط التبويبات الـ 5 (مساحات عمل منظمة) -->
     <nav class="as-tabs-bar" id="studioTabsBar">
       <button type="button" class="as-tab-btn active" data-st-tab="ingest">🎙️ التسجيل والاستيراد</button>

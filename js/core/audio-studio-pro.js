@@ -344,6 +344,290 @@
     showToast("✂️ تم اختصار " + silenceRegions.length + " سكتة طويلة (وفّرت " + (totalRemovedSamples / sr).toFixed(1) + "ث) بسلاسة ✓");
   }
 
+  // ================= 1B. محرك الاستوديو الحقيقي بضغطة واحدة (5 مراحل Adaptive DSP: DC/HPF + STFT Denoise & De-Reverb + Adaptive Auto-EQ + RMS Vocal Leveler + -14 LUFS Mastering — v196) =================
+  let selectedOcStudioMode = "pure_studio"; // "pure_studio" | "haram_studio" | "broadcast_clear"
+
+  // تحليل طاقة الـ 5 نطاقات الترددية للصوت البشري في الإطارات المنطوقة فقط لحساب Auto-EQ التلقائي
+  function analyzeVocalSpectralBalance(ch, sr) {
+    const tbl = FFT_2048, N = tbl.N, hop = N, bins = (N >> 1) + 1;
+    const re = new Float32Array(N), im = new Float32Array(N);
+    const binHz = sr / N;
+    const bChest1 = Math.floor(100 / binHz), bChest2 = Math.floor(230 / binHz);
+    const bMud1 = Math.floor(280 / binHz), bMud2 = Math.floor(520 / binHz);
+    const bMid1 = Math.floor(560 / binHz), bMid2 = Math.floor(1800 / binHz);
+    const bPres1 = Math.floor(2200 / binHz), bPres2 = Math.floor(5000 / binHz);
+    const bAir1 = Math.floor(5800 / binHz), bAir2 = Math.min(bins - 1, Math.floor(11000 / binHz));
+
+    let eChest = 0, eMud = 0, eMid = 0, ePres = 0, eAir = 0, frames = 0;
+    const stride = Math.max(hop, Math.floor(ch.length / 90));
+    for (let pos = 0; pos + N <= ch.length; pos += stride) {
+      let rms = 0;
+      for (let i = 0; i < N; i += 8) rms += ch[pos + i] * ch[pos + i];
+      if (Math.sqrt(rms / (N / 8)) < 0.018) continue; // تجاهل السكتات
+
+      for (let i = 0; i < N; i++) { re[i] = ch[pos + i] * tbl.hann[i]; im[i] = 0; }
+      fftInPlace(re, im, tbl, false);
+      const bandAvg = (a, b) => {
+        let s = 0, c = 0;
+        for (let k = Math.max(1, a); k <= Math.min(bins - 1, b); k++) { s += (re[k] * re[k] + im[k] * im[k]); c++; }
+        return s / Math.max(1, c);
+      };
+      eChest += bandAvg(bChest1, bChest2);
+      eMud += bandAvg(bMud1, bMud2);
+      eMid += bandAvg(bMid1, bMid2);
+      ePres += bandAvg(bPres1, bPres2);
+      eAir += bandAvg(bAir1, bAir2);
+      frames++;
+    }
+    if (frames < 2 || eMid < 1e-12) {
+      return { chestDb: 2.5, mudDb: -2.8, presDb: 3.0, airDb: 2.2, deEssDb: -3.2, notes: ["توازن استوديو متكامل"] };
+    }
+
+    const dbRel = (val) => 10 * Math.log10((val + 1e-12) / (eMid + 1e-12));
+    const rChest = dbRel(eChest); // المثالي حول +1 إلى +4 dB فوق الوسط
+    const rMud = dbRel(eMud);     // المثالي حول -1 إلى +2 dB (لو زاد عن +4 يسبب كتمة غرفة!)
+    const rPres = dbRel(ePres);   // المثالي حول -10 إلى -6 dB
+    const rAir = dbRel(eAir);     // المثالي حول -18 إلى -13 dB
+
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const chestDb = clamp((2.5 - rChest) * 0.45 + 1.4, -1.5, 5.2);
+    const mudDb = clamp((-1.2 - rMud) * 0.42 - 1.6, -6.0, -0.8);
+    const presDb = clamp((-7.5 - rPres) * 0.35 + 2.2, 0.8, 5.2);
+    const airDb = clamp((-14.5 - rAir) * 0.30 + 1.8, -1.5, 4.8);
+    const deEssDb = rAir > -11 ? -5.5 : -3.2;
+
+    const notes = [];
+    if (chestDb >= 2.2) notes.push("تعميق النبرة");
+    if (mudDb <= -3.0) notes.push("إزالة كتمة الغرفة");
+    if (presDb >= 2.6) notes.push("توضيح مخارج الحروف");
+    if (airDb >= 2.2) notes.push("بريق مايك استوديو");
+    if (deEssDb <= -5.0) notes.push("تنعيم حرف السين");
+    return { chestDb, mudDb, presDb, airDb, deEssDb, notes };
+  }
+
+  async function runRealStudioOneClickEnhance() {
+    if (!pcm) return showToast("سجّل صوتك بالمايك أو ارفع ملف صوت/فيديو أولاً.");
+    stopPlayback();
+    stopAmbientSoloPreview();
+
+    const strength = Math.max(0.25, Math.min(1.0, Number($("ocStudioStrength")?.value || 85) / 100));
+    const mode = selectedOcStudioMode || "pure_studio";
+    const isBroadcast = mode === "broadcast_clear";
+    const isHaram = mode === "haram_studio";
+
+    // نبدأ دائماً من النسخة الأصلية النظيفة لو المستخدم عدّل القوة وعايز يجرّب تاني بدون تراكم تشويه!
+    const baseSource = originalPcmBackup || pcm;
+    const sr = baseSource.sampleRate;
+    const len = baseSource.length;
+    const numCh = Math.min(2, baseSource.channels.length);
+
+    const runBtn = $("btnRunRealStudioOneClick");
+    if (runBtn) runBtn.disabled = true;
+
+    try {
+      setProgress(true, 6, "🎙️ المرحلة 1/5: إزالة الهمهمة المنخفضة (Sub-Rumble) وضبط إزاحة الإشارة...");
+      await new Promise((r) => setTimeout(r, 20));
+
+      // المرحلة 1: إزالة DC Offset + تمرير عالٍ نظيف (82Hz) عبر OfflineAudioContext
+      const preCtx = new OfflineAudioContext(numCh, len, sr);
+      const rawBuf = preCtx.createBuffer(numCh, len, sr);
+      for (let c = 0; c < numCh; c++) {
+        const srcCh = baseSource.channels[c];
+        let mean = 0;
+        for (let i = 0; i < len; i += 8) mean += srcCh[i];
+        mean /= Math.max(1, Math.ceil(len / 8));
+        const dst = rawBuf.getChannelData(c);
+        for (let i = 0; i < len; i++) dst[i] = srcCh[i] - mean;
+      }
+      const preSrc = preCtx.createBufferSource();
+      preSrc.buffer = rawBuf;
+      const hpf1 = preCtx.createBiquadFilter(); hpf1.type = "highpass"; hpf1.frequency.value = isBroadcast ? 92 : 80; hpf1.Q.value = 0.71;
+      const hpf2 = preCtx.createBiquadFilter(); hpf2.type = "highpass"; hpf2.frequency.value = isBroadcast ? 92 : 80; hpf2.Q.value = 0.71;
+      preSrc.connect(hpf1); hpf1.connect(hpf2); hpf2.connect(preCtx.destination);
+      preSrc.start(0);
+      const cleanHpBuf = await preCtx.startRendering();
+
+      // المرحلة 2: إزالة الضوضاء والوشّ + إزالة صدى الغرفة الفارغة (STFT Denoise + De-Reverb — FFT 2048)
+      setProgress(true, 18, "🧹 المرحلة 2/5: إزالة الوشّ وصدى الغرفة الفارغة (STFT Denoise + De-Reverb)...");
+      await new Promise((r) => setTimeout(r, 20));
+
+      const tbl = FFT_2048, N = tbl.N, hop = N >> 2, bins = (N >> 1) + 1;
+      const ch0Clean = cleanHpBuf.getChannelData(0);
+      const noiseSpec = capturedNoiseProfile || estimateNoiseProfile(ch0Clean, sr);
+      const noiseAlpha = (isBroadcast ? 2.2 : 1.75) * strength;
+      const dereverbAmt = (isBroadcast ? 0.46 : 0.36) * strength;
+      const floorMin = Math.max(0.035, 0.20 - strength * 0.14);
+
+      const stftChannels = [];
+      const totalWork = numCh * Math.max(1, Math.ceil((len - N) / hop));
+      let doneWork = 0;
+
+      for (let c = 0; c < numCh; c++) {
+        const inp = cleanHpBuf.getChannelData(c);
+        const out = new Float32Array(len);
+        const norm = new Float32Array(len);
+        const re = new Float32Array(N), im = new Float32Array(N);
+        const prevG = new Float32Array(bins).fill(1);
+        const revEst = new Float32Array(bins);
+        // ذاكرة تأخير 4 إطارات (~45ms) لتقدير ذيل صدى الغرفة المتأخر بدون المساس بالصوت المباشر!
+        const histRing = [new Float32Array(bins), new Float32Array(bins), new Float32Array(bins), new Float32Array(bins)];
+        let ringPtr = 0;
+
+        for (let pos = 0; pos + N <= len; pos += hop) {
+          for (let i = 0; i < N; i++) { re[i] = inp[pos + i] * tbl.hann[i]; im[i] = 0; }
+          fftInPlace(re, im, tbl, false);
+
+          const delayedMag = histRing[ringPtr];
+          const curMagArr = new Float32Array(bins);
+
+          for (let k = 0; k < bins; k++) {
+            const mag = Math.hypot(re[k], im[k]);
+            curMagArr[k] = mag;
+            // تحديث تقدير صدى الغرفة المتأخر
+            revEst[k] = revEst[k] * 0.84 + delayedMag[k] * 0.16;
+            const totalUnwanted = noiseAlpha * (noiseSpec[k] || 0) + dereverbAmt * revEst[k];
+            const cleanMag = Math.max(mag * floorMin, mag - totalUnwanted);
+            const rawG = mag > 1e-9 ? (cleanMag / mag) : floorMin;
+            const g = prevG[k] * 0.36 + rawG * 0.64;
+            prevG[k] = g;
+            re[k] *= g; im[k] *= g;
+            if (k > 0 && k < N - k) { re[N - k] = re[k]; im[N - k] = -im[k]; }
+          }
+          histRing[ringPtr] = curMagArr;
+          ringPtr = (ringPtr + 1) & 3;
+
+          fftInPlace(re, im, tbl, true);
+          for (let i = 0; i < N; i++) { const w = tbl.hann[i]; out[pos + i] += re[i] * w; norm[pos + i] += w * w; }
+
+          doneWork++;
+          if (doneWork % 55 === 0) {
+            setProgress(true, 18 + (doneWork / totalWork) * 44, "🧹 إزالة الضوضاء وصدى الغرفة (" + Math.round((doneWork / totalWork) * 100) + "%)...");
+            await new Promise((r) => setTimeout(r, 0));
+          }
+        }
+        for (let i = 0; i < len; i++) out[i] = norm[i] > 1e-6 ? (out[i] / norm[i]) : inp[i];
+        stftChannels.push(out);
+      }
+
+      // المرحلة 3: تحليل طيفي ذكي Auto-EQ + دفء مايك استوديو + ضغط صوتي احترافي
+      setProgress(true, 68, "🎛️ المرحلة 3/5: تصحيح التوازن الصوتي التلقائي (Adaptive Auto-EQ + Studio Tube)...");
+      await new Promise((r) => setTimeout(r, 20));
+
+      const specBal = analyzeVocalSpectralBalance(stftChannels[0], sr);
+      const eqCtx = new OfflineAudioContext(2, len, sr);
+      const stftBuf = eqCtx.createBuffer(2, len, sr);
+      stftBuf.copyToChannel(stftChannels[0], 0);
+      stftBuf.copyToChannel(stftChannels[1] || stftChannels[0], 1);
+
+      const eqSrc = eqCtx.createBufferSource(); eqSrc.buffer = stftBuf;
+      const nChest = eqCtx.createBiquadFilter(); nChest.type = "peaking"; nChest.frequency.value = 165; nChest.Q.value = 0.85; nChest.gain.value = specBal.chestDb * strength;
+      const nMud = eqCtx.createBiquadFilter(); nMud.type = "peaking"; nMud.frequency.value = 370; nMud.Q.value = 1.25; nMud.gain.value = specBal.mudDb * strength;
+      const nPres = eqCtx.createBiquadFilter(); nPres.type = "peaking"; nPres.frequency.value = isBroadcast ? 3400 : 3000; nPres.Q.value = 1.0; nPres.gain.value = (specBal.presDb + (isBroadcast ? 1.0 : 0)) * strength;
+      const nDeEss = eqCtx.createBiquadFilter(); nDeEss.type = "peaking"; nDeEss.frequency.value = 6600; nDeEss.Q.value = 2.6; nDeEss.gain.value = specBal.deEssDb * strength;
+      const nAir = eqCtx.createBiquadFilter(); nAir.type = "highshelf"; nAir.frequency.value = 9500; nAir.gain.value = specBal.airDb * strength;
+
+      const tube = eqCtx.createWaveShaper();
+      tube.curve = buildTubeSaturationCurve(0.42 * strength);
+      tube.oversample = "2x";
+
+      const comp = eqCtx.createDynamicsCompressor();
+      comp.threshold.value = isBroadcast ? -24 : -20;
+      comp.knee.value = 16;
+      comp.ratio.value = isBroadcast ? 4.5 : 3.2;
+      comp.attack.value = 0.008;
+      comp.release.value = 0.16;
+
+      eqSrc.connect(nChest); nChest.connect(nMud); nMud.connect(nPres); nPres.connect(nDeEss); nDeEss.connect(nAir);
+      nAir.connect(tube); tube.connect(comp); comp.connect(eqCtx.destination);
+      eqSrc.start(0);
+      const eqedBuf = await eqCtx.startRendering();
+
+      // المرحلة 4 & 5: موازن الجهارة الذكي (Vocal Auto-Leveler) + ماسترينج -14 LUFS + Soft Limiter + مزج حسب Strength
+      setProgress(true, 86, "🚀 المرحلة 4 و 5: موازنة الجهارة الاحترافية (-14 LUFS Studio Mastering)...");
+      await new Promise((r) => setTimeout(r, 20));
+
+      const outL = new Float32Array(eqedBuf.getChannelData(0));
+      const outR = new Float32Array(eqedBuf.getChannelData(1));
+
+      // Vocal Auto-Leveler (يرفع المقاطع الهادئة بنعومة ويحكم الذروات العالية على نافذة 180ms)
+      const lvlAtk = 1 - Math.exp(-1 / (sr * 0.04));
+      const lvlRel = 1 - Math.exp(-1 / (sr * 0.32));
+      let envRms = 0.08, curRide = 1.0;
+      const targetRms = 0.18;
+      for (let i = 0; i < len; i++) {
+        const a = Math.max(Math.abs(outL[i]), Math.abs(outR[i]));
+        envRms += (a - envRms) * (a > envRms ? lvlAtk : lvlRel);
+        let desired = 1.0;
+        if (envRms > 0.015) {
+          desired = Math.max(0.55, Math.min(2.1, targetRms / (envRms + 0.01)));
+          desired = 1 + (desired - 1) * (0.55 * strength);
+        }
+        curRide += (desired - curRide) * 0.0015;
+        outL[i] *= curRide;
+        outR[i] *= curRide;
+      }
+
+      // ضبط الجهارة النهائية على معيار -14 LUFS (RMS ≈ 0.20) مع Soft Brickwall Limiter عند -0.5 dBTP
+      let sumSq = 0, voicedN = 0;
+      for (let i = 0; i < len; i += 4) {
+        const v = (outL[i] + outR[i]) * 0.5;
+        if (Math.abs(v) > 0.012) { sumSq += v * v; voicedN++; }
+      }
+      const voicedRms = Math.sqrt(sumSq / Math.max(1, voicedN));
+      const targetFinalRms = isBroadcast ? 0.22 : 0.195;
+      const masterGain = voicedRms > 0.005 ? Math.max(0.5, Math.min(4.2, targetFinalRms / voicedRms)) : 1.0;
+
+      const origL = baseSource.channels[0];
+      const origR = baseSource.channels[1] || baseSource.channels[0];
+      const wetMix = Math.min(1, 0.35 + strength * 0.65);
+
+      const softLim = (x) => Math.abs(x) < 0.88 ? x : Math.sign(x) * (0.88 + Math.tanh((Math.abs(x) - 0.88) * 3.8) * 0.095);
+      for (let i = 0; i < len; i++) {
+        const mL = softLim(outL[i] * masterGain);
+        const mR = softLim(outR[i] * masterGain);
+        outL[i] = softLim(origL[i] * (1 - wetMix) + mL * wetMix);
+        outR[i] = softLim(origR[i] * (1 - wetMix) + mR * wetMix);
+      }
+
+      pushUndo();
+      loadNewPcmIntoStudio({ sampleRate: sr, length: len, duration: len / sr, channels: [outL, outR] }, sourceTitle, false);
+
+      // تصفير السلايدرات الحية لمنع التضاعف؛ وإن اختار «استوديو + صدى الحرمين» نفعّل صدى الحرم تلقائياً بلطف
+      if (isHaram) {
+        applyFxToUI({ ...PRESETS.flat, room: "haram", reverbMix: 28, reverbDecay: 3.4, echoMix: 10, echoTime: 320, width: 122 });
+      } else if (mode === "pure_studio") {
+        applyFxToUI({ ...PRESETS.flat, room: "studio", reverbMix: 8, reverbDecay: 1.1, width: 108 });
+      } else {
+        applyFxToUI(PRESETS.flat);
+      }
+      abBypass = false;
+      $("btnAbProcessed")?.classList.add("active");
+      $("btnAbOriginal")?.classList.remove("active");
+
+      // عرض تقرير ما تم إصلاحه تلقائياً
+      const chips = [
+        "✓ إزالة الضوضاء والهمهمة",
+        "✓ تقليل صدى الغرفة (De-Reverb)",
+        ...specBal.notes.slice(0, 2).map((n) => "✓ " + n),
+        isHaram ? "✓ صدى الحرم المكي" : "✓ ماسترينج -14 LUFS"
+      ];
+      if ($("ocStudioReportChips")) {
+        $("ocStudioReportChips").innerHTML = chips.map((c) => '<span class="as-oc-chip">' + c + '</span>').join("");
+      }
+      $("ocStudioReportBar")?.classList.remove("hidden");
+
+      setProgress(true, 100, "✅ تم تحويل الصوت لجودة الاستوديو الحقيقي بنجاح ✓");
+      showToast("🎙️ جاهز! صوتك الآن بجودة الاستوديو الحقيقي — اضغط ▶ اسمع النتيجة وقارن بالأصلي ✓");
+      setTimeout(() => setProgress(false), 1600);
+    } catch (err) {
+      console.error(err);
+      setProgress(false);
+      showToast("حدث خطأ أثناء التنقية — حاول مجدداً.");
+    } finally {
+      if (runBtn) runBtn.disabled = false;
+    }
+  }
+
   // ================= 2. مولّدات الأجواء الطبيعية الستة (100% أوفلاين + واقعية فائقة) =================
   function createNatureLayerBuffer(context, key, durationSec = 10.0) {
     const cacheKey = context.sampleRate + "_" + key + "_" + Math.round(durationSec);
@@ -1821,6 +2105,33 @@
   $("customAmbVolSlider")?.addEventListener("input", () => { syncAmbientTilesUI(); updateAmbientGainsLive(); });
   $("fxAutoDuck")?.addEventListener("input", syncAmbientTilesUI);
   $("fxAutoDuck")?.addEventListener("change", () => { if (isPlaying && pcm && !abBypass) startPlayback(waveCursorSec, pcm.duration); });
+
+  // ربط محرك الاستوديو الحقيقي بضغطة واحدة (v196)
+  document.querySelectorAll("#ocStudioModes [data-oc-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectedOcStudioMode = btn.dataset.ocMode || "pure_studio";
+      document.querySelectorAll("#ocStudioModes [data-oc-mode]").forEach((b) => b.classList.toggle("active", b === btn));
+    });
+  });
+  $("ocStudioStrength")?.addEventListener("input", (e) => {
+    if ($("valOcStrength")) $("valOcStrength").textContent = e.target.value + "%";
+  });
+  $("btnRunRealStudioOneClick")?.addEventListener("click", runRealStudioOneClickEnhance);
+  $("btnOcQuickPlay")?.addEventListener("click", () => {
+    if (!pcm) return;
+    toggleAbMode(false);
+    startPlayback(0, pcm.duration);
+  });
+  $("btnOcQuickCompare")?.addEventListener("click", () => {
+    if (!pcm) return;
+    toggleAbMode(!abBypass);
+    if (!isPlaying) startPlayback(waveCursorSec >= pcm.duration - 0.15 ? 0 : waveCursorSec, pcm.duration);
+    showToast(abBypass ? "🔊 تسمع الآن: الصوت الأصلي (قبل)" : "✨ تسمع الآن: صوت الاستوديو المحسّن (بعد)");
+  });
+  $("btnOcQuickMp3")?.addEventListener("click", () => {
+    switchStudioTab("export");
+    $("btnExportMp3")?.click();
+  });
 
   // STFT + Silence Compactor + Magic Enhance
   $("btnRunStftVocalIso").addEventListener("click", runRealStftVocalIsolation);
